@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.71.0 Mark &amp; Name</title>
-<script id="ep-build">window.EP_BUILD='6.71.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.72.0 Refit</title>
+<script id="ep-build">window.EP_BUILD='6.72.0';</script>
 <!--
   PATCH RECORD — 2026-08-30
   V6.25.2 NAVAL ACTIVITY 전구 전체의 해군 활동을 개별 함선 전술 AI가 아니라 CONVOY / ESCORT_SWEEP / SURFACE_GROUP / SUB_PATROL / AIR_PATROL 5종 작전 패킷으로 추상화. 패킷은 전구별 실제 항로 위에서 독립 진행도를 가지며 War.seaActivity에 저장됨.
@@ -1233,6 +1233,8 @@
   .support-grid button b{display:block;color:var(--ink);font-weight:normal;font-size:11px}
   .support-grid button span{display:block;color:var(--dim);font-size:9.5px;margin-top:3px}
   .support-grid button.queued{border-color:var(--green);color:var(--green)}
+  .refit-grid button.armed{border-color:var(--amber);color:var(--amber)}
+  .refit-grid button.armed b{color:var(--amber)}
   .support-grid button:disabled{opacity:.45}
   .career-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
   .career-tags i{font-style:normal;font-size:9.5px;border:1px solid var(--steel);border-radius:3px;padding:2px 5px;color:var(--amber)}
@@ -2722,6 +2724,12 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <div class="cp-note" id="hqMedals"></div>
 <div class="cp-note" id="hqCrew"></div>
 <div class="crew-career-grid" id="hqCrewCareer"></div>
+</div>
+<div class="card" id="hqRefitCard">
+<h3 id="hqRefitTitle">정비창 개조</h3>
+<div class="cp-note" id="hqRefitNote"></div>
+<div class="support-grid refit-grid" id="hqRefitList"></div>
+<div class="career-tags" id="hqRefitDone"></div>
 </div>
 <div class="card">
 <h3>전대 전과판 <span class="hsub">동기간 초계</span></h3>
@@ -13305,6 +13313,8 @@ window.UBOAT = (function () {
       act: 'HUNT', actSince: 0, actLog: [{ act: 'HUNT', at: 0, why: null }],
       /* 연쇄 위기 — 열려 있는 것들과 그것이 만든 보정 */
       crises: [], _nextCrisisId: 1,
+      /* v6.72 정비창 개조 — 위기 보정의 바닥값이 된다 */
+      refit: opts && opts.refit && typeof opts.refit === 'object' ? opts.refit : null,
       mods: { noiseMul: 1, crewMul: 1, batDrain: 1, exposeMul: 1, repairMul: 1,
               speedCap: null, depthCap: null, repair: null, pump: null, engineLag: 0 },
       /* 안전 판정의 문턱 — 난이도가 이 세 숫자만 만진다 */
@@ -15045,7 +15055,7 @@ window.UBOAT = (function () {
     }
     const charging = isCharging(b);
     if (charging) {
-      const rate = 1 / ((UB.chargeHours || 4.5) * 3600) * (isSnorkeling(b) ? 0.6 : 1);
+      const rate = 1 / ((UB.chargeHours || 4.5) * ((G.refit && G.refit.chargeMul) || 1) * 3600) * (isSnorkeling(b) ? 0.6 : 1);
       const was = b.battery;
       b.battery = clamp(b.battery + rate * dt, 0, 1);
       if (was < 1 && b.battery >= 1) report('P2', 'eng', '전지 충전 완료.');
@@ -15903,7 +15913,8 @@ window.UBOAT = (function () {
     }
     /* 효과는 시간이 지나면 풀린다 — 위기는 영구 페널티가 아니다 */
     const M = G.mods;
-    M.noiseMul = 1; M.crewMul = 1; M.batDrain = 1; M.exposeMul = 1; M.repairMul = 1;
+    M.noiseMul = (G.refit && G.refit.noiseMul) || 1; M.crewMul = 1; M.batDrain = 1;
+    M.exposeMul = (G.refit && G.refit.exposeMul) || 1; M.repairMul = 1;
     M.speedCap = null; M.depthCap = null; M.repair = null; M.pump = null; M.engineLag = 0;
     for (const cr of G.crises) {
       if (!cr.resolved || !cr.eff) continue;
@@ -20864,6 +20875,8 @@ window.Campaign = (function () {
     const port = homes[Math.floor(rnd() * homes.length)] || th.ports[0];
     const berth = T().portSeaPoint(th, port) || { x: port.x, y: port.y };
     const support=opts.support&&typeof opts.support==='object' ? opts.support : {};
+    const refit=opts.refit&&typeof opts.refit==='object' ? opts.refit : {};
+    const torpBonus=Math.max(0,Math.round(Number(refit.torp)||0));
 
     C = {
       theater: th.id, boatId: spec.id, seed: opts.seed != null ? opts.seed : null,
@@ -20878,7 +20891,9 @@ window.Campaign = (function () {
          되돌리려면 디젤을 돌려야 하고, 디젤은 물 위에서만(또는 스노클로만) 돈다. */
       battery: 1, air: 1, snorkel: false,
       hasSnorkel: !!opts.snorkel, hasHoming: !!opts.homingIssued,
-      torpLoaded: spec.tubes + (spec.sternTubes || 0), torpReserve: spec.reserve + (Number(support.extraTorp)||0),
+      torpLoaded: spec.tubes + (spec.sternTubes || 0), torpReserve: spec.reserve + torpBonus + (Number(support.extraTorp)||0),
+      /* v6.72 정비창 개조 — 이 배에 붙은 것들 */
+      refit: JSON.parse(JSON.stringify(refit)), torpBonus: torpBonus,
       /* 실제 발사량은 현재 재고로 역산하지 않는다. 전방기지/모항 보급 뒤에도
          초계 전체 소모량이 남도록 교전 AAR에서 누적한다. */
       torpExpended: 0, homeArrival: null,
@@ -20964,6 +20979,7 @@ window.Campaign = (function () {
     if (C.specialCargo && C.specialCargo.kind==='MINES') say('특수화물 — 기뢰 '+C.specialCargo.mines+'발 적재. 예비 어뢰 '+C.specialTorpCost+'발분 공간을 사용합니다.', 'weap', 'orders');
     if (C.sideObjective) say(C.sideObjective.title + ' — ' + C.sideObjective.text.replace(/\*\*/g, ''), 'radio', 'orders');
     if (support.intel) { say('지원 우선권 — 정보부가 최신 선단 보고를 넘겼습니다.', 'radio', 'support'); makeReport(th); }
+    if (refit.names && refit.names.length) say('정비창 개조 — ' + refit.names.join(' · ') + '.', 'exec', 'support');
     if (support.extraTorp) say('지원 우선권 — 예비 어뢰 '+support.extraTorp+'발 추가 배정.', 'weap', 'support');
     if (support.rareIntel) say('지원 우선권 — 희귀 전투함 정보가 우선 전달됩니다.', 'radio', 'support');
     const hot=Object.values(C.routeMemory||{}).sort((a,b)=>(b.pressure||0)-(a.pressure||0))[0];
@@ -22003,7 +22019,7 @@ window.Campaign = (function () {
       const spec = T().BOATS[C.boatId];
       const running = (C.surfaced || C.snorkel);
       const burn = (C.navMode === 'ROUTE' ? (C.surfaced ? ({ECO:0.7,CRUISE:1.0,FLANK:2.3}[C.speedMode||'CRUISE']||1) : (C.snorkel ? 0.7 : 0.15)) : (running ? 0.3 : 0.08));
-      C.fuel = clamp(C.fuel - burn * dt / (spec.fuelDays * 24), 0, 1);
+      C.fuel = clamp(C.fuel - burn * ((C.refit && C.refit.fuelMul) || 1) * dt / (spec.fuelDays * 24), 0, 1);
       /* ── v6.44 어뢰 재장전 ── 교전 뒤 빈 발사관을 예비 어뢰로 다시 채운다(항해 중 한 발에 약 16분, 파도 4 넘으면 더 느리게).
          예비 재고가 종류별로 있으면 가장 많이 남은 종류부터 꺼낸다. */
       { const full = spec.tubes + (spec.sternTubes || 0);
@@ -22022,7 +22038,7 @@ window.Campaign = (function () {
           say('파도가 높아 스노클을 내렸다.', 'eng'); }
       }
       if (running) {
-        C.battery = clamp(C.battery + dt / ((spec.chargeHours || 4.5) * (C.snorkel ? 1.7 : 1)), 0, 1);
+        C.battery = clamp(C.battery + dt / ((spec.chargeHours || 4.5) * ((C.refit && C.refit.chargeMul) || 1) * (C.snorkel ? 1.7 : 1)), 0, 1);
         C.air = clamp(C.air + dt / 0.35, 0, 1);
       } else {
         /* 잠항 항해는 전지를 먹는다. 3노트로 스무 시간 남짓이 한계다. */
@@ -22268,6 +22284,7 @@ window.Campaign = (function () {
       /* 전지·공기·어뢰는 초계에서 쓰던 그대로 넘어간다 —
          충전 안 하고 뛰어들면 그 상태로 싸운다 */
       battery: C.battery, air: C.air, snorkel: C.hasSnorkel, homing: C.hasHoming,
+      refit: C.refit || null,
       torpStock: C.torpStock ? JSON.parse(JSON.stringify(C.torpStock)) : null,
       loadedCount: C.torpStock ? C.torpLoaded : null, tubeTypes: C.tubeTypes ? C.tubeTypes.slice() : null,
       seed: (C.seed != null ? (C.seed + C.encounters * 7919) : undefined),
@@ -22429,7 +22446,7 @@ window.Campaign = (function () {
     const reportHours = arr && Number.isFinite(arr.hours) ? arr.hours : C.hours;
     const reportFuel = arr && Number.isFinite(arr.fuel) ? arr.fuel : C.fuel;
     const reportHull = arr && Number.isFinite(arr.hull) ? arr.hull : C.hull;
-    const fallbackTorpUsed = Math.max(0, spec.reserve + spec.tubes + (spec.sternTubes || 0) - (C.torpReserve + C.torpLoaded) - (C.specialTorpCost||0));
+    const fallbackTorpUsed = Math.max(0, spec.reserve + (C.torpBonus||0) + spec.tubes + (spec.sternTubes || 0) - (C.torpReserve + C.torpLoaded) - (C.specialTorpCost||0));
     return {
       theater: C.theater, theaterName: th.name, boat: spec.name, navy: spec.navy,
       days: +(reportHours / 24).toFixed(1), calendarDays:+(C.hours/24).toFixed(3), plannedDays: Math.round(C.patrolHours / 24),
@@ -22621,7 +22638,7 @@ window.Campaign = (function () {
       return { ok: false, err: '접선점까지 더 가야 합니다.' };
     if (!C.surfaced) return { ok: false, err: '접선하려면 부상해야 합니다.' };
     const spec = T().BOATS[C.boatId];
-    const cap = spec.tubes + (spec.sternTubes || 0) + spec.reserve;
+    const cap = spec.tubes + (spec.sternTubes || 0) + spec.reserve + (C.torpBonus||0);
     const give = Math.max(0, Math.min(4, cap - (C.torpLoaded + C.torpReserve)));
     C.fuel = 1; C.torpReserve += give; C.battery = 1; C.air = 1;
     C.hours += 4;
@@ -22743,7 +22760,7 @@ window.Campaign = (function () {
     const p = o.port, role = p.role || 'HOME';
     if (role === 'ENEMY') return { ok: false, err: p.name + ' 은(는) 적의 항구입니다.' };
     const spec = T().BOATS[C.boatId];
-    const cap = spec.tubes + (spec.sternTubes || 0) + spec.reserve;
+    const cap = spec.tubes + (spec.sternTubes || 0) + spec.reserve + (C.torpBonus||0);
     const before = { fuel: C.fuel, torp: C.torpLoaded + C.torpReserve, hull: C.hull };
     let hours;
     if (role === 'HOME') {
@@ -22757,7 +22774,7 @@ window.Campaign = (function () {
       };
       hours = 20 + (100 - C.hull) * 0.35;
       C.fuel = 1;
-      C.torpLoaded = spec.tubes + (spec.sternTubes || 0); C.torpReserve = spec.reserve; C.torpStock = null; C.tubeTypes = null;
+      C.torpLoaded = spec.tubes + (spec.sternTubes || 0); C.torpReserve = spec.reserve + (C.torpBonus||0); C.torpStock = null; C.tubeTypes = null;
       C.hull = 100;
       C.damage.depthCtrl = 0; C.damage.engine = 0;
       say((p.returnGate ? ((p.returnGate.label || (p.name + ' 귀항항로')) + ' 진입 — 이후 항해를 생략해 ' + p.name + ' 입항으로 처리. ')
@@ -22866,7 +22883,7 @@ window.Campaign = (function () {
       C.crewCareer=normalizeCrewCareer(C.crewCareer,C.crewSkill);
       if (!Number.isFinite(C.torpExpended)) {
         const spec=T().BOATS[C.boatId];
-        C.torpExpended=Math.max(0,(spec.tubes+(spec.sternTubes||0)+spec.reserve)-(C.torpLoaded+C.torpReserve)-(C.specialTorpCost||0));
+        C.torpExpended=Math.max(0,(spec.tubes+(spec.sternTubes||0)+spec.reserve+(C.torpBonus||0))-(C.torpLoaded+C.torpReserve)-(C.specialTorpCost||0));
       }
       /* v6.22.2 이전 저장에는 사건 처리 전과 분리 필드가 없다. 구세이브는 빈 기록으로 시작한다. */
       if (!Number.isFinite(C.eventTonnage)) C.eventTonnage=0;
@@ -23747,6 +23764,8 @@ window.War = (function () {
       captain: { no: 1, rank: 0, prestige: 0, tonnage: 0, patrols: 0, medals: [], alive: true },
       /* v6.9 영구 경력. 명성은 소비하지 않고 지원 우선권만 쓴다. */
       fame: 0, supportPriority: 0, commendations: [], nextSupport: {}, lastSideId: null,
+      /* v6.72 정비창 개조 — 배에 붙는다 */
+      refits: [], refitPending: 0, refitOffer: null,
       /* v6.12 — 특수초계는 전과와 별도 경력으로 센다. */
       specialPatrols: { attempted:0, completed:0, byKind:{} }, lastOrderWasSpecial:false,
       /* v6.10 — 항로별 누적 손실과 적 대응. */
@@ -23905,7 +23924,8 @@ window.War = (function () {
       warDay: Number.isFinite(W.warDay) ? W.warDay : Math.max(0,W.months*30),
       escortBonus: en.escortBonus,
       escortSkill: en.escortSkill,
-      airMul: en.airMul,
+      airMul: en.airMul * refitEffects().airMul,
+      refit: refitEffects(),
       crewSkill: W.crew,
       crewCareer: crewCareerSnapshot(),
       orders: W.orders,
@@ -23929,6 +23949,100 @@ window.War = (function () {
       hedgehog: hedgehogShare(),
       seed: W.seed != null ? W.seed + W.patrols * 6151 : undefined,
     };
+  }
+
+  /* ══════════ v6.72 정비창 개조 ══════════
+     귀항할 때마다 정비창이 개조를 하나 해 준다. 후보 가운데 하나만 고른다 — 나머지는 이번엔 못 한다.
+     계급이 높을수록 사령부가 들어주는 후보가 넓어진다(1단계 2개 · 2단계 3개 · 3단계 4개).
+     개조는 배에 붙는다. 배를 잃으면 개조도 함께 잃는다. */
+  const REFITS = [
+    { id:'QUIET', ko:'정숙 개조', en:'Silent-running refit', ja:'静粛化改装',
+      dko:'축계 방진 고무·보조기 방음. 잠항 중 자함 소음 15% 감소.',
+      den:'Shaft mounts and auxiliaries damped. Own noise submerged -15%.',
+      dja:'軸系防振・補機防音。潜航中の自艦騒音 15% 減。', eff:{ noiseMul:0.85 } },
+    { id:'SCOPE', ko:'공격 잠망경 정비', en:'Attack periscope overhaul', ja:'攻撃潜望鏡整備',
+      dko:'가는 헤드와 광학 재조정. 잠망경이 들킬 위험 20% 감소.',
+      den:'Slim head and re-aligned optics. Periscope exposure -20%.',
+      dja:'細い頭部と光学再調整。潜望鏡の露見 20% 減。', eff:{ exposeMul:0.8 } },
+    { id:'TORP', ko:'어뢰 적재 증설', en:'Extra torpedo stowage', ja:'魚雷搭載増設',
+      dko:'선내 적재를 다시 짜고 보관통을 단다. 예비 어뢰 +2발(보급 때도 그만큼 더 받는다).',
+      den:'Stowage rearranged, external canisters fitted. Reserve torpedoes +2 (also on resupply).',
+      dja:'艦内搭載を組み直し保管筒を装備。予備魚雷 +2本(補給時も同様)。', eff:{ torp:2 } },
+    { id:'FUEL', ko:'연료 탱크 전용', en:'Fuel tank conversion', ja:'燃料タンク転用',
+      dko:'안장 탱크 일부를 연료로 돌린다. 항해 중 연료 소모 13% 감소.',
+      den:'Part of the saddle tanks carries fuel. Fuel use on passage -13%.',
+      dja:'鞍部タンクの一部を燃料に。航海中の燃料消費 13% 減。', eff:{ fuelMul:0.87 } },
+    { id:'BATT', ko:'축전지 교체', en:'New battery cells', ja:'蓄電池交換',
+      dko:'새 전지 셀로 바꾼다. 충전 시간 20% 단축.',
+      den:'Fresh battery cells. Charging time -20%.',
+      dja:'新しい電池セルに交換。充電時間 20% 短縮。', eff:{ chargeMul:0.8 } },
+    { id:'LOOKOUT', ko:'견시 보강', en:'Lookout upgrade', ja:'見張り強化',
+      dko:'견시원 증원과 야간 쌍안경. 초계 중 항공기에 걸릴 위험 15% 감소.',
+      den:'More lookouts, night glasses. Air threat on patrol -15%.',
+      dja:'見張り員増員と夜間双眼鏡。哨戒中の航空機の脅威 15% 減。', eff:{ airMul:0.85 } },
+    { id:'SNORKEL', ko:'스노클 조기 장착', en:'Early snorkel fit', ja:'シュノーケル早期装備',
+      dko:'정규 지급보다 먼저 스노클을 단다. 물 위에 오르지 않고 디젤을 돌릴 수 있다.',
+      den:'Snorkel fitted ahead of general issue. Run the diesels without surfacing.',
+      dja:'正規支給より先にシュノーケルを装備。浮上せずにディーゼルを回せる。', eff:{ snorkel:true } },
+  ];
+  function ensureRefits(w) {
+    if (!w) return;
+    if (!Array.isArray(w.refits)) w.refits = [];
+    w.refits = w.refits.filter(id => REFITS.some(r => r.id === id));
+    if (!Number.isFinite(w.refitPending)) w.refitPending = 0;
+    if (w.refitOffer != null && !Array.isArray(w.refitOffer)) w.refitOffer = null;
+  }
+  function refitAvailable(r) {
+    if (W.refits.includes(r.id)) return false;
+    if (r.eff.snorkel) {
+      const spec = T().BOATS[T().THEATERS[W.theater].boat];
+      if (!spec || spec.snorkelFrom == null) return false;
+      if (escalation() >= spec.snorkelFrom) return false;            /* 이미 정규 지급됨 */
+    }
+    return true;
+  }
+  function refitOfferCount() { return 2 + clamp(W.captain.rank || 0, 0, 2); }
+  function refitOffer() {
+    if (!W) return null;
+    ensureRefits(W);
+    if (!(W.refitPending > 0)) return null;
+    const pool = REFITS.filter(refitAvailable);
+    if (!pool.length) { W.refitPending = 0; W.refitOffer = null; return null; }
+    const n = Math.min(refitOfferCount(), pool.length);
+    const ok = W.refitOffer && W.refitOffer.length === n && W.refitOffer.every(id => pool.some(r => r.id === id));
+    if (!ok) {
+      /* 전역 난수(_seed)를 건드리지 않는다 — 후보는 한 번 정하면 저장해 둔다 */
+      const ids = pool.map(r => r.id);
+      for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+      W.refitOffer = ids.slice(0, n);
+    }
+    return { count: n, rank: W.captain.rank || 0, items: W.refitOffer.map(id => REFITS.find(r => r.id === id)) };
+  }
+  function chooseRefit(id) {
+    const o = refitOffer();
+    if (!o) return { ok: false, err: '지금 고를 개조가 없습니다.' };
+    const r = o.items.find(x => x.id === id);
+    if (!r) return { ok: false, err: '이번 후보에 없는 개조입니다.' };
+    W.refits.push(r.id); W.refitPending = Math.max(0, W.refitPending - 1); W.refitOffer = null;
+    return { ok: true, refit: r };
+  }
+  function refitEffects() {
+    const e = { noiseMul: 1, exposeMul: 1, torp: 0, fuelMul: 1, chargeMul: 1, airMul: 1, snorkel: false, ids: [], names: [] };
+    if (!W) return e;
+    ensureRefits(W);
+    for (const id of W.refits) {
+      const r = REFITS.find(x => x.id === id); if (!r) continue;
+      const f = r.eff;
+      if (f.noiseMul) e.noiseMul *= f.noiseMul;
+      if (f.exposeMul) e.exposeMul *= f.exposeMul;
+      if (f.torp) e.torp += f.torp;
+      if (f.fuelMul) e.fuelMul *= f.fuelMul;
+      if (f.chargeMul) e.chargeMul *= f.chargeMul;
+      if (f.airMul) e.airMul *= f.airMul;
+      if (f.snorkel) e.snorkel = true;
+      e.ids.push(r.id); e.names.push(r.ko);
+    }
+    return e;
   }
 
   function supportRequests() {
@@ -23989,7 +24103,9 @@ window.War = (function () {
     if (!W) return false;
     const spec = T().BOATS[T().THEATERS[W.theater].boat];
     const from = spec ? spec.snorkelFrom : null;
-    return from != null && escalation() >= from;
+    if (from == null) return false;
+    if (Array.isArray(W.refits) && W.refits.includes('SNORKEL')) return true;   /* v6.72 정비창 조기 장착 */
+    return escalation() >= from;
   }
 
   /* ══════════ 기록실 ══════════
@@ -24148,8 +24264,15 @@ window.War = (function () {
                     patrols: 0, medals: [], alive: true };
       W.crew = 0.5;                                   /* 새 승조원은 서툴다 */
       W.crewCareer = newCrewCareer(0.5);
+      /* 배를 잃었다 — 개조도 함께 가라앉았다 */
+      W.refits = []; W.refitPending = 0; W.refitOffer = null;
     } else {
       updateRankAndMedals();
+      /* v6.72 돌아왔으면 정비창이 개조를 하나 해 준다(밀리면 쌓지 않는다) */
+      ensureRefits(W);
+      W.refitPending = Math.min(1, (W.refitPending || 0) + 1);
+      W.refitOffer = null;
+      entry.refitReady = true;
     }
 
     /* 기한 임무 채점 — 달성하면 크게, 놓치면 깎인다 */
@@ -24307,6 +24430,9 @@ window.War = (function () {
       if (!Number.isFinite(W.warDay)) W.warDay=Math.max(0,W.months*30);
       if (!Array.isArray(W.commendations)) W.commendations=[];
       if (!W.nextSupport || typeof W.nextSupport!=='object') W.nextSupport={};
+      /* v6.72 이전 전역 — 한 번이라도 돌아온 함장이면 개조 하나를 바로 고를 수 있게 한다 */
+      if (!Array.isArray(W.refits)) { W.refits=[]; W.refitPending=(W.captain&&W.captain.patrols>0&&W.captain.alive!==false)?1:0; W.refitOffer=null; }
+      ensureRefits(W);
       ensureCrewCareer(W);
       ensureRivals(W);
       if (!W.specialPatrols || typeof W.specialPatrols!=='object') W.specialPatrols={attempted:0,completed:0,byKind:{}};
@@ -24340,6 +24466,7 @@ window.War = (function () {
     seaActivityAdvance: advanceSeaActivityV6252, seaActivityIntel: seaActivityIntelV6252, nearbySeaBattle: nearbySeaBattleV6252,
     seaActivity: seaActivitySnapshotV6252, SEA_ACTIVITY_TYPES: SEA_ACTIVITY_TYPES_V6252,
     snorkelIssued: snorkelIssued, homingIssued: homingIssued,
+    REFITS: REFITS, refitOffer: refitOffer, chooseRefit: chooseRefit, refitEffects: refitEffects,
     finishPatrol: finishPatrol, objectiveProgress: objectiveProgress,
     makeOrders: function () { return W ? makeOrders(T().THEATERS[W.theater], W) : null; },
     save: save, load: load, wipe: wipe, STORAGE_KEY: KEY,
@@ -35155,6 +35282,7 @@ window.Lang.add('ja', {
   $('btnArchiveV622').addEventListener('click',()=>showArchiveV622(true));
   $('archiveBackV622').addEventListener('click',()=>{showArchiveV622(false);$('ovStart').classList.add('on');});
 
+  let hqRefitArm = null;
   function renderHQ() {
     const w = War.state(); if (!w) return;
     const th = TH.THEATERS[w.theater];
@@ -35241,6 +35369,47 @@ window.Lang.add('ja', {
       $('hqEternalList').innerHTML=ep.length?ep.map(x=>'<div class="eternal-row"><b>'+esc(x.shortName||x.name)+'</b><span class="et-state">STILL ON PATROL</span><small>'+LL('마지막 기록 ','Last record ','最終記録 ')+(x.patrols||0)+LL('회 초계 · ',' patrols · ','回哨戒 · ')+Math.round(x.tonnage||0).toLocaleString()+LL('톤',' t','トン')+'</small></div>').join(''):
         '<div class="cp-note">'+LL('아직 ETERNAL PATROL 명부에 오른 배가 없습니다.','No boats are on the ETERNAL PATROL roll yet.','ETERNAL PATROL 名簿はまだ空です。')+'</div>';
     } else $('hqEternalList').innerHTML='';
+
+    /* v6.72 정비창 개조 — 한 번 눌러 고르고, 한 번 더 눌러 확정한다(손가락 실수 방지) */
+    if (War.refitOffer) {
+      const ro = War.refitOffer();
+      const RF = War.REFITS || [];
+      const done = (w.refits || []).map(id => RF.find(r => r.id === id)).filter(Boolean);
+      const rkn = ((War.RANKS && War.RANKS[w.theater]) || []).map(s => String(s).split(' (')[0]);
+      const ladder = rkn.length === 3
+        ? LL(rkn[0]+' 2개 · '+rkn[1]+' 3개 · '+rkn[2]+' 4개', 'rank I: 2 · rank II: 3 · rank III: 4', '1段階 2件 · 2段階 3件 · 3段階 4件')
+        : '';
+      $('hqRefitTitle').textContent = LL('정비창 개조','Dockyard refit','工廠改装');
+      if (ro) {
+        $('hqRefitNote').textContent = LL('귀항 정비 — 후보 '+ro.count+'개 중 하나만 고릅니다. 계급이 오르면 후보가 늘어납니다('+ladder+'). 배를 잃으면 개조도 함께 잃습니다.',
+          'Refit in port — pick ONE of '+ro.count+'. Higher rank widens the list ('+ladder+'). Refits are lost with the boat.',
+          '帰港整備 — 候補 '+ro.count+' 件から一つだけ選ぶ。階級が上がると候補が増える('+ladder+')。艦を失えば改装も失う。');
+        $('hqRefitList').innerHTML = ro.items.map(r =>
+          '<button class="mini'+(hqRefitArm===r.id?' armed':'')+'" data-refit="'+r.id+'"><b>'+esc(LL(r.ko,r.en,r.ja))+'</b><span>'+
+          esc(hqRefitArm===r.id ? LL('한 번 더 누르면 확정합니다.','Tap again to confirm.','もう一度押すと確定。') : LL(r.dko,r.den,r.dja))+'</span></button>').join('');
+        $('hqRefitList').querySelectorAll('button[data-refit]').forEach(b => {
+          b.onclick = () => {
+            const id = b.dataset.refit;
+            if (hqRefitArm !== id) { hqRefitArm = id; renderHQ(); return; }
+            hqRefitArm = null;
+            const z = War.chooseRefit(id);
+            if (!z.ok) { flash(L(z.err),'warn'); renderHQ(); return; }
+            War.save(); flash(LL('개조 완료 — ','Refit done — ','改装完了 — ') + LL(z.refit.ko,z.refit.en,z.refit.ja), 'good'); renderHQ();
+          };
+        });
+      } else {
+        hqRefitArm = null;
+        $('hqRefitList').innerHTML = '';
+        $('hqRefitNote').textContent = (w.patrols||0) === 0 || !done.length
+          ? LL('초계에서 살아 돌아오면 정비창이 개조를 하나 해 줍니다. 배를 잃으면 개조도 함께 잃습니다.',
+               'Return alive and the dockyard fits one refit. Refits are lost with the boat.',
+               '生還すると工廠が改装を一つ施す。艦を失えば改装も失う。')
+          : LL('다음 귀항 때 하나를 더 고릅니다.','Pick another after the next patrol.','次の帰港でもう一つ選ぶ。');
+      }
+      $('hqRefitDone').innerHTML = done.length
+        ? done.map(r => '<i title="'+esc(LL(r.dko,r.den,r.dja))+'">'+esc(LL(r.ko,r.en,r.ja))+'</i>').join('')
+        : '';
+    }
 
     $('hqFame').textContent = LL('명성 ','Fame ','名声 ') + (w.fame||0);
     $('hqSupportPts').textContent = LL('지원 우선권 ','Support priority ','支援優先権 ') + (w.supportPriority||0);
@@ -37148,7 +37317,7 @@ window.Lang.add('ja', {
     const r = Campaign.charge();
     if (!r.ok) { worldTip(r.err); return; }
     const spec = TH.BOATS[C.boatId];
-    const need = (1 - C.battery) * (spec.chargeHours || 4.5) * (C.snorkel ? 1.7 : 1);
+    const need = (1 - C.battery) * (spec.chargeHours || 4.5) * ((C.refit && C.refit.chargeMul) || 1) * (C.snorkel ? 1.7 : 1);
     const res = Campaign.advance(Math.min(need + 0.25, 12));
     advanceSeaActivityUIV6252();
     for (const e of res.events) handleWorldEvent(e);
@@ -37291,7 +37460,8 @@ window.Lang.add('ja', {
       $('patrolDebriefMain').textContent=career.debrief.main;
       $('patrolDebriefNote').textContent=(career.debrief.notes||[]).join(' · ');
       $('patrolDebriefGain').textContent='명성 +'+(career.fameGain||0)+' · 지원 우선권 +'+(career.supportGain||0)+
-        (career.newCommendations&&career.newCommendations.length ? ' · 표창 '+career.newCommendations.map(x=>x.name).join(', ') : '');
+        (career.newCommendations&&career.newCommendations.length ? ' · 표창 '+career.newCommendations.map(x=>x.name).join(', ') : '')+
+        (career.refitReady ? ' · '+LL('정비창 개조 1건 — 사령부에서 고르십시오','Refit ready — choose at HQ','改装1件 — 司令部で選択') : '');
     } else $('patrolDebrief').style.display='none';
     const rr=career&&career.rivalResults?career.rivalResults:[];
     if (rr.length) {
