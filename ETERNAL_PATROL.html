@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.72.0 Refit</title>
-<script id="ep-build">window.EP_BUILD='6.72.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.73.0 One Fame</title>
+<script id="ep-build">window.EP_BUILD='6.73.0';</script>
 <!--
   PATCH RECORD — 2026-08-30
   V6.25.2 NAVAL ACTIVITY 전구 전체의 해군 활동을 개별 함선 전술 AI가 아니라 CONVOY / ESCORT_SWEEP / SURFACE_GROUP / SUB_PATROL / AIR_PATROL 5종 작전 패킷으로 추상화. 패킷은 전구별 실제 항로 위에서 독립 진행도를 가지며 War.seaActivity에 저장됨.
@@ -23252,19 +23252,21 @@ window.War = (function () {
     EASTPAC: [[40, '감상 (感狀)'], [95, '개인 감상']],
   };
 
-  /* ══════════ v6.9 초계 경력 ══════════
-     명성(fame)은 전역 전체에 남는 경력이고 소비하지 않는다.
+  /* ══════════ v6.9 초계 경력 · v6.73 명성 하나로 ══════════
+     명성(fame)은 전역 전체에 쌓이는 단 하나의 경력 점수다. 소비하지 않는다.
+     계급은 「이 함장이 쌓은 명성」(captain.prestige — 같은 점수의 함장 몫)으로 정하고,
+     지원 해금은 전역 전체 명성으로 정한다. 기한을 놓치면 둘 다 깎인다.
      지원 우선권(supportPriority)만 실제 사령부 요청에 소비한다. */
   const SUPPORT_REQUESTS = [
-    { id:'INTEL', unlock:20, cost:1, title:'추가 정보 요청',
+    { id:'INTEL', unlock:50, cost:1, title:'추가 정보 요청',
       desc:'다음 초계 시작 때 신선한 선단 무전 1건을 받고 보고 빈도도 조금 오른다.', queue:'intel' },
-    { id:'TORPEDO', unlock:55, cost:2, title:'어뢰 우선배정',
+    { id:'TORPEDO', unlock:140, cost:2, title:'어뢰 우선배정',
       desc:'다음 초계 예비 어뢰 2발을 추가 배정한다.', queue:'extraTorp' },
-    { id:'REROLL', unlock:90, cost:1, title:'임무 재지정 요청',
+    { id:'REROLL', unlock:225, cost:1, title:'임무 재지정 요청',
       desc:'현재 주 임무를 한 번 새로 받는다.', instant:'reroll' },
-    { id:'CREW', unlock:120, cost:2, title:'숙련 보충병 요청',
+    { id:'CREW', unlock:300, cost:2, title:'숙련 보충병 요청',
       desc:'승조원 숙련도를 즉시 8%p 올린다.', instant:'crew' },
-    { id:'RARE', unlock:160, cost:2, title:'특수정보 우선권',
+    { id:'RARE', unlock:400, cost:2, title:'특수정보 우선권',
       desc:'다음 초계의 희귀 전투함 정보 기회를 한 번 더 확보한다.', queue:'rareIntel' },
   ];
 
@@ -23592,7 +23594,7 @@ window.War = (function () {
       if (!a.test(report)) continue;
       const rec={id:a.id,name:a.name,patrol:W.patrols+1,prestige:a.prestige};
       W.commendations.push(rec); got.push(rec);
-      W.captain.prestige += a.prestige;
+      gainFame(a.prestige);
     }
     return got;
   }
@@ -23680,9 +23682,19 @@ window.War = (function () {
 
   /* ══════════ 초계 명령 ══════════
      사령부는 매번 구체적인 것을 시킨다. 자유 초계는 그중 하나일 뿐이다. */
+  /* v6.73 명성은 한 곳에서만 오르내린다 — 전역 몫과 이 함장 몫이 같이 움직인다 */
+  function gainFame(n) {
+    n = Math.round(Number(n) || 0);
+    if (!W || !n) return 0;
+    const before = W.fame || 0;
+    W.fame = Math.max(0, before + n);
+    W.captain.prestige = Math.max(0, (W.captain.prestige || 0) + n);
+    return W.fame - before;
+  }
+
   function makeOrders(th, w) {
     if (w && w.patrols >= 1 && !w.lastOrderWasSpecial) {
-      const fame=Number(w.fame)||0, chance=clamp(.25+Math.min(.13,fame/700),.25,.38);
+      const fame=Number(w.fame)||0, chance=clamp(.25+Math.min(.13,fame/1750),.25,.38);
       if (rnd()<chance) return makeSpecialOrders(th,w);
     }
     const kinds = [];
@@ -23763,7 +23775,7 @@ window.War = (function () {
       /* 함장 */
       captain: { no: 1, rank: 0, prestige: 0, tonnage: 0, patrols: 0, medals: [], alive: true },
       /* v6.9 영구 경력. 명성은 소비하지 않고 지원 우선권만 쓴다. */
-      fame: 0, supportPriority: 0, commendations: [], nextSupport: {}, lastSideId: null,
+      fame: 0, fameV673: true, supportPriority: 0, commendations: [], nextSupport: {}, lastSideId: null,
       /* v6.72 정비창 개조 — 배에 붙는다 */
       refits: [], refitPending: 0, refitOffer: null,
       /* v6.12 — 특수초계는 전과와 별도 경력으로 센다. */
@@ -24179,7 +24191,7 @@ window.War = (function () {
     const ordDone = ordFree ? !!report.survived : !!(ord && ord.done);
     const ordRewarded = ordDone && !ordFree;
     if (W.orders && ord) W.orders.done=ordDone;
-    if (ordRewarded) W.captain.prestige += ord.reward||0;
+    if (ordRewarded) gainFame(ord.reward||0);
     if (ord && ord.special) {
       W.specialPatrols=W.specialPatrols||{attempted:0,completed:0,byKind:{}};
       W.specialPatrols.attempted++;
@@ -24188,16 +24200,15 @@ window.War = (function () {
       const q=W.specialPatrols.byKind[k]||(W.specialPatrols.byKind[k]={attempted:0,completed:0});
       q.attempted++; if (ordDone) q.completed++;
     }
-    W.captain.prestige += Math.round((report.tonnage || 0) / 4000);
+    gainFame((report.tonnage || 0) / 4000);
+    if (report.survived) gainFame(2);
 
     /* 부가목표·표창·영구 명성. 명성은 실패나 함장 교체로 줄지 않는다. */
     const side=W.sideObjective ? JSON.parse(JSON.stringify(W.sideObjective)) : null;
     const sideDone=sideObjectiveDone(side,report);
-    if (sideDone && side) W.captain.prestige += side.prestige||0;
+    if (sideDone && side) gainFame(side.prestige||0);
     const newCommendations=awardCommendations(report);
-    const fameGain=Math.max(0,Math.round((report.tonnage||0)/5000)) +
-      (report.survived?2:0) + (ordRewarded?10:0) + (sideDone?8:0) + newCommendations.length*5;
-    W.fame=(W.fame||0)+fameGain;
+    const fameGain=(W.fame||0)-fameBefore;              /* 기한 임무 결과는 아래에서 다시 더한다 */
     let supportGain=0;
     if (report.survived) supportGain++;
     if (ordRewarded) supportGain++;
@@ -24282,11 +24293,11 @@ window.War = (function () {
       if (e.kind !== 'DEADLINE' || e.done) continue;
       if (doneIds[e.id]) {
         e.done = true; e.result = '달성';
-        W.captain.prestige += e.reward;
+        gainFame(e.reward);
         entry.eventDone = (entry.eventDone || []).concat(e.title);
       } else if (W.months >= e.until) {
         e.done = true; e.result = '기한 초과';
-        W.captain.prestige = Math.max(0, W.captain.prestige - e.penalty);
+        gainFame(-(e.penalty||0));
         entry.eventMissed = (entry.eventMissed || []).concat(e.title);
       }
     }
@@ -24303,6 +24314,7 @@ window.War = (function () {
 
     /* 이번 초계에서 실제로 얼마나 늘었는지 결산에 남긴다. */
     entry.prestigeGain=Math.max(0,(W.captain.prestige||0)-prestigeBefore);
+    entry.fameGain=(W.fame||0)-fameBefore;
     entry.fameTotal=W.fame||0; entry.supportTotal=W.supportPriority||0;
 
     /* 끝났는가 */
@@ -24425,6 +24437,9 @@ window.War = (function () {
       _seed = Number.isFinite(o.seed) ? (o.seed >>> 0) : 1;
       /* v6.9 이전 저장은 현재 함장 명성을 영구 명성의 초기값으로 삼는다. */
       if (!Number.isFinite(W.fame)) W.fame=Math.max(0,(W.captain&&W.captain.prestige)||0);
+      /* v6.73 — 명성과 함장 경력을 한 점수로 합쳤다. 옛 명성은 새 눈금(×2.5)으로 옮기고,
+         이 함장 몫보다 작아지지 않게 한다. */
+      if (!W.fameV673) { W.fame=Math.round(Math.max((W.fame||0)*2.5,(W.captain&&W.captain.prestige)||0)); W.fameV673=true; }
       if (!Number.isFinite(W.supportPriority)) W.supportPriority=0;
       /* v6.21.4 이전 전역은 기존 전황 월수에서 실제 날짜를 한 번 근사 복원한다. */
       if (!Number.isFinite(W.warDay)) W.warDay=Math.max(0,W.months*30);
@@ -24466,6 +24481,7 @@ window.War = (function () {
     seaActivityAdvance: advanceSeaActivityV6252, seaActivityIntel: seaActivityIntelV6252, nearbySeaBattle: nearbySeaBattleV6252,
     seaActivity: seaActivitySnapshotV6252, SEA_ACTIVITY_TYPES: SEA_ACTIVITY_TYPES_V6252,
     snorkelIssued: snorkelIssued, homingIssued: homingIssued,
+    gainFame: gainFame,
     REFITS: REFITS, refitOffer: refitOffer, chooseRefit: chooseRefit, refitEffects: refitEffects,
     finishPatrol: finishPatrol, objectiveProgress: objectiveProgress,
     makeOrders: function () { return W ? makeOrders(T().THEATERS[W.theater], W) : null; },
@@ -28843,14 +28859,14 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     '지원 우선권':'Support priority','명성':'Fame','추가 정보 요청':'Additional intelligence',
     '어뢰 우선배정':'Priority torpedo allotment','임무 재지정 요청':'Request new orders',
     '숙련 보충병 요청':'Experienced replacements','특수정보 우선권':'Special-intelligence priority',
-    '아직 표창이 없습니다.':'No commendations yet.','함장 경력':'Captain prestige'
+    '아직 표창이 없습니다.':'No commendations yet.','함장 경력':'Fame'
   });
   window.Lang.add('ja', {
     '초계 경력 · 사령부 지원':'哨戒経歴・司令部支援','부가목표':'副目標','전역의 기억':'戦域の記憶','특수초계 명령':'特殊哨戒命令','특수초계':'特殊哨戒',
     '지원 우선권':'支援優先権','명성':'名声','추가 정보 요청':'追加情報要請',
     '어뢰 우선배정':'魚雷優先配給','임무 재지정 요청':'任務再指定要請',
     '숙련 보충병 요청':'熟練補充員要請','특수정보 우선권':'特殊情報優先権',
-    '아직 표창이 없습니다.':'まだ表彰はありません。','함장 경력':'艦長経歴'
+    '아직 표창이 없습니다.':'まだ表彰はありません。','함장 경력':'名声'
   });
   const LL = (ko, en, ja) => window.Lang.get() === 'en' ? en : window.Lang.get() === 'ja' ? ja : ko;
   const ui = { tab: 'situ', pane: 'hydro', view: 'hydro', sel: null, solo: null,
@@ -35303,7 +35319,7 @@ window.Lang.add('ja', {
     $('hqOrders').innerHTML = o
       ? (o.special?'<div class="tag2" style="color:var(--amber);margin-bottom:5px">'+LL('SPECIAL PATROL · 전과보다 임무가 우선','SPECIAL PATROL · mission before tonnage','SPECIAL PATROL · 戦果より任務優先')+'</div>':'')+
         '<div class="ho-t">' + md(orderLocale(o,'text')) + '</div><div class="ho-w">' + esc(orderLocale(o,'why')) + '</div>' +
-        '<div class="ho-r">'+LL('달성 시 함장 경력 +','Captain prestige +','達成時 艦長経歴 +') + o.reward + '</div>'
+        '<div class="ho-r">'+LL('달성 시 명성 +','Fame on success +','達成時 名声 +') + o.reward + '</div>'
       : '<div class="ho-t">'+LL('명령 없음','No orders','命令なし')+'</div>';
 
     $('hqWarBar').style.width = Math.round(War.escalation() * 100) + '%';
@@ -35331,8 +35347,11 @@ window.Lang.add('ja', {
     $('hqCapTons').textContent = cap.tonnage.toLocaleString() + '톤';
     $('hqMedals').textContent = cap.medals.length
       ? '훈장 — ' + cap.medals.join(', ') : '아직 훈장이 없습니다.';
-    $('hqCrew').textContent = L('승조원 평균') + ' ' + Math.round(w.crew * 100) +
-      '% · ' + LL('함장 경력','Captain career','艦長経歴') + ' ' + cap.prestige;
+    /* v6.73 계급은 이 함장이 쌓은 명성으로 오른다 — 다음 계급까지 남은 만큼을 보여 준다 */
+    const capF = cap.prestige || 0, nextAt = capF < 90 ? 90 : capF < 220 ? 220 : null;
+    $('hqCrew').textContent = L('승조원 평균') + ' ' + Math.round(w.crew * 100) + '% · ' +
+      LL('이 함장의 명성 ','This captain: fame ','この艦長の名声 ') + capF +
+      (nextAt ? LL(' / 다음 계급 ',' / next rank ',' / 次の階級 ') + nextAt : LL(' · 최고 계급',' · top rank',' · 最高階級'));
     const cp = War.crewCareer ? War.crewCareer() : null;
     $('hqCrewCareer').innerHTML = cp ? (War.CREW_ROLES||[]).map(r=>{
       const q=cp[r.id]||{skill:w.crew||.55};
@@ -35413,9 +35432,9 @@ window.Lang.add('ja', {
 
     $('hqFame').textContent = LL('명성 ','Fame ','名声 ') + (w.fame||0);
     $('hqSupportPts').textContent = LL('지원 우선권 ','Support priority ','支援優先権 ') + (w.supportPriority||0);
-    $('hqSupportNote').textContent = LL('명성은 영구 누적되고 소비하지 않습니다. 지원 우선권만 요청에 사용합니다.',
-      'Fame is permanent and is not spent. Only support priority is consumed.',
-      '名声は恒久的に蓄積され消費しません。支援優先権だけを要請に使います。');
+    $('hqSupportNote').textContent = LL('명성은 쓰지 않고 쌓입니다(기한 임무를 놓치면 깎입니다). 전역 전체 명성이 지원을 열고, 이 함장이 쌓은 명성이 계급을 올립니다. 써서 없어지는 것은 지원 우선권뿐입니다.',
+      'Fame is never spent (missed deadlines cost some). Total fame unlocks support; this captain\'s share raises rank. Only support priority is spent.',
+      '名声は使わず貯まる(期限任務を逃すと減る)。戦役全体の名声で支援が開き、この艦長の分で階級が上がる。使って減るのは支援優先権だけ。');
     const reqs=War.supportRequests ? War.supportRequests() : [];
     $('hqSupportList').innerHTML=reqs.map(r=>{
       const lock=!r.unlocked ? ' · '+LL('명성 ','Fame ','名声 ')+r.unlock : '';
@@ -35432,7 +35451,7 @@ window.Lang.add('ja', {
       : '<span class="cp-note">'+LL('아직 표창이 없습니다.','No commendations yet.','まだ表彰はありません。')+'</span>';
     const so=w.sideObjective;
     $('hqSideObjective').innerHTML=so ? '<div class="ho-t">'+md(so.text)+'</div><div class="ho-r">'+
-      LL('달성 시 함장 경력 +','Captain prestige +','艦長経歴 +')+so.prestige+' · '+
+      LL('달성 시 명성 +','Fame on success +','達成時 名声 +')+so.prestige+' · '+
       LL('지원 우선권 +','Support priority +','支援優先権 +')+so.support+'</div>' : '—';
 
     $('hqHistory').innerHTML = w.history.length
@@ -51089,7 +51108,7 @@ window.EP_I18N_V659 = {"en": {"달이 구름 뒤로 들어갔습니다. 이제 �
     if (s.planes) { const g = Math.min(2, s.planes); dP += g; notes.push(T('항공기 격추 +' + g, 'Aircraft downed +' + g, '航空機撃墜 +' + g)); }
     if (honest) trust += 0.04;
     trust = clamp(trust, 0.1, 1);
-    if (w) { w.reportTrustV666 = trust; if (w.captain) w.captain.prestige = Math.max(0, (w.captain.prestige || 0) + dP);
+    if (w) { w.reportTrustV666 = trust; if (w.captain) { if (window.War && War.gainFame) War.gainFame(dP); else w.captain.prestige = Math.max(0, (w.captain.prestige || 0) + dP); }
       if (p.REC === 'LEAVE') w.nextMoraleV666 = 0.7; if (p.REC === 'MEDAL') { try { for (const k in (w.crewCareer || {})) { const r = w.crewCareer[k]; if (r && Number.isFinite(r.skill)) r.skill = clamp(r.skill + 0.004, 0.45, 0.95); } } catch (e) {} }
       try { War.save(); } catch (e) {} }
     const verdict = trust >= 0.8 ? T('신뢰함', 'TRUSTED', '信頼') : trust >= 0.55 ? T('검토 완료', 'REVIEWED', '査閲済') : T('과장 의심', 'DOUBTFUL', '誇張の疑い');
@@ -53435,7 +53454,7 @@ window.EP_LB_V667 = {"scen": {"NORMAL": {"w": 5, "intro": ["기름 막 위로 �
     let fame = res === 'OK' ? 3 : n ? 1 : 0, mor = res === 'OK' ? 0.05 : res === 'BLOWN' ? -0.03 : 0.01, dmg = 0;
     if (res === 'BLOWN') { dmg = 3 + Math.round(R() * 6); C.hull = clamp((C.hull || 100) - dmg, 1, 100); C.alert = clamp((C.alert || 0) + 0.25, 0, 1); }
     if (s.hit) { const d2 = s.hit * 3; dmg += d2; C.hull = clamp((C.hull || 100) - d2, 1, 100); }
-    try { const w = window.War && War.state && War.state(); if (w && w.captain && fame) { w.captain.prestige = (w.captain.prestige || 0) + fame; War.save(); } } catch (e) {}
+    try { const w = window.War && War.state && War.state(); if (w && w.captain && fame) { if (War.gainFame) War.gainFame(fame); else w.captain.prestige = (w.captain.prestige || 0) + fame; War.save(); } } catch (e) {}
     try { if (window.EP_MORALE) EP_MORALE.add(C, mor); } catch (e) {}
     try { if (window.EP_CAPT) { if (res === 'OK') EP_CAPT.note(s.k === 'LIFEGUARD' ? 'W_MOURN' : 'TR_REPORT'); if (s.k === 'LIFEGUARD' && n) EP_CAPT.note('LB_MED'); if (res === 'BLOWN') EP_CAPT.note('B_PRESS'); } } catch (e) {}
     const word = { OK: ['완수', 'completed', '完遂'], PART: [n + '/3 하고 새벽에 철수', n + '/3 done, withdrew at dawn', n + '/3で夜明けに撤収'], DAWN: ['새벽까지 못 함', 'dawn came first', '夜明けまでに未了'], BLOWN: ['들켜서 잠항 철수', 'spotted — dived and withdrew', '発見され潜航撤収'] }[res];
