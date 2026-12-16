@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.74.0 Clear Water</title>
-<script id="ep-build">window.EP_BUILD='6.74.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.75.0 Radio Orders</title>
+<script id="ep-build">window.EP_BUILD='6.75.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -21279,6 +21279,7 @@ window.Campaign = (function () {
       if (enc.director.crew && enc.director.crew[0]) enc.director.crew[0] = { role:'nav', ko: enc.director.geometry.problem.ko, en: enc.director.geometry.problem.en, ja: enc.director.geometry.problem.ja };
     }
     k.engaged = true; r.strength = 0;
+    radioOnEngage(r.id, events);
     events.push({ kind: 'ENCOUNTER', encounter: enc, track: r.id, geometry: geoId });
   }
   /* 보고는 시간이 지나면 쓸모없어진다. 선단은 그 자리에 머물지 않는다. */
@@ -21981,6 +21982,148 @@ window.Campaign = (function () {
     return C.seabed;
   }
 
+  /* ══════════ v6.75 무전 명령 ══════════
+     출항 때 받은 명령 하나로 몇 주를 보내지 않는다. 사령부는 바다에 나간 보트를 무전으로 계속 부린다.
+       · 집결(모든 바다): 다른 보트·정찰기가 잡은 선단에 붙어 공격을 시작하라. 보고 품질은 「촉접」.
+       · 초계선(모든 바다): 표시한 격자에 들어가 정해진 시간 머물러라.
+       · 기상 보고(독일 — 대서양·지중해): 표시한 격자에서 기상 전문을 쳐라. 송신은 적 방위측정에 잡힌다(경계 상승).
+       · 특별 명령(초계마다 한 번까지): 기뢰 부설 · 구조 당번 · 두더지 수송 — 예전 🎯 특수 임무가 이제 무전으로만 온다.
+     하나가 오면 시간을 멈춰 알린다. 동시에 둘까지. 시한이 있다 — 해내면 귀항 때 명성, 시한을 넘기면 조금 깎인다.
+     예정 기간 끝 이틀 · 연료 25% 아래에서는 새 명령이 오지 않는다(사령부도 귀항할 배를 부리지 않는다). */
+  const RADIO_KIND = {
+    GATHER:  { reward: 12, penalty: 3 },
+    LINE:    { reward: 8,  penalty: 3 },
+    WEATHER: { reward: 6,  penalty: 2 },
+    SPECIAL: { reward: 0,  penalty: 2 },   /* 특별 명령의 명성은 그 일 자체가 준다 */
+  };
+  const SPECIAL_NAME = { MINES: ['기뢰 부설', 'Minelaying', '機雷敷設'], LIFEGUARD: ['구조 당번', 'Lifeguard duty', '救難待機'], DRUMS: ['두더지 수송', 'Mole transport', 'モグラ輸送'] };
+  function sayV(ko, en, ja, who, kind) {
+    if (!C) return;
+    C.log.unshift({ h: C.hours, text: ko, variants: { ko: ko, en: en, ja: ja }, who: who || 'radio', kind: kind || 'orders' });
+    if (C.log.length > 120) C.log.pop();
+  }
+  function ensureRadio() {
+    if (!C) return null;
+    if (!C.radio || !Array.isArray(C.radio.list)) C.radio = { list: [], nextAt: C.hours + 30 + rnd() * 40, specialUsed: false, n: 0 };
+    return C.radio;
+  }
+  function radioGerman() { return C && (C.theater === 'ATLANTIC' || C.theater === 'MEDITERRANEAN'); }
+  function radioActive() { const R = ensureRadio(); return R ? R.list.filter(o => !o.done && !o.failed) : []; }
+  /* 항로 위 한 점 — 지금 자리에서 lo~hi 해리 */
+  function radioRoutePoint(th, lo, hi) {
+    const cell = th.grid.nmPerCell; let best = null, bestErr = 1e9;
+    for (let k = 0; k < 40; k++) {
+      const r = th.routes[Math.floor(rnd() * th.routes.length)], i = Math.floor(rnd() * (r.pts.length - 1)), t = rnd();
+      const x = r.pts[i][0] + (r.pts[i + 1][0] - r.pts[i][0]) * t, y = r.pts[i][1] + (r.pts[i + 1][1] - r.pts[i][1]) * t;
+      const nm = Math.hypot(x - C.x, y - C.y) * cell, err = nm < lo ? lo - nm : nm > hi ? nm - hi : 0;
+      if (err < bestErr) { bestErr = err; best = { x: x, y: y, nm: nm, route: r }; }
+      if (!err) break;
+    }
+    return best;
+  }
+  function radioIssue(th) {
+    const R = ensureRadio(), act = radioActive(), cell = th.grid.nmPerCell, kn = Math.max(6, cruiseKn());
+    const kinds = [['GATHER', 0.42], ['LINE', 0.30]];
+    if (radioGerman() && !(C.orders && C.orders.special && C.orders.code === 'WEATHER')) kinds.push(['WEATHER', 0.16]);
+    if (!R.specialUsed && !(C.specV676 && C.specV676.state === 'OFFER')) kinds.push(['SPECIAL', 0.14]);
+    const pool = kinds.filter(k => !act.some(o => o.kind === k[0]));
+    if (!pool.length) return null;
+    let tot = pool.reduce((s, k) => s + k[1], 0), pick = rnd() * tot, kind = pool[0][0];
+    for (const k of pool) { pick -= k[1]; if (pick <= 0) { kind = k[0]; break; } }
+    const o = { id: 'RO' + (++R.n), kind: kind, issuedAt: C.hours, done: false, failed: false, progress: 0,
+                reward: RADIO_KIND[kind].reward, penalty: RADIO_KIND[kind].penalty };
+    if (kind === 'GATHER') {
+      const pt = radioRoutePoint(th, 60, 240);
+      const dx = pt.route.pts[pt.route.pts.length - 1][0] - pt.route.pts[0][0], dy = pt.route.pts[pt.route.pts.length - 1][1] - pt.route.pts[0][1];
+      const rep = { id: 'R' + (C._nextId++), x: pt.x, y: pt.y, at: C.hours, grid: T().gridName(th.id, pt.x, pt.y), route: pt.route.name,
+                    course: Math.round(norm360(Math.atan2(dx, -dy) * 180 / Math.PI)), speedKn: Math.round(6 + rnd() * 4),
+                    size: Math.round(lerp(th.convoy.ships, rnd())), escorts: Math.round(lerp(th.convoy.escorts, rnd())), strength: 1, pack: true };
+      C.reports.unshift(rep); if (C.reports.length > 12) C.reports.pop(); trackOf(rep);
+      const who = radioGerman() ? 'U-' + (100 + Math.floor(rnd() * 880)) : C.theater === 'PACIFIC' ? '아군 잠수함' : '정찰기';
+      const whoEn = radioGerman() ? who : C.theater === 'PACIFIC' ? 'A friendly submarine' : 'A scout plane', whoJa = radioGerman() ? who : C.theater === 'PACIFIC' ? '友軍潜水艦' : '偵察機';
+      o.reportId = rep.id; o.grid = rep.grid; o.x = pt.x; o.y = pt.y;
+      o.deadline = C.hours + Math.min(96, Math.max(36, pt.nm / kn * 1.5 + 24));
+      o.title = '집결 — ' + rep.grid + ' 선단';
+      const hrs = Math.round(o.deadline - C.hours);
+      o.text = who + ' 가 격자 ' + rep.grid + ' 에서 선단 촉접 — 침로 ' + String(rep.course).padStart(3, '0') + '°, ' + rep.speedKn + '노트, ' + rep.size + '척. ' + hrs + '시간 안에 붙어 공격하라.';
+      o.textEn = whoEn + ' has a convoy in ' + rep.grid + ' — course ' + String(rep.course).padStart(3, '0') + '°, ' + rep.speedKn + ' kn, ' + rep.size + ' ships. Close and attack within ' + hrs + ' h.';
+      o.textJa = whoJa + 'が' + rep.grid + 'で船団に触接 — 針路' + String(rep.course).padStart(3, '0') + '°、' + rep.speedKn + 'ノット、' + rep.size + '隻。' + hrs + '時間以内に接近し攻撃せよ。';
+    } else if (kind === 'LINE' || kind === 'WEATHER') {
+      const pt = radioRoutePoint(th, kind === 'LINE' ? 50 : 40, kind === 'LINE' ? 200 : 160);
+      o.x = pt.x; o.y = pt.y; o.grid = T().gridName(th.id, pt.x, pt.y); o.radius = kind === 'LINE' ? 1.3 : 1.0;
+      o.hours = kind === 'LINE' ? 18 + Math.round(rnd() * 12) : 0;
+      o.deadline = C.hours + pt.nm / kn * 1.4 + o.hours + 24;
+      const hrs = Math.round(o.deadline - C.hours);
+      if (kind === 'LINE') {
+        o.title = '초계선 — 격자 ' + o.grid;
+        o.text = '격자 ' + o.grid + ' 초계선에 들어가 ' + o.hours + '시간 머물러라. 시한 ' + hrs + '시간.';
+        o.textEn = 'Join the patrol line in ' + o.grid + ' and hold it for ' + o.hours + ' h. Deadline ' + hrs + ' h.';
+        o.textJa = o.grid + 'の哨戒線に入り' + o.hours + '時間とどまれ。期限' + hrs + '時間。';
+      } else {
+        o.title = '기상 보고 — 격자 ' + o.grid;
+        o.text = '격자 ' + o.grid + ' 에서 기상 전문을 보내라. 송신은 적 방위측정에 잡힌다. 시한 ' + hrs + '시간.';
+        o.textEn = 'Send a weather report from ' + o.grid + '. The transmission will be DF\'d. Deadline ' + hrs + ' h.';
+        o.textJa = o.grid + 'から気象電報を送れ。送信は敵の方位測定に捕まる。期限' + hrs + '時間。';
+      }
+    } else {
+      const sk = C.theater === 'PACIFIC' ? 'LIFEGUARD' : C.theater === 'EASTPAC' ? 'DRUMS' : 'MINES', N = SPECIAL_NAME[sk];
+      R.specialUsed = true; C.specV676 = { kind: sk, state: 'OFFER', radioId: o.id };
+      o.special = sk; o.deadline = C.hours + 72; o.title = '특별 명령 — ' + N[0];
+      o.text = '특별 명령 — ' + N[0] + '. 지도의 🎯 단추로 시작한다. 시한 72시간.';
+      o.textEn = 'Special order — ' + N[1] + '. Start it with the 🎯 button on the chart. Deadline 72 h.';
+      o.textJa = '特別命令 — ' + N[2] + '。海図の🎯ボタンで開始。期限72時間。';
+    }
+    R.list.push(o);
+    sayV('사령부 무전 — ' + o.text, 'HQ radio — ' + o.textEn, '司令部無電 — ' + o.textJa, 'radio', 'orders');
+    return o;
+  }
+  function radioFinish(o, ok, ko, en, ja, events) {
+    if (ok) o.done = true; else o.failed = true;
+    o.closedAt = C.hours;
+    sayV(ko, en, ja, 'radio', 'orders');
+    events.push({ kind: ok ? 'RADIO_DONE' : 'RADIO_FAIL', order: o });
+  }
+  /* advance 한 조각마다 — 새 명령이 오면 true(시간을 멈춘다) */
+  function radioTick(th, dt, events) {
+    const R = ensureRadio(); if (!R) return false;
+    for (const o of R.list) {
+      if (o.done || o.failed) continue;
+      if (o.kind === 'LINE') {
+        if (Math.hypot(o.x - C.x, o.y - C.y) <= o.radius) { o.progress += dt;
+          if (o.progress >= o.hours) radioFinish(o, true, '명령 달성 — 초계선 ' + o.grid + ' ' + o.hours + '시간.', 'Order done — patrol line ' + o.grid + ', ' + o.hours + ' h.', '命令達成 — 哨戒線 ' + o.grid + '。', events); }
+      } else if (o.kind === 'WEATHER') {
+        if (Math.hypot(o.x - C.x, o.y - C.y) <= o.radius) {
+          C.alert = clamp((C.alert || 0) + 0.10, 0, 1); o.progress = 1;
+          radioFinish(o, true, '기상 전문 송신 — 사령부 수신 확인. 적 방위측정에 잡혔을 것이다.', 'Weather report sent — HQ acknowledges. The enemy will have a bearing on us.', '気象電報送信 — 司令部受信。敵の方位測定に捕まったはずだ。', events);
+        }
+      } else if (o.kind === 'SPECIAL') {
+        const s = C.specV676;
+        if (s && s.radioId === o.id && s.state === 'DONE') radioFinish(o, s.res !== 'DAWN', s.res !== 'DAWN' ? '특별 명령 보고 — ' + o.title.replace('특별 명령 — ', '') + ' 끝.' : '특별 명령 — 새벽까지 해내지 못했다.', s.res !== 'DAWN' ? 'Special order reported done.' : 'Special order — dawn came first.', s.res !== 'DAWN' ? '特別命令 — 完了報告。' : '特別命令 — 夜明けまでに果たせず。', events);
+      }
+      if (!o.done && !o.failed && C.hours > o.deadline) {
+        if (o.kind === 'SPECIAL' && C.specV676 && C.specV676.radioId === o.id && C.specV676.state === 'OFFER') C.specV676.state = 'EXPIRED';
+        radioFinish(o, false, '명령 시한 초과 — ' + o.title + '.', 'Order deadline passed — ' + o.title + '.', '命令期限超過 — ' + o.title + '。', events);
+      }
+    }
+    if (C.hours >= R.nextAt) {
+      R.nextAt = C.hours + 60 + rnd() * 60;
+      const late = C.hours > (C.patrolHours || 0) - 48 || C.fuel < 0.25 || C.homeArrival;
+      if (!late && radioActive().length < 2) { const o = radioIssue(th); if (o) { events.push({ kind: 'RADIO_ORDER', order: o }); return true; } }
+    }
+    return false;
+  }
+  /* 집결 명령 — 그 선단에 붙어 교전이 시작되면 달성 */
+  function radioOnEngage(rid, events) {
+    const R = C && C.radio; if (!R) return;
+    for (const o of R.list) if (o.kind === 'GATHER' && o.reportId === rid && !o.done && !o.failed)
+      radioFinish(o, true, '명령 달성 — ' + o.grid + ' 선단에 붙었다. 사령부에 촉접 보고.', 'Order done — in contact with the ' + o.grid + ' convoy. Contact report sent.', '命令達成 — ' + o.grid + 'の船団に接触。', events);
+  }
+  function radioSummary() {
+    const R = C && C.radio; if (!R) return [];
+    return R.list.map(o => ({ id: o.id, kind: o.kind, title: o.title, done: !!o.done,
+      failed: !!o.failed || (!o.done && C.hours > o.deadline), reward: o.reward, penalty: o.penalty }));
+  }
+
   function advance(hours, opts) {
     if (!C || C.status !== 'AT_SEA') return { events: [], stopped: true };
     opts = opts || {};
@@ -22120,6 +22263,8 @@ window.Campaign = (function () {
       }
       /* ── 특수초계 ── */
       updateSpecialOrder(th,dt,events);
+      /* ── v6.75 무전 명령 ── */
+      if (radioTick(th, dt, events)) return { events: events, stopped: true };
       /* ── 접근 금지 구역 ──
          들어가는 것을 막지는 않는다. 다만 들어가면 조용히 넘어가지 않는다. */
       const zone = forbiddenZone();
@@ -22493,6 +22638,7 @@ window.Campaign = (function () {
                            reward: C.orders.reward } : null,
       eventTasks: (C.eventTasks || []).map(t => ({ id: t.id, title: t.title,
                     done: !!t.done, progress: t.progress })),
+      radioOrders: radioSummary(),
       docks: C.docks || 0,
       rescued: (C.rescuedDelivered || 0) + (C.rescued || 0),
       rescuedDelivered: C.rescuedDelivered || 0, rescuedOnboard: C.rescued || 0,
@@ -22981,6 +23127,17 @@ window.Campaign = (function () {
         else if (k.kind === 'INTERCEPT') out.push({ src: 'TASK', type: 'INTERCEPT', title: t.title + ' · ' + k.route, route: k.route, progress: t.progress || 0, goal: k.need, unit: '척', done: !!t.done });
         else if (k.kind === 'BOMBARD') { const s = k.targetId ? shore(k.targetId) : null; out.push({ src: 'TASK', type: 'BOMBARD', title: t.title + ' · ' + (k.targetName || '연안 목표'), x: s && s.x, y: s && s.y, progress: t.done ? 1 : 0, goal: 1, unit: '', done: !!t.done }); }
       }
+      /* v6.75 무전 명령 — 끝나지 않은 것과 방금 끝난 것(12시간) */
+      for (const o of ((C.radio && C.radio.list) || [])) {
+        if ((o.done || o.failed) && C.hours - (o.closedAt || 0) > 12) continue;
+        const left = Math.max(0, Math.round(o.deadline - C.hours)), tail = o.done || o.failed ? '' : ' · 남은 ' + left + 'h';
+        if (o.kind === 'LINE') out.push({ src: 'RADIO', type: 'GRID', title: '무전 · ' + o.title + tail, x: o.x, y: o.y, radius: o.radius, progress: +(o.progress || 0), goal: o.hours, unit: 'h', done: !!o.done, failed: !!o.failed });
+        else if (o.kind === 'WEATHER') out.push({ src: 'RADIO', type: 'GRID', title: '무전 · ' + o.title + tail, x: o.x, y: o.y, radius: o.radius, progress: 0, goal: 0, unit: '', done: !!o.done, failed: !!o.failed, hint: '원에 들어가면 송신합니다' });
+        else if (o.kind === 'GATHER') { const r = C.reports.find(z => z.id === o.reportId), cell = th.grid.nmPerCell;
+          let x = o.x, y = o.y; if (r) { const age = C.hours - r.at, a = r.course * Math.PI / 180; x = r.x + Math.sin(a) * r.speedKn * age / cell; y = r.y - Math.cos(a) * r.speedKn * age / cell; }
+          out.push({ src: 'RADIO', type: 'TRACK', title: '무전 · ' + o.title + tail, x: x, y: y, done: !!o.done, failed: !!o.failed, hint: '추정 위치 — 붙어서 교전을 시작하십시오' }); }
+        else if (o.kind === 'SPECIAL') out.push({ src: 'RADIO', type: 'NOTE', title: '무전 · ' + o.title + tail, done: !!o.done, failed: !!o.failed });
+      }
       return out;
     },
     /* v6.44.1 — 특수초계의 지금 상태: 무엇이 필요하고, 지금 진행 중인지, 막혀 있으면 왜인지, 끝났는지 */
@@ -23002,6 +23159,7 @@ window.Campaign = (function () {
     detectNm: function (size) { return C ? detectNm(size) : 0; },
     radarHelps: function () { return radarHelps(); },
     detectNmSub: function (size) { if (!C) return 0; const s = C.surfaced, k = C.snorkel; C.surfaced = false; C.snorkel = false; const v = detectNm(size); C.surfaced = s; C.snorkel = k; return v; },
+    radioOrders: function () { if (!C) return []; ensureRadio(); return C.radio.list.map(o => Object.assign({ left: Math.max(0, o.deadline - C.hours) }, o)); },
     _trackTruth: function (id) { const r = C && C.reports.find(z => z.id === id); return r ? trackOf(r) : null; },
     beginEncounter: beginEncounter, resolveEncounter: resolveEncounter, abortEncounter: abortEncounter,
     /* 발밑의 바다 — 지도와 항해 패널이 읽는다 */
@@ -24222,6 +24380,11 @@ window.War = (function () {
     const ordRewarded = ordDone && !ordFree;
     if (W.orders && ord) W.orders.done=ordDone;
     if (ordRewarded) gainFame(ord.reward||0);
+    let radioStatV675 = null;
+    /* v6.75 무전 명령 — 해낸 것은 더하고, 시한을 넘긴 것은 조금 깎는다 */
+    { const ro = Array.isArray(report.radioOrders) ? report.radioOrders : []; let rd = 0, rf = 0;
+      for (const o of ro) { if (o.done) { rd++; gainFame(o.reward || 0); } else if (o.failed) { rf++; gainFame(-(o.penalty || 0)); } }
+      radioStatV675 = ro.length ? { radioDone: rd, radioFailed: rf, radioTotal: ro.length } : null; }
     if (ord && ord.special) {
       W.specialPatrols=W.specialPatrols||{attempted:0,completed:0,byKind:{}};
       W.specialPatrols.attempted++;
@@ -24275,6 +24438,7 @@ window.War = (function () {
       detectedSec: report.detectedSec||0, lostContactTimes: report.lostContactTimes||0,
       memoryChanges: memoryChanges, crewGrowth: crewGrowth, crewAverage: W.crew, rivalResults: rivalResults,
     };
+    if (radioStatV675) Object.assign(entry, radioStatV675);
     entry.debrief=debriefFor(report,entry);
     if (entry.specialPatrol) entry.debrief.notes.push((entry.specialPatrol.done?'특수초계 완수 · ':'특수초계 미완 · ')+(entry.specialPatrol.title||'특수초계'));
     if (crewGrowth.length) {
@@ -25858,6 +26022,7 @@ window.UBOAT_LEARNING = (function () {
     { term: '전황 (Escalation)', text: '전역이 흐를수록 적이 두꺼워지는 정도. 호위 척수가 늘고, 항공 초계가 잦아지고, 신참 호위가 사라지고 **베테랑·사냥개**로 바뀐다. 되돌아오지 않는다.' },
     { term: '명성 · 계급 · 훈장', text: '격침 톤수와 명령 달성으로 쌓이는 함장 개인의 기록. 명성이 차면 계급이 오르고 훈장이 붙는다. **격침되면 거기서 끝나고 새 함장이 이어받는다** — 부대의 누적 전과만 남는다.' },
     { term: '승조원 경력', text: '승조원을 하나의 숫자로 올리지 않고 **부장·항해사·청음수·관측원·어뢰사관·기관장·손상통제** 일곱 자리의 경력을 따로 기록한다. 초계 일수와 실제 수행한 업무에 따라 각 자리의 숙련이 다르게 오른다. 청음수는 교전과 접촉 절단 경험, 어뢰사관은 실제 공격과 어뢰 효율, 기관장은 장거리 항해, 손상통제는 피해를 입고 살아 돌아온 경험에서 더 많이 배운다. 단계는 **초임 → 숙련 → 베테랑 → 노련**이다. 함이 격침되면 그 승조원 경력도 잃고 새 승조원이 편성된다. 사령부의 숙련 보충병 지원은 살아 있는 승조원 각 자리의 숙련을 끌어올린다.' },
+    { term: '무전 명령', text: '초계 중에도 사령부가 **무전으로 새 명령**을 보낸다(약 2.5~5일에 한 번, 동시에 둘까지). **집결** — 다른 보트·정찰기가 잡은 선단에 붙어 교전을 시작하라. **초계선** — 표시한 격자에 정해진 시간 머물러라. **기상 보고**(독일 보트) — 표시한 격자에서 송신하라, 적 방위측정에 잡혀 경계가 오른다. **특별 명령**(초계마다 한 번까지) — 기뢰 부설·구조 당번·두더지 수송, 지도의 🎯 단추로 시작. 명령마다 **시한**이 있다. 해내면 귀항 때 명성이 오르고, 시한을 넘기면 조금 깎인다. 예정 기간 끝 이틀·연료 25% 아래에서는 새 명령이 오지 않는다. 함내 「통신사」 줄과 지도 하늘색 표식에서 남은 시간을 본다.' },
     { term: '특수초계', text: '일반 격침명령과 다른 목적을 가진 초계. 전구에 따라 **기뢰 부설·기상관측·요원 상륙·항만 감시·라이프가드·함재기 정찰**이 나온다. 목적지까지의 항해와 기상·항공초계·적 조우는 평소와 똑같이 진행되며, 임무 조건을 실제로 만족해야 완료된다. 특수초계는 연속으로 배정되지 않는다.' },
     { term: '경쟁 함장', text: '같은 전구에서 별도로 초계를 도는 세 명의 NPC 함장. 플레이어 전과를 따라잡도록 보정하지 않고 **성향·숙련·상선 교통·전역의 기억·전황·운**으로 자기 결과를 만든다. 귀항 전과판에서 누적 전과와 상태를 볼 수 있고, 손상으로 수리하거나 통신 두절 뒤 미귀환 처리될 수도 있다. 전대의 최근 소식은 장거리 항해 중 승조원 대화의 이야깃거리가 된다.' },
     { term: '승조원 숙련', text: '각 자리의 경력에서 나온 현재 능력치. 청음·관측·항해·손상통제와 **어뢰 해법의 정확도** 같은 해당 자리 업무에 적용된다. 어뢰사관 숙련은 잠망경 거리·방위와 침로·속력 해법이 덜 흔들리고 더 빨리 굳게 하지만 **어뢰 명중 판정 자체를 직접 올리지는 않는다**(→ 「어뢰 해법과 숙련」).' },
@@ -36527,7 +36692,7 @@ window.Lang.add('ja', {
     /* v6.12 특수초계 목적지 — 전과용 무전 보고와 다른 백색/호박 표식이다. */
     /* v6.44.2 — 명령·기한 임무 표식: 명령은 하늘색, 기한 임무는 호박색, 끝나면 초록 ✓ */
     for (const ms of (Campaign.missions ? Campaign.missions() : [])) {
-      const col = ms.done ? '61,255,160' : ms.src === 'ORDER' ? '143,208,255' : '255,176,32';
+      const col = ms.done ? '61,255,160' : ms.failed ? '150,150,150' : (ms.src === 'ORDER' || ms.src === 'RADIO') ? '143,208,255' : '255,176,32';
       const prog = ms.goal ? (ms.unit === 'h' ? Math.min(ms.goal, +ms.progress.toFixed(1)) + '/' + ms.goal + 'h' : ms.unit ? ms.progress + '/' + ms.goal + ms.unit : '') : '';
       const label = (ms.done ? '✓ ' : '') + ms.title + (prog && !ms.done ? ' · ' + prog : ms.done ? ' · 완료' : '');
       if (ms.type === 'GRID' && Number.isFinite(ms.x)) {
@@ -36536,13 +36701,18 @@ window.Lang.add('ja', {
         c.strokeStyle = 'rgba(' + col + ',.85)'; c.lineWidth = 1.6; c.setLineDash(ms.done ? [] : [6, 5]); c.beginPath(); c.arc(q[0], q[1], rr, 0, 7); c.stroke(); c.setLineDash([]);
         if (!ms.done && ms.goal) { const f = Math.min(1, ms.progress / ms.goal); if (f > 0) { c.strokeStyle = 'rgba(61,255,160,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], rr + 3, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); c.stroke(); } }
         const inside = Math.hypot(ms.x - C.x, ms.y - C.y) <= (ms.radius || 1.5);
-        LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done ? (inside ? '진행 중 — 원 안에 머무르십시오' : '원 안에 머무르면 시간이 쌓입니다') : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: rr + 5 });
+        LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done && !ms.failed ? (ms.hint || (inside ? '진행 중 — 원 안에 머무르십시오' : '원 안에 머무르면 시간이 쌓입니다')) : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: rr + 5 });
       } else if (ms.type === 'INTERCEPT') {
         const r = (sc.t.routes || []).find(z => z.name === ms.route); if (!r) continue;
         c.save(); c.strokeStyle = 'rgba(' + col + ',' + (ms.done ? .55 : .7) + ')'; c.lineWidth = 3; c.setLineDash([12, 6]); c.beginPath();
         r.pts.forEach((p, i) => { const q = wpx(sc, p[0], p[1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); c.restore();
         const m = r.pts[Math.floor(r.pts.length / 2)], q = wpx(sc, m[0], m[1]);
         LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done ? '이 항로의 선단·단독선을 격침하십시오' : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 7, gap: 8 });
+      } else if (ms.type === 'TRACK' && Number.isFinite(ms.x)) {         /* v6.75 집결 명령 — 선단 추정 위치 */
+        const q = wpx(sc, ms.x, ms.y);
+        c.strokeStyle = 'rgba(' + col + ',.9)'; c.lineWidth = 1.8; c.setLineDash(ms.done || ms.failed ? [] : [3, 4]);
+        c.beginPath(); c.arc(q[0], q[1], 16, 0, 7); c.stroke(); c.setLineDash([]);
+        LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done && !ms.failed ? ms.hint : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: 20 });
       } else if (ms.type === 'BOMBARD' && Number.isFinite(ms.x)) {
         const q = wpx(sc, ms.x, ms.y);
         c.strokeStyle = 'rgba(' + col + ',.9)'; c.lineWidth = 1.8; c.setLineDash(ms.done ? [] : [4, 4]); c.beginPath(); c.arc(q[0], q[1], 13, 0, 7); c.stroke(); c.setLineDash([]);
@@ -36751,6 +36921,8 @@ window.Lang.add('ja', {
         ' · ' + (Math.floor(C.hours / 24) + 1) + '/' + Math.round(C.patrolHours / 24) + '일')), null],
       ...((C.eventTasks || []).length ? [['기한 임무', (C.eventTasks || []).map(t => { const k = t.task || {};
           return (t.done ? '✓ ' : '') + t.title + (t.done ? ' 완료' : k.kind === 'GRID' ? ' [' + Math.min(k.hours, +(t.progress || 0).toFixed(1)) + '/' + k.hours + 'h]' : k.kind === 'INTERCEPT' ? ' [' + (t.progress || 0) + '/' + k.need + '척]' : ''); }).join(' · '), null]] : []),
+      ...(((C.radio && C.radio.list) || []).some(o => !o.done && !o.failed) ? [['통신사', ((C.radio && C.radio.list) || []).filter(o => !o.done && !o.failed)
+          .map(o => o.title + (o.kind === 'LINE' ? ' [' + Math.min(o.hours, +(o.progress || 0).toFixed(1)) + '/' + o.hours + 'h]' : '') + ' · 남은 ' + Math.max(0, Math.round(o.deadline - C.hours)) + 'h').join(' / '), null]] : []),
       ['항해사', exp('nav') + (C.navMode === 'ROUTE'
         ? '항해 중 — 남은 경유점 ' + Math.max(0, C.route.length - C.routeIndex) + '개'
         : (C.route.length ? '대기 — 경유점 ' + C.route.length + '개 찍힘' : '대기 — 항로 없음')), null],
@@ -37105,6 +37277,15 @@ window.Lang.add('ja', {
       if(window.Snd&&Snd.event) Snd.event('uireject',{});
       worldTip('경고 — ' + e.zone.name + ' 은(는) 막힌 구역입니다. ' +
         (e.zone.storm ? '태풍 속에서는 선체가 상합니다.' : '적 경계가 빠르게 오릅니다.'));
+    } else if (e.kind === 'RADIO_ORDER') {                 /* v6.75 무전 명령 */
+      if(window.Snd&&Snd.event) Snd.event('radio',{urgent:true});
+      worldTip(LL('사령부 무전 — ','HQ radio — ','司令部無電 — ') + LL(e.order.text, e.order.textEn || e.order.text, e.order.textJa || e.order.text));
+    } else if (e.kind === 'RADIO_DONE') {
+      if(window.Snd&&Snd.event) Snd.event('taskdone',{});
+      worldTip(LL('명령 달성 — ','Order done — ','命令達成 — ') + e.order.title);
+    } else if (e.kind === 'RADIO_FAIL') {
+      if(window.Snd&&Snd.event) Snd.event('uireject',{});
+      worldTip(LL('명령 시한 초과 — ','Deadline passed — ','期限超過 — ') + e.order.title);
     } else if (e.kind === 'REPORT') {
       if(window.Snd&&Snd.event) Snd.event('radio',{urgent:true});
       worldTip('무전 수신 — ' + e.report.grid + ' 에 선단.');
@@ -37537,6 +37718,7 @@ window.Lang.add('ja', {
       $('patrolDebriefNote').textContent=(career.debrief.notes||[]).join(' · ');
       $('patrolDebriefGain').textContent='명성 +'+(career.fameGain||0)+' · 지원 우선권 +'+(career.supportGain||0)+
         (career.newCommendations&&career.newCommendations.length ? ' · 표창 '+career.newCommendations.map(x=>x.name).join(', ') : '')+
+        (career.radioTotal ? ' · '+LL('무전 명령 ','Radio orders ','無電命令 ')+career.radioDone+'/'+career.radioTotal : '') +
         (career.refitReady ? ' · '+LL('정비창 개조 1건 — 사령부에서 고르십시오','Refit ready — choose at HQ','改装1件 — 司令部で選択') : '');
     } else $('patrolDebrief').style.display='none';
     const rr=career&&career.rivalResults?career.rivalResults:[];
@@ -53579,6 +53761,7 @@ window.EP_LB_V667 = {"scen": {"NORMAL": {"w": 5, "intro": ["기름 막 위로 �
 
   function offer() {
     const C = CS(); if (!C || C.status !== 'AT_SEA' || C.specV676) return;
+    if (C.radio) return;                       /* v6.75 — 특별 명령은 이제 무전 명령으로만 온다 */
     if (C.specRollAtV676 == null) C.specRollAtV676 = (C.hours || 0) + 48 + R() * 96;
     if ((C.hours || 0) < C.specRollAtV676) return;
     C.specV676 = R() < 0.45 ? { kind: kindOf(C.theater), state: 'OFFER' } : { state: 'NONE' };
@@ -53643,7 +53826,7 @@ window.EP_LB_V667 = {"scen": {"NORMAL": {"w": 5, "intro": ["기름 막 위로 �
   function end(res) {
     const s = S; if (!s || s.done) return; s.done = true; s.res = res;
     const C = s.C, n = s.objs.filter(o => o.done).length, K = KIND[s.k];
-    C.specV676.state = 'DONE'; C.hours = (C.hours || 0) + 8; C.surfaced = false;
+    C.specV676.state = 'DONE'; C.specV676.res = res; C.hours = (C.hours || 0) + 8; C.surfaced = false;
     let fame = res === 'OK' ? 3 : n ? 1 : 0, mor = res === 'OK' ? 0.05 : res === 'BLOWN' ? -0.03 : 0.01, dmg = 0;
     if (res === 'BLOWN') { dmg = 3 + Math.round(R() * 6); C.hull = clamp((C.hull || 100) - dmg, 1, 100); C.alert = clamp((C.alert || 0) + 0.25, 0, 1); }
     if (s.hit) { const d2 = s.hit * 3; dmg += d2; C.hull = clamp((C.hull || 100) - d2, 1, 100); }
