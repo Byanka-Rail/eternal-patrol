@@ -130,7 +130,7 @@ public final class EternalVoiceBridge implements Closeable {
         String v = normalizeVoice(voice);
         String m = normalizeMood(mood);
         float s = (float) Math.max(0.72, Math.min(1.35, speed));
-        float g = (float) Math.max(0.55, Math.min(1.0, gain));
+        float g = (float) Math.max(0.12, Math.min(1.0, gain));   // v6.90: 숨죽임(QUIET)이 실제로 작게 들리도록 하한을 내린다
         int pause = Math.max(0, Math.min(400, pauseMs));
         float pt = (float) (Double.isNaN(pitch) ? 1.0 : Math.max(0.75, Math.min(1.33, pitch)));
 
@@ -268,7 +268,7 @@ public final class EternalVoiceBridge implements Closeable {
         }
         currentTrack = track;
         try {
-            track.setVolume(Math.max(0.55f, Math.min(1.0f, gain)));
+            track.setVolume(Math.max(0.12f, Math.min(1.0f, gain)));
             track.play();
             int offset = 0;
             while (offset < wav.length && !closed) {
