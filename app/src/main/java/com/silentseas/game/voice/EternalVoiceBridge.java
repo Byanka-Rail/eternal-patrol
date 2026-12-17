@@ -113,6 +113,16 @@ public final class EternalVoiceBridge implements Closeable {
      */
     @JavascriptInterface public void speakStyled2(String role, String voice, String text, String priority,
                                                   double speed, double gain, int pauseMs, String mood, double pitch) {
+        speakStyled3(role, voice, text, priority, speed, gain, pauseMs, mood, pitch, "dry");
+    }
+
+    /**
+     * v6.89.0: 소리 자리(fx). "phone" = 함내 전화(대역 제한·약한 찌그러짐·회선 잡음·키 소리),
+     * "room" = 발령소 안 육성(강철 선체의 짧은 반사), "dry" = 예전 그대로. 앞뒤 무음은 언제나 잘라
+     * 보고가 늦게 들리지 않게 한다.
+     */
+    @JavascriptInterface public void speakStyled3(String role, String voice, String text, String priority,
+                                                  double speed, double gain, int pauseMs, String mood, double pitch, String fx) {
         if (closed || !packManager.isReady()) return;
         String clean = normalizeText(text);
         if (clean.isEmpty()) return;
@@ -127,13 +137,13 @@ public final class EternalVoiceBridge implements Closeable {
         runtimeError = null;
         synchronized (queue) {
             long now = System.currentTimeMillis();
-            String dedupe = role + "|" + clean;
+            String dedupe = role + "|" + clean.replaceAll("<[a-z]+>", "").trim();
             Long last = recentText.get(dedupe);
             if (last != null && now - last < 2500) return;
             recentText.put(dedupe, now);
             recentText.entrySet().removeIf(e -> now - e.getValue() > 30_000);
 
-            SpeechTask task = new SpeechTask(role, v, clean, p, s, g, pause, m, pt);
+            SpeechTask task = new SpeechTask(role, v, clean, p, s, g, pause, m, pt, VoiceFx.normalize(fx));
             if ("P0".equals(p)) {
                 queue.clear();
                 interruptCurrent(false);
@@ -175,6 +185,7 @@ public final class EternalVoiceBridge implements Closeable {
                         float synthSpeed = Math.abs(task.pitch - 1f) < 0.005f ? task.speed : task.speed / task.pitch;
                         float[] wav = e.synthesizeKorean(task.text, task.voice, synthSpeed);
                         if (Math.abs(task.pitch - 1f) >= 0.005f) wav = pitchResample(wav, task.pitch);
+                        wav = VoiceFx.apply(VoiceFx.trim(wav, e.getSampleRate()), e.getSampleRate(), task.fx);
                         lastSynthesisMs = Math.max(0, System.currentTimeMillis() - started);
                         lastSamples = wav.length;
                         if (wav.length <= 0) throw new IllegalStateException("합성 결과가 비어 있습니다.");
@@ -318,6 +329,8 @@ public final class EternalVoiceBridge implements Closeable {
             o.put("engine", "Supertonic3-ONNX");
             o.put("voices", "M1,M2,M3,M4,M5");
             o.put("pitch", true);
+            o.put("fx", true);
+            o.put("tags", true);
             o.put("phase", phase);
             o.put("speaking", speaking);
             o.put("engineLoaded", engine != null);
@@ -359,7 +372,7 @@ public final class EternalVoiceBridge implements Closeable {
     }
 
     private static String normalizeText(String text) {
-        String s = text == null ? "" : text.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+        String s = SupertonicEngine.keepExpressionTags(text == null ? "" : text.replace('\n', ' ').replace('\r', ' '));
         if (s.length() > 220) s = s.substring(0, 220);
         return s;
     }
@@ -387,12 +400,12 @@ public final class EternalVoiceBridge implements Closeable {
     }
 
     private static final class SpeechTask {
-        final String role, voice, text, priority, mood;
+        final String role, voice, text, priority, mood, fx;
         final float speed, gain, pitch;
         final int pauseMs;
-        SpeechTask(String role, String voice, String text, String priority, float speed, float gain, int pauseMs, String mood, float pitch) {
+        SpeechTask(String role, String voice, String text, String priority, float speed, float gain, int pauseMs, String mood, float pitch, String fx) {
             this.role = role; this.voice = voice; this.text = text; this.priority = priority;
-            this.speed = speed; this.gain = gain; this.pauseMs = pauseMs; this.mood = mood; this.pitch = pitch;
+            this.speed = speed; this.gain = gain; this.pauseMs = pauseMs; this.mood = mood; this.pitch = pitch; this.fx = fx;
         }
     }
 }

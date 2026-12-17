@@ -292,9 +292,18 @@ public final class SupertonicEngine implements Closeable {
 
     private static String cleanForSpeech(String text) {
         String s = text == null ? "" : text.trim();
-        s = s.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+        s = keepExpressionTags(s);
         if (s.length() > 220) s = s.substring(0, 220);
         return s;
+    }
+
+    /** v6.89: Supertonic 3 표현 태그(<breath> <sigh> <laugh>)만 남기고 나머지 꺾쇠는 지운다. */
+    static String keepExpressionTags(String text) {
+        String s = text == null ? "" : text;
+        s = s.replaceAll("<(breath|sigh|laugh)>", "\u0001$1\u0002");
+        s = s.replaceAll("<[^>]*>", " ").replace('<', ' ').replace('>', ' ');
+        s = s.replace('\u0001', '<').replace('\u0002', '>');
+        return s.replaceAll("\\s+", " ").trim();
     }
 
     private static List<String> chunkKorean(String text, int maxChars) {
