@@ -12,7 +12,15 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
+import android.content.ContentValues;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.Build;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -51,6 +59,8 @@ public class MainActivity extends Activity {
     private static final long UPDATE_INTERVAL_MS = 30L * 60L * 1000L;
     private static final int REQ_BACKUP = 401;
     private static final int REQ_RESTORE = 402;
+    private static final int REQ_PICK_IMAGE = 403;   /* 옵션 — 함장 프로필 사진 */
+    private ValueCallback<Uri[]> fileCallback;
 
     private WebView webView;
     private SharedPreferences prefs;
@@ -97,6 +107,24 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(voiceBridge, "EternalVoice");
         /* 게임 화면의 「업데이트 확인」 단추가 부르는 통로 */
         webView.addJavascriptInterface(new AppBridge(), "EternalApp");
+        /* <input type=file> 를 열 수 있게 — 함장 프로필 사진 고르기 */
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("image/*");
+                    startActivityForResult(Intent.createChooser(i, "사진 고르기"), REQ_PICK_IMAGE);
+                    return true;
+                } catch (ActivityNotFoundException e) {
+                    fileCallback = null;
+                    Toast.makeText(MainActivity.this, "사진을 고를 앱이 없습니다.", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+            }
+        });
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -311,6 +339,13 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_IMAGE) {
+            if (fileCallback != null) {
+                fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                fileCallback = null;
+            }
+            return;
+        }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (requestCode == REQ_BACKUP && pendingBackupJson != null) {
@@ -366,6 +401,47 @@ public class MainActivity extends Activity {
     public class AppBridge {
         @android.webkit.JavascriptInterface public void checkUpdate() { main.post(() -> checkForUpdates(true)); }
         @android.webkit.JavascriptInterface public String gameVersion() { return currentGameVersion(); }
+        /* 결과 한 장 이미지 — 사진첩(Pictures/EternalPatrol)에 넣고 공유 창을 연다 */
+        @android.webkit.JavascriptInterface public boolean shareImage(String base64Png, String name) {
+            try {
+                byte[] png = Base64.decode(base64Png, Base64.DEFAULT);
+                String file = (name == null || name.isEmpty()) ? ("ETERNAL_PATROL_" + System.currentTimeMillis() + ".png") : name.replaceAll("[^A-Za-z0-9_.-]", "_");
+                Uri uri;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Images.Media.DISPLAY_NAME, file);
+                    v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/EternalPatrol");
+                    v.put(MediaStore.Images.Media.IS_PENDING, 1);
+                    uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) throw new IllegalStateException("insert failed");
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new IllegalStateException("no stream");
+                        out.write(png);
+                    }
+                    v.clear(); v.put(MediaStore.Images.Media.IS_PENDING, 0);
+                    getContentResolver().update(uri, v, null, null);
+                } else {
+                    Bitmap bmp = BitmapFactory.decodeByteArray(png, 0, png.length);
+                    String u = MediaStore.Images.Media.insertImage(getContentResolver(), bmp, file, "ETERNAL PATROL");
+                    if (u == null) throw new IllegalStateException("insert failed");
+                    uri = Uri.parse(u);
+                }
+                final Uri shared = uri;
+                main.post(() -> {
+                    Toast.makeText(MainActivity.this, "사진첩에 저장했습니다 (Pictures/EternalPatrol)", Toast.LENGTH_SHORT).show();
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("image/png");
+                    send.putExtra(Intent.EXTRA_STREAM, shared);
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try { startActivity(Intent.createChooser(send, "결과 이미지 공유")); } catch (ActivityNotFoundException ignored) {}
+                });
+                return true;
+            } catch (Exception e) {
+                main.post(() -> Toast.makeText(MainActivity.this, "이미지를 저장하지 못했습니다.", Toast.LENGTH_LONG).show());
+                return false;
+            }
+        }
     }
 
     @Override protected void onPause() {

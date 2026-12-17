@@ -43,6 +43,9 @@
     c.restore();
   }
   const isWar = u => !!(u && (u.kind === 'escort' || u.category === 'warship'));
+  /* 비슷한 함종 — 정확히 맞히지 못했어도 같은 갈래면 △ (구축함 ↔ 호위함, 경순 ↔ 중순, 상선 ↔ 유조선) */
+  const FAMILY = { ESCORT: 'small', DESTROYER: 'small', LIGHT_CRUISER: 'cruiser', HEAVY_CRUISER: 'cruiser',
+                   CARRIER: 'air', SEAPLANE_CARRIER: 'air', MERCHANT: 'trade', TANKER: 'trade', BATTLESHIP: 'capital' };
 
   /* ─────────── 사진 한 장 ───────────
      잠망경으로 찍은 기록 사진처럼 — 바랜 색, 입자, 모서리 그늘. 격침된 배는 기울어 가라앉고 연기를 올린다. */
@@ -138,13 +141,15 @@
       tracked.push({ c: c, u: u });
     }
     const hasTruth = (g.replay.truth || []).length > 1;
-    if (!sunk.length && !tracked.length && !hasTruth) { box.remove(); return; }
+    /* 한 장 요약은 늘 만들 수 있다 */
     let html = '';
     if (sunk.length) html += '<h4>' + T('격침한 배', 'Ships sunk', '撃沈した艦船') + '</h4><div class="epRow" id="epDbSunk"></div>';
     if (tracked.length) html += '<h4>' + T('추적한 배 — 우리가 본 것과 실제', 'Ships tracked — what we thought and what they were', '追跡した艦船 — 判断と実際') + '</h4><div class="epRow" id="epDbTrk"></div>';
+    html += '<button class="go" id="epDbCard" type="button">' + T('결과 한 장 이미지', 'One-page result image', '結果を一枚の画像に') + '</button>';
     if (hasTruth) html += '<button class="go" id="epDbTruth" type="button">' + T('3D 복기 — 실제로 일어난 일', '3D replay — what really happened', '3D再現 — 実際に起きたこと') + '</button>';
     box.innerHTML = html;
     if (hasTruth) $('epDbTruth').addEventListener('click', () => openTruth(g));
+    $('epDbCard').addEventListener('click', () => openSummary());
     const card = (cv, title, lines) => {
       const d = document.createElement('div'); d.className = 'card';
       cv.className = 'ph'; d.appendChild(cv);
@@ -170,11 +175,12 @@
       const real = typeLabel(u.shipType) || (isWar(u) ? T('군함', 'warship', '軍艦') : T('상선', 'merchant', '商船'));
       const guessWar = guessId ? isWar({ category: window.WARSHIPS && WARSHIPS.TYPES[guessId] ? WARSHIPS.TYPES[guessId].category : null })
                              : c.classification === 'ESCORT' ? true : c.classification === 'MERCHANT' ? false : null;
-      const ok = guessId ? guessId === u.shipType : (guessWar == null ? null : guessWar === isWar(u));
+      const ok = guessId ? (guessId === u.shipType ? true : (FAMILY[guessId] && FAMILY[guessId] === FAMILY[u.shipType]) ? 'near' : false)
+                         : (guessWar == null ? null : guessWar === isWar(u));
       const cl = closest(g.replay, u.id);
       const row = $('epDbTrk'); if (!row) return;
       row.appendChild(card(ph, c.id + ' — ' + (u.name || className(u)), [
-        T('우리 판단 ', 'We thought ', '判断 ') + '<i>' + esc(guess) + '</i>' + (ok === true ? ' <em class="ok">✓</em>' : ok === false ? ' <em class="no">✗</em>' : ''),
+        T('우리 판단 ', 'We thought ', '判断 ') + '<i>' + esc(guess) + '</i>' + (ok === true ? ' <em class="ok">✓</em>' : ok === 'near' ? ' <em class="near">△ ' + T('비슷한 함종', 'close', '近い') + '</em>' : ok === false ? ' <em class="no">✗</em>' : ''),
         T('실제 ', 'Actually ', '実際 ') + '<i>' + esc(className(u)) + '</i> · ' + esc(real) + (u.tonnage ? ' · ' + Math.round(u.tonnage).toLocaleString() + T('톤', ' t', 't') : ''),
         cl != null ? T('가장 가까이 ', 'closest ', '最接近 ') + Math.round(cl).toLocaleString() + 'm' : '']));
       k++;
@@ -389,6 +395,329 @@
     $('epT3ev').innerHTML = evs.map(e => '<div>' + mmss(e.t) + ' · ' + esc(e.text) + '</div>').join('');
   }
 
+  /* ─────────── 한 장 요약 이미지 ───────────
+     친구에게 보내는 한 장. 결과 · 숫자 · 어뢰 · 하이라이트(격침 장면과 가장 위험했던 순간) · 전장 지도.
+     밝은 종이 바탕 — 게임 화면과 다른 「보고서」의 얼굴. */
+  const CC = { bg: '#eef1f4', card: '#ffffff', line: '#d6dde3', ink: '#1c2329', dim: '#6a7680', blue: '#1f5f99',
+               green: '#1f7a4d', red: '#b03a2e', amber: '#a8741a', bar: '#6f9fc8' };
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function cardBox(c, x, y, w, h) { c.save(); c.shadowColor = 'rgba(30,50,70,.08)'; c.shadowBlur = 6; c.shadowOffsetY = 1;
+    rr(c, x, y, w, h, 12); c.fillStyle = CC.card; c.fill(); c.restore(); c.strokeStyle = CC.line; c.lineWidth = 1.5; rr(c, x, y, w, h, 12); c.stroke(); }
+  function tx(c, s, x, y, font, col, align) { c.font = font; c.fillStyle = col; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
+  function fitText(c, s, maxW) { if (c.measureText(s).width <= maxW) return s; while (s.length > 1 && c.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; }
+  const F = (w, px) => (w || 400) + ' ' + px + 'px "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif';
+  /* 위에서 내려다본 작은 지도 — 진실 기록으로 그린다 */
+  function miniMap(c, x, y, w, h, R, opt) {
+    c.save(); rr(c, x, y, w, h, 4); c.clip();
+    c.fillStyle = '#0f1820'; c.fillRect(x, y, w, h);
+    const span = opt.span, cx = opt.cx, cy = opt.cy, k = Math.min(w, h) / span;
+    const X = v => x + w / 2 + (v - cx) * k, Y = v => y + h / 2 - (v - cy) * k;
+    c.strokeStyle = 'rgba(143,208,255,.10)'; c.lineWidth = 1;
+    const st = span > 6000 ? 2000 : span > 2500 ? 1000 : 500;
+    for (let v = Math.floor((cx - span) / st) * st; v < cx + span; v += st) { c.beginPath(); c.moveTo(X(v), y); c.lineTo(X(v), y + h); c.stroke(); }
+    for (let v = Math.floor((cy - span) / st) * st; v < cy + span; v += st) { c.beginPath(); c.moveTo(x, Y(v)); c.lineTo(x + w, Y(v)); c.stroke(); }
+    const t0 = opt.t0 != null ? opt.t0 : -1e9, t1 = opt.t1 != null ? opt.t1 : 1e9;
+    const frames = (R.truth || []).filter(f => f.t >= t0 && f.t <= t1);
+    const path = (get, col, lw, dash) => { c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.beginPath(); let on = false;
+      for (const f of frames) { const q = get(f); if (!q) { on = false; continue; } if (on) c.lineTo(X(q[0]), Y(q[1])); else { c.moveTo(X(q[0]), Y(q[1])); on = true; } } c.stroke(); c.setLineDash([]); };
+    const ids = new Set(); for (const f of frames) { for (const r of f.s || []) ids.add('s' + r[0]); for (const r of f.e || []) ids.add('e' + r[0]); }
+    for (const id of ids) {
+      const esc = id[0] === 'e', uid = id.slice(1);
+      const hi = opt.hi && opt.hi === uid;
+      path(f => { const r = (esc ? f.e : f.s || []).find(z => z[0] === uid); return r && r[4] ? [r[1], r[2]] : null; },
+           esc ? 'rgba(255,106,90,.75)' : hi ? 'rgba(143,208,255,.95)' : 'rgba(143,208,255,.45)', hi ? 2.2 : 1.4);
+    }
+    for (const kk in R.torps || {}) { const a = R.torps[kk]; const pts = a.p.filter(p => p[0] >= t0 && p[0] <= t1); if (pts.length < 2) continue;
+      c.strokeStyle = a.hit ? '#ffcf7a' : 'rgba(255,255,255,.55)'; c.lineWidth = 1.3; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(X(p[1]), Y(p[2])) : c.moveTo(X(p[1]), Y(p[2]))); c.stroke(); }
+    path(f => [f.b[0], f.b[1]], '#3dffa0', 2);
+    for (const bm of R.booms || []) { if (bm[0] < t0 || bm[0] > t1) continue; const bx = X(bm[1]), by = Y(bm[2]);
+      if (bx < x || bx > x + w || by < y || by > y + h) continue;
+      c.strokeStyle = bm[4] ? 'rgba(255,176,32,.9)' : 'rgba(255,106,90,.6)'; c.lineWidth = 1.2; c.beginPath(); c.arc(bx, by, bm[4] ? 6 : 4, 0, 7); c.stroke(); }
+    for (const m of opt.sinks || []) { const sx = X(m[0]), sy = Y(m[1]); c.strokeStyle = '#ff6a5a'; c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(sx - 6, sy - 6); c.lineTo(sx + 6, sy + 6); c.moveTo(sx + 6, sy - 6); c.lineTo(sx - 6, sy + 6); c.stroke(); }
+    /* 방위 · 축척 */
+    tx(c, '↑N', x + 8, y + h - 10, F(600, 12), 'rgba(220,230,240,.8)');
+    const bar = st * k; c.strokeStyle = 'rgba(220,230,240,.7)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x + w - 10 - bar, y + h - 12); c.lineTo(x + w - 10, y + h - 12); c.stroke();
+    tx(c, (st >= 1000 ? st / 1000 + ' km' : st + ' m'), x + w - 10, y + h - 17, F(500, 11), 'rgba(220,230,240,.8)', 'right');
+    if (opt.label) tx(c, opt.label, x + 8, y + 16, F(500, 11), 'rgba(220,230,240,.75)');
+    c.restore();
+  }
+  function posAt(R, uid, t) {
+    let best = null;
+    for (const f of R.truth || []) { const r = (f.s || []).find(z => z[0] === uid) || (f.e || []).find(z => z[0] === uid);
+      if (r && (best == null || Math.abs(f.t - t) < Math.abs(best.t - t))) best = { t: f.t, x: r[1], y: r[2] }; }
+    return best;
+  }
+  async function buildSummary() {
+    const g = U() && U().state && U().state(); if (!g || !g.replay) return null;
+    const R = g.replay, a = U().aar ? U().aar() : {}, shots = U().shots ? U().shots() : [];
+    const q = window.EP_LASTQUICK || null;
+    const all = unitsAll(g);
+    const sunk = all.filter(u => (u.kind === 'escort' ? u.sunk : (u.alive === false && u.sinkT != null)));
+    const W = 1080, P = 36;
+    /* 하이라이트 고르기: 격침 장면(최대 3) + 가장 위험했던 순간 */
+    const hl = [];
+    for (const u of sunk.slice(0, 3)) {
+      const sp = u.sinkT != null ? posAt(R, u.id, u.sinkT) : null;
+      hl.push({ kind: 'sink', u: u, t: u.sinkT, at: sp });
+    }
+    let danger = null;
+    /* 물속에서 터진 것(폭뢰·헤지호그)만 — 어뢰 명중은 수면이다. 400m 밖이면 「위험」이라 부르지 않는다 */
+    for (const bm of R.booms || []) { if (bm[4] || bm[3] < 6) continue;
+      const f = frameAt(R, bm[0]); if (!f) continue; const b = f.f.b;
+      const d = Math.hypot(bm[1] - b[0], bm[2] - b[1], (bm[3] - b[2]));
+      if (!danger || d < danger.d) danger = { d: d, bm: bm, bx: b[0], by: b[1], bd: b[2] }; }
+    if (danger && danger.d > 400) danger = null;
+    if (danger && hl.length < 4) hl.push({ kind: 'danger', t: danger.bm[0], danger: danger });
+    const rowsHl = Math.ceil(hl.length / 2);
+    const H = 150 + 170 + 20 + 150 + 20 + 150 + 60 + rowsHl * 336 + 20 + 380 + 120;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    c.fillStyle = CC.bg; c.fillRect(0, 0, W, H);
+    /* 머리 */
+    let y = 64;
+    tx(c, 'ETERNAL PATROL', P, y, F(800, 34), CC.blue);
+    tx(c, T('전투 결과', 'Battle report', '戦闘結果'), P, y + 34, F(600, 19), CC.ink);
+    const seed = q && q.seed != null ? q.seed : null;
+    tx(c, seed != null ? T('판 번호 ', 'Seed ', 'シード ') + seed : (a.theater || ''), W - P, y, F(700, 22), CC.ink, 'right');
+    const d = new Date();
+    const sub = [q ? L2(q.theaterName) : null, q ? L2(q.scenarioKo) : null, 'v' + (window.EP_BUILD || ''),
+                 d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.'].filter(Boolean).join(' · ');
+    tx(c, sub, W - P, y + 30, F(400, 15), CC.dim, 'right');
+    c.strokeStyle = CC.line; c.lineWidth = 2; c.beginPath(); c.moveTo(P, y + 52); c.lineTo(W - P, y + 52); c.stroke();
+    /* 결과 · 숫자 */
+    y = 150;
+    const titleTxt = ($('endTitle') && $('endTitle').textContent || '').trim() || (a.survived ? T('생환', 'Survived', '生還') : T('상실', 'Lost', '喪失'));
+    const reasonTxt = ($('endReason') && $('endReason').textContent || '').trim();
+    const win = a.survived !== false;
+    cardBox(c, P, y, 300, 150);
+    tx(c, T('결과', 'Result', '結果'), P + 20, y + 30, F(400, 15), CC.dim);
+    c.font = F(800, 50); const tw = c.measureText(titleTxt).width; const fs = tw > 250 ? Math.floor(50 * 250 / tw) : 50;
+    tx(c, titleTxt, P + 150, y + 96, F(800, fs), win ? CC.green : CC.red, 'center');
+    /* 사유는 두 줄까지 */
+    c.font = F(400, 13); { const words = reasonTxt.split(' '); let l1 = '', l2 = '';
+      for (const wd of words) { if (!l2 && c.measureText(l1 + wd + ' ').width < 262) l1 += wd + ' '; else l2 += wd + ' '; }
+      tx(c, l1.trim(), P + 20, y + (l2 ? 118 : 132), F(400, 13), CC.dim); if (l2) tx(c, fitText(c, l2.trim(), 262), P + 20, y + 136, F(400, 13), CC.dim); }
+    const sx = P + 320, sw = W - P - sx; cardBox(c, sx, y, sw, 150);
+    const mmT = Math.round(a.elapsed || g.time || 0);
+    const cells = [
+      [T('경과', 'Elapsed', '経過'), Math.floor(mmT / 3600) + ':' + String(Math.floor(mmT / 60) % 60).padStart(2, '0') + ':' + String(mmT % 60).padStart(2, '0')],
+      [T('격침', 'Sunk', '撃沈'), (a.sunkCount || 0) + T('척', '', '隻')],
+      [T('격침 톤수', 'Tonnage', 'トン数'), (a.sunkTons || 0).toLocaleString()],
+      [T('어뢰 발사 · 명중', 'Torpedoes · hits', '魚雷 発射・命中'), (a.torpFired || 0) + ' · ' + (a.torpHit || 0)],
+      [T('피탐 시간', 'Detected', '被探知'), Math.round(a.detectedSec || 0) + T('초', 's', '秒')],
+      [T('선체 · 전지', 'Hull · battery', '船体・電池'), Math.max(0, Math.round(a.hp || 0)) + '% · ' + Math.round((a.battery || 0) * 100) + '%'],
+    ];
+    cells.forEach((cl, i) => { const cx = sx + 20 + (i % 3) * (sw - 40) / 3, cy = y + 30 + Math.floor(i / 3) * 64;
+      tx(c, cl[0], cx, cy, F(400, 14), CC.dim); tx(c, cl[1], cx, cy + 32, F(700, 27), CC.ink); });
+    /* 어뢰 · 결과 */
+    y += 170;
+    const half = (W - P * 2 - 20) / 2;
+    cardBox(c, P, y, half, 150);
+    tx(c, T('어뢰 종류', 'Torpedo types', '魚雷種別'), P + 20, y + 30, F(400, 15), CC.dim);
+    const byT = {}; for (const s of shots) { const o = byT[s.type] = byT[s.type] || { n: 0, h: 0 }; o.n++; if (s.hit) o.h++; }
+    const tnames = Object.keys(byT);
+    if (!tnames.length) tx(c, T('쏘지 않았다', 'None fired', '発射なし'), P + 20, y + 70, F(500, 17), CC.dim);
+    tnames.slice(0, 3).forEach((k, i) => { const yy = y + 66 + i * 30;
+      tx(c, k, P + 20, yy, F(700, 18), CC.ink);
+      tx(c, byT[k].n + T('발 · ', ' fired · ', '発 · ') + byT[k].h + T('명중', ' hit', '命中'), P + half - 20, yy, F(400, 16), CC.dim, 'right'); });
+    const bx2 = P + half + 20; cardBox(c, bx2, y, half, 150);
+    tx(c, T('어뢰의 끝', 'How they ended', '魚雷の結末'), bx2 + 20, y + 30, F(400, 15), CC.dim);
+    const CAUSE = { HIT: T('명중', 'Hit', '命中'), DUD: T('불발', 'Dud', '不発'), TARGET_EVADED: T('회피당함', 'Evaded', '回避'),
+                    DEPTH_MISS: T('밑으로 지나감', 'Ran under', '下を通過'), MISS: T('빗나감', 'Missed', '外れ'), PREMATURE: T('조기 폭발', 'Premature', '早爆') };
+    const byC = {}; for (const s of shots) { const k = s.dud ? 'DUD' : s.depthMiss ? 'DEPTH_MISS' : s.premat ? 'PREMATURE' : (s.cause === 'HIT' || s.cause === 'TARGET_EVADED') ? s.cause : 'MISS'; byC[k] = (byC[k] || 0) + 1; }
+    const ck = Object.keys(byC).sort((p1, p2) => byC[p2] - byC[p1]).slice(0, 3);
+    const mx = Math.max(1, ...Object.values(byC));
+    tx(c, T('계 ', 'Total ', '計 ') + shots.length + T('발', '', '発'), bx2 + half - 20, y + 30, F(700, 15), CC.amber, 'right');
+    ck.forEach((k, i) => { const yy = y + 66 + i * 30;
+      tx(c, CAUSE[k] || k, bx2 + 20, yy, F(400, 16), CC.ink);
+      c.fillStyle = k === 'HIT' ? CC.green : CC.bar; c.fillRect(bx2 + 150, yy - 13, (half - 260) * byC[k] / mx, 14);
+      tx(c, byC[k] + T('발', '', '発'), bx2 + half - 20, yy, F(700, 16), CC.ink, 'right'); });
+    /* 작은 칸 넷 */
+    y += 170;
+    const qw = (W - P * 2 - 60) / 4;
+    const gradeEl = $('endScore') && $('endScore').querySelector('div');
+    const grade = gradeEl ? gradeEl.textContent.trim() : '—';
+    const ptsM = ($('endScore') && $('endScore').textContent || '').match(/([\d,]+)\s*점/);
+    const trackedN = new Set((g.contacts || []).filter(c2 => c2.unitId).map(c2 => c2.unitId)).size;
+    const identOk = (g.contacts || []).filter(c2 => c2.unitId && c2.ident && (c2.ident.saved || c2.ident.top)).filter(c2 => { const u = all.find(z => z.id === c2.unitId); return u && (c2.ident.saved || c2.ident.top) === u.shipType; }).length;
+    const pats = (R.asw || []).filter(z => z.kind === 'PATTERN');
+    const quads = [
+      [T('평가', 'Grade', '評価'), [[grade, ptsM ? ptsM[1] + T('점', ' pts', '点') : '']]],
+      [T('접촉', 'Contacts', '接触'), [[T('추적', 'tracked', '追跡'), trackedN + T('척', '', '隻')], [T('함종 적중', 'ID right', '識別的中'), identOk + T('척', '', '隻')]]],
+      [T('대잠 공격', 'ASW attacks', '対潜攻撃'), [[T('폭뢰 묶음', 'DC patterns', '爆雷'), pats.length + T('회', '', '回')], [T('근접', 'near', '至近'), (a.dcNear || 0) + T('회', '', '回')]]],
+      [T('생환', 'Escape', '生還'), [[T('최대 심도', 'max depth', '最大深度'), Math.round(Math.max(0, ...(R.truth || []).map(f => f.b[2]))) + 'm'], [T('귀환', 'home', '帰還'), a.survived ? T('가능', 'yes', '可') : T('불가', 'no', '不可')]]],
+    ];
+    quads.forEach((qd, i) => { const xx = P + i * (qw + 20); cardBox(c, xx, y, qw, 150);
+      tx(c, qd[0], xx + 18, y + 30, F(400, 15), CC.dim);
+      qd[1].forEach((r2, j) => { if (i === 0) { tx(c, r2[0], xx + 18, y + 92, F(800, 46), CC.amber); tx(c, r2[1], xx + qw - 18, y + 90, F(700, 17), CC.ink, 'right'); return; }
+        tx(c, r2[0], xx + 18, y + 70 + j * 32, F(400, 16), CC.ink); tx(c, r2[1], xx + qw - 18, y + 70 + j * 32, F(700, 17), CC.ink, 'right'); }); });
+    /* 하이라이트 */
+    y += 190;
+    tx(c, T('하이라이트', 'Highlights', 'ハイライト'), P, y, F(700, 21), CC.ink);
+    y += 16;
+    const NUM = ['①', '②', '③', '④'];
+    for (let i = 0; i < hl.length; i++) {
+      const h1 = hl[i], hx = P + (i % 2) * (half + 20), hy = y + Math.floor(i / 2) * 336;
+      cardBox(c, hx, hy, half, 316);
+      const mw = (half - 52) / 2, mh = 180, my = hy + 112;
+      if (h1.kind === 'sink') {
+        const u = h1.u, sl = (a.sunkList || []).find(z => z.name === u.name);
+        c.font = F(700, 19); tx(c, fitText(c, NUM[i] + ' ' + mmss(h1.t) + ' · ' + T('격침', 'Sunk', '撃沈') + ' → ' + (u.name || className(u)), half - 40), hx + 20, hy + 34, F(700, 19), CC.ink);
+        tx(c, className(u) + (u.tonnage ? ' · ' + Math.round(u.tonnage).toLocaleString() + T('톤', ' t', 't') : '') + (sl && sl.hits ? ' · ' + T('명중 ', 'hits ', '命中 ') + sl.hits : ''), hx + 20, hy + 62, F(600, 15), CC.green);
+        const cl = closest(R, u.id);
+        tx(c, (cl != null ? T('가장 가까이 ', 'closest ', '最接近 ') + Math.round(cl).toLocaleString() + 'm · ' : '') + (isWar(u) ? T('군함', 'warship', '軍艦') : T('상선', 'merchant', '商船')),
+           hx + 20, hy + 88, F(400, 14), CC.dim);
+        if (h1.at) miniMap(c, hx + 20, my, mw, mh, R, { cx: h1.at.x, cy: h1.at.y, span: 3200, t0: h1.t - 600, t1: h1.t + 60, hi: u.id, sinks: [[h1.at.x, h1.at.y]], label: T('위에서 · 북쪽 위', 'Plan · north up', '平面・北が上') });
+        const ph = await photo(u, { tilt: (i % 2 ? -1 : 1) * 7, drop: 0.2 }, Math.round(mw * 2), Math.round(mh * 2), 3000 + i * 91);
+        c.drawImage(ph, hx + 32 + mw, my, mw, mh);
+        tx(c, T('잠망경 사진', 'Periscope photo', '潜望鏡写真'), hx + 40 + mw, my + mh - 10, F(500, 11), 'rgba(255,255,255,.85)');
+      } else {
+        const dg = h1.danger;
+        tx(c, NUM[i] + ' ' + mmss(h1.t) + ' · ' + T('가장 위험했던 순간', 'Closest call', '最も危なかった瞬間'), hx + 20, hy + 34, F(700, 19), CC.ink);
+        tx(c, T('폭뢰 ', 'Depth charge ', '爆雷 ') + Math.round(dg.d) + T('m 거리에서 터짐', ' m away', 'm で炸裂'), hx + 20, hy + 62, F(600, 15), CC.red);
+        tx(c, T('우리 심도 ', 'our depth ', '自艦深度 ') + Math.round(dg.bd) + 'm · ' + T('폭발 심도 ', 'burst depth ', '炸裂深度 ') + Math.round(dg.bm[3]) + 'm', hx + 20, hy + 88, F(400, 14), CC.dim);
+        miniMap(c, hx + 20, my, mw, mh, R, { cx: dg.bx, cy: dg.by, span: 2400, t0: h1.t - 300, t1: h1.t + 60, label: T('위에서 · 북쪽 위', 'Plan · north up', '平面・北が上') });
+        /* 시간-심도 그림 — 그때 우리가 어디까지 내려가 있었나 */
+        const dx = hx + 32 + mw, frs = (R.truth || []).filter(f => f.t >= h1.t - 150 && f.t <= h1.t + 90);
+        c.save(); rr(c, dx, my, mw, mh, 4); c.clip(); c.fillStyle = '#0f1820'; c.fillRect(dx, my, mw, mh);
+        const dMax = Math.max(60, ...frs.map(f => f.b[2]), dg.bm[3]) * 1.15;
+        const XT = t => dx + (t - (h1.t - 150)) / 240 * mw, YD = v => my + 14 + v / dMax * (mh - 28);
+        c.strokeStyle = 'rgba(143,208,255,.5)'; c.beginPath(); c.moveTo(dx, YD(0)); c.lineTo(dx + mw, YD(0)); c.stroke();
+        c.strokeStyle = '#3dffa0'; c.lineWidth = 2; c.beginPath(); frs.forEach((f, j) => j ? c.lineTo(XT(f.t), YD(f.b[2])) : c.moveTo(XT(f.t), YD(f.b[2]))); c.stroke();
+        for (const bm of R.booms || []) { if (bm[4] || bm[3] < 6 || bm[0] < h1.t - 150 || bm[0] > h1.t + 90) continue; c.fillStyle = bm === dg.bm ? '#ffb020' : 'rgba(255,106,90,.75)';
+          c.beginPath(); c.arc(XT(bm[0]), YD(bm[3]), bm === dg.bm ? 6 : 3.5, 0, 7); c.fill(); }
+        tx(c, T('시간 → · 깊이 ↓', 'time → · depth ↓', '時間→・深度↓'), dx + 8, my + mh - 10, F(500, 11), 'rgba(220,230,240,.8)');
+        c.restore();
+      }
+    }
+    /* 전장 */
+    y += rowsHl * 336 + 4;
+    cardBox(c, P, y, half, 360);
+    tx(c, T('전장', 'Battlefield', '戦場'), P + 20, y + 34, F(700, 19), CC.ink);
+    const xs = [], ys = []; for (const f of R.truth || []) { xs.push(f.b[0]); ys.push(f.b[1]); for (const r of (f.s || []).concat(f.e || [])) { xs.push(r[1]); ys.push(r[2]); } }
+    if (xs.length) {
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const span = Math.max(x1 - x0, y1 - y0) * 1.08 + 400;
+      tx(c, (span / 1000).toFixed(0) + ' km · ' + T('위가 북', 'north up', '上が北'), P + half - 20, y + 34, F(400, 14), CC.dim, 'right');
+      const sinks = sunk.map(u => u.sinkT != null ? posAt(R, u.id, u.sinkT) : null).filter(Boolean).map(p2 => [p2.x, p2.y]);
+      miniMap(c, P + 20, y + 52, half - 40, 270, R, { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, span: span, sinks: sinks });
+      const lg = [['#3dffa0', T('우리 배', 'our boat', '自艦')], ['rgba(143,208,255,.9)', T('상선', 'merchants', '商船')], ['#ff6a5a', T('호위', 'escorts', '護衛')], ['#ffcf7a', T('명중 어뢰', 'hits', '命中魚雷')]];
+      lg.forEach((l, i) => { const lx = P + 20 + i * ((half - 40) / 4); c.fillStyle = l[0]; c.fillRect(lx, y + 338, 14, 4); tx(c, l[1], lx + 20, y + 344, F(400, 13), CC.dim); });
+    }
+    /* 함장 — 옵션에서 정한 프로필 이미지와 이름. 없으면 우리 배 */
+    const bx3 = P + half + 20; cardBox(c, bx3, y, half, 360);
+    const cap = captainProfile();
+    if (cap.img) {
+      const im = new Image(); im.src = cap.img; await loaded(im);
+      c.save(); rr(c, bx3 + 20, y + 20, half - 40, 230, 8); c.clip();
+      c.fillStyle = '#1b2a36'; c.fillRect(bx3 + 20, y + 20, half - 40, 230);
+      if (ready(im)) { const bw = half - 40, bh = 230, sc = Math.max(bw / im.naturalWidth, bh / im.naturalHeight);
+        const iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
+        c.drawImage(im, bx3 + 20 + (bw - iw) / 2, y + 20 + (bh - ih) / 2, iw, ih); }
+      c.restore();
+      c.font = F(800, 28);
+      tx(c, fitText(c, '“' + (cap.name || T('함장', 'Captain', '艦長')) + '”', half - 40), bx3 + 20, y + 290, F(800, 28), CC.ink);
+      tx(c, [T('함장', 'Captain', '艦長'), g.spec && g.spec.name, g.spec && g.spec.navy].filter(Boolean).join(' · '), bx3 + 20, y + 320, F(400, 15), CC.dim);
+    } else {
+    c.save(); rr(c, bx3 + 20, y + 20, half - 40, 230, 8); c.clip();
+    const sky = c.createLinearGradient(0, y + 20, 0, y + 250); sky.addColorStop(0, '#1c3550'); sky.addColorStop(0.62, '#4f7393'); sky.addColorStop(0.63, '#20384c'); sky.addColorStop(1, '#0d1b26');
+    c.fillStyle = sky; c.fillRect(bx3 + 20, y + 20, half - 40, 230);
+    const key = { TYPE_VIIC: 'VIIC', GATO: 'GATO', I_15: 'I15' }[g.spec && g.spec.id];
+    const SD = window.EP_SUBART_DATA && key && window.EP_SUBART_DATA[key];
+    if (SD && SD.side) { const im = new Image(); im.src = SD.side; await loaded(im);
+      if (ready(im)) { const iw = half - 70, ih = iw * im.naturalHeight / im.naturalWidth; c.drawImage(im, bx3 + 35, y + 20 + 230 * 0.63 - ih * 0.66, iw, ih); } }
+    c.restore();
+    tx(c, (g.spec && g.spec.name) || '', bx3 + 20, y + 290, F(800, 26), CC.ink);
+    tx(c, [cap.name ? T('함장 ', 'Captain ', '艦長 ') + cap.name : null, g.spec && g.spec.navy, q ? L2(q.eraKo) + ' ' + (q.eraYears || '') : null].filter(Boolean).join(' · '), bx3 + 20, y + 320, F(400, 15), CC.dim);
+    }
+    /* 꼬리 */
+    y += 384;
+    c.strokeStyle = CC.line; c.lineWidth = 2; c.beginPath(); c.moveTo(P, y); c.lineTo(W - P, y); c.stroke();
+    tx(c, 'github.com/Byanka-Rail/eternal-patrol', P, y + 34, F(700, 17), CC.blue);
+    tx(c, 'Byanka@noloo.org', W - P, y + 30, F(400, 15), CC.dim, 'right');
+    tx(c, 'ETERNAL PATROL · ' + T('한 장 요약', 'one-page summary', '一枚要約'), W - P, y + 50, F(400, 12), CC.dim, 'right');
+    /* 남는 아래 여백을 잘라 낸다 */
+    const outH = Math.min(H, Math.ceil(y + 72));
+    const out = document.createElement('canvas'); out.width = W; out.height = outH;
+    out.getContext('2d').drawImage(cv, 0, 0);
+    return out;
+  }
+  function L2(s) { try { return typeof window.L === 'function' ? window.L(s) : s; } catch (e) { return s; } }
+  async function openSummary() {
+    let ov = $('epSummary');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'epSummary'; document.body.appendChild(ov); }
+    ov.innerHTML = '<div class="bar"><b>' + T('한 장 요약', 'One-page summary', '一枚要約') + '</b><span id="epSumMsg">' + T('그리는 중…', 'Drawing…', '作成中…') + '</span>' +
+      '<button type="button" id="epSumShare">' + T('저장 · 공유', 'Save · share', '保存・共有') + '</button><button type="button" id="epSumX">' + T('닫기', 'Close', '閉じる') + '</button></div><div class="img" id="epSumImg"></div>';
+    ov.classList.add('on');
+    $('epSumX').onclick = () => ov.classList.remove('on');
+    let cv = null;
+    try { cv = await buildSummary(); } catch (e) { console.warn(e); }
+    if (!cv) { $('epSumMsg').textContent = T('만들 수 없었습니다', 'Could not draw', '作成できません'); return; }
+    const url = cv.toDataURL('image/png');
+    const img = new Image(); img.src = url; img.alt = 'ETERNAL PATROL'; $('epSumImg').appendChild(img);
+    $('epSumMsg').textContent = T('이미지를 길게 눌러도 저장됩니다', 'Long-press the image to save', '長押しでも保存できます');
+    const name = 'ETERNAL_PATROL_' + (window.EP_LASTQUICK && window.EP_LASTQUICK.seed != null ? window.EP_LASTQUICK.seed : Date.now()) + '.png';
+    $('epSumShare').onclick = async () => {
+      /* 안드로이드 앱: 사진첩에 넣고 공유 창 */
+      try { if (window.EternalApp && typeof EternalApp.shareImage === 'function') { EternalApp.shareImage(url.split(',')[1], name); return; } } catch (e) {}
+      try {
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+        const file = new File([blob], name, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'ETERNAL PATROL' }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      const aEl = document.createElement('a'); aEl.href = url; aEl.download = name; document.body.appendChild(aEl); aEl.click(); aEl.remove();
+    };
+  }
+
+  /* ─────────── 함장 프로필 (옵션) ─────────── */
+  function captainProfile() {
+    let img = null, name = '';
+    try { img = localStorage.getItem('ep.captain.img'); name = localStorage.getItem('ep.captain.name') || ''; } catch (e) {}
+    return { img: img, name: name };
+  }
+  /* 고른 사진은 긴 변 640px JPEG 로 줄여 기기에만 둔다 */
+  function shrinkImage(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onerror = rej;
+      fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+        const k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight));
+        const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.85)); };
+        im.src = fr.result; };
+      fr.readAsDataURL(file);
+    });
+  }
+  function buildCaptainOpt() {
+    const anchor = $('epShip3dOpt') || $('epPeriFxOpt') || $('voiceOptV6241');
+    if (!anchor) { setTimeout(buildCaptainOpt, 400); return; }
+    if ($('epCaptainOpt')) return;
+    const d = document.createElement('div'); d.className = 'startOpt'; d.id = 'epCaptainOpt';
+    d.innerHTML = '<label>' + T('함장 프로필', 'Captain profile', '艦長プロフィール') + '</label>' +
+      '<div class="epCapRow"><div class="epCapPic" id="epCapPic"></div><div class="epCapCol">' +
+      '<input type="text" id="epCapName" maxlength="24" placeholder="' + T('함장 이름', 'Captain name', '艦長名') + '">' +
+      '<div class="lampRow"><button class="mini" type="button" id="epCapPick">' + T('사진 고르기', 'Choose picture', '写真を選ぶ') + '</button>' +
+      '<button class="mini" type="button" id="epCapClear">' + T('지우기', 'Clear', '消す') + '</button></div></div></div>' +
+      '<input type="file" id="epCapFile" accept="image/*" style="display:none">' +
+      '<div class="startOptNote">' + T('결과 한 장 이미지의 마지막 칸에 들어갑니다. 사진은 이 기기에만 저장됩니다.',
+        'Goes in the last panel of the one-page result image. The picture stays on this device.', '結果画像の最後の枠に入ります。写真はこの端末にだけ保存されます。') + '</div>';
+    anchor.parentNode.insertBefore(d, anchor.nextSibling);
+    const sync = () => { const cp = captainProfile(); const pic = $('epCapPic');
+      pic.style.backgroundImage = cp.img ? 'url(' + cp.img + ')' : 'none'; pic.textContent = cp.img ? '' : T('사진 없음', 'No picture', '写真なし');
+      if (document.activeElement !== $('epCapName')) $('epCapName').value = cp.name; };
+    $('epCapName').addEventListener('input', e => { try { localStorage.setItem('ep.captain.name', e.target.value.trim()); } catch (er) {} });
+    $('epCapPick').addEventListener('click', () => $('epCapFile').click());
+    $('epCapFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if (!f) return;
+      try { const url = await shrinkImage(f); localStorage.setItem('ep.captain.img', url); }
+      catch (er) { alert(T('사진을 저장하지 못했습니다(용량이 크거나 읽을 수 없는 형식).', 'Could not save the picture.', '写真を保存できませんでした。')); }
+      e.target.value = ''; sync(); });
+    $('epCapClear').addEventListener('click', () => { try { localStorage.removeItem('ep.captain.img'); } catch (er) {} sync(); });
+    sync();
+  }
+
   /* ─────────── 붙이기 ─────────── */
   const css = document.createElement('style');
   css.textContent =
@@ -399,8 +728,14 @@
     '#epDebrief .ph{width:100%;display:block}' +
     '#epDebrief .cap{font:10.5px/1.45 system-ui;margin-top:5px;overflow-wrap:anywhere}#epDebrief .cap b{display:block;font:600 12px system-ui;margin-bottom:2px}' +
     '#epDebrief .cap span{display:block}#epDebrief .cap i{font-style:normal;font-weight:600}' +
-    '#epDebrief .ok{color:#2e7d4f;font-style:normal;font-weight:700}#epDebrief .no{color:#b03a2e;font-style:normal;font-weight:700}' +
-    '#epDebrief #epDbTruth{width:100%;margin-top:8px}' +
+    '#epDebrief .near{color:#a8741a;font-style:normal;font-weight:700}#epDebrief .ok{color:#2e7d4f;font-style:normal;font-weight:700}#epDebrief .no{color:#b03a2e;font-style:normal;font-weight:700}' +
+    '#epDebrief #epDbTruth,#epDebrief #epDbCard{width:100%;margin-top:8px}' +
+    '#epSummary{position:fixed;inset:0;z-index:9810;background:rgba(3,8,12,.96);display:none;flex-direction:column}#epSummary.on{display:flex}' +
+    '#epSummary .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#cfe6f2;font:13px system-ui;flex-wrap:wrap}' +
+    '#epSummary .bar b{font-weight:600}#epSummary .bar span{flex:1;color:#7d8d9a;font-size:11.5px;min-width:120px}' +
+    '#epSummary button{background:#122029;color:#cfe6f2;border:1px solid #2b4250;border-radius:8px;padding:7px 10px;font:12px system-ui}' +
+    '#epSummary #epSumShare{border-color:#ffb020;color:#ffb020}' +
+    '#epSummary .img{flex:1;overflow:auto;padding:0 10px 16px;-webkit-overflow-scrolling:touch}#epSummary .img img{width:100%;display:block;border-radius:6px}' +
     '#epTruth3D{position:fixed;inset:0;z-index:9800;background:#03080c;display:none;touch-action:none}#epTruth3D.on{display:block}' +
     '#epTruth3D canvas{position:absolute;inset:0;width:100%;height:100%}' +
     '#epTruth3D .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#03080cee,#03080c00);color:#cfe6f2;font:13px system-ui}' +
@@ -411,6 +746,12 @@
     '#epTruth3D .bot{position:absolute;left:0;right:0;bottom:0;padding:8px 12px 14px;background:linear-gradient(#03080c00,#03080cf2 30%)}' +
     '#epTruth3D .bot input{width:100%}#epTruth3D .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}' +
     '#epTruth3D .leg{margin-top:6px;font:10.5px/1.4 system-ui;color:#7d8d9a}';
+  css.textContent +=
+    '#epCaptainOpt .epCapRow{display:flex;gap:10px;align-items:center}' +
+    '#epCaptainOpt .epCapPic{flex:0 0 64px;height:64px;border-radius:8px;border:1px solid var(--steel,#2b4250);background:#122029 center/cover no-repeat;' +
+    'display:flex;align-items:center;justify-content:center;font:10px system-ui;color:var(--dim,#7d8d9a)}' +
+    '#epCaptainOpt .epCapCol{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}' +
+    '#epCaptainOpt input[type=text]{width:100%;box-sizing:border-box;background:#0d1820;color:var(--ink,#cfe6f2);border:1px solid var(--steel,#2b4250);border-radius:6px;padding:7px 8px;font:13px system-ui}';
   document.head.appendChild(css);
   function hook() {
     const ov = $('ovEnd'); if (!ov) return;
@@ -422,6 +763,7 @@
       was = on;
     }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook, { once: true }); else hook();
-  window.EP_DEBRIEF = { buildGallery: buildGallery, openTruth: () => { const g = U() && U().state(); if (g) openTruth(g); }, photo: photo };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { hook(); setTimeout(buildCaptainOpt, 50); }, { once: true });
+  else { hook(); setTimeout(buildCaptainOpt, 50); }
+  window.EP_DEBRIEF = { buildGallery: buildGallery, buildSummary: buildSummary, openSummary: openSummary, openTruth: () => { const g = U() && U().state(); if (g) openTruth(g); }, photo: photo };
 })();
