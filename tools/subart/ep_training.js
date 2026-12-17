@@ -40,7 +40,7 @@
   const CH = ['접근', '잠망경', '해법과 발사', '이탈'];
   /* v6.84.3 — 접근(옛 기초 훈련에서 가져옴): 청음으로 방위를 잡고, 그쪽으로 침로를 돌려 반속으로 다가간 뒤 잠망경 심도로 */
   const APPROACH = [
-    { ch: 0, t: '소리를 듣는다', say: () => ['청음수', '스크루 하나, 느립니다. 무거운 화물선 같습니다. 아직 우리를 못 들었습니다.'], allow: [], spot: ['#hydroSlot'], next: true,
+    { ch: 0, t: '소리를 듣는다', say: () => ['청음수', '스크루 하나, 느립니다. 무거운 화물선 같습니다. 훈련 표적선 소리하고는 다릅니다.'], allow: [], spot: ['#hydroSlot'], next: true,
       enter: () => { click('#tabs button[data-tab="situ"]'); setTimeout(() => click('#viewRow button[data-view="hydro"]'), 120); },
       text: g => '30m 아래에서는 아무것도 보이지 않습니다. 청음기가 스크루 소리를 잡았습니다 — 뻗은 선이 <b>소리가 오는 방위 ' + p3(brgTo(g)) + '°</b>입니다. 거리는 아직 모릅니다.',
       done: () => !!S.next },
@@ -70,7 +70,7 @@
       done: g => Math.abs(diff(g.boat.periscopeBearing, brgTo(g))) <= 3 },
     { ch: 1, t: '관측 기록', say: () => ['부장', '방위, 거리 받아 적겠습니다.'], allow: ['#btnObserve', '#cvPeri', '#btnPl', '#btnPr'], spot: ['#btnObserve'], enter: g => { S.obs0 = obsN(g); },
       text: () => '십자선에 걸렸습니다. <b>관측 기록</b> — 방위와 거리가 적힙니다.', done: g => obsN(g) >= S.obs0 + 1 },
-    { ch: 2, t: '한 번 더 본다', say: () => ['부장', '서두르지 마십시오. 한 번 더 보면 맞습니다. 처음엔 다들 이걸 못 참습니다.'], allow: ['#btnObserve', '#cvPeri', '#btnPl', '#btnPr'], spot: ['#btnObserve'], enter: g => { S.obs1 = obsN(g); S.t1 = lastObsT(g); },
+    { ch: 2, t: '한 번 더 본다', say: () => ['부장', '서두르지 마십시오. 훈련 때처럼 한 번 더 보면 맞습니다. 처음엔 다들 이걸 못 참습니다.'], allow: ['#btnObserve', '#cvPeri', '#btnPl', '#btnPr'], spot: ['#btnObserve'], enter: g => { S.obs1 = obsN(g); S.t1 = lastObsT(g); },
       text: g => { const left = Math.max(0, Math.ceil(15 - (g.time - S.t1))); return left > 0
         ? '한 번 본 것은 점일 뿐입니다. 배가 움직인 뒤 다시 보면 <b>침로와 속력</b>이 나옵니다 — 부장이 두 점으로 계산판을 맞춥니다. <b>' + left + '초</b> 기다렸다가 다시 <b>관측 기록</b>.'
         : '지금입니다 — 상선을 십자선에 두고 <b>관측 기록</b>.'; },
@@ -82,7 +82,7 @@
       done: g => { const c = contact(g); if (!c || g.selectedContactId !== c.id) return false; const s = U.solution(c.id); return !!(s && s.ready); } },
     { ch: 2, t: '발사관', say: () => ['어뢰병', '관 전부 장전돼 있습니다. 어느 관이든 명령만 주십시오!'], allow: ['#tubes button', '#epAtk .tb'], spot: ['#epAtk .tubes', '#tubes'], enter: () => { const on = document.querySelector('#tubes button.on'); if (on) on.click(); },
       text: () => '초록 램프가 켜진 <b>발사관 하나</b>를 누르십시오.', done: () => !!document.querySelector('#tubes button.on:not(:disabled)') },
-    { ch: 2, t: '발사', say: () => ['부장', '……함장님 명령입니다.'], allow: ['#btnFire', '#epAtk .fire'], spot: ['#epAtk .fire', '#btnFire'], enter: g => { S.torp0 = (g.torpedoes || []).length; tdc(g); },
+    { ch: 2, t: '발사', say: () => ['부장', '이번엔 연습탄이 아닙니다. ……함장님 명령입니다.'], allow: ['#btnFire', '#epAtk .fire'], spot: ['#epAtk .fire', '#btnFire'], enter: g => { S.torp0 = (g.torpedoes || []).length; tdc(g); },
       text: () => '<b>발 사</b>를 <b>길게</b> 누르십시오. 다 채워지기 전에 놓으면 취소됩니다.', done: g => (g.torpedoes || []).length > S.torp0 },
     { ch: 2, t: '어뢰 주행', say: g => sunk(g) ? ['견시', '명중! 불기둥이 하늘까지 — 탄약을 실었나 봅니다!'] : ['청음수', '어뢰 달립니다… 곧게 갑니다…'], allow: [], spot: [], enter: g => { S.fireT = g.time; click('#tsRow button[data-ts="4"]'); },
       text: g => sunk(g) ? '<b>명중!</b> 상선이 기울어집니다.' : '어뢰가 달립니다 — <b>' + Math.round(g.time - S.fireT) + '초</b>. 시계를 ×4로 돌렸습니다.',
@@ -165,17 +165,19 @@
     const sa = SART(); if (!sa) return;
     try { window.EP_V637_TITLE && EP_V637_TITLE.stop && EP_V637_TITLE.stop(); } catch (e) {}
     await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 7, hold: true,
-      cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">훈 련 출 항</div>로리앙 · 신참 함장의 첫 초계 · Type VIIC' });
-    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 31, hold: true, wx: { night: 0.35, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
+      cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">훈 련 출 항</div>로리앙 앞바다 · 신참 함장의 첫 훈련 · Type VIIC' });
+    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 35, hold: true, wx: { night: 0.3, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
       lines: [
-        { at: 0.6, who: '부장', text: '항구를 벗어났습니다. 부두에서들 수군대더군요 — 함장님 첫 초계라고.' },
-        { at: 4.3, who: '기관장', text: '디젤 둘 다 이상 없습니다. 이 배가 저보다 어리지만 고집은 셉니다.' },
-        { at: 8.0, who: '— 사흘째 —', text: '견시 넷이 수평선을 봅니다. 바다뿐입니다.' },
-        { at: 11.6, who: '사령부 무전', text: '「이번 초계는 훈련이다. 교전은 피하라.」', snd: 'radio' },
-        { at: 15.2, who: '부장', text: '훈련이라도 바다는 진짜입니다, 함장님.' },
-        { at: 18.8, who: '견시', urgent: true, text: '연기! 우현 앞쪽 수평선 — 새벽 어스름 속에 상선 한 척!', snd: 'watchbell' },
-        { at: 22.4, who: '부장', text: '혼자 다닙니다. 호위도 없습니다. ……명령은 피하라였습니다.' },
-        { at: 26.4, who: '함장', urgent: true, text: '잠항, 30m. 소리로 다가간다.', snd: 'emergency' },
+        { at: 0.6, who: '전대장', text: '잠항 훈련 세 번, 연습 어뢰 한 발. 해 지기 전에 돌아오게.' },
+        { at: 4.2, who: '부장', text: '연습 어뢰는 머리에 화약이 없습니다. 맞혀도 쿵 소리뿐이죠.' },
+        { at: 7.8, who: '기관장', text: '그래도 나머지 관에는 진짜가 그대로 실려 있습니다. 늘 그렇듯이.' },
+        { at: 11.4, who: '— 훈련 해역 —', text: '잠항 훈련 두 번째. 견시가 수평선을 봅니다.' },
+        { at: 14.8, who: '견시', urgent: true, text: '연기! 우현 수평선 — 훈련 표적이 아닙니다. 진짜 상선입니다!', snd: 'watchbell' },
+        { at: 18.4, who: '부장', text: '적 깃발입니다. 혼자 갑니다. 호위는 안 보입니다.' },
+        { at: 21.8, who: '항해사', text: '우린 훈련 나온 겁니다, 함장님. 보고만 하고 돌아가도 아무도 뭐라 안 합니다.' },
+        { at: 25.4, who: '기관장', text: '……관에 든 건 진짜입니다.' },
+        { at: 28.8, who: '', text: '모두가 함장을 봅니다.' },
+        { at: 31.2, who: '함장', urgent: true, text: '……해보자. 잠항, 30m. 소리로 다가간다.', snd: 'emergency' },
       ] });
     startBattle();
     setTimeout(() => { const s2 = SART(); if (s2 && s2.release && !on) s2.release(); }, 5000);   /* 판이 안 열리면 막이라도 걷는다 */
@@ -214,13 +216,13 @@
     const sa = SART(); const tons = Math.round(S.tons || 5200);
     try { localStorage.setItem('ep.trainingDone', '1'); } catch (e) {}
     await sa.play('in', { boatId: 'TYPE_VIIC', pennants: 1, dur: 21, wx: { night: 0.42, sea: 1.5, vis: 0.95, id: 'clear' },
-      cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">귀 항</div>로리앙 · 훈련 출항 · 격침 1척 · ' + tons.toLocaleString() + '톤',
+      cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">귀 항</div>로리앙 · 훈련 출항 · 뜻밖의 격침 1척 · ' + tons.toLocaleString() + '톤',
       lines: [
-        { at: 0.8, who: '부장', text: '잠망경에 깃발 한 장 — ' + tons.toLocaleString() + '톤. 탄약을 실은 보급선이었습니다.' },
-        { at: 4.6, who: '기관장', text: '명령을 어긴 함장은 처음 봅니다. ……그래도, 잘하셨습니다.' },
-        { at: 8.4, who: '갑판장', text: '부두에 군악대가 나와 있습니다. 수군대던 사람들이 손을 흔듭니다.', snd: 'portbell' },
-        { at: 12.2, who: '전대장', text: '「교전은 피하라」 했더니 격침을 들고 왔군. 이번엔 훈장이다. 다음엔 명령도 지키게.' },
-        { at: 16.6, who: '', text: '신참 함장이 영웅이 되어 돌아왔다. 그리고 이제, 진짜 전쟁이다.' },
+        { at: 0.8, who: '부장', text: '훈련 나갔다가 깃발 한 장 — ' + tons.toLocaleString() + '톤. 탄약을 실은 보급선이었습니다.' },
+        { at: 4.6, who: '기관장', text: '연습 어뢰는 쏘지도 않고 그대로 가져왔습니다.' },
+        { at: 8.4, who: '갑판장', text: '부두에 군악대가 나와 있습니다. 훈련 나간 배를 마중 나온 건 처음 봅니다.', snd: 'portbell' },
+        { at: 12.2, who: '전대장', text: '연습 어뢰 한 발 쏘고 오랬더니 진짜를 쏘고 왔군. 이번엔 훈장이다. 다음엔 보고부터 하게.' },
+        { at: 16.6, who: '', text: '훈련 나간 신참 함장이 영웅이 되어 돌아왔다. 그리고 이제, 진짜 전쟁이다.' },
       ] });
     final();
   }
@@ -241,7 +243,7 @@
         '#epTutCard .say span{display:block;color:#9fc4d8;font-size:10.5px;letter-spacing:.08em;margin-bottom:1px}'; document.head.appendChild(st); }
     const b = document.createElement('button'); b.id = 'btnTrainSortie'; b.type = 'button'; b.className = anchor.className;
     b.style.width = '100%';
-    b.innerHTML = '훈련 출항 — 신참 함장의 첫 초계<small>출항 · 항해 · 우연한 교전 · 귀항 · 최소한의 전투법 · 5분</small>';
+    b.innerHTML = '훈련 출항 — 신참 함장, 뜻밖의 적<small>훈련 · 진짜 상선 · 할까 말까 · 공격 · 귀항 · 최소한의 전투법 · 5분</small>';
     b.addEventListener('click', start);
     anchor.parentNode.insertBefore(b, anchor);
     try { if (sessionStorage.getItem('ep.afterTraining') === 'war') { sessionStorage.removeItem('ep.afterTraining'); setTimeout(() => click('#btnStart'), 600); } } catch (e) {}
