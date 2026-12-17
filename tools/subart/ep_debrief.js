@@ -392,11 +392,12 @@
   /* ─────────── 붙이기 ─────────── */
   const css = document.createElement('style');
   css.textContent =
-    '#epDebrief{margin:8px 0 2px}#epDebrief h4{margin:10px 0 6px;font:600 12px system-ui;color:var(--amber,#ffb020);letter-spacing:.04em}' +
-    '#epDebrief .epRow{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}' +
-    '#epDebrief .card{flex:0 0 76%;max-width:300px;scroll-snap-align:start;background:#e9e3d4;padding:6px 6px 8px;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.5);color:#2a2622}' +
+    '#epDebrief{margin:10px 0 2px}#epDebrief h4{margin:14px 0 7px;font:600 12px system-ui;color:var(--amber,#ffb020);letter-spacing:.04em;text-align:left}' +
+    '#epDebrief .epRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}' +
+    '#epDebrief .card{min-width:0;background:#e9e3d4;padding:5px 5px 7px;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.5);color:#2a2622;display:flex;flex-direction:column}' +
+    '#epDebrief .card .ph{aspect-ratio:300/170;height:auto}' +
     '#epDebrief .ph{width:100%;display:block}' +
-    '#epDebrief .cap{font:11px/1.45 system-ui;margin-top:5px}#epDebrief .cap b{display:block;font:600 12.5px system-ui;margin-bottom:2px}' +
+    '#epDebrief .cap{font:10.5px/1.45 system-ui;margin-top:5px;overflow-wrap:anywhere}#epDebrief .cap b{display:block;font:600 12px system-ui;margin-bottom:2px}' +
     '#epDebrief .cap span{display:block}#epDebrief .cap i{font-style:normal;font-weight:600}' +
     '#epDebrief .ok{color:#2e7d4f;font-style:normal;font-weight:700}#epDebrief .no{color:#b03a2e;font-style:normal;font-weight:700}' +
     '#epDebrief #epDbTruth{width:100%;margin-top:8px}' +

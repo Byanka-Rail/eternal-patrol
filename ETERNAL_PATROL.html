@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.87.0 Debrief</title>
-<script id="ep-build">window.EP_BUILD='6.87.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.87.1 Debrief</title>
+<script id="ep-build">window.EP_BUILD='6.87.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -1195,6 +1195,16 @@
   #creatorInfo .creator-text{ min-height:1.55em; color:var(--ink); word-break:break-word; }
   .ov table{ width:100%; font-size:12.5px; border-collapse:collapse; margin-bottom:16px; }
   .ov td{ padding:6px 4px; border-bottom:1px solid var(--steel); }
+  /* v6.87.1 — 결과표 오와 열: 이름 칸은 줄바꿈 없이 한 폭, 값은 모두 오른쪽 끝에 */
+  #endTable{ width:100%; border-collapse:collapse; }
+  #endTable td{ vertical-align:baseline; line-height:1.45; }
+  #endTable td.k{ white-space:nowrap; width:1%; padding-right:16px; color:var(--dim); }
+  #endTable td.v{ text-align:right; }
+  #endTable td.v .mini{ margin:0; }
+  #endScore .epScRows{ font-size:11px; color:var(--dim); line-height:1.75; margin:8px 0 0; text-align:left; }
+  #endScore .epScRows div{ display:flex; justify-content:space-between; gap:12px; border-bottom:1px dotted rgba(120,140,150,.25); }
+  #endScore .epScRows i{ font-style:normal; opacity:.7; }
+  #endScore .epScRows b{ color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
   .ov td:last-child{ text-align:right; font-variant-numeric:tabular-nums; }
   .win h2{ color:var(--green); } .lose h2{ color:var(--red); } .draw h2{ color:var(--dim); }
 
@@ -33954,9 +33964,9 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
         '<div style="font-size:11px;color:var(--dim);margin-top:2px">' +
         '기록 점수 <b style="color:var(--ink)">' + sc.total.toLocaleString() + '</b>' +
         ' = ' + sc.raw.toLocaleString() + ' × 난이도 ' + sc.mul.toFixed(2) + '</div>' +
-        '<div style="font-size:10.5px;color:var(--dim);line-height:1.7;margin-top:6px">' +
-        sc.rows.map(r => r.ko + ' ' + (r.v >= 0 ? '+' : '') + r.v +
-          (r.note ? ' <span style="opacity:.7">(' + r.note + ')</span>' : '')).join('<br>') +
+        '<div class="epScRows">' +
+        sc.rows.map(r => '<div><span>' + r.ko + (r.note ? ' <i>' + r.note + '</i>' : '') + '</span><b>' +
+          (r.v >= 0 ? '+' : '') + r.v + '</b></div>').join('') +
         '</div>' +
         /* 다음 등급까지 무엇이 모자랐는가 — 잔소리가 되지 않도록 둘까지만 */
         (sc.next && sc.next.tips.length
@@ -33972,7 +33982,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       else showTextFallback(LL('시드 직접 복사','Copy seed manually','シードを手動コピー'), text);
     });
   }
-  function row(k, v) { return '<tr><td>' + k + '</td><td>' + v + '</td></tr>'; }
+  function row(k, v) { return '<tr><td class="k">' + k + '</td><td class="v">' + v + '</td></tr>'; }
 
   /* ══════════════════════════════════════════════════════════════
      전술 복기 — 플레이 중에는 모르게 하고, 끝난 뒤에는 납득하게 한다
@@ -55652,11 +55662,12 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
   /* ─────────── 붙이기 ─────────── */
   const css = document.createElement('style');
   css.textContent =
-    '#epDebrief{margin:8px 0 2px}#epDebrief h4{margin:10px 0 6px;font:600 12px system-ui;color:var(--amber,#ffb020);letter-spacing:.04em}' +
-    '#epDebrief .epRow{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}' +
-    '#epDebrief .card{flex:0 0 76%;max-width:300px;scroll-snap-align:start;background:#e9e3d4;padding:6px 6px 8px;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.5);color:#2a2622}' +
+    '#epDebrief{margin:10px 0 2px}#epDebrief h4{margin:14px 0 7px;font:600 12px system-ui;color:var(--amber,#ffb020);letter-spacing:.04em;text-align:left}' +
+    '#epDebrief .epRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}' +
+    '#epDebrief .card{min-width:0;background:#e9e3d4;padding:5px 5px 7px;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.5);color:#2a2622;display:flex;flex-direction:column}' +
+    '#epDebrief .card .ph{aspect-ratio:300/170;height:auto}' +
     '#epDebrief .ph{width:100%;display:block}' +
-    '#epDebrief .cap{font:11px/1.45 system-ui;margin-top:5px}#epDebrief .cap b{display:block;font:600 12.5px system-ui;margin-bottom:2px}' +
+    '#epDebrief .cap{font:10.5px/1.45 system-ui;margin-top:5px;overflow-wrap:anywhere}#epDebrief .cap b{display:block;font:600 12px system-ui;margin-bottom:2px}' +
     '#epDebrief .cap span{display:block}#epDebrief .cap i{font-style:normal;font-weight:600}' +
     '#epDebrief .ok{color:#2e7d4f;font-style:normal;font-weight:700}#epDebrief .no{color:#b03a2e;font-style:normal;font-weight:700}' +
     '#epDebrief #epDbTruth{width:100%;margin-top:8px}' +
