@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.89.0 Crew Voices</title>
-<script id="ep-build">window.EP_BUILD='6.89.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.89.1 Crew Voices</title>
+<script id="ep-build">window.EP_BUILD='6.89.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -35152,10 +35152,11 @@ window.EPSpeech = (function(){
     /* 수치는 HTML에 둔다. 이번 APK 한 번으로 speakStyled 계약을 심고 나면
        이후 속도/음량/휴지 튜닝과 mood 판정은 HTML 업데이트만으로 바꿀 수 있다. */
     const MOOD = {
-      CALM:    {label:'평시', speedMul:0.96, gain:0.86, pauseMs:130},
-      ALERT:   {label:'경계', speedMul:1.03, gain:0.93, pauseMs:80},
-      URGENT:  {label:'긴급', speedMul:1.11, gain:1.00, pauseMs:25},
-      STRAINED:{label:'피로·손상', speedMul:0.91, gain:0.88, pauseMs:155},
+      /* v6.89.1 — 너무 침착했다. 경계·긴급은 빠르고 높게, 끊어 외치게(deliver) 한다. */
+      CALM:    {label:'평시', speedMul:1.00, gain:0.90, pauseMs:110, pitchMul:1.00},
+      ALERT:   {label:'경계', speedMul:1.08, gain:0.96, pauseMs:60,  pitchMul:1.025},
+      URGENT:  {label:'긴급', speedMul:1.20, gain:1.00, pauseMs:15,  pitchMul:1.055},
+      STRAINED:{label:'피로·손상', speedMul:0.95, gain:0.90, pauseMs:140, pitchMul:0.985},
     };
     let mode='off';
     let stressUntilReal=0;
@@ -35287,7 +35288,7 @@ window.EPSpeech = (function(){
         else if(strained && (who==='dc'||who==='eng'||p==='P1')) mood='STRAINED';
       }catch(e){}
       const now=Date.now();
-      if(p==='P0') stressUntilReal=Math.max(stressUntilReal,now+18000);
+      if(p==='P0') stressUntilReal=Math.max(stressUntilReal,now+40000);
       else if(mood==='CALM' && now<stressUntilReal) mood='ALERT';
       return MOOD[mood]?mood:'CALM';
     }
@@ -35296,7 +35297,7 @@ window.EPSpeech = (function(){
       const mood=(forcedMood&&MOOD[forcedMood])?forcedMood:inferMood(r);
       const m=MOOD[mood];
       const speed=Math.max(0.72,Math.min(1.35,Number(cfg.speed||1)*m.speedMul));
-      return {mood,voice:cfg.voice,speed,gain:m.gain,pauseMs:m.pauseMs,pitch:Number(cfg.pitch||1)};
+      return {mood,voice:cfg.voice,speed,gain:m.gain,pauseMs:m.pauseMs,pitch:Math.max(0.75,Math.min(1.33,Number(cfg.pitch||1)*Number(m.pitchMul||1)))};
     }
     function speechText(text){
       if(window.EPSpeech) try{ return window.EPSpeech.convert(text); }catch(e){}
@@ -35316,6 +35317,13 @@ window.EPSpeech = (function(){
       s=s.replace(/\bASDIC\b/g,'애즈딕');
       s=s.replace(/\bHF\/DF\b/gi,'에이치에프 디에프');
       return s.replace(/\s+/g,' ').trim();
+    }
+    /* 말투 — 긴급이면 마디마다 외치고(!), 경계면 첫 마디만 외친다. 평시·피로는 그대로. */
+    function deliver(s,mood){
+      s=String(s||'');
+      if(mood==='URGENT'){ s=s.replace(/[,.]\s*/g,'! ').replace(/(!\s*)+/g,'! ').trim(); if(!/[!?]$/.test(s)) s+='!'; }
+      else if(mood==='ALERT'){ s=s.replace(/^([^,.!?]{2,40})[,.]/,'$1!'); }
+      return s;
     }
     function nativeSpeak(role,voice,text,priority,style){
       const n=native(); if(!n) return false;
@@ -35350,7 +35358,7 @@ window.EPSpeech = (function(){
       if(!shouldSpeak(r)) return false;
       try{
         const st=styledArgs(r); st.fx=fxFor(r.who);
-        return nativeSpeak(r.who,st.voice,tagFor(r,st.mood)+speechText(r.text),r.priority,st);
+        return nativeSpeak(r.who,st.voice,tagFor(r,st.mood)+deliver(speechText(r.text),st.mood),r.priority,st);
       }catch(e){ status.error=String(e&&e.message||e); syncUI(); return false; }
     }
     function requestDownload(){
@@ -35372,7 +35380,7 @@ window.EPSpeech = (function(){
         if(n.clearError) n.clearError();
         const fake={who:'exec',priority:mood==='URGENT'?'P0':'P1'};
         const st=styledArgs(fake,mood); st.fx=fxFor('exec');
-        nativeSpeak('exec','M2',speechText(sample),fake.priority,st);
+        nativeSpeak('exec','M2',deliver(speechText(sample),mood),fake.priority,st);
         setTimeout(refresh,250);
         return true;
       }catch(e){ status.error=String(e&&e.message||e); status.speaking=false; status.phase='error'; syncUI(); return false; }
