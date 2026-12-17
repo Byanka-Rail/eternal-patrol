@@ -19,7 +19,7 @@ def P_tur(G, x, n, w=4.0, zb=None, d=None, blen=9.0, l=None, h=2.6, y=0.0):
     l = l or w * 1.45
     cyl('bar%.1f_%.1f' % (x, y), (x, y, z - 0.6), (x, y, z + 0.4), w * 0.52, M['sup'], 28)
     xc = x - d * l * 0.1
-    loft_z('tur%.1f_%.1f' % (x, y), [(z + 0.35, xc, l / 2, w / 2, 5.0), (z + h * 0.78, xc, l / 2, w / 2, 5.0), (z + h, xc - d * l * 0.08, l / 2 * 0.84, w / 2 * 0.93, 5.0)], M['sup'], m=36)
+    loft_z('tur%.1f_%.1f' % (x, y), [(z + 0.35, xc, l / 2, w / 2, 7.0), (z + h * 0.8, xc, l / 2, w / 2, 7.0), (z + h, xc - d * l * 0.06, l / 2 * 0.88, w / 2 * 0.95, 7.0)], M['sup'], m=36)
     sp = min(1.25, w / (n + 0.6))
     for k in range(n):
         yy = y + (k - (n - 1) / 2) * sp
