@@ -1,0 +1,4 @@
+const r=JSON.parse(require('fs').readFileSync(process.argv[2]));const T={};
+for(const g of r){ if(!g.shots) continue; for(const s of g.shots){ const k=s.type||s.torpType||'?'; const o=T[k]=T[k]||{n:0,hit:0,ev:0,dud:0,dm:0,rng:0,c:{}}; o.n++; if(s.hit||s.cause==='HIT') o.hit++; if(s.cause==='TARGET_EVADED') o.ev++; if(s.cause==='DUD') o.dud++; if(s.depthMiss) o.dm++; o.rng+=(s.fireRange||0); o.c[s.cause]=(o.c[s.cause]||0)+1; } }
+for(const k in T){ const o=T[k]; console.log(k.padEnd(6),'n',o.n,'hit',Math.round(o.hit/o.n*100)+'%','evaded',Math.round(o.ev/o.n*100)+'%','depthMiss',o.dm,'avgRange',Math.round(o.rng/o.n),JSON.stringify(o.c)); }
+if(process.argv[3]){ const g=r.find(x=>x.shots&&x.shots.some(s=>s.cause==='TARGET_EVADED'&&(s.type||s.torpType)===process.argv[3])); console.log(JSON.stringify(g.cs), JSON.stringify(g.shots.slice(0,4),null,0).slice(0,1800)); }
