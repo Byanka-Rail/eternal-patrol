@@ -75,7 +75,7 @@ def build(c):
             if v.co.x > h * 0.55 and v.co.z > 0.5:
                 v.co.y *= 1 + sh * (v.co.x - h * 0.55) / (h * 0.45) * min(1, v.co.z / 4)
         hull.data.update()
-    G = dict(M=M, top=top, HW=HW, h=h, hb=hb, lt=0.0)
+    G = dict(M=M, top=top, HW=HW, h=h, hb=hb, lt=0.0, autoports=c.get('autoports', False))
     for sg in (-1, 1):
         xh = h * 0.86
         cyl('haw%d' % sg, (xh, sg * (HW(xh) - 0.2), top(xh) - 1.0), (xh, sg * (HW(xh) + 0.06), top(xh) - 1.0), 0.28, M['hole'], 12)
@@ -100,6 +100,10 @@ def P_block(G, xa, xb, hw, hh, zb=None, mat='sup', windows=False, rounded=0.0):
         box('blk%.1f_%.1f' % (xa, z0), ((xa + xb) / 2, 0, z0 + hh / 2), (xb - xa, hw * 2, hh), M[mat])
         if hh > 1.5:
             box('ldg%.1f_%.1f' % (xa, z0), ((xa + xb) / 2, 0, z0 + hh - 0.06), (xb - xa + 0.3, hw * 2 + 0.3, 0.12), M[mat])
+    if G.get('autoports') and hh >= 2.4 and (xb - xa) > 4 and not rounded:
+        for sg in (-1, 1):
+            for j in range(int((xb - xa - 1.2) / 2.2)):
+                disc('apo%.1f_%.1f_%d_%d' % (xa, z0, sg, j), (xa + 1.1 + j * 2.2, sg * (hw + 0.01), z0 + hh * 0.55), 0.17, (0, 1, 0), M['hole'], 0.04, 8)
     if windows:
         for k in range(int(hw * 2 / 0.8)):
             box('win%.1f_%d' % (xa, k), (xb + 0.02, -hw + 0.45 + k * 0.8, z0 + hh * 0.62), (0.05, 0.5, hh * 0.3), M['glass'])

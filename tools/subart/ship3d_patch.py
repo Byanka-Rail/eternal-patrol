@@ -7,7 +7,7 @@ for v in meta['views']:
     views.append(dict(v,src=b))
 data={'LIBERTY':{'R0':meta['R0'],'ppd':round(meta['ppd'],4),'step':meta['step'],'views':views}}
 import glob, os
-for jf in sorted(glob.glob('/home/claude/renders/mspr/*.json')+glob.glob('/home/claude/renders/wspr/*.json')+glob.glob('/home/claude/renders/cspr/*.json')+glob.glob('/home/claude/renders/bspr/*.json')):
+for jf in sorted(glob.glob('/home/claude/renders/mspr/*.json')+glob.glob('/home/claude/renders/wspr/*.json')+glob.glob('/home/claude/renders/cspr/*.json')+glob.glob('/home/claude/renders/bspr/*.json')+glob.glob('/home/claude/renders/vspr/*.json')):
     cls=os.path.basename(jf)[:-5]; m=json.load(open(jf)); vs=[]
     for v in m['views']:
         vs.append(dict(v,src=base64.b64encode(open(os.path.join(os.path.dirname(jf),'%s_%03d.webp'%(cls,v['aob'])),'rb').read()).decode()))
