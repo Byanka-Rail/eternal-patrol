@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.90.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.90.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.90.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.90.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -35165,7 +35165,7 @@ window.EPSpeech = (function(){
       [/몇 시간째 물려/, ()=>[L('exec','<sigh> 몇 시간째다... 버틴다.',S)]],
       [/스쳤다\s*—\s*호위가 이쪽을 훑기/, ()=>[L('exec','들켰다... 놈들이 이쪽을 훑는다.',A)]],
       /* ── 심도·손상·결심 ── */
-      [/심도\s*(\d+)\s*m\s*—\s*안전심도 한계/, (m)=>{ const o=[L('eng',pick(['심도 '+m[1]+'! 선체가 웁니다!','심도 '+m[1]+'! 리벳이 비명을 지릅니다!','심도 '+m[1]+'... 버팁니다, 아직은!']),U)]; if(Math.random()<0.5) o.push(L('nav',pick(['한계입니다, 더는 못 내려갑니다!','더는 안 됩니다!']),U)); return o; }],
+      [/심도\s*(\d+)\s*m\s*—\s*안전심도 한계/, (m)=>{ const o=[L('eng',pick(['심도 '+m[1]+'! 선체가 웁니다!','심도 '+m[1]+'! 리벳이 웁니다.','심도 '+m[1]+'... 버팁니다, 아직은!']),U)]; if(Math.random()<0.5) o.push(L('nav',pick(['한계입니다, 더는 못 내려갑니다!','더는 안 됩니다!']),U)); return o; }],
       [/^심도\s*(\d+)\s*m\s*—\s*더 내려가면/, (m)=>[L('nav','심도 '+m[1]+'. 더는 위험합니다.',A)]],
       [/^침수\s*—/, ()=>[L('dc','침수! 침수!',U), L('exec','함장님, 결심해 주십시오!',U)]],
       [/^기관 고장\s*—/, ()=>[L('eng','기관 고장! 속력이 떨어집니다!',U), L('exec','함장님, 결심해 주십시오!',U)]],
@@ -35179,10 +35179,10 @@ window.EPSpeech = (function(){
       [/시간차 사격 시작/, ()=>[L('weap','일번 발사!',U)]],
       [/^(\d+)번 어뢰 발사/, (m)=>[L('weap',m[1]+'번 발사!',A)]],
       [/시간차 사격 완료/, ()=>[L('weap','네 발 모두 나갔습니다! 시간 잽니다!',A)]],
-      [/명중했지만 가라앉지 않/, ()=>[L('weap','명중! 명중! ...아직 떠 있습니다.',A)]],
+      [/명중했지만 가라앉지 않/, ()=>[L('weap','명중. 그러나 아직 떠 있습니다.',A)]],
       [/조기폭발/, ()=>[L('weap','조기폭발! 앞에서 터졌습니다!',A), L('exec','젠장...',S)]],
-      [/(부딪혔지만|밑을 지났지만).*(터지지 않|불발)/, ()=>[L('weap','불발! 맞았는데 안 터졌습니다!',A), L('exec','<sigh> 또 불발이냐...',S)]],
-      [/임무는 끝났습니다/, (m,r)=>[L('weap','명중! 놈이 돌아갑니다!',A), L('exec','됐다. 임무는 끝났다.',A)]],
+      [/(부딪혔지만|밑을 지났지만).*(터지지 않|불발)/, ()=>[L('weap','불발! 맞았는데 안 터졌습니다!',A), L('exec','<sigh> 또 불발이다.',S)]],
+      [/임무는 끝났습니다/, (m,r)=>[L('weap','명중. 놈이 돌아섭니다.',A), L('exec','됐다. 임무는 끝났다.',A)]],
       [/^해법이 낡았|해법이 낡았습니다/, ()=>[L('weap','해법이 낡았습니다. 다시 봐야 합니다.',C)]],
       [/^발사 불가/, ()=>[L('weap','발사 불가! 자세를 다시 잡겠습니다.',A)]],
       [/^일부 발사 불가/, ()=>[L('weap','일부 발사관 안 됩니다!',A)]],
@@ -35238,23 +35238,26 @@ window.EPSpeech = (function(){
     const VOL_KEY='ep.voice.volume.v6249';
     let voiceVolume=0.80;   /* v6.90.0 — 분위기별 음량 차이(숨죽임 0.62 ~ 긴급 1.0)가 실제로 들리게 기본을 올렸다 */
     const ROLE = {
-      exec:{voice:'M2',speed:0.92},
-      nav:{voice:'M4',speed:0.98},
-      hydro:{voice:'M1',speed:1.04},
-      weap:{voice:'M3',speed:0.96},
-      eng:{voice:'M5',speed:0.94},
-      dc:{voice:'M5',speed:1.03},
+      /* v6.90.1 — 경박하다. M1·M4 는 음높이가 높고 출렁임이 커서(중앙 124·103Hz, 상위 10% 198·181Hz)
+         가장 말을 많이 하는 청음수에서 뺐다. 낮고 고른 M2·M3·M5 를 앞에 세우고, M1·M4 는 낮춰 쓴다. */
+      exec:{voice:'M2',speed:0.93},
+      hydro:{voice:'M3',speed:0.98},
+      nav:{voice:'M5',speed:0.95},
+      weap:{voice:'M4',speed:0.96,pitch:0.93},
+      eng:{voice:'M5',speed:0.92,pitch:0.94},
+      dc:{voice:'M1',speed:0.98,pitch:0.89},
     };
     /* 수치는 HTML에 둔다. 이번 APK 한 번으로 speakStyled 계약을 심고 나면
        이후 속도/음량/휴지 튜닝과 mood 판정은 HTML 업데이트만으로 바꿀 수 있다. */
     const MOOD = {
       /* v6.89.1 — 너무 침착했다. 경계·긴급은 빠르고 높게, 끊어 외치게(deliver) 한다. */
-      CALM:    {label:'평시', speedMul:1.00, gain:0.90, pauseMs:110, pitchMul:1.00},
-      ALERT:   {label:'경계', speedMul:1.08, gain:0.96, pauseMs:60,  pitchMul:1.025},
-      URGENT:  {label:'긴급', speedMul:1.20, gain:1.00, pauseMs:15,  pitchMul:1.055},
-      STRAINED:{label:'피로·손상', speedMul:0.95, gain:0.90, pauseMs:140, pitchMul:0.985},
+      /* v6.90.1 — 음높이를 올리면 들뜨고 가벼워진다. 긴박함은 속도·짧은 문장·음량으로만 내고 목소리는 오히려 가라앉힌다. */
+      CALM:    {label:'평시', speedMul:0.98, gain:0.88, pauseMs:120, pitchMul:0.99},
+      ALERT:   {label:'경계', speedMul:1.04, gain:0.95, pauseMs:70,  pitchMul:0.99},
+      URGENT:  {label:'긴급', speedMul:1.12, gain:1.00, pauseMs:25,  pitchMul:1.00},
+      STRAINED:{label:'피로·손상', speedMul:0.93, gain:0.88, pauseMs:150, pitchMul:0.97},
       /* v6.90.0 숨죽임 — 폭뢰 사이, 머리 위를 지나갈 때. 외침과의 대비가 긴장을 만든다. */
-      QUIET:   {label:'숨죽임', speedMul:0.92, gain:0.62, pauseMs:180, pitchMul:0.975},
+      QUIET:   {label:'숨죽임', speedMul:0.92, gain:0.62, pauseMs:180, pitchMul:0.965},
     };
     let mode='off';
     let stressUntilReal=0;
@@ -35420,8 +35423,9 @@ window.EPSpeech = (function(){
     /* 말투 — 긴급이면 마디마다 외치고(!), 경계면 첫 마디만 외친다. 평시·피로는 그대로. */
     function deliver(s,mood){
       s=String(s||'');
-      if(mood==='URGENT'){ s=s.replace(/[,.]\s*/g,'! ').replace(/(!\s*)+/g,'! ').trim(); if(!/[!?]$/.test(s)) s+='!'; }
-      else if(mood==='ALERT'){ if(!/!/.test(s)) s=s.replace(/^([^,.!?]{2,40})[,.]/,'$1!'); }
+      /* 외침은 첫 마디 하나만. 나머지는 마침표로 딱 끊는다 — 느낌표가 줄줄이 붙으면 들떠 들린다. */
+      if(mood==='URGENT'){ let k=0; s=s.replace(/!/g,()=>k++?'.':'!'); if(!k) s=s.replace(/^([^,.!?]{2,30})[,.]/,'$1!'); }
+      else if(mood==='ALERT'||mood==='CALM'||mood==='STRAINED'){ s=s.replace(/!/g,'.'); }
       else if(mood==='QUIET'){ s=s.replace(/!/g,'.'); }
       return s;
     }
@@ -35474,9 +35478,9 @@ window.EPSpeech = (function(){
         if(n>sunkSeen){ sunkSeen=n;
           if(mode==='off'||!status.ready) return;
           const pick=a=>a[Math.floor(Math.random()*a.length)];
-          speakLines([{who:'weap',text:'명중! 명중!',mood:'URGENT'},
-                      {who:'hydro',text:pick(['선체가 부서지는 소리... 가라앉습니다!','격벽 터지는 소리! 가라앉습니다!']),mood:'ALERT'},
-                      {who:'exec',text:pick(['격침이다! 잘했다!','됐다! 가라앉는다!','<laugh> 격침!']),mood:'ALERT'}],{priority:'P0'});
+          speakLines([{who:'weap',text:'명중! 명중입니다.',mood:'URGENT'},
+                      {who:'hydro',text:pick(['선체가 부서지는 소리. 가라앉습니다.','격벽 터지는 소리. 가라앉습니다.']),mood:'ALERT'},
+                      {who:'exec',text:pick(['격침이다. 잘했다.','가라앉는다. 확인했다.','격침 확인.']),mood:'ALERT'}],{priority:'P0'});
         }
       }catch(e){}
     }
@@ -45361,7 +45365,7 @@ body.epTutOn .lrn-hl{ outline:none !important; }
       const t = (tune.roles || {})[r.id] || {};
       v.ROLE[r.id].voice = VOICES.includes(t.voice) ? t.voice : b.voice;
       v.ROLE[r.id].speed = Number.isFinite(t.speed) ? t.speed : b.speed;
-      v.ROLE[r.id].pitch = Number.isFinite(t.semi) && pitchOK() ? Math.pow(2, t.semi / 12) : 1;
+      v.ROLE[r.id].pitch = (Number(b.pitch) || 1) * (Number.isFinite(t.semi) && pitchOK() ? Math.pow(2, t.semi / 12) : 1);   /* v6.90.1 — 기본 음높이 위에 얹는다 */
     }
     const k = Number.isFinite(tune.mood) ? tune.mood : 1, pm = Number.isFinite(tune.pause) ? tune.pause : 1;
     for (const m of Object.keys(base.MOOD)) {
