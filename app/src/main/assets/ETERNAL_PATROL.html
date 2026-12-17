@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.90.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.90.1';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.91.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.91.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -12768,6 +12768,14 @@ window.UBOAT = (function () {
     if (b.depth <= s) return 0;
     return clamp((b.depth - s) / Math.max(1, c - s), 0, 1);
   }
+  /* v6.91.0 지금 깊이에 머물면 선체(hp)가 0이 될 때까지의 기대 게임 시간(초). 안전심도 위면 null. */
+  function hullLifeSec(b) {
+    const risk = crushRisk(b);
+    if (risk <= 0) return null;
+    const dc = b.damage.depthCtrl || 0;
+    const perSec = risk * risk * (0.10 + dc * 0.25) * (2 + risk * 12);
+    return perSec > 0 ? (b.hp || 0) / perSec : null;
+  }
   function depthZone(b) {
     const s = safeDepthNow(b);
     if (b.depth > s) return 'CRUSH';
@@ -14121,7 +14129,12 @@ window.UBOAT = (function () {
        이 게임의 정석이므로, 거기서 시계를 ×1 로 묶으면 정석을 벌하는 셈이다.
        **압궤심도를 실제로 넘겼을 때만** ×1 이다. */
     if (b.depth > crushDepthNow(b)) return { cap: 1, reason: '압궤심도 초과' };
-    if (depthZone(b) !== 'NORMAL') return { cap: 4, reason: '안전심도 한계 아래' };
+    /* v6.91.0 — 안전심도 아래라는 이유만으로 묶지 않는다. 함장에게는 화면 경고(선체 압궤 진행)로
+       알리고, **실제로 부서지기 직전**일 때만 시계를 붙든다. 기준은 지금 깊이에서 선체가
+       버틸 것으로 예상되는 게임 시간이다(압궤 확률 × 한 번의 손상, 손상이 쌓일수록 빨라진다). */
+    const hl = hullLifeSec(b);
+    if (hl != null && hl < 150) return { cap: 1, reason: '선체가 곧 무너진다' };
+    if (hl != null && hl < 600) return { cap: 4, reason: '선체가 버틸 시간이 얼마 남지 않았다' };
     if (b.damage.depthCtrl > 0.5) return { cap: 4, reason: '심도조종 불능' };
     if (b.battery <= 0.06) return { cap: 4, reason: '전지 고갈 직전' };
     /* 폭뢰는 「가라앉는 중」이 아니라 **가까이서 터질 참일 때만** 시간을 붙든다 */
@@ -14303,7 +14316,8 @@ window.UBOAT = (function () {
       return soon < 25 ? 1 : 4;
     }
     /* 폭뢰·헤지호그가 물속에 있다 */
-    if (G.charges.length) return 2;
+    /* v6.91.0 — 쫓기는 시간이 길다(쏜 뒤 평균 39분). 위험한 순간은 엔진이 따로 ×1 로 세우므로 여기서는 넉넉히 */
+    if (G.charges.length) return 4;
     const tgt = m.targetContactId ? G.contacts.find(c => c.id === m.targetContactId) : null;
     const r = tgt && tgt.rangeEstimate != null ? tgt.rangeEstimate : null;
     const held = G.escorts.some(e => !e.sunk && e.alertState === 'CONTACT');
@@ -14312,10 +14326,10 @@ window.UBOAT = (function () {
       case 'SURFACE_RUSH': return 2;
       case 'ATTACK_SETUP': case 'REPOSITION':
         return b.periscope ? 2 : (r != null && r < 3000) ? 4 : (r != null && r < 6000) ? 8 : 16;
-      case 'POST_ATTACK': return 4;
-      case 'EVADE': return held ? 4 : 8;
-      case 'LONG_HUNT_RESOLUTION': return 8;
-      case 'ESCAPE': return 16;
+      case 'POST_ATTACK': return 8;
+      case 'EVADE': return held ? 8 : 16;
+      case 'LONG_HUNT_RESOLUTION': return 16;
+      case 'ESCAPE': return 32;
       case 'DIVE_POINT': case 'SUBMERGED_AMBUSH': return (r != null && r < 4000) ? 4 : 16;
       case 'COMPLETE': case 'ABORT': return 16;
       default:    /* IDLE · OPEN_DISTANCE · SURFACE_RUN · INTERCEPT · CONTACT_LOST */
@@ -19976,6 +19990,7 @@ window.UBOAT = (function () {
     setTimeControlMode: setTimeControlMode,
     /* 전장 이탈 · 제한시간 */
     canDisengage: canDisengage, disengage: disengage,
+    hullStatus: function () { if (!G || !G.boat) return null; const b = G.boat; return { depth: b.depth, safe: safeDepthNow(b), crush: crushDepthNow(b), risk: crushRisk(b), hp: b.hp, life: hullLifeSec(b), zone: depthZone(b), cap: G.timeControl ? G.timeControl.cap : 64, outcome: G.outcome }; },
     /* 실측용 — 어뢰 한 발마다 「왜 빗나갔는가」. 판단에는 쓰이지 않는다. */
     shots: function () { return G ? G.shots.slice() : []; },
     /* 실측용 — 「어디서 끊겼는가」. 판단에는 쓰이지 않는다. */
@@ -55531,6 +55546,210 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
 })();
 
 </script>
+<script id="ep-v691-sitfx">
+/* ══════════ v6.91.0 상황 화면 효과 ══════════
+   기존 입자(먼지·물방울·기포)에 더해, 무슨 일이 벌어졌는지 **한눈에 알 수 있는** 빛의 신호를 얹는다.
+   · 탐신음 맞음  — 탐신음이 온 쪽 가장자리에서 푸른 파면이 화면을 쓸고 지나간다. 호위가 우리를 쥐고 있으면 두 겹, 더 밝게.
+   · 어뢰 발사    — 함수(아래)·함미(위)에서 압축공기 파동이 퍼지고, 발사 수만큼 시간차로 터진다.
+   · 가까운 폭뢰  — 흰 섬광, 충격파 고리, 붉은 테두리. 아주 가까우면 조명이 나갔다가 붉은 비상등이 깜빡인다.
+   · 거친 바다    — 물 위에서는 물보라와 흘러내리는 물막, 얕은 물속에서는 너울이 화면을 느리게 오르내린다.
+   · 압궤 위험    — 안전심도 아래에서 위험도에 비례해 붉은 테두리가 맥박친다.
+   누르는 데는 방해하지 않는다(통과). 동작 줄이기 설정이면 움직임은 줄이고 색 신호만 남긴다. */
+(function EP_SITFX(){
+  'use strict';
+  const U = window.UBOAT; if (!U) return;
+  const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let cv, cx, W = 0, H = 0, dpr = 1, FX = [], lastG = null, seen = new WeakSet(), sprayAcc = 0, last = performance.now(), dirty = false;
+  function size() { dpr = Math.min(1.5, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  let onAt = -1e9, onVal = false;
+  function visible() {
+    const now = performance.now(); if (now - onAt < 200) return onVal && !!U.state(); onAt = now;
+    const app = document.getElementById('app'); if (!app || !U.state()) return (onVal = false);
+    if (document.body.classList.contains('inworld') || document.body.classList.contains('inhq')) return (onVal = false);
+    if (app.offsetParent === null && getComputedStyle(app).display === 'none') return (onVal = false);
+    return (onVal = !document.querySelector('#world.on') && !document.querySelector('#ovStart.on') && !document.querySelector('#ovEnd.on'));
+  }
+  const add = o => { if (FX.length < 80) FX.push(Object.assign({ age: 0 }, o)); };
+
+  /* ── 사건 ── */
+  U.on((kind, d) => {
+    if (!visible()) return;
+    const g = U.state(); if (!g) return;
+    if (kind === 'ping') {
+      /* 호위 여럿이 번갈아 쏘면 화면이 쉬지 않는다 — 실제 시간 2.5초에 한 번만 */
+      const nowR = performance.now(); if (nowR - (add.lastPing || 0) < 2500) return; add.lastPing = nowR;
+      const side = d && d.pan != null ? (d.pan < -0.15 ? -1 : d.pan > 0.15 ? 1 : 0) : 0;
+      const held = (g.escorts || []).some(e => !e.sunk && e.alertState === 'CONTACT');
+      const close = d && d.range != null && d.range < 1500;
+      const k = Math.min(1, (held ? 0.75 : 0.45) + (close ? 0.25 : 0));
+      add({ t: 'ping', side, k, life: 1.25 });
+      if (held) add({ t: 'ping', side, k: k * 0.7, life: 1.25, delay: 0.22 });
+    } else if (kind === 'fire') {
+      const n = Math.max(1, Math.min(6, (d && d.count) || 1)), aft = !!(d && d.aft);
+      for (let i = 0; i < n; i++) add({ t: 'launch', aft, life: 0.9, delay: i * 0.28, x: 0.5 + (i - (n - 1) / 2) * 0.07 });
+    }
+  });
+
+  function scan(g, dt) {
+    const b = g.boat;
+    for (const bm of (g.booms || [])) {
+      if (seen.has(bm)) continue; seen.add(bm); if (g.time - bm.t > 1.5) continue;
+      const dz = (bm.depth != null ? bm.depth : 0) - b.depth, dd = Math.hypot(bm.x - b.x, bm.y - b.y, dz);
+      if (dd > 380 || (bm.depth != null && bm.depth < 3 && b.depth > 10 && dd > 200)) continue;
+      const k = Math.pow(1 - dd / 380, 1.3);
+      /* 폭발 방향 — 선수 기준으로 화면 왼쪽·오른쪽 */
+      const brg = Math.atan2(bm.x - b.x, bm.y - b.y) * 180 / Math.PI, rel = ((brg - (b.heading || 0)) % 360 + 540) % 360 - 180;
+      add({ t: 'boom', k, life: 0.9 + k * 0.8, sx: 0.5 + Math.sin(rel * Math.PI / 180) * 0.42, sy: 0.5 - Math.cos(rel * Math.PI / 180) * 0.38 });
+      if (k > 0.55) add({ t: 'redlight', k, life: 2.8 });
+    }
+    /* 거친 바다 */
+    const sea = (g.weather && g.weather.sea) || 0;
+    if (b.depth <= 3 && sea >= 4) {
+      sprayAcc += dt * (sea - 3) * 0.09;
+      if (sprayAcc > 1) { sprayAcc = 0; add({ t: 'spray', k: Math.min(1, (sea - 3) / 4), life: 2.6, side: Math.random() < 0.5 ? -1 : 1 }); }
+    }
+  }
+  function edge(side, a, rgb) {   /* side −1 왼쪽, 1 오른쪽, 0 위아래 전체 */
+    if (a <= 0.004) return;
+    const w = Math.max(W, H) * 0.32;
+    if (side === 0) {
+      const g1 = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+      g1.addColorStop(0, 'rgba(' + rgb + ',0)'); g1.addColorStop(1, 'rgba(' + rgb + ',' + a.toFixed(3) + ')');
+      cx.fillStyle = g1; cx.fillRect(0, 0, W, H); return;
+    }
+    const x0 = side < 0 ? 0 : W, g2 = cx.createLinearGradient(x0, 0, x0 - side * w, 0);
+    g2.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); g2.addColorStop(1, 'rgba(' + rgb + ',0)');
+    cx.fillStyle = g2; cx.fillRect(side < 0 ? 0 : W - w, 0, w, H);
+  }
+
+  function draw(dt, g) {
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    const rm = reduced();
+    /* 너울 — 얕은 물속·물 위, 거친 바다 */
+    const sea = (g.weather && g.weather.sea) || 0, b = g.boat;
+    if (sea >= 5 && b.depth <= 22) {
+      const k = Math.min(1, (sea - 4) / 4) * (b.depth <= 3 ? 1 : 1 - b.depth / 26);
+      const ph = g.time * (2 * Math.PI / 9), off = rm ? 0 : Math.sin(ph) * H * 0.06;
+      const gr = cx.createLinearGradient(0, H * 0.62 + off, 0, H);
+      gr.addColorStop(0, 'rgba(10,40,48,0)'); gr.addColorStop(1, 'rgba(10,40,48,' + (0.22 * k).toFixed(3) + ')');
+      cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+      const gt = cx.createLinearGradient(0, 0, 0, H * 0.3 - off);
+      gt.addColorStop(0, 'rgba(10,40,48,' + (0.14 * k * (0.5 + 0.5 * Math.sin(ph + 1.4))).toFixed(3) + ')'); gt.addColorStop(1, 'rgba(10,40,48,0)');
+      cx.fillStyle = gt; cx.fillRect(0, 0, W, H);
+    }
+    /* 압궤 위험 */
+    try { const h = U.hullStatus && U.hullStatus(); if (h && h.zone === 'CRUSH' && !h.outcome) {
+      const beat = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * (2 + h.risk * 4) * Math.PI);
+      edge(0, (0.12 + 0.33 * h.risk) * (0.55 + 0.45 * beat), '150,10,10'); } } catch (e) {}
+
+    for (const f of FX) {
+      if (f.delay > 0) { f.delay -= dt; continue; }
+      f.age += dt; const u = Math.min(1, f.age / f.life), a = 1 - u;
+      if (f.t === 'ping') {
+        const sx = f.side < 0 ? -W * 0.15 : f.side > 0 ? W * 1.15 : W / 2, sy = f.side === 0 ? -H * 0.2 : H * 0.45;
+        const R = Math.hypot(W, H) * 1.25 * u;
+        cx.lineWidth = 2 + 10 * a; cx.strokeStyle = 'rgba(120,215,255,' + (0.55 * f.k * a).toFixed(3) + ')';
+        cx.beginPath(); cx.arc(sx, sy, Math.max(1, R), 0, 6.283); cx.stroke();
+        cx.lineWidth = 1; cx.strokeStyle = 'rgba(200,240,255,' + (0.35 * f.k * a).toFixed(3) + ')';
+        cx.beginPath(); cx.arc(sx, sy, Math.max(1, R - 14), 0, 6.283); cx.stroke();
+        edge(f.side, 0.32 * f.k * Math.pow(a, 1.5), '70,170,230');
+      } else if (f.t === 'launch') {
+        const x = W * f.x, y = f.aft ? -10 : H + 10, dir = f.aft ? 1 : -1;
+        if (f.age < 0.12) { cx.fillStyle = 'rgba(230,245,255,' + (0.12 * (1 - f.age / 0.12)).toFixed(3) + ')'; cx.fillRect(0, 0, W, H); }
+        const R = Math.min(W, H) * (0.08 + 0.55 * Math.pow(u, 0.6));
+        cx.lineWidth = 2 + 6 * a; cx.strokeStyle = 'rgba(215,238,255,' + (0.5 * a).toFixed(3) + ')';
+        cx.beginPath(); cx.ellipse(x, y, R * 1.4, R * 0.8, 0, 0, 6.283); cx.stroke();
+        cx.strokeStyle = 'rgba(215,238,255,' + (0.28 * a).toFixed(3) + ')'; cx.lineWidth = 1.2;
+        for (let i = 0; i < 7; i++) { const ox = (i - 3) * 9, L = (40 + 160 * u) * (0.6 + 0.4 * Math.sin(i * 2.1));
+          cx.beginPath(); cx.moveTo(x + ox, y + dir * R * 0.5); cx.lineTo(x + ox * 1.6, y + dir * (R * 0.5 + L)); cx.stroke(); }
+      } else if (f.t === 'boom') {
+        if (f.age < 0.18) { cx.fillStyle = 'rgba(255,250,235,' + (0.55 * f.k * (1 - f.age / 0.18)).toFixed(3) + ')'; cx.fillRect(0, 0, W, H); }
+        const R = Math.hypot(W, H) * (0.05 + 0.9 * Math.pow(u, 0.7));
+        cx.lineWidth = 3 + 16 * a * f.k; cx.strokeStyle = 'rgba(255,235,210,' + (0.42 * f.k * a).toFixed(3) + ')';
+        cx.beginPath(); cx.arc(W * f.sx, H * f.sy, R, 0, 6.283); cx.stroke();
+        edge(0, 0.45 * f.k * Math.pow(a, 1.2), '120,15,8');
+      } else if (f.t === 'redlight') {
+        /* 아주 가까운 폭발 — 주 조명이 나가고 비상등(붉은 빛)이 깜빡이며 들어온다 */
+        const on = u < 0.18 ? 0 : (Math.random() < 0.82 ? 1 : 0.35);
+        const dark = u < 0.18 ? 0.55 * f.k * (1 - u / 0.18 * 0.4) : 0;
+        if (dark > 0) { cx.fillStyle = 'rgba(0,0,0,' + dark.toFixed(3) + ')'; cx.fillRect(0, 0, W, H); }
+        if (on) { cx.fillStyle = 'rgba(110,0,0,' + (0.22 * f.k * a * on).toFixed(3) + ')'; cx.fillRect(0, 0, W, H); edge(0, 0.35 * f.k * a * on, '90,0,0'); }
+      } else if (f.t === 'spray') {
+        if (!f.drops) { f.drops = []; const n = Math.round(30 + 60 * f.k); for (let i = 0; i < n; i++) f.drops.push({ x: f.side < 0 ? rnd(-20, W * 0.6) : rnd(W * 0.4, W + 20), y: rnd(-40, H * 0.15), vx: f.side * rnd(-60, -10) * -1, vy: rnd(120, 420), r: rnd(1, 2.6) }); }
+        const sheet = Math.max(0, 1 - f.age / 1.8);
+        if (sheet > 0) { const h = H * (0.08 + 0.55 * (1 - sheet)); const gr = cx.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0, 'rgba(180,215,230,0)'); gr.addColorStop(0.8, 'rgba(180,215,230,' + (0.10 * f.k * sheet).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(180,215,230,0)');
+          cx.fillStyle = gr; cx.fillRect(0, 0, W, h); }
+        cx.fillStyle = 'rgba(210,232,245,' + (0.6 * a).toFixed(3) + ')';
+        for (const p of f.drops) { p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; cx.fillRect(p.x, p.y, p.r, p.r * 2.2); }
+      }
+    }
+    FX = FX.filter(f => f.delay > 0 || f.age < f.life);
+  }
+  function frame(now) {
+    requestAnimationFrame(frame); const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+    const g = U.state(), on = g && visible();
+    if (g !== lastG) { lastG = g; FX = []; seen = new WeakSet(); }
+    if (!on) { if (dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); dirty = false; FX = []; } return; }
+    const gt = g.time, dt = frame.gt == null ? 0 : Math.max(0, Math.min(1, gt - frame.gt)); frame.gt = gt;
+    scan(g, dt);
+    let need = FX.length > 0;
+    const sea = (g.weather && g.weather.sea) || 0; if (sea >= 5 && g.boat.depth <= 22) need = true;
+    try { const h = U.hullStatus && U.hullStatus(); if (h && h.zone === 'CRUSH') need = true; } catch (e) {}
+    if (!need) { if (dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); dirty = false; } return; }
+    dirty = true; draw(rdt, g);
+  }
+  function init() {
+    cv = document.createElement('canvas'); cv.id = 'epSitFx';
+    cv.style.cssText = 'position:fixed;inset:0;z-index:57;pointer-events:none;width:100%;height:100%;display:block;background:transparent';
+    document.body.appendChild(cv); cx = cv.getContext('2d'); size(); addEventListener('resize', size);
+    requestAnimationFrame(frame);
+    window.EP_V691_SITFX = { version: '6.91.0', count: () => FX.length,
+      test: { ping: (side, held) => add({ t: 'ping', side: side || 0, k: held ? 1 : 0.5, life: 1.25 }),
+              fire: (n, aft) => { for (let i = 0; i < (n || 1); i++) add({ t: 'launch', aft: !!aft, life: 0.9, delay: i * 0.28, x: 0.5 + (i - ((n || 1) - 1) / 2) * 0.07 }); },
+              boom: k => { add({ t: 'boom', k: k || 0.9, life: 1.6, sx: 0.3, sy: 0.4 }); if ((k || 0.9) > 0.55) add({ t: 'redlight', k: k || 0.9, life: 2.8 }); },
+              spray: k => add({ t: 'spray', k: k || 1, life: 2.6, side: 1 }) } };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
+})();
+</script>
+<script id="ep-v691-hullwarn">
+/* v6.91.0 선체 압궤 경고 — 안전심도 아래에 있는 동안 화면 위에 붉은 띠를 띄운다.
+   배속은 묶지 않는다. 선체가 곧 무너질 때만 엔진이 시계를 붙들고, 이 띠가 그 이유를 말한다. */
+(function(){
+  const css=`#epHullWarn{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);z-index:60;
+    pointer-events:none;display:none;min-width:270px;max-width:94vw;white-space:nowrap;padding:7px 14px 8px;border-radius:8px;
+    background:rgba(70,8,8,.86);border:1px solid #d33;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px rgba(220,40,40,.35);
+    color:#ffd9d4;font:600 12.5px/1.35 system-ui,-apple-system,"Noto Sans KR",sans-serif;text-align:center}
+  #epHullWarn.on{display:block}
+  #epHullWarn .t{font-size:13.5px;letter-spacing:.04em;color:#fff}
+  #epHullWarn .m{margin-top:3px;font-weight:500;color:#f3b7ae;font-variant-numeric:tabular-nums}
+  #epHullWarn .bar{position:relative;height:5px;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+  #epHullWarn .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f0a04b,#e33)}
+  #epHullWarn.crit{animation:epHullPulse .9s ease-in-out infinite}
+  @keyframes epHullPulse{50%{background:rgba(120,10,10,.94);border-color:#ff6b5e}}`;
+  const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+  const el=document.createElement('div'); el.id='epHullWarn';
+  el.innerHTML='<div class="t"></div><div class="m"></div><div class="bar"><i></i></div>';
+  document.body.appendChild(el);
+  const T=el.querySelector('.t'), M=el.querySelector('.m'), B=el.querySelector('.bar i');
+  function mmss(s){ s=Math.max(0,Math.round(s)); const m=Math.floor(s/60); return m>=60?'1시간 이상':(m?m+'분 ':'')+(s%60)+'초'; }
+  function tick(){
+    let h=null; try{ h=window.UBOAT&&window.UBOAT.hullStatus&&window.UBOAT.hullStatus(); }catch(e){}
+    const show=!!(h&&!h.outcome&&h.zone==='CRUSH');
+    el.classList.toggle('on',show);
+    if(!show) return;
+    const crit=h.life!=null&&h.life<600;
+    el.classList.toggle('crit',crit);
+    T.textContent=crit?'⚠ 선체 붕괴 임박 — 상승':'⚠ 선체 압궤 진행 중';
+    const life=h.life==null?'':' · 예상 '+mmss(h.life);
+    M.textContent='심도 '+Math.round(h.depth)+'m / 안전 '+Math.round(h.safe)+' · 압궤 '+Math.round(h.crush)+' · 선체 '+Math.round(h.hp)+'%'+life;
+    B.style.width=Math.round(Math.max(0,Math.min(1,h.risk))*100)+'%';
+  }
+  setInterval(tick,250);
+})();
+</script>
 <script id="ep-v687-debrief">
 /* v6.87 — 결과 화면: 격침한 배와 추적한 배의 사진, 그리고 「실제로 일어난 일」 3D 복기.
    전투 중에는 아무것도 하지 않는다. 판이 끝나 결과 화면이 열릴 때만 G.replay.truth 를 읽는다.
@@ -56148,9 +56367,14 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
       const im = new Image(); im.src = cap.img; await loaded(im);
       c.save(); rr(c, bx3 + 20, y + 20, half - 40, 230, 8); c.clip();
       c.fillStyle = '#1b2a36'; c.fillRect(bx3 + 20, y + 20, half - 40, 230);
-      if (ready(im)) { const bw = half - 40, bh = 230, sc = Math.max(bw / im.naturalWidth, bh / im.naturalHeight);
-        const iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
-        c.drawImage(im, bx3 + 20 + (bw - iw) / 2, y + 20 + (bh - ih) / 2, iw, ih); }
+      /* v6.91.0 — 그림 전체가 보이게(잘리지 않게) 담고, 남는 자리는 같은 그림을 흐리게 깔아 채운다 */
+      if (ready(im)) { const bw = half - 40, bh = 230, ox = bx3 + 20, oy = y + 20;
+        const sc = Math.max(bw / im.naturalWidth, bh / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
+        c.save(); try { c.filter = 'blur(14px) brightness(.55)'; } catch (e) {}
+        c.drawImage(im, ox + (bw - iw) / 2 - 20, oy + (bh - ih) / 2 - 20, iw + 40, ih + 40); c.restore();
+        if (c.filter === undefined || c.filter === 'none') { c.fillStyle = 'rgba(10,18,24,.55)'; c.fillRect(ox, oy, bw, bh); }
+        const s2 = Math.min(bw / im.naturalWidth, bh / im.naturalHeight), w2 = im.naturalWidth * s2, h2 = im.naturalHeight * s2;
+        c.drawImage(im, ox + (bw - w2) / 2, oy + (bh - h2) / 2, w2, h2); }
       c.restore();
       c.font = F(800, 28);
       tx(c, fitText(c, '“' + (cap.name || T('함장', 'Captain', '艦長')) + '”', half - 40), bx3 + 20, y + 290, F(800, 28), CC.ink);
@@ -56191,11 +56415,18 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     return out;
   }
   function L2(s) { try { return typeof window.L === 'function' ? window.L(s) : s; } catch (e) { return s; } }
+  /* v6.91.0 — 안드로이드 뒤로 가기: 위에 떠 있는 결과 화면부터 닫는다. 닫은 것이 있으면 true */
+  window.EP_onBack = function () {
+    const sum = $('epSummary'); if (sum && sum.classList.contains('on')) { sum.classList.remove('on'); return true; }
+    const t3 = $('epTruth3D'); if (t3 && t3.classList.contains('on')) { const x = t3.querySelector('#epT3x'); if (x) x.click(); else t3.classList.remove('on'); return true; }
+    const cap = $('epCaptainOpt'); if (cap && cap.classList.contains('on')) { cap.classList.remove('on'); return true; }
+    return false;
+  };
   async function openSummary() {
     let ov = $('epSummary');
     if (!ov) { ov = document.createElement('div'); ov.id = 'epSummary'; document.body.appendChild(ov); }
-    ov.innerHTML = '<div class="bar"><b>' + T('한 장 요약', 'One-page summary', '一枚要約') + '</b><span id="epSumMsg">' + T('그리는 중…', 'Drawing…', '作成中…') + '</span>' +
-      '<button type="button" id="epSumShare">' + T('저장 · 공유', 'Save · share', '保存・共有') + '</button><button type="button" id="epSumX">' + T('닫기', 'Close', '閉じる') + '</button></div><div class="img" id="epSumImg"></div>';
+    ov.innerHTML = '<div class="epSumBar"><b>' + T('한 장 요약', 'One-page summary', '一枚要約') + '</b><span id="epSumMsg">' + T('그리는 중…', 'Drawing…', '作成中…') + '</span>' +
+      '<button type="button" id="epSumShare">' + T('저장 · 공유', 'Save · share', '保存・共有') + '</button><button type="button" id="epSumX">' + T('닫기', 'Close', '閉じる') + '</button></div><div class="epSumImgBox" id="epSumImg"></div>';
     ov.classList.add('on');
     $('epSumX').onclick = () => ov.classList.remove('on');
     let cv = null;
@@ -56203,11 +56434,16 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     if (!cv) { $('epSumMsg').textContent = T('만들 수 없었습니다', 'Could not draw', '作成できません'); return; }
     const url = cv.toDataURL('image/png');
     const img = new Image(); img.src = url; img.alt = 'ETERNAL PATROL'; $('epSumImg').appendChild(img);
-    $('epSumMsg').textContent = T('이미지를 길게 눌러도 저장됩니다', 'Long-press the image to save', '長押しでも保存できます');
+    $('epSumMsg').textContent = (window.EternalApp || window.EternalVoice) ? T('「저장 · 공유」를 누르면 사진첩에 저장됩니다', 'Tap Save · share to save to your gallery', '「保存・共有」でギャラリーに保存') : T('이미지를 길게 눌러도 저장됩니다', 'Long-press the image to save', '長押しでも保存できます');
     const name = 'ETERNAL_PATROL_' + (window.EP_LASTQUICK && window.EP_LASTQUICK.seed != null ? window.EP_LASTQUICK.seed : Date.now()) + '.png';
     $('epSumShare').onclick = async () => {
       /* 안드로이드 앱: 사진첩에 넣고 공유 창 */
-      try { if (window.EternalApp && typeof EternalApp.shareImage === 'function') { EternalApp.shareImage(url.split(',')[1], name); return; } } catch (e) {}
+      try { if (window.EternalApp && typeof EternalApp.shareImage === 'function') {
+        const ok = EternalApp.shareImage(url.split(',')[1], name);
+        $('epSumMsg').textContent = ok === false ? T('저장하지 못했습니다', 'Could not save', '保存できません') : T('사진첩 Pictures/EternalPatrol 에 저장했습니다', 'Saved to Pictures/EternalPatrol', 'Pictures/EternalPatrol に保存しました');
+        return; } } catch (e) {}
+      /* 예전 앱 — 앱 안 웹 화면은 내려받기·길게 눌러 저장을 받지 않는다 */
+      if (window.EternalApp || window.EternalVoice) { $('epSumMsg').textContent = T('이 앱 버전은 이미지 저장을 못 합니다 — 앱을 업데이트해 주세요 (뒤로 가기 → 업데이트 확인)', 'This app version cannot save images — please update the app', 'このアプリ版は保存できません — 更新してください'); return; }
       try {
         const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
         const file = new File([blob], name, { type: 'image/png' });
@@ -56297,12 +56533,13 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     '#epDebrief .cap span{display:block}#epDebrief .cap i{font-style:normal;font-weight:600}' +
     '#epDebrief .near{color:#a8741a;font-style:normal;font-weight:700}#epDebrief .ok{color:#2e7d4f;font-style:normal;font-weight:700}#epDebrief .no{color:#b03a2e;font-style:normal;font-weight:700}' +
     '#epDebrief #epDbTruth,#epDebrief #epDbCard{width:100%;margin-top:8px}' +
-    '#epSummary{position:fixed;inset:0;z-index:9810;background:rgba(3,8,12,.96);display:none;flex-direction:column}#epSummary.on{display:flex}' +
-    '#epSummary .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#cfe6f2;font:13px system-ui;flex-wrap:wrap}' +
-    '#epSummary .bar b{font-weight:600}#epSummary .bar span{flex:1;color:#7d8d9a;font-size:11.5px;min-width:120px}' +
+    /* v6.91.0 — 게임 전역 .bar(높이 4px·overflow hidden)와 이름이 겹쳐 단추 줄이 눌려 그림 뒤로 숨었다. 이름을 바꾸고 배경을 불투명하게 */
+    '#epSummary{position:fixed;inset:0;z-index:9810;background:#03080c;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}#epSummary.on{display:flex}' +
+    '#epSummary .epSumBar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;color:#cfe6f2;font:13px system-ui;flex-wrap:wrap;background:#03080c;border-bottom:1px solid #16242d;position:relative;z-index:2}' +
+    '#epSummary .epSumBar b{font-weight:600}#epSummary .epSumBar span{flex:1;color:#7d8d9a;font-size:11.5px;min-width:120px}' +
     '#epSummary button{background:#122029;color:#cfe6f2;border:1px solid #2b4250;border-radius:8px;padding:7px 10px;font:12px system-ui}' +
     '#epSummary #epSumShare{border-color:#ffb020;color:#ffb020}' +
-    '#epSummary .img{flex:1;overflow:auto;padding:0 10px 16px;-webkit-overflow-scrolling:touch}#epSummary .img img{width:100%;display:block;border-radius:6px}' +
+    '#epSummary .epSumImgBox{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 10px calc(16px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}#epSummary .epSumImgBox img{width:100%;display:block;border-radius:6px}' +
     '#epTruth3D{position:fixed;inset:0;z-index:9800;background:#03080c;display:none;touch-action:none}#epTruth3D.on{display:block}' +
     '#epTruth3D canvas{position:absolute;inset:0;width:100%;height:100%}' +
     '#epTruth3D .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#03080cee,#03080c00);color:#cfe6f2;font:13px system-ui}' +

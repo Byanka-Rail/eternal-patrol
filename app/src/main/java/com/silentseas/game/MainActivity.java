@@ -395,7 +395,14 @@ public class MainActivity extends Activity {
                 }).show();
     }
 
-    @Override public void onBackPressed() { showAppMenu(); }
+    /** v6.91.0 — 게임 위에 결과 이미지·3D 복기 같은 창이 떠 있으면 그것부터 닫는다. 없을 때만 앱 메뉴. */
+    @Override public void onBackPressed() {
+        if (webView == null) { showAppMenu(); return; }
+        try {
+            webView.evaluateJavascript("(function(){try{return !!(window.EP_onBack&&window.EP_onBack());}catch(e){return false;}})()",
+                    v -> { if (!"true".equals(v)) showAppMenu(); });
+        } catch (Throwable t) { showAppMenu(); }
+    }
 
     /** 게임(HTML)에서 부르는 앱 기능 — 업데이트 확인과 버전 조회만 연다. */
     public class AppBridge {
