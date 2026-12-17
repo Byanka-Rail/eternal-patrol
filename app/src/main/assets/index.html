@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.88.0 Report Card</title>
-<script id="ep-build">window.EP_BUILD='6.88.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.88.1 Report Card</title>
+<script id="ep-build">window.EP_BUILD='6.88.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -55742,7 +55742,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     if (danger && danger.d > 400) danger = null;
     if (danger && hl.length < 4) hl.push({ kind: 'danger', t: danger.bm[0], danger: danger });
     const rowsHl = Math.ceil(hl.length / 2);
-    const H = 150 + 170 + 20 + 150 + 20 + 150 + 60 + rowsHl * 336 + 20 + 380 + 120;
+    const H = 150 + 170 + 20 + 150 + 20 + 150 + 60 + rowsHl * 336 + 20 + 460 + 120;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
     c.fillStyle = CC.bg; c.fillRect(0, 0, W, H);
@@ -55865,7 +55865,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     }
     /* 전장 */
     y += rowsHl * 336 + 4;
-    cardBox(c, P, y, half, 360);
+    cardBox(c, P, y, half, 440);
     tx(c, T('전장', 'Battlefield', '戦場'), P + 20, y + 34, F(700, 19), CC.ink);
     const xs = [], ys = []; for (const f of R.truth || []) { xs.push(f.b[0]); ys.push(f.b[1]); for (const r of (f.s || []).concat(f.e || [])) { xs.push(r[1]); ys.push(r[2]); } }
     if (xs.length) {
@@ -55873,12 +55873,12 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
       const span = Math.max(x1 - x0, y1 - y0) * 1.08 + 400;
       tx(c, (span / 1000).toFixed(0) + ' km · ' + T('위가 북', 'north up', '上が北'), P + half - 20, y + 34, F(400, 14), CC.dim, 'right');
       const sinks = sunk.map(u => u.sinkT != null ? posAt(R, u.id, u.sinkT) : null).filter(Boolean).map(p2 => [p2.x, p2.y]);
-      miniMap(c, P + 20, y + 52, half - 40, 270, R, { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, span: span, sinks: sinks });
+      miniMap(c, P + 20, y + 52, half - 40, 350, R, { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, span: span, sinks: sinks });
       const lg = [['#3dffa0', T('우리 배', 'our boat', '自艦')], ['rgba(143,208,255,.9)', T('상선', 'merchants', '商船')], ['#ff6a5a', T('호위', 'escorts', '護衛')], ['#ffcf7a', T('명중 어뢰', 'hits', '命中魚雷')]];
-      lg.forEach((l, i) => { const lx = P + 20 + i * ((half - 40) / 4); c.fillStyle = l[0]; c.fillRect(lx, y + 338, 14, 4); tx(c, l[1], lx + 20, y + 344, F(400, 13), CC.dim); });
+      lg.forEach((l, i) => { const lx = P + 20 + i * ((half - 40) / 4); c.fillStyle = l[0]; c.fillRect(lx, y + 418, 14, 4); tx(c, l[1], lx + 20, y + 424, F(400, 13), CC.dim); });
     }
     /* 함장 — 옵션에서 정한 프로필 이미지와 이름. 없으면 우리 배 */
-    const bx3 = P + half + 20; cardBox(c, bx3, y, half, 360);
+    const bx3 = P + half + 20; cardBox(c, bx3, y, half, 440);
     const cap = captainProfile();
     if (cap.img) {
       const im = new Image(); im.src = cap.img; await loaded(im);
@@ -55904,7 +55904,18 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     tx(c, [cap.name ? T('함장 ', 'Captain ', '艦長 ') + cap.name : null, g.spec && g.spec.navy, q ? L2(q.eraKo) + ' ' + (q.eraYears || '') : null].filter(Boolean).join(' · '), bx3 + 20, y + 320, F(400, 15), CC.dim);
     }
     /* 꼬리 */
-    y += 384;
+    /* 함장의 지금까지 — 총 작전시간 · 출격 · 격침 */
+    { const cr = careerStats(), cy = y + 350, cw = (half - 40) / 3;
+      c.strokeStyle = CC.line; c.lineWidth = 1; c.beginPath(); c.moveTo(bx3 + 20, cy - 8); c.lineTo(bx3 + half - 20, cy - 8); c.stroke();
+      const hh = Math.floor(cr.sec / 3600), mm2 = Math.floor(cr.sec / 60) % 60;
+      const cells2 = [[T('총 작전시간', 'Time at sea', '総作戦時間'), hh + T('시간 ', 'h ', '時間 ') + mm2 + T('분', 'm', '分')],
+                      [T('출격 · 생환', 'Sorties · home', '出撃・生還'), cr.sorties + ' · ' + cr.home],
+                      [T('격침 톤수', 'Tonnage sunk', '撃沈トン数'), cr.tons.toLocaleString() + T('톤', ' t', 't')]];
+      cells2.forEach((cl, i) => { const cx2 = bx3 + 20 + i * cw;
+        tx(c, cl[0], cx2, cy + 18, F(400, 13), CC.dim); tx(c, cl[1], cx2, cy + 46, F(700, 19), CC.ink); });
+      tx(c, T('격침 ', 'Sunk ', '撃沈 ') + cr.ships + T('척 · 어뢰 명중률 ', ' ships · torpedo hits ', '隻・魚雷命中率 ') + (cr.fired ? Math.round(cr.hits / cr.fired * 100) : 0) + '%',
+         bx3 + 20, cy + 72, F(400, 13), CC.dim); }
+    y += 464;
     c.strokeStyle = CC.line; c.lineWidth = 2; c.beginPath(); c.moveTo(P, y); c.lineTo(W - P, y); c.stroke();
     tx(c, 'github.com/Byanka-Rail/eternal-patrol', P, y + 34, F(700, 17), CC.blue);
     tx(c, 'Byanka@noloo.org', W - P, y + 30, F(400, 15), CC.dim, 'right');
@@ -55942,6 +55953,23 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     };
   }
 
+  /* ─────────── 함장 경력 — 판이 끝날 때마다 한 번씩 쌓는다 ─────────── */
+  const CAREER_KEY = 'ep.captain.career';
+  function careerStats() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch (e) {}
+    return Object.assign({ sec: 0, sorties: 0, home: 0, ships: 0, tons: 0, fired: 0, hits: 0 }, o || {});
+  }
+  function recordCareer() {
+    const u = U(); const g = u && u.state && u.state(); if (!g || g.__careerCounted || !g.outcome) return;
+    g.__careerCounted = true;
+    let a = {}; try { a = u.aar ? u.aar() : {}; } catch (e) {}
+    const cr = careerStats();
+    cr.sec += Math.round(a.elapsed || g.time || 0); cr.sorties += 1; if (a.survived) cr.home += 1;
+    cr.ships += a.sunkCount || 0; cr.tons += Math.round(a.sunkTons || 0);
+    cr.fired += a.torpFired || 0; cr.hits += a.torpHit || 0;
+    try { localStorage.setItem(CAREER_KEY, JSON.stringify(cr)); } catch (e) {}
+  }
+
   /* ─────────── 함장 프로필 (옵션) ─────────── */
   function captainProfile() {
     let img = null, name = '';
@@ -55972,12 +56000,17 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
       '<div class="lampRow"><button class="mini" type="button" id="epCapPick">' + T('사진 고르기', 'Choose picture', '写真を選ぶ') + '</button>' +
       '<button class="mini" type="button" id="epCapClear">' + T('지우기', 'Clear', '消す') + '</button></div></div></div>' +
       '<input type="file" id="epCapFile" accept="image/*" style="display:none">' +
+      '<div class="startOptNote" id="epCapCareer"></div>' +
       '<div class="startOptNote">' + T('결과 한 장 이미지의 마지막 칸에 들어갑니다. 사진은 이 기기에만 저장됩니다.',
         'Goes in the last panel of the one-page result image. The picture stays on this device.', '結果画像の最後の枠に入ります。写真はこの端末にだけ保存されます。') + '</div>';
     anchor.parentNode.insertBefore(d, anchor.nextSibling);
     const sync = () => { const cp = captainProfile(); const pic = $('epCapPic');
       pic.style.backgroundImage = cp.img ? 'url(' + cp.img + ')' : 'none'; pic.textContent = cp.img ? '' : T('사진 없음', 'No picture', '写真なし');
-      if (document.activeElement !== $('epCapName')) $('epCapName').value = cp.name; };
+      if (document.activeElement !== $('epCapName')) $('epCapName').value = cp.name;
+      const cr = careerStats();
+      $('epCapCareer').textContent = T('지금까지 — ', 'So far — ', 'これまで — ') + Math.floor(cr.sec / 3600) + T('시간 ', 'h ', '時間 ') + (Math.floor(cr.sec / 60) % 60) + T('분 작전 · 출격 ', 'm at sea · sorties ', '分作戦・出撃 ') +
+        cr.sorties + T('회(생환 ', ' (home ', '回(生還 ') + cr.home + T(') · 격침 ', ') · sunk ', ')・撃沈 ') + cr.ships + T('척 ', ' ships ', '隻 ') + cr.tons.toLocaleString() + T('톤', ' t', 't'); };
+    d.addEventListener('focusin', sync);
     $('epCapName').addEventListener('input', e => { try { localStorage.setItem('ep.captain.name', e.target.value.trim()); } catch (er) {} });
     $('epCapPick').addEventListener('click', () => $('epCapFile').click());
     $('epCapFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -56028,14 +56061,14 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     let was = false;
     new MutationObserver(() => {
       const on = ov.classList.contains('on');
-      if (on && !was) setTimeout(() => { buildGallery().catch(e => console.warn(e)); }, 60);
+      if (on && !was) setTimeout(() => { try { recordCareer(); } catch (e) {} buildGallery().catch(e => console.warn(e)); }, 60);
       if (!on) closeTruth();
       was = on;
     }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { hook(); setTimeout(buildCaptainOpt, 50); }, { once: true });
   else { hook(); setTimeout(buildCaptainOpt, 50); }
-  window.EP_DEBRIEF = { buildGallery: buildGallery, buildSummary: buildSummary, openSummary: openSummary, openTruth: () => { const g = U() && U().state(); if (g) openTruth(g); }, photo: photo };
+  window.EP_DEBRIEF = { careerStats: careerStats, buildGallery: buildGallery, buildSummary: buildSummary, openSummary: openSummary, openTruth: () => { const g = U() && U().state(); if (g) openTruth(g); }, photo: photo };
 })();
 
 </script>
