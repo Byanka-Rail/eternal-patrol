@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.81.0 Cruisers 3D</title>
-<script id="ep-build">window.EP_BUILD='6.81.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.82.0 Wrecks 3D</title>
+<script id="ep-build">window.EP_BUILD='6.82.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -8166,7 +8166,7 @@ window.WARSHIPS = (function () {
     { id: 'BLACKSWAN', ko: 'Black Swan급 슬루프', type: 'ESCORT', theater: ['ATLANTIC'],
       tons: 1250, len: 91.3, speed: 19.8, mast: 15, shafts: 2, funnels: 1, tags: ['BRIDGE_FORWARD', 'FUNNEL_1', 'GUN_SMALL_MANY'] },
     { id: 'JKN',      ko: 'J/K/N급 구축함', type: 'DESTROYER', theater: ['ATLANTIC'],
-      tons: 1690, len: 108.7, speed: 36, mast: 18, shafts: 2, funnels: 2, tags: ['HULL_LONG_LOW', 'FUNNEL_2', 'TORPEDO_TUBES'] },
+      tons: 1690, len: 108.7, speed: 36, mast: 18, shafts: 2, funnels: 1, tags: ['HULL_LONG_LOW', 'FUNNEL_1', 'TORPEDO_TUBES'] },
     { id: 'CROWN',    ko: 'Crown Colony급 경순양함', type: 'LIGHT_CRUISER', theater: ['ATLANTIC'],
       tons: 8000, len: 169.3, speed: 31.5, mast: 26, shafts: 4, funnels: 2, tags: ['SIZE_LARGE', 'FUNNEL_2', 'GUN_MEDIUM', 'CATAPULT'], from: 0.15 },
     { id: 'RENOWN',   ko: 'Renown급 순양전함', type: 'BATTLESHIP', theater: ['ATLANTIC'],
@@ -8184,7 +8184,7 @@ window.WARSHIPS = (function () {
     { id: 'QE',       ko: 'Queen Elizabeth급 전함', type: 'BATTLESHIP', theater: ['MEDITERRANEAN'],
       tons: 32500, len: 196.8, speed: 24,   mast: 34, shafts: 4, funnels: 1, tags: ['SIZE_HUGE', 'BRIDGE_TOWER', 'GUN_LARGE'], from: 0.15 },
     { id: 'SOLDATI',  ko: 'Soldati급 구축함', type: 'DESTROYER', theater: ['MEDITERRANEAN'],
-      tons: 1830, len: 106.7, speed: 38, mast: 18, shafts: 2, funnels: 2, tags: ['HULL_LONG_LOW', 'FUNNEL_2', 'TORPEDO_TUBES'] },
+      tons: 1830, len: 106.7, speed: 38, mast: 18, shafts: 2, funnels: 1, tags: ['HULL_LONG_LOW', 'FUNNEL_1', 'TORPEDO_TUBES'] },
     { id: 'CONDOT',   ko: 'Condottieri급 경순양함', type: 'LIGHT_CRUISER', theater: ['MEDITERRANEAN'],
       tons: 7400, len: 182.8, speed: 36.5, mast: 25, shafts: 4, funnels: 2, tags: ['SIZE_LARGE', 'FUNNEL_2', 'GUN_MEDIUM', 'CATAPULT'], from: 0.05 },
     { id: 'ZARA',     ko: 'Zara급 중순양함', type: 'HEAVY_CRUISER', theater: ['MEDITERRANEAN'],
@@ -8202,7 +8202,7 @@ window.WARSHIPS = (function () {
     { id: 'KAGERO',   ko: '陽炎급 구축함',    type: 'DESTROYER',     theater: ['PACIFIC'],
       tons: 2030,  len: 118.5, speed: 35,   mast: 18, shafts: 2, funnels: 2, tags: ['HULL_LONG_LOW', 'FUNNEL_2', 'TORPEDO_TUBES'] },
     { id: 'AGANO',    ko: '阿賀野급 경순양함', type: 'LIGHT_CRUISER', theater: ['PACIFIC'],
-      tons: 6650,  len: 174.1, speed: 35,   mast: 25, shafts: 4, funnels: 2, tags: ['SIZE_LARGE', 'FUNNEL_2', 'GUN_MEDIUM', 'CATAPULT'], from: 0.1 },
+      tons: 6650,  len: 174.1, speed: 35,   mast: 25, shafts: 4, funnels: 1, tags: ['SIZE_LARGE', 'FUNNEL_1', 'GUN_MEDIUM', 'CATAPULT'], from: 0.1 },
     { id: 'MYOKO',    ko: '妙高급 중순양함',  type: 'HEAVY_CRUISER', theater: ['PACIFIC'],
       tons: 13300, len: 203.8, speed: 35,   mast: 30, shafts: 4, funnels: 2, tags: ['SIZE_LARGE', 'BRIDGE_TOWER', 'GUN_MEDIUM', 'CATAPULT'] },
     { id: 'KONGO',    ko: '金剛급 전함',      type: 'BATTLESHIP',    theater: ['PACIFIC'],
@@ -16228,6 +16228,14 @@ window.UBOAT = (function () {
     return 11000 * G.weather.vis * (0.35 + 0.65 * (1 - (G.night || 0)));
   }
 
+  /* v6.82 — 가라앉는 데 걸리는 시간(게임 초). 큰 배일수록 오래, 용골하 폭발이면 빨리. */
+  function sinkDurV682(u) {
+    const t = u.tonnage || (u.classRef && u.classRef.tons) || 3000;
+    let d = Math.max(90, Math.min(900, 140 + t / 28));
+    if (u.sinkKeel) d *= 0.6;
+    if (u.tanker) d *= 1.25;
+    return d;
+  }
   function getPeriscopeVisuals(viewBearing, halfAngle, opts) {
     const render = !!(opts && opts.render);
     const b = G.boat;
@@ -16240,6 +16248,7 @@ window.UBOAT = (function () {
     const out = [];
     for (const u of units()) {
       if (!u.alive) continue;
+      const sinkV682 = null;                                  /* 침몰은 v6.47 잔해 연출이 그린다 */
       const r = dist(b.x, b.y, u.x, u.y);
       if (r > visMax) continue;
       const trueB = bearing(b.x, b.y, u.x, u.y);
@@ -16251,16 +16260,16 @@ window.UBOAT = (function () {
       const side = Math.abs(Math.sin(d2r(aob)));
       const len = u.submarineTarget ? (u.visibleLen || 7) * (0.65 + 0.35 * side)
                                     : hullLenOf(u) * (0.28 + 0.72 * side);
-      let c = G.contacts.find(z => z.unitId === u.id);
-      if (!c) { c = newContact(u.id, norm360(trueB + gauss(1)), 'visual'); }
-      c.visual = true;
-      const observed = c.visualUpdatedAt != null;
+      let c = sinkV682 ? null : G.contacts.find(z => z.unitId === u.id);
+      if (!sinkV682 && !c) { c = newContact(u.id, norm360(trueB + gauss(1)), 'visual'); }
+      if (c) c.visual = true;
+      const observed = !!c && c.visualUpdatedAt != null;
       /* 이름표는 **플레이어가 저장한 판단**에서 나온다. 실제 함종에서 나오지 않는다.
          아직 판단하지 않았으면 「미식별」이다 — 게임이 대신 알려 주지 않는다. */
-      const id = c.ident || null;
+      const id = (c && c.ident) || null;
       const savedKo = id && id.saved && window.WARSHIPS ? window.WARSHIPS.TYPES[id.saved].label : null;
       const v = {
-        contactId: c.id,
+        contactId: c ? c.id : null,
         relativeBearing: rel,                                   /* 시야 중앙 기준 각도 */
         range: r,                                               /* 그림 크기용 — 해법에는 쓰지 않는다 */
         apparentWidth: clamp(r2d(Math.atan2(len, r)), 0.05, 45),
@@ -16283,6 +16292,14 @@ window.UBOAT = (function () {
         v.silType = u.shipType || null;
         /* v6.68 — 채색용: 같은 배는 늘 같은 도장, 속력은 이물 물결 */
         v.unitId = u.id; v.speed = (u.speed || 0) / KNOT;
+        /* v6.82 — 손상·침몰 상태 */
+        v.sink = sinkV682;
+        if (!sinkV682 && (u.damaged || (u.damageState && u.damageState.impacts))) {
+          const ds = u.damageState;
+          v.dmg = ds ? Math.min(1, Math.max(ds.flooding || 0, (ds.structure || 0) * 0.8)) : Math.min(1, (u.hits || 1) / Math.max(1, u.hitsToSink || 2));
+          v.fire = ds ? (ds.fire || 0) : 0;
+          v.hitAge = u.hitT != null ? G.time - u.hitT : null;
+        }
       }
       out.push(v);
     }
@@ -17053,7 +17070,7 @@ window.UBOAT = (function () {
           const dead = damageResult.sunk;
           if (!dead) {
             G.stats.damaged = (G.stats.damaged || 0) + 1;
-            m.damaged = true;
+            m.damaged = true; m.hitT = G.time;
             checkMissionKill(m);
             G.booms.push({ x: m.x, y: m.y, t: G.time, big: false });
             boomClue(m.x, m.y, true);
@@ -17071,7 +17088,7 @@ window.UBOAT = (function () {
             }
             break;
           }
-          m.alive = false;
+          m.alive = false; m.sinkT = G.time; m.sinkKeel = !!keel;      /* v6.82 — 침몰 연출 시작 */
           G.stats.sunkTons += m.tonnage; G.stats.sunkCount++;
           if (m.tanker) { G.stats.sunkTankers++; G.stats.sunkTankerTons += m.tonnage; }
           G.stats.sunkList.push({ name: m.name, tonnage: m.tonnage, tanker: !!m.tanker,
@@ -17126,7 +17143,7 @@ window.UBOAT = (function () {
             report('P1', 'weap', '호위함 선체에 부딪혔지만 터지지 않았습니다 — 불발.');
             break;
           }
-          e.sunk = true; e.alive = false; e.speed = 0;
+          e.sunk = true; e.alive = false; e.speed = 0; e.sinkT = G.time; e.sinkKeel = false;
           G.stats.torpHit++; G.boat.torp.hits++; t.hitOk = true; mark('hit');
           eventBrake({ mode: 'BRAKE', cap: 1,
                        eventId: 'torpedo:' + t.tube + ':' + Math.round(t.t0),
@@ -18244,7 +18261,7 @@ window.UBOAT = (function () {
       u.gunDmg -= 1;
       u.hits = (u.hits || 0) + 1;
       if (u.hits >= (u.hitsToSink || 1)) {
-        u.alive = false;
+        u.alive = false; u.sinkT = G.time; u.sinkKeel = false;
         G.stats.sunkTons += u.tonnage; G.stats.sunkCount++;
         if (u.tanker) { G.stats.sunkTankers++; G.stats.sunkTankerTons += u.tonnage; }
         G.stats.sunkList.push({ name: u.name, tonnage: u.tonnage, tanker: !!u.tanker,
@@ -31703,7 +31720,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       supers: [[64, 34, 36, 9]], bridge: [[72, 26, 20, 8], [76, 22, 12, 4]], funnels: [[104, 23, 11, 21], [126, 24, 11, 20]], masts: [[62, 43, 16, true], [148, 47, 22, false]],
       guns: [[30, 43, 9, -1, 1], [48, 39, 9, -1, 1, 4], [176, 47, 9, 1, 1], [194, 44, 9, 1, 1, 3]], lines: [[12, 41, 28, 40, 'CATAPULT', 4]], planes: [[14, 39]] }),
     cl_agano: () => epShip({ hull: [8, 59, 8, 42, 20, 41, 68, 43, 206, 46, 210, 59],
-      supers: [[62, 33, 40, 10]], pagoda: [70, 33, [20, 16, 10]], funnels: [[104, 20, 14, 23], [126, 26, 10, 17]], masts: [[144, 46, 20, true]],
+      supers: [[62, 33, 40, 10]], pagoda: [70, 33, [20, 16, 10]], funnels: [[108, 20, 18, 23]], masts: [[144, 46, 20, true]],
       guns: [[30, 42, 9, -1, 1], [48, 38, 9, -1, 1, 4], [190, 46, 9, 1, 1]], lines: [[150, 43, 172, 41, 'CATAPULT', 4]], planes: [[156, 40]] }),
     cl_omaha: () => epShip({ hull: [8, 59, 8, 41, 20, 40, 60, 42, 206, 47, 210, 59],
       supers: [[40, 33, 44, 9], [150, 39, 40, 8]], bridge: [[54, 27, 18, 6]], funnels: [[92, 22, 8, 21], [106, 22, 8, 21], [120, 22, 8, 21], [134, 22, 8, 21]],
@@ -31979,7 +31996,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
           p.push(gPoly('10,58 22,45 56,44 90,43 126,44 160,47 186,50 202,56 202,59 10,59', 'HULL', 0));
           p.push(gRect(54, 31, 18, 13, 1, 'SUPER', 0));
           p.push(gRect(57, 27, 8, 6, 1, 'BRIDGE', 1));
-          push(gFunnels(2, [82, 108], 28, 15)); push(gMast(50, 44, 18, 'aft'));
+          p.push(gRect(90, 26, 13, 18, 1, 'FUNNEL', 2)); push(gMast(50, 44, 18, 'aft'));
           push(gGun(34, 44, 1)); push(gGun(88, 43, 1)); push(gGun(170, 49, -1));
           p.push(gRect(146, 40, 14, 3, 1, 'TORPEDO_TUBES', 3));
           break;
@@ -31997,7 +32014,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
           p.push(gPoly('10,58 20,46 54,45 92,44 132,45 166,48 190,51 202,56 202,59 10,59', 'HULL', 0));
           p.push(gRect(54, 31, 17, 13, 1, 'SUPER', 0));
           p.push(gRect(58, 27, 8, 6, 1, 'BRIDGE', 1));
-          push(gFunnels(2, [84, 116], 28, 15)); push(gMast(50, 44, 18, 'aft'));
+          p.push(gRect(94, 26, 14, 18, 1, 'FUNNEL', 2)); push(gMast(50, 44, 18, 'aft'));
           push(gGun(34, 44, 1)); push(gGun(80, 44, 1)); push(gGun(170, 49, -1));
           p.push(gRect(142, 40, 13, 3, 1, 'TORPEDO_TUBES', 3));
           p.push(gRect(157, 40, 13, 3, 1, 'TORPEDO_TUBES', 3));
@@ -32101,7 +32118,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
         if (prof === 'cl_agano') {
           p.push(gPoly('10,58 18,48 54,47 94,45 132,45 168,47 194,51 208,57 208,60 10,60', 'HULL', 0));
           p.push(gRect(62, 31, 18, 14, 1, 'SUPER', 0)); p.push(gRect(66, 26, 8, 6, 1, 'BRIDGE', 1));
-          push(gFunnels(2, [94, 118], 28, 15)); push(gMast(58, 45, 18, 'aft')); push(gMast(150, 46, 22, 'aft'));
+          p.push(gRect(100, 25, 15, 20, 1, 'FUNNEL', 2)); push(gMast(58, 45, 18, 'aft')); push(gMast(150, 46, 22, 'aft'));
           push(gGun(38, 46, 1)); push(gGun(108, 45, 1)); push(gGun(178, 50, -1)); p.push(gRect(142, 40, 14, 3, 1, 'TORPEDO_TUBES', 3));
           break;
         }
@@ -38998,16 +39015,25 @@ window.Lang.add('ja', {
       c.globalAlpha = painted ? 1 : Math.max(0.16, Math.min(1,
         (0.42 + g.weather.vis * 0.58) * rangeFade));
       const fxp = env && env._fx && env._fx.pal;
-      const drew3d = !!(window.EP_SHIP3D && window.EP_SHIP3D.draw(c, v, { x: x0, waterline: waterline, pxPerDeg: pxPerDeg,
+      const drawShipV682 = () => {
+        const drew3d = !!(window.EP_SHIP3D && window.EP_SHIP3D.draw(c, v, { x: x0, waterline: waterline, pxPerDeg: pxPerDeg,
                        paint: { night: g.night || 0, wx: g.weather.id, vis: g.weather.vis, hor: fxp ? fxp.hor : null, dusk: fxp ? fxp.dusk : null } }));
-      if (!drew3d && !silCanvas(c, spec, { x: x0, waterlineY: waterline, width: w, height: h,
+        if (!drew3d && !silCanvas(c, spec, { x: x0, waterlineY: waterline, width: w, height: h,
                                 mirror: !!v.mirror, detail: detail, color: '#050809',
                                 paint: { seed: v.unitId != null ? v.unitId : (v.contactId || v.silClass), range: v.range, speed: v.speed,
                                          night: g.night || 0, wx: g.weather.id, vis: g.weather.vis, sea: g.weather.sea, theater: g.theater,
                                          hor: fxp ? fxp.hor : null, dusk: fxp ? fxp.dusk : null, time: now } })) {
-        c.fillStyle = '#050809'; c.fillRect(x0 - w / 2, waterline - h, w, h);
-        c.fillRect(x0 - w * 0.08, waterline - h * 1.9, w * 0.16, h * 0.9);
-      }
+          c.fillStyle = '#050809'; c.fillRect(x0 - w / 2, waterline - h, w, h);
+          c.fillRect(x0 - w * 0.08, waterline - h * 1.9, w * 0.16, h * 0.9);
+        }
+      };
+      /* v6.82 — 손상·침몰이면 연출 모듈이 물선 위만 잘라 기울이고 내려 그린다 */
+      if (window.EP_WRECK && (v.sink || v.dmg)) {
+        const use3d = !!(window.EP_SHIP3D && window.EP_SHIP3D.enabled && window.EP_SHIP3D.classes().indexOf(v.silClass) >= 0);
+        window.EP_WRECK.draw(c, v, { x: x0, waterline: waterline, w: use3d ? Math.max(8, v.apparentWidth * pxPerDeg) : w, h: h,
+          hTrue: use3d ? v.apparentHeight * pxPerDeg : h, now: now, draw: drawShipV682,
+          paint: { night: g.night || 0, wx: g.weather.id } });
+      } else drawShipV682();
       c.restore();
       /* 함교 시야는 게임 마커를 최대한 덜어낸다. 잠망경 때만 접촉 꼬리표를 붙인다. */
       if (!surfaced && v.identified && v.tag) {
@@ -45917,6 +45943,13 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
 
   function units(g) { return [].concat((g.convoy && g.convoy.ships) || [], g.escorts || []); }
   function lenOf(u) { return u.len || u.length || u.hullLen || Math.min(210, 60 + (u.tonnage || 4000) / 90); }
+  /* v6.82 — 연기·불은 딱딱한 원이 아니라 가장자리가 풀리는 덩어리로 그린다(미리 그린 무른 점 하나를 색별로) */
+  const PUFF = (function () { const mk = (rgb) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+      const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(' + rgb + ',1)'); g.addColorStop(0.45, 'rgba(' + rgb + ',0.62)'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      x.fillStyle = g; x.fillRect(0, 0, 64, 64); return cv; };
+    const cache = {}; return (r, gg, b) => { const k = (Math.round(r / 8) * 8) + ',' + (Math.round(gg / 8) * 8) + ',' + (Math.round(b / 8) * 8); return cache[k] || (cache[k] = mk(k)); }; })();
+  function puffAt(c, x, y, r, rgb, a) { if (a <= 0.003 || r < 0.5) return; c.globalAlpha = Math.min(1, a); c.drawImage(PUFF(rgb[0], rgb[1], rgb[2]), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
+
   function nearestUnit(g, x, y, maxD) { let best = null, bd = maxD; for (const u of units(g)) { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } } return best; }
   function wind(g) { const s = (g.weather && g.weather.sea) || 1; return { x: Math.sin(55 * d2r) * (1 + s * 1.3), y: Math.cos(55 * d2r) * (1 + s * 1.3) }; }
   function push(p) { if (parts.length < MAXP) parts.push(p); }
@@ -45999,6 +46032,12 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
     return { seed: wr.uid != null ? wr.uid : wr.spec.cls, range: q.r, damaged: true, noWater: true, night, vis,
              wx: g.weather && g.weather.id, sea: g.weather && g.weather.sea, theater: g.theater };
   }
+  /* v6.82 — 3D 그림이 있는 함종은 가라앉을 때도 같은 3D 그림으로. 뱃머리 방향은 살아 있을 때와 같다(aspB<0 이면 오른쪽). */
+  function shipArtV682(c, wr, aspB, q, ppd, g, night) {
+    const S3 = window.EP_SHIP3D; if (!S3 || !S3.enabled || !wr.spec.cls) return false;
+    const v = { silClass: wr.spec.cls, aob: Math.abs(aspB), mirror: aspB < 0, range: q.r, unitId: wr.uid };
+    try { return !!S3.draw(c, v, { x: 0, waterline: 0, pxPerDeg: ppd, paint: { night: night, wx: g.weather && g.weather.id, vis: g.weather && g.weather.vis } }); } catch (e) { return false; }
+  }
   function draw(c, W, H, env) {
     /* v6.68 — 전투 잠망경에만 그린다. 전투가 끝난 뒤에도 남아 있던 상태가 항해 함교·식별 훈련 화면에
        그대로 그려져, 격침한 배의 연기가 수평선에 몇 날 며칠 떠 있었다. */
@@ -46024,10 +46063,10 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
         c.rotate(-tilt * d2r);
         for (const s of [-1, 1]) { c.save(); c.beginPath(); c.rect(s < 0 ? -w : 0, -h * 3, w, h * 6); c.clip();
           c.translate(s * gap, h * 0.15 * v2); c.rotate(s * -bend * d2r * 0.5 + tilt * d2r * 0.4);
-          try { window.Sil.canvas(c, spec, { x: 0, waterlineY: 0, width: w, height: h, mirror: aspB > 0, detail: 2, color: '#050809', paint: wrPaint(g, wr, q, vis, night) }); } catch (e) {}
+          if (!shipArtV682(c, wr, aspB, q, v.ppd, g, night)) { try { window.Sil.canvas(c, spec, { x: 0, waterlineY: 0, width: w, height: h, mirror: aspB < 0, detail: 2, color: '#050809', paint: wrPaint(g, wr, q, vis, night) }); } catch (e) {} }
           c.restore(); }
       } else {
-      try { window.Sil.canvas(c, spec, { x: 0, waterlineY: 0, width: w, height: h, mirror: aspB > 0, detail: 2, color: '#050809', paint: wrPaint(g, wr, q, vis, night) }); } catch (e) {}
+      if (!shipArtV682(c, wr, aspB, q, v.ppd, g, night)) { try { window.Sil.canvas(c, spec, { x: 0, waterlineY: 0, width: w, height: h, mirror: aspB < 0, detail: 2, color: '#050809', paint: wrPaint(g, wr, q, vis, night) }); } catch (e) {} }
       }
       c.restore();
     }
@@ -46042,9 +46081,9 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
           c.fillStyle = gr; c.beginPath(); c.moveTo(q.x - wpx, q.y); c.quadraticCurveTo(q.x - wpx * 0.55, (top + q.y) / 2, q.x - wpx * 0.35, top + 2); c.quadraticCurveTo(q.x, top - wpx * 0.3, q.x + wpx * 0.35, top + 2); c.quadraticCurveTo(q.x + wpx * 0.55, (top + q.y) / 2, q.x + wpx, q.y); c.closePath(); c.fill(); } }
       else if (p.k === 'smoke') { const d = p.dark, lit = night > 0.4 && p.age < 6 ? (1 - p.age / 6) : 0;
         const col = lit > 0 ? [Math.round(60 + 150 * lit), Math.round(48 + 60 * lit), Math.round(40 + 20 * lit)] : [Math.round(70 - 30 * d + 40 * (1 - night)), Math.round(72 - 30 * d + 40 * (1 - night)), Math.round(76 - 30 * d + 40 * (1 - night))];
-        c.fillStyle = 'rgba(' + col.join(',') + ',' + (0.2 * a).toFixed(3) + ')'; c.beginPath(); c.arc(q.x, q.y, sz, 0, 6.283); c.fill(); }
-      else if (p.k === 'steam') { c.fillStyle = 'rgba(225,232,236,' + (0.22 * a).toFixed(3) + ')'; c.beginPath(); c.arc(q.x, q.y, sz, 0, 6.283); c.fill(); }
-      else if (p.k === 'fire') { const fl = 0.6 + 0.4 * Math.sin(p.age * 40 + p.x); c.fillStyle = 'rgba(255,' + Math.round(120 + 90 * fl) + ',40,' + (0.85 * a * (0.4 + 0.6 * night)).toFixed(3) + ')'; c.beginPath(); c.arc(q.x, q.y, sz, 0, 6.283); c.fill(); }
+        puffAt(c, q.x, q.y, sz * 1.35, col, 0.26 * a); }
+      else if (p.k === 'steam') { puffAt(c, q.x, q.y, sz * 1.35, [225, 232, 236], 0.26 * a); }
+      else if (p.k === 'fire') { const fl = 0.6 + 0.4 * Math.sin(p.age * 40 + p.x); c.globalCompositeOperation = 'lighter'; puffAt(c, q.x, q.y, sz * 1.2, [255, Math.round(120 + 90 * fl), 48], 0.7 * a * (0.35 + 0.65 * night)); c.globalCompositeOperation = 'source-over'; }
       else if (p.k === 'dome') { const t = p.age / p.life, ry = Math.max(1.5, p.s * q.k * 0.35 * Math.sin(Math.min(1, t * 2.2) * Math.PI / 2) * (1 - t * 0.6)), rx = Math.max(3, p.s * q.k * (0.8 + t));
         c.fillStyle = 'rgba(236,242,244,' + (0.8 * (1 - t)).toFixed(3) + ')'; c.beginPath(); c.ellipse(q.x, baseY, rx, ry, 0, Math.PI, 0); c.fill(); }
       else if (p.k === 'ring' || p.k === 'wake') { const t = p.age / p.life, rx = Math.max(p.k === 'wake' ? 1.2 : 3, (p.k === 'ring' ? p.s * (0.6 + t) : p.s) * q.k);
@@ -47606,6 +47645,13 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
 
   function units(g) { return [].concat((g.convoy && g.convoy.ships) || [], g.escorts || []); }
   function lenOf(u) { return u.len || u.length || Math.min(210, 60 + (u.tonnage || 4000) / 90); }
+  /* v6.82 — 연기·불은 딱딱한 원이 아니라 가장자리가 풀리는 덩어리로 그린다(미리 그린 무른 점 하나를 색별로) */
+  const PUFF = (function () { const mk = (rgb) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+      const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(' + rgb + ',1)'); g.addColorStop(0.45, 'rgba(' + rgb + ',0.62)'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      x.fillStyle = g; x.fillRect(0, 0, 64, 64); return cv; };
+    const cache = {}; return (r, gg, b) => { const k = (Math.round(r / 8) * 8) + ',' + (Math.round(gg / 8) * 8) + ',' + (Math.round(b / 8) * 8); return cache[k] || (cache[k] = mk(k)); }; })();
+  function puffAt(c, x, y, r, rgb, a) { if (a <= 0.003 || r < 0.5) return; c.globalAlpha = Math.min(1, a); c.drawImage(PUFF(rgb[0], rgb[1], rgb[2]), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
+
   function nearest(g, x, y, m) { let best = null, bd = m; for (const u of units(g)) { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } } return best; }
   function wind(g) { const s = (g.weather && g.weather.sea) || 1; return { x: Math.sin(55 * d2r) * (1 + s), y: Math.cos(55 * d2r) * (1 + s) }; }
   const push = p => { if (parts.length < 600 * MUL()) parts.push(p); };
@@ -47757,10 +47803,17 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
       c.globalCompositeOperation = 'source-over'; }
     /* ② 기름 화재 — 수면 위 불띠 */
     for (const o of oils) { const q = P(o.x, o.y, 0); if (!q) continue; const half = Math.max(4, o.r * q.k), fade = Math.min(1, (o.life - o.t) / 40);
+      /* v6.82 — 한 줄로 이어진 불띠. 혀 모양으로 너울대며, 가장자리로 갈수록 낮다 */
       c.globalCompositeOperation = 'lighter';
-      for (let i = -half; i <= half; i += Math.max(2, half / 18)) { const hgt = Math.max(2, (6 + 5 * Math.sin(now / 70 + i * 0.9 + o.x)) * q.k * 3) * (1 - Math.abs(i) / half * 0.6) * fade;
-        const gr = c.createLinearGradient(0, baseY - hgt, 0, baseY + 1); gr.addColorStop(0, 'rgba(255,200,90,0)'); gr.addColorStop(0.5, 'rgba(255,140,40,' + (0.55 * fade).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,90,20,' + (0.8 * fade).toFixed(3) + ')');
-        c.fillStyle = gr; c.fillRect(q.x + i - 1.5, baseY - hgt, 3, hgt + 1); }
+      const hMax = Math.max(3, 14 * q.k * 3) * fade, n = 28, stepX = half * 2 / n;
+      const gr = c.createLinearGradient(0, baseY - hMax * 1.3, 0, baseY + 1);
+      gr.addColorStop(0, 'rgba(255,210,120,0)'); gr.addColorStop(0.45, 'rgba(255,150,50,' + (0.5 * fade).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,96,24,' + (0.78 * fade).toFixed(3) + ')');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(q.x - half, baseY + 1);
+      for (let k = 0; k <= n; k++) { const i = -half + k * stepX, edge = 1 - Math.pow(Math.abs(i) / half, 2) * 0.7;
+        const tongue = 0.55 + 0.45 * Math.sin(now / 90 + k * 1.9 + o.x) * Math.sin(now / 143 + k * 0.7);
+        const yTop = baseY - hMax * edge * tongue, xm = q.x + i - stepX / 2;
+        if (k) c.quadraticCurveTo(xm, yTop - hMax * 0.25 * tongue, q.x + i, baseY - hMax * edge * 0.35); else c.lineTo(q.x + i, baseY - hMax * edge * 0.35); }
+      c.lineTo(q.x + half, baseY + 1); c.closePath(); c.fill();
       c.globalCompositeOperation = 'source-over'; }
     /* ③ 불빛 반사 — 물결 위 세로 기둥 */
     if (night > 0.25) for (const b of burners.concat(oils)) { const q = P(b.x, b.y, 0); if (!q) continue;
@@ -47772,7 +47825,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
     /* ② 불덩이 · 파편 · 기름 연기 */
     const list = parts.map(p => ({ p, q: P(p.x, p.y, Math.max(0, p.z)) })).filter(o => o.q).sort((a, b) => b.q.r - a.q.r);
     for (const { p, q } of list) { const a = 1 - p.age / p.life;
-      if (p.k === 'osm') { c.fillStyle = 'rgba(20,18,18,' + (0.22 * Math.min(1, p.age * 2) * a).toFixed(3) + ')'; c.beginPath(); c.arc(q.x, q.y, Math.max(1, p.s * q.k), 0, 6.283); c.fill(); }
+      if (p.k === 'osm') { puffAt(c, q.x, q.y, Math.max(1, p.s * q.k) * 1.35, [22, 20, 20], 0.28 * Math.min(1, p.age * 2) * a); }
       else if (p.k === 'deb') { const sz = Math.max(0.8, p.s * q.k);
         if (p.hot && night > 0.2) { c.globalCompositeOperation = 'lighter'; glow(c, q.x, q.y, sz * 4, '255,170,70', 0.7); c.globalCompositeOperation = 'source-over'; }
         else { c.fillStyle = 'rgba(15,15,15,0.85)'; c.fillRect(q.x - sz / 2, q.y - sz / 2, sz, sz); } }
@@ -54532,6 +54585,89 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(buildOpt, 0), { once: true }); else setTimeout(buildOpt, 0);
   window.EP_SHIP3D = { version: '6.78.0', draw, classes: () => Object.keys(D),
                        get enabled() { return enabled; }, set enabled(x) { enabled = !!x; try { localStorage.setItem('ep.ship3d', x ? '1' : '0'); } catch (e) {} } };
+})();
+
+</script>
+<script id="ep-v682-wreck">
+/* v6.82 — 맞고도 떠 있는 배가 내려앉고 기운다. 침몰·연기·불은 v6.47 연출(EP_SEAFX)이 3D 그림으로 그린다.
+   (아래 옛 설명은 참고용)
+   피격과 침몰을 잠망경에 보인다. 3D 그림과 2D(저사양) 그림 모두 같은 연출을 쓴다.
+   · 손상(떠 있음): 흘수가 내려앉고 기울며, 맞은 자리에서 연기(불이 났으면 불꽃)가 오른다.
+   · 침몰: 선수나 선미부터 들어가며 반대쪽이 들린다. 용골하 폭발이면 가운데가 꺾여 두 동강으로 V자를 그리며 가라앉는다.
+     유조선은 불기둥과 검은 연기, 바다 위 불이 남는다. 다 가라앉은 뒤 잠시 거품과 연기만 남는다.
+   그림 자체는 건드리지 않는다 — 물선 위만 보이도록 잘라 내고, 돌리고, 내려 그린다. */
+(function () {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t * t * (3 - 2 * t);
+  function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  /* 연기 — 덩어리 몇 개가 바람 방향으로 흘러가며 퍼진다. 밤엔 어둡고, 불이 있으면 아래가 붉다. */
+  function smoke(c, x, y, scale, amt, t, P, seed, fire) {
+    if (amt <= 0.02 || scale < 1.5) return;
+    const R = rng(seed), night = clamp(+P.night || 0, 0, 1);
+    const wind = (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.5);
+    const base = night > 0.6 ? [20, 22, 24] : [52, 54, 56], N = 14;
+    c.save();
+    for (let i = 0; i < N; i++) {
+      const life = ((t * 0.09 + i / N + R() * 0.02) % 1);
+      const rise = life * scale * 3.4, drift = life * life * scale * 4.2 * wind;
+      const r = scale * (0.35 + life * 1.5);
+      const a = amt * (1 - life) * 0.42;
+      const px = x + drift + Math.sin(t * 0.7 + i * 1.7) * scale * 0.12, py = y - rise;
+      const g = c.createRadialGradient(px, py, 0, px, py, r);
+      const col = 'rgba(' + base.join(',') + ',';
+      g.addColorStop(0, col + a.toFixed(3) + ')'); g.addColorStop(1, col + '0)');
+      c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+    }
+    if (fire > 0.05) {
+      const fl = 0.75 + 0.25 * Math.sin(t * 11 + seed) * Math.sin(t * 7.3);
+      const fr = scale * (0.5 + fire * 0.9) * fl;
+      const g = c.createRadialGradient(x, y, 0, x, y - fr * 0.3, fr);
+      g.addColorStop(0, 'rgba(255,214,140,' + (0.85 * fire).toFixed(3) + ')');
+      g.addColorStop(0.45, 'rgba(236,110,40,' + (0.55 * fire).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(160,40,10,0)');
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = g; c.beginPath(); c.ellipse(x, y - fr * 0.25, fr * 0.8, fr, 0, 0, Math.PI * 2); c.fill();
+      c.globalCompositeOperation = 'source-over';
+    }
+    c.restore();
+  }
+  function waterGlow(c, x, y, w, fire, P) {
+    const night = clamp(+P.night || 0, 0, 1); if (fire < 0.05 || night < 0.3) return;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(x, y + 2, 0, x, y + 2, w * 0.6);
+    g.addColorStop(0, 'rgba(255,120,40,' + (0.35 * fire * night).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,120,40,0)');
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y + 3, w * 0.6, Math.max(3, w * 0.05), 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function foam(c, x, y, w, a) {
+    if (a <= 0.02) return;
+    c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(214,226,230,0.55)';
+    c.beginPath(); c.ellipse(x, y + 1, w * 0.5, Math.max(1.5, w * 0.025), 0, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+
+  /* v.sink = {p, age, keel, tanker, seed} · v.dmg = 0..1 손상 정도 · v.hitAge 맞은 뒤 시간(초)
+     o = {x, waterline, w, h, hTrue, W, now, paint, draw} — draw()는 지금 자리에 배를 그린다. */
+  function draw(c, v, o) {
+    const P = o.paint || {}, seed = hash(v.unitId != null ? v.unitId : v.contactId || 'x');
+    const R = rng(seed);
+    const aob = (v.aob == null ? 90 : v.aob) * Math.PI / 180, sideF = Math.abs(Math.sin(aob)), endF = Math.abs(Math.cos(aob));
+    const bowRight = !!v.mirror;
+    const hp = Math.max(4, o.hTrue || o.h), wp = o.w, x = o.x, wl = o.waterline;
+    const clipAbove = () => { c.beginPath(); c.rect(-1e4, -1e4, 2e4, wl + 0.5 + 1e4); c.clip(); };
+    /* 떠 있는 손상함 — 흘수 침하와 경사(연기·불은 v6.47 연출이 맡는다). 침몰은 v6.47 잔해 연출이 그린다. */
+    const d = clamp(v.dmg || 0, 0, 1);
+    if (d <= 0) { o.draw(); return true; }
+    const list = (R() < 0.5 ? -1 : 1) * d * 7, trim = (R() < 0.6 ? 1 : -1) * d * 3;
+    const rot = (trim * sideF * (bowRight ? 1 : -1) + list * endF * 0.6) * Math.PI / 180;
+    c.save(); clipAbove();
+    c.translate(x, wl + d * hp * 0.16); c.rotate(rot); c.translate(-x, -wl);
+    o.draw(); c.restore();
+    return true;
+  }
+  window.EP_WRECK = { version: '6.82.0', draw };
 })();
 
 </script>
