@@ -1,6 +1,6 @@
 /* ══════════ v6.91.0 상황 화면 효과 ══════════
    기존 입자(먼지·물방울·기포)에 더해, 무슨 일이 벌어졌는지 **한눈에 알 수 있는** 빛의 신호를 얹는다.
-   · 탐신음 맞음  — 탐신음이 온 쪽 가장자리에서 푸른 파면이 화면을 쓸고 지나간다. 호위가 우리를 쥐고 있으면 두 겹, 더 밝게.
+   · 탐신음 맞음  — 처음 들릴 때·호위가 우리를 새로 쥘 때·아주 가까울 때만, 온 쪽에서 푸른 파면이 쓸고 지나간다.
    · 어뢰 발사    — 함수(아래)·함미(위)에서 압축공기 파동이 퍼지고, 발사 수만큼 시간차로 터진다.
    · 가까운 폭뢰  — 흰 섬광, 충격파 고리, 붉은 테두리. 아주 가까우면 조명이 나갔다가 붉은 비상등이 깜빡인다.
    · 거친 바다    — 물 위에서는 물보라와 흘러내리는 물막, 얕은 물속에서는 너울이 화면을 느리게 오르내린다.
@@ -11,6 +11,7 @@
   const U = window.UBOAT; if (!U) return;
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
+  let pingSt = { lastHeard: null, held: false, lastCloseFx: -1e9 };
   let cv, cx, W = 0, H = 0, dpr = 1, FX = [], lastG = null, seen = new WeakSet(), sprayAcc = 0, last = performance.now(), dirty = false;
   function size() { dpr = Math.min(1.5, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   let onAt = -1e9, onVal = false;
@@ -28,14 +29,22 @@
     if (!visible()) return;
     const g = U.state(); if (!g) return;
     if (kind === 'ping') {
-      /* 호위 여럿이 번갈아 쏘면 화면이 쉬지 않는다 — 실제 시간 2.5초에 한 번만 */
-      const nowR = performance.now(); if (nowR - (add.lastPing || 0) < 2500) return; add.lastPing = nowR;
+      /* 탐신음은 호위마다 몇 초에 한 번씩 온다 — 전부 그리면 화면을 볼 수 없다.
+         그리는 것은 세 가지뿐: ① 한동안 조용하다가 처음 들린 탐신음 ② 호위가 우리를 **새로 쥔** 순간
+         ③ 아주 가까운(1.2km 안) 탐신음 — 이것도 30초에 한 번. (실측: 어려움 호송선단 30분, 탐신음 551번 → 그림 약 40번) */
+      const gt = g.time, held = (g.escorts || []).some(e => !e.sunk && e.alertState === 'CONTACT');
+      const close = d && d.range != null && d.range < 1200;
+      const first = gt - (pingSt.lastHeard == null ? -1e9 : pingSt.lastHeard) > 60;
+      const grabbed = held && !pingSt.held;
+      pingSt.lastHeard = gt; pingSt.held = held;
+      let why = first ? 'first' : grabbed ? 'grab' : (close && gt - pingSt.lastCloseFx > 30) ? 'close' : null;
+      if (!why) return;
+      if (why === 'close') pingSt.lastCloseFx = gt;
+      pingSt.fx = (pingSt.fx || 0) + 1;
       const side = d && d.pan != null ? (d.pan < -0.15 ? -1 : d.pan > 0.15 ? 1 : 0) : 0;
-      const held = (g.escorts || []).some(e => !e.sunk && e.alertState === 'CONTACT');
-      const close = d && d.range != null && d.range < 1500;
-      const k = Math.min(1, (held ? 0.75 : 0.45) + (close ? 0.25 : 0));
+      const k = why === 'grab' ? 1 : why === 'close' ? 0.7 : 0.5;
       add({ t: 'ping', side, k, life: 1.25 });
-      if (held) add({ t: 'ping', side, k: k * 0.7, life: 1.25, delay: 0.22 });
+      if (why === 'grab') add({ t: 'ping', side, k: 0.7, life: 1.25, delay: 0.22 });
     } else if (kind === 'fire') {
       const n = Math.max(1, Math.min(6, (d && d.count) || 1)), aft = !!(d && d.aft);
       for (let i = 0; i < n; i++) add({ t: 'launch', aft, life: 0.9, delay: i * 0.28, x: 0.5 + (i - (n - 1) / 2) * 0.07 });
@@ -141,7 +150,7 @@
   function frame(now) {
     requestAnimationFrame(frame); const rdt = Math.min(0.05, (now - last) / 1000); last = now;
     const g = U.state(), on = g && visible();
-    if (g !== lastG) { lastG = g; FX = []; seen = new WeakSet(); }
+    if (g !== lastG) { lastG = g; FX = []; seen = new WeakSet(); pingSt = { lastHeard: null, held: false, lastCloseFx: -1e9 }; }
     if (!on) { if (dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); dirty = false; FX = []; } return; }
     const gt = g.time, dt = frame.gt == null ? 0 : Math.max(0, Math.min(1, gt - frame.gt)); frame.gt = gt;
     scan(g, dt);
@@ -156,7 +165,7 @@
     cv.style.cssText = 'position:fixed;inset:0;z-index:57;pointer-events:none;width:100%;height:100%;display:block;background:transparent';
     document.body.appendChild(cv); cx = cv.getContext('2d'); size(); addEventListener('resize', size);
     requestAnimationFrame(frame);
-    window.EP_V691_SITFX = { version: '6.91.0', count: () => FX.length,
+    window.EP_V691_SITFX = { version: '6.91.0', count: () => FX.length, pingFx: () => pingSt.fx || 0,
       test: { ping: (side, held) => add({ t: 'ping', side: side || 0, k: held ? 1 : 0.5, life: 1.25 }),
               fire: (n, aft) => { for (let i = 0; i < (n || 1); i++) add({ t: 'launch', aft: !!aft, life: 0.9, delay: i * 0.28, x: 0.5 + (i - ((n || 1) - 1) / 2) * 0.07 }); },
               boom: k => { add({ t: 'boom', k: k || 0.9, life: 1.6, sx: 0.3, sy: 0.4 }); if ((k || 0.9) > 0.55) add({ t: 'redlight', k: k || 0.9, life: 2.8 }); },
