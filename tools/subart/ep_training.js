@@ -40,62 +40,62 @@
   const CH = ['접근', '잠망경', '해법과 발사', '이탈'];
   /* v6.84.3 — 접근(옛 기초 훈련에서 가져옴): 청음으로 방위를 잡고, 그쪽으로 침로를 돌려 반속으로 다가간 뒤 잠망경 심도로 */
   const APPROACH = [
-    { ch: 0, t: '소리를 듣는다', allow: [], spot: ['#hydroSlot'], next: true,
+    { ch: 0, t: '소리를 듣는다', say: () => ['청음수', '스크루 하나, 느립니다. 무거운 화물선 같습니다. 아직 우리를 못 들었습니다.'], allow: [], spot: ['#hydroSlot'], next: true,
       enter: () => { click('#tabs button[data-tab="situ"]'); setTimeout(() => click('#viewRow button[data-view="hydro"]'), 120); },
       text: g => '30m 아래에서는 아무것도 보이지 않습니다. 청음기가 스크루 소리를 잡았습니다 — 뻗은 선이 <b>소리가 오는 방위 ' + p3(brgTo(g)) + '°</b>입니다. 거리는 아직 모릅니다.',
       done: () => !!S.next },
-    { ch: 0, t: '침로를 소리 쪽으로', allow: ['#epCompass', '.epNudge button'], spot: ['#epCompass'],
+    { ch: 0, t: '침로를 소리 쪽으로', say: () => ['부장', '소리 쪽으로 돌리시죠. 천천히 다가가면 됩니다.'], allow: ['#epCompass', '.epNudge button'], spot: ['#epCompass'],
       enter: () => { click('#tabs button[data-tab="boat"]'); setTimeout(() => click('.epSubBar button[data-g="helm"]'), 120); },
       text: g => '컴퍼스 링을 끌어 호박색 표식을 <b>' + p3(brgTo(g)) + '°</b>에 맞추십시오. 소리가 오는 쪽입니다.',
       done: g => Math.abs(diff(g.orders.heading.value, brgTo(g))) <= 10 },
-    { ch: 0, t: '반속 전진', allow: ['#epTelegraph', '#tgRow button'], spot: ['#epTelegraph', '#tgRow'],
+    { ch: 0, t: '반속 전진', say: () => ['기관장', '반속이요? 전지는 넉넉합니다. 조용히 밀겠습니다.'], allow: ['#epTelegraph', '#tgRow button'], spot: ['#epTelegraph', '#tgRow'],
       enter: () => click('.epSubBar button[data-g="eng"]'),
       text: () => '전신기 레버를 <b>반속(4kn)</b>쯤으로 올리십시오. 빠를수록 시끄럽지만 지금은 호위가 없습니다.',
       done: g => telKn(g) >= 3.8 },
-    { ch: 0, t: '다가간다', allow: [], spot: ['#boatChartDock'], enter: () => click('#tsRow button[data-ts="8"]'),
+    { ch: 0, t: '다가간다', say: g => ['청음수', rangeTo(g) > 2600 ? '소리가 조금씩 커집니다…' : '가깝습니다. 스크루가 철썩거리는 게 다 들립니다.'], allow: [], spot: ['#boatChartDock'], enter: () => click('#tsRow button[data-ts="8"]'),
       text: g => '시계를 ×8로 돌렸습니다. 상선도 움직이니 부장이 침로를 소리 쪽으로 계속 고쳐 잡습니다. 거리 약 <b>' + Math.round(rangeTo(g) / 100) * 100 + 'm</b> — <b>1,800m</b> 안이면 올라갑니다.',
       done: g => { const want = brgTo(g); if (Math.abs(diff(g.orders.heading.value, want)) > 6) { if (U.issueCourseOrder) U.issueCourseOrder(want, 'PLAYER'); else g.orders.heading.value = want; }
         const sh = ship(g); if (sh && S.shead != null) { sh.heading = S.shead; sh.speed = 6 * KNOT; }   /* 항로 조종이 침로를 바꾸지 못하게 */
         return rangeTo(g) <= 1800; },
       exit: () => click('#tsRow button[data-ts="1"]') },
-    { ch: 0, t: '잠망경 심도로', allow: ['#epDepthSvg', '#depRow button[data-dp="PERISCOPE"]'], spot: ['#depRow button[data-dp="PERISCOPE"]'],
+    { ch: 0, t: '잠망경 심도로', say: () => ['부장', '올라가겠습니다. 다들 숨소리도 줄이고.'], allow: ['#epDepthSvg', '#depRow button[data-dp="PERISCOPE"]'], spot: ['#depRow button[data-dp="PERISCOPE"]'],
       enter: () => click('.epSubBar button[data-g="depth"]'),
       text: g => '심도에서 <b>잠망경 심도</b>를 누르십시오. 지금 <b>' + Math.round(g.boat.depth) + 'm</b> — 떠오르는 데 조금 걸립니다.',
       done: g => g.boat.depth <= PD() + 1.5, exit: () => { click('#tsRow button[data-ts="1"]'); click('#tabs button[data-tab="obs"]'); } },
   ];
   const STEPS = APPROACH.concat([
-    { ch: 1, t: '잠망경 올림', allow: ['#btnPeri', '[data-k="peri"]'], spot: ['#btnPeri'], text: () => '함장님, 잠망경 심도입니다. <b>잠망경 올림</b>을 누르십시오.', done: g => !!g.boat.periscope },
-    { ch: 1, t: '배를 찾는다', allow: ['#cvPeri', '#btnPl', '#btnPr'],
+    { ch: 1, t: '잠망경 올림', say: () => ['부장', '잠망경은 잠깐만 올립니다. 오래 두면 물자국이 남습니다.'], allow: ['#btnPeri', '[data-k="peri"]'], spot: ['#btnPeri'], text: () => '함장님, 잠망경 심도입니다. <b>잠망경 올림</b>을 누르십시오.', done: g => !!g.boat.periscope },
+    { ch: 1, t: '배를 찾는다', say: () => ['부장', '회색 칠한 화물선입니다. 갑판에 짐이 산더미 — 보급선이군요.'], allow: ['#cvPeri', '#btnPl', '#btnPr'],
       text: g => '잠망경 화면을 <b>손으로 좌우로 끌어</b> 상선을 십자선에 놓으십시오. 견시가 본 방위는 <b>' + p3(brgTo(g)) + '°</b>, 지금 보는 곳은 ' + p3(g.boat.periscopeBearing) + '°.',
       done: g => Math.abs(diff(g.boat.periscopeBearing, brgTo(g))) <= 3 },
-    { ch: 1, t: '관측 기록', allow: ['#btnObserve', '#cvPeri', '#btnPl', '#btnPr'], spot: ['#btnObserve'], enter: g => { S.obs0 = obsN(g); },
+    { ch: 1, t: '관측 기록', say: () => ['부장', '방위, 거리 받아 적겠습니다.'], allow: ['#btnObserve', '#cvPeri', '#btnPl', '#btnPr'], spot: ['#btnObserve'], enter: g => { S.obs0 = obsN(g); },
       text: () => '십자선에 걸렸습니다. <b>관측 기록</b> — 방위와 거리가 적힙니다.', done: g => obsN(g) >= S.obs0 + 1 },
-    { ch: 2, t: '한 번 더 본다', allow: ['#btnObserve', '#cvPeri', '#btnPl', '#btnPr'], spot: ['#btnObserve'], enter: g => { S.obs1 = obsN(g); S.t1 = lastObsT(g); },
+    { ch: 2, t: '한 번 더 본다', say: () => ['부장', '서두르지 마십시오. 한 번 더 보면 맞습니다. 처음엔 다들 이걸 못 참습니다.'], allow: ['#btnObserve', '#cvPeri', '#btnPl', '#btnPr'], spot: ['#btnObserve'], enter: g => { S.obs1 = obsN(g); S.t1 = lastObsT(g); },
       text: g => { const left = Math.max(0, Math.ceil(15 - (g.time - S.t1))); return left > 0
         ? '한 번 본 것은 점일 뿐입니다. 배가 움직인 뒤 다시 보면 <b>침로와 속력</b>이 나옵니다 — 부장이 두 점으로 계산판을 맞춥니다. <b>' + left + '초</b> 기다렸다가 다시 <b>관측 기록</b>.'
         : '지금입니다 — 상선을 십자선에 두고 <b>관측 기록</b>.'; },
       done: g => obsN(g) >= S.obs1 + 1 && (g.time - S.t1) >= 12, exit: g => tdc(g) },
-    { ch: 2, t: '공격 탭', allow: ['#tabs button[data-tab="attack"]'], text: () => '해법이 섰습니다. 아래 <b>공격</b> 탭.', done: () => paneOn('torp') },
+    { ch: 2, t: '공격 탭', say: () => ['부장', '해법 나왔습니다. 침로·속력, 계산판에 걸었습니다.'], allow: ['#tabs button[data-tab="attack"]'], text: () => '해법이 섰습니다. 아래 <b>공격</b> 탭.', done: () => paneOn('torp') },
     { ch: 2, t: '표적을 고른다', allow: ['#epPlot', '#attackTargetPick button'], spot: ['#epPlot'],
       enter: () => { try { window.selectContact && window.selectContact(null); } catch (e) {} },
       text: () => '표적판에서 <b>■ 상선</b>을 누르십시오.',
       done: g => { const c = contact(g); if (!c || g.selectedContactId !== c.id) return false; const s = U.solution(c.id); return !!(s && s.ready); } },
-    { ch: 2, t: '발사관', allow: ['#tubes button', '#epAtk .tb'], spot: ['#epAtk .tubes', '#tubes'], enter: () => { const on = document.querySelector('#tubes button.on'); if (on) on.click(); },
+    { ch: 2, t: '발사관', say: () => ['어뢰병', '관 전부 장전돼 있습니다. 어느 관이든 명령만 주십시오!'], allow: ['#tubes button', '#epAtk .tb'], spot: ['#epAtk .tubes', '#tubes'], enter: () => { const on = document.querySelector('#tubes button.on'); if (on) on.click(); },
       text: () => '초록 램프가 켜진 <b>발사관 하나</b>를 누르십시오.', done: () => !!document.querySelector('#tubes button.on:not(:disabled)') },
-    { ch: 2, t: '발사', allow: ['#btnFire', '#epAtk .fire'], spot: ['#epAtk .fire', '#btnFire'], enter: g => { S.torp0 = (g.torpedoes || []).length; tdc(g); },
+    { ch: 2, t: '발사', say: () => ['부장', '……함장님 명령입니다.'], allow: ['#btnFire', '#epAtk .fire'], spot: ['#epAtk .fire', '#btnFire'], enter: g => { S.torp0 = (g.torpedoes || []).length; tdc(g); },
       text: () => '<b>발 사</b>를 <b>길게</b> 누르십시오. 다 채워지기 전에 놓으면 취소됩니다.', done: g => (g.torpedoes || []).length > S.torp0 },
-    { ch: 2, t: '어뢰 주행', allow: [], spot: [], enter: g => { S.fireT = g.time; click('#tsRow button[data-ts="4"]'); },
+    { ch: 2, t: '어뢰 주행', say: g => sunk(g) ? ['견시', '명중! 불기둥이 하늘까지 — 탄약을 실었나 봅니다!'] : ['청음수', '어뢰 달립니다… 곧게 갑니다…'], allow: [], spot: [], enter: g => { S.fireT = g.time; click('#tsRow button[data-ts="4"]'); },
       text: g => sunk(g) ? '<b>명중!</b> 상선이 기울어집니다.' : '어뢰가 달립니다 — <b>' + Math.round(g.time - S.fireT) + '초</b>. 시계를 ×4로 돌렸습니다.',
       done: g => (sunk(g) && g.time - S.fireT > 5) || (!(g.torpedoes || []).length && g.time - S.fireT > 8) || g.time - S.fireT > 160,
       exit: g => { click('#tsRow button[data-ts="1"]');
         if (!sunk(g)) { S.misses = (S.misses || 0) + 1; S.jump = TUBE_STEP; } } },          /* 빗나가면 발사관부터 다시 */
-    { ch: 3, t: '잠망경 내림', allow: ['#tabs button[data-tab="obs"]', '#btnPeri', '[data-k="peri"]'], spot: ['[data-k="peri"]', '#btnPeri'],
+    { ch: 3, t: '잠망경 내림', say: () => ['통신사', '상선이 조난 신호를 칩니다! 근처에 구축함이 있으면 달려올 겁니다.'], allow: ['#tabs button[data-tab="obs"]', '#btnPeri', '[data-k="peri"]'], spot: ['[data-k="peri"]', '#btnPeri'],
       text: () => '폭음은 사방에 들립니다. 먼저 <b>잠망경 내림</b>(관측 탭).', done: g => !g.boat.periscope },
-    { ch: 3, t: '깊이 잠항', allow: ['#tabs button[data-tab="boat"]', '.epSubBar button[data-g="depth"]', '#epDepthSvg', '#depRow button'], spot: ['#depRow button[data-dp="LAYER_BELOW"]'],
+    { ch: 3, t: '깊이 잠항', say: () => ['부장', '약층 밑으로 숨겠습니다. 위에서는 물이 거울처럼 소리를 튕겨 냅니다.'], allow: ['#tabs button[data-tab="boat"]', '.epSubBar button[data-g="depth"]', '#epDepthSvg', '#depRow button'], spot: ['#depRow button[data-dp="LAYER_BELOW"]'],
       enter: () => { if (!paneOn('boat')) click('#tabs button[data-tab="boat"]'); setTimeout(() => click('.epSubBar button[data-g="depth"]'), 120); },
       text: () => '함내 → 심도에서 <b>약층 아래</b>를 누르십시오. 수온약층 밑으로 내려가면 위에서 잘 못 듣습니다.',
       done: g => g.orders.depth.value >= 55 },
-    { ch: 3, t: '조용히 빠진다', allow: [], spot: [], enter: g => { S.outT = g.time; click('#tsRow button[data-ts="4"]'); },
+    { ch: 3, t: '조용히 빠진다', say: g => ['청음수', g.boat.depth > 45 ? '멀리서 고속 스크루… 구축함입니다. 우리 쪽은 아닙니다.' : '침몰음이 들립니다. 쇠가 꺾이는 소리…'], allow: [], spot: [], enter: g => { S.outT = g.time; click('#tsRow button[data-ts="4"]'); },
       text: g => '배가 가라앉습니다 — 심도 <b>' + Math.round(g.boat.depth) + 'm</b>. 미속으로 그 자리를 떠납니다.',
       done: g => g.time - S.outT > 40 || g.boat.depth >= 50 },
   ]);
@@ -141,7 +141,7 @@
     else { spot.className = 'none soft'; Object.assign(spot.style, { left: '-20px', top: '-20px', width: '0px', height: '0px' }); }
     const pct = Math.round(idx / STEPS.length * 100);
     card.className = '';
-    card.innerHTML = '<div class="ch">훈련 출항 · ' + CH[st.ch] + '<span>' + (idx + 1) + ' / ' + STEPS.length + '</span></div><h4>' + st.t + '</h4><p>' + (g ? st.text(g) : '') + '</p>' +
+    card.innerHTML = '<div class="ch">훈련 출항 · ' + CH[st.ch] + '<span>' + (idx + 1) + ' / ' + STEPS.length + '</span></div><h4>' + st.t + '</h4>' + (st.say && g ? (function () { const q = st.say(g); return q ? '<div class="say"><span>' + q[0] + '</span>' + q[1] + '</div>' : ''; })() : '') + '<p>' + (g ? st.text(g) : '') + '</p>' +
       '<div class="foot"><div class="bar"><i style="width:' + pct + '%"></i></div>' + (st.next ? '<button type="button" class="go" data-act="next">다음</button>' : '') + '<button type="button" data-act="quit">그만두기</button></div>';
     const ch = card.offsetHeight || 120, topY = 58, botY = innerHeight - 64 - ch;
     const cost = y => r ? Math.max(0, Math.min(y + ch, r.bottom) - Math.max(y, r.top)) : 0;
@@ -166,14 +166,16 @@
     try { window.EP_V637_TITLE && EP_V637_TITLE.stop && EP_V637_TITLE.stop(); } catch (e) {}
     await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 7, hold: true,
       cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">훈 련 출 항</div>로리앙 · 신참 함장의 첫 초계 · Type VIIC' });
-    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 23, hold: true, wx: { night: 0.35, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
+    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 31, hold: true, wx: { night: 0.35, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
       lines: [
-        { at: 0.6, who: '부장', text: '항구를 벗어났습니다. 비스케이만을 건너는 데 이틀입니다.' },
-        { at: 4.6, who: '항해사', text: '침로 270. 디젤 둘 다 순항. 연료는 넉넉합니다.' },
-        { at: 8.6, who: '— 사흘째 —', text: '견시 넷이 수평선을 봅니다. 바다뿐입니다.' },
-        { at: 12.4, who: '사령부 무전', text: '「이번 초계는 훈련이다. 교전은 피하라.」', snd: 'radio' },
-        { at: 16.2, who: '견시', urgent: true, text: '연기! 우현 앞쪽 수평선 — 새벽 어스름 속에 상선 한 척!', snd: 'watchbell' },
-        { at: 19.8, who: '함장', urgent: true, text: '잠항, 30m! 소리로 다가간다.', snd: 'emergency' },
+        { at: 0.6, who: '부장', text: '항구를 벗어났습니다. 부두에서들 수군대더군요 — 함장님 첫 초계라고.' },
+        { at: 4.3, who: '기관장', text: '디젤 둘 다 이상 없습니다. 이 배가 저보다 어리지만 고집은 셉니다.' },
+        { at: 8.0, who: '— 사흘째 —', text: '견시 넷이 수평선을 봅니다. 바다뿐입니다.' },
+        { at: 11.6, who: '사령부 무전', text: '「이번 초계는 훈련이다. 교전은 피하라.」', snd: 'radio' },
+        { at: 15.2, who: '부장', text: '훈련이라도 바다는 진짜입니다, 함장님.' },
+        { at: 18.8, who: '견시', urgent: true, text: '연기! 우현 앞쪽 수평선 — 새벽 어스름 속에 상선 한 척!', snd: 'watchbell' },
+        { at: 22.4, who: '부장', text: '혼자 다닙니다. 호위도 없습니다. ……명령은 피하라였습니다.' },
+        { at: 26.4, who: '함장', urgent: true, text: '잠항, 30m. 소리로 다가간다.', snd: 'emergency' },
       ] });
     startBattle();
     setTimeout(() => { const s2 = SART(); if (s2 && s2.release && !on) s2.release(); }, 5000);   /* 판이 안 열리면 막이라도 걷는다 */
@@ -211,13 +213,14 @@
     click('#tsRow button[data-ts="1"]');
     const sa = SART(); const tons = Math.round(S.tons || 5200);
     try { localStorage.setItem('ep.trainingDone', '1'); } catch (e) {}
-    await sa.play('in', { boatId: 'TYPE_VIIC', pennants: 1, dur: 15, wx: { night: 0.42, sea: 1.5, vis: 0.95, id: 'clear' },
+    await sa.play('in', { boatId: 'TYPE_VIIC', pennants: 1, dur: 21, wx: { night: 0.42, sea: 1.5, vis: 0.95, id: 'clear' },
       cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">귀 항</div>로리앙 · 훈련 출항 · 격침 1척 · ' + tons.toLocaleString() + '톤',
       lines: [
-        { at: 0.8, who: '부장', text: '잠망경에 깃발 한 장을 달았습니다. ' + tons.toLocaleString() + '톤.' },
-        { at: 4.6, who: '갑판장', text: '부두에 군악대가 나와 있습니다. 사람들이 손을 흔듭니다.', snd: 'portbell' },
-        { at: 8.6, who: '전대장', text: '「교전은 피하라」 했더니 격침을 들고 왔군. 오늘 밤 무전에 자네 이름이 오를 걸세.' },
-        { at: 12.4, who: '', text: '신참 함장이 영웅이 되어 돌아왔다.' },
+        { at: 0.8, who: '부장', text: '잠망경에 깃발 한 장 — ' + tons.toLocaleString() + '톤. 탄약을 실은 보급선이었습니다.' },
+        { at: 4.6, who: '기관장', text: '명령을 어긴 함장은 처음 봅니다. ……그래도, 잘하셨습니다.' },
+        { at: 8.4, who: '갑판장', text: '부두에 군악대가 나와 있습니다. 수군대던 사람들이 손을 흔듭니다.', snd: 'portbell' },
+        { at: 12.2, who: '전대장', text: '「교전은 피하라」 했더니 격침을 들고 왔군. 이번엔 훈장이다. 다음엔 명령도 지키게.' },
+        { at: 16.6, who: '', text: '신참 함장이 영웅이 되어 돌아왔다. 그리고 이제, 진짜 전쟁이다.' },
       ] });
     final();
   }
@@ -233,7 +236,9 @@
   function init() {
     const anchor = $('btnBasicTut') || $('btnStart'); if (!anchor || $('btnTrainSortie')) return;
     if (!$('epTrainCss')) { const st = document.createElement('style'); st.id = 'epTrainCss';
-      st.textContent = '#btnTrainSortie{border-color:var(--green)!important;color:var(--green)!important}#btnTrainSortie small{display:block;font-size:10.5px;color:var(--dim);font-weight:400;margin-top:2px}'; document.head.appendChild(st); }
+      st.textContent = '#btnTrainSortie{border-color:var(--green)!important;color:var(--green)!important}#btnTrainSortie small{display:block;font-size:10.5px;color:var(--dim);font-weight:400;margin-top:2px}' +
+        '#epTutCard .say{margin:3px 0 6px;padding:5px 9px;border-left:2px solid #4d6878;background:rgba(120,150,170,.08);border-radius:0 6px 6px 0;color:#d9e3e8;font-size:12.5px;line-height:1.45}' +
+        '#epTutCard .say span{display:block;color:#9fc4d8;font-size:10.5px;letter-spacing:.08em;margin-bottom:1px}'; document.head.appendChild(st); }
     const b = document.createElement('button'); b.id = 'btnTrainSortie'; b.type = 'button'; b.className = anchor.className;
     b.style.width = '100%';
     b.innerHTML = '훈련 출항 — 신참 함장의 첫 초계<small>출항 · 항해 · 우연한 교전 · 귀항 · 최소한의 전투법 · 5분</small>';
