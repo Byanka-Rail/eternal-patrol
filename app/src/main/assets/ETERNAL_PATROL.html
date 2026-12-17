@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.85.1 Wakes & Loading</title>
-<script id="ep-build">window.EP_BUILD='6.85.1';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.85.2 Auto Time</title>
+<script id="ep-build">window.EP_BUILD='6.85.2';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -2589,6 +2589,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-ts="16">×16</button>
 <button class="mini" data-ts="32">×32</button>
 <button class="mini" data-ts="64">×64</button>
+<button class="mini" id="cpAutoTs" style="display:none">자동 배속</button>
 </div>
 <div class="cp-note" id="cpTsNote">배속은 함장이 정합니다 — 중요한 사건에서만 한 번 멈춥니다.</div>
 <!-- 사건 정지 — 확인하면 같은 사건으로 다시 멈추지 않는다 -->
@@ -13588,6 +13589,7 @@ window.UBOAT = (function () {
         /* 교관 설명 — 지금 무엇을 왜 하는가. 판단에는 쓰이지 않는다. */
         teacher: null, teacherAt: -999,
         _mem: {},
+        autoTime: false,          /* v6.85.2 — 자동임무가 배속까지 정하는가 */
       },
       emergency: null,                      /* { kind, until, ... } */
       /* 요청 배율과 실제 배율을 분리한다 — 5장 */
@@ -14074,6 +14076,11 @@ window.UBOAT = (function () {
   function requestTimeScale(scale) {
     if (!G) return;
     const tc = G.timeControl;
+    /* v6.85.2 — 함장이 배속을 직접 누르면 그때부터 배속은 함장의 것이다 */
+    if (G.autoMission && G.autoMission.enabled && G.autoMission.autoTime) {
+      G.autoMission.autoTime = false;
+      report('P2', 'exec', '배속은 함장이 직접 맡습니다 — 「자동 배속」을 누르면 부장이 다시 맡습니다.');
+    }
     tc.requested = TS_STEPS.indexOf(scale) >= 0 ? scale : clamp(scale, 0, 64);
     tc.locked = false; tc.dropReason = null;
     tc.lastManualChange = G.time;
@@ -14178,6 +14185,68 @@ window.UBOAT = (function () {
     tc.stats.restored++;
     if (resumeAt != null) { tc.requested = resumeAt; tc.stats.playerChanges++; }
     applyEffectiveTimeScale();
+  }
+
+  /* ══════════ v6.85.2 — 자동 배속 ══════════
+     자동임무가 돌고 있으면 **볼 것이 있는 순간만 느리게** 간다. 오래 기다리는 접근·이탈은 빠르게,
+     잠망경 관측·발사·명중·폭뢰는 천천히. 사건 브레이크와 위험 상한은 그대로 위에서 누른다 —
+     이 함수는 「요청 배율」만 바꾼다. 확인을 기다리는 사건 정지는 몇 초 보여 준 뒤 스스로 넘긴다. */
+  function autoTimeTarget() {
+    const m = G.autoMission, b = G.boat, st = m.state;
+    if (G.pendingApproval || G.pendingDecision) return 1;
+    /* 어뢰가 닿기 직전 — 명중을 본다 */
+    const own = G.torpedoes.filter(t => !t.dead && t.targetUnitId);
+    if (own.length) {
+      let soon = 1e9;
+      for (const t of own) {
+        const u = units().find(z => z.id === t.targetUnitId);
+        if (u) soon = Math.min(soon, dist(t.x, t.y, u.x, u.y) / Math.max(1, t.speed));
+      }
+      return soon < 25 ? 1 : 4;
+    }
+    /* 폭뢰·헤지호그가 물속에 있다 */
+    if (G.charges.length) return 2;
+    const tgt = m.targetContactId ? G.contacts.find(c => c.id === m.targetContactId) : null;
+    const r = tgt && tgt.rangeEstimate != null ? tgt.rangeEstimate : null;
+    const held = G.escorts.some(e => !e.sunk && e.alertState === 'CONTACT');
+    switch (st) {
+      case 'ATTACK_READY': case 'FIRE_DECISION': case 'ATTACK': return 2;
+      case 'SURFACE_RUSH': return 2;
+      case 'ATTACK_SETUP': case 'REPOSITION':
+        return b.periscope ? 2 : (r != null && r < 3000) ? 4 : (r != null && r < 6000) ? 8 : 16;
+      case 'POST_ATTACK': return 4;
+      case 'EVADE': return held ? 4 : 8;
+      case 'LONG_HUNT_RESOLUTION': return 8;
+      case 'ESCAPE': return 16;
+      case 'DIVE_POINT': case 'SUBMERGED_AMBUSH': return (r != null && r < 4000) ? 4 : 16;
+      case 'COMPLETE': case 'ABORT': return 16;
+      default:    /* IDLE · OPEN_DISTANCE · SURFACE_RUN · INTERCEPT · CONTACT_LOST */
+        return (r != null && r < 5000) || held ? 8 : 32;
+    }
+  }
+  function autoTimeStep() {
+    const m = G.autoMission;
+    if (!m || !m.enabled || !m.autoTime || G.outcome) return;
+    const tc = G.timeControl;
+    /* 사건 정지는 6초 보여 주고 넘긴다 — 지켜보는 사람이 읽을 시간 */
+    if (tc.brakeUntilAck && G.time - tc.brakeAt > 6) acknowledgeBrake();
+    const want = autoTimeTarget();
+    if (want === tc.requested) { m._atWant = null; return; }
+    /* 느리게는 곧바로, 빠르게는 같은 답이 몇 초 이어질 때만 — 배속이 깜빡이지 않게 */
+    if (want > tc.requested) {
+      if (m._atWant !== want) { m._atWant = want; m._atSince = G.time; return; }
+      if (G.time - m._atSince < 4) return;
+    }
+    m._atWant = null;
+    tc.requested = want; tc.locked = false; tc.dropReason = null;
+    tc.stats.systemChanges++;
+    applyEffectiveTimeScale();
+  }
+  function setAutoTime(on) {
+    if (!G) return false;
+    G.autoMission.autoTime = !!on;
+    if (on) autoTimeStep();
+    return true;
   }
 
   function setTimeControlMode(id) {
@@ -14667,6 +14736,7 @@ window.UBOAT = (function () {
     opts = opts || {};
     const m = G.autoMission;
     m.enabled = true;
+    m.autoTime = opts.autoTime !== false;      /* v6.85.2 — 기본은 부장이 배속까지 */
     /* 사전 교전 판정이 정한 자리에서 연다 — 매복이면 매복 상태로, 접근이면
        수상 앞지르기로. IDLE 부터 시작하면 그 판단이 한 번 더 뒤집힌다. */
     m.state = (G.startState && window.AutoMission.STATES.indexOf(G.startState) >= 0)
@@ -14863,6 +14933,7 @@ window.UBOAT = (function () {
   function updateAutoMission(dt) {
     const m = G.autoMission;
     if (!m.enabled) return;
+    autoTimeStep();
     const b = G.boat;
     const acts = window.AutoMission.decide({
       enabled: m.enabled, state: m.state, stateSince: m.stateSince,
@@ -19710,6 +19781,7 @@ window.UBOAT = (function () {
     dropTimeScale: dropTimeScale,
     eventBrake: eventBrake,
     acknowledgeBrake: acknowledgeBrake,
+    setAutoTime: setAutoTime,
     clearAcknowledged: clearAcknowledged,
     /* 시험용 — 사건이 전환에서만 나는지 확인하는 창구 */
     pushEscortContact: function (e, pos, conf, source, rangeKnown) {
@@ -30767,8 +30839,17 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     else if (tc && eff !== req && tc.capReason)
       msg = tsText(req) + ' 요청 → ' + tc.capReason + ' — ' + tsText(eff) + ' 제한';
     if (msg) flash('⌁ ' + msg, 'warn');
+    /* v6.85.2 — 자동임무가 배속을 쥐고 있는가 */
+    const gsA = U.state(), amA = gsA && gsA.autoMission;
+    const atBtn = $('cpAutoTs');
+    if (atBtn) {
+      atBtn.style.display = amA && amA.enabled ? '' : 'none';
+      atBtn.classList.toggle('on', !!(amA && amA.enabled && amA.autoTime));
+    }
     const note = $('cpTsNote');
-    if (note) note.textContent = msg ||
+    if (note && amA && amA.enabled && amA.autoTime && !msg)
+      note.textContent = '자동 배속 — 부장이 상황에 맞춰 정합니다. 배속을 누르면 함장이 맡습니다.';
+    else if (note) note.textContent = msg ||
       (tc && tc.cap < 64 ? '현재 허용 한도 ' + tsText(tc.cap)
                          : '배속은 함장이 정합니다 — 중요한 사건에서만 한 번 멈춥니다.');
     /* ── 사건 정지 막대 ──
@@ -30787,8 +30868,10 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
   }
   /* 확인 — 여기서만 브레이크가 풀린다 */
   window.__tsAck = function (resumeAt) { U.acknowledgeBrake(resumeAt); syncTs(); };
-  document.querySelectorAll('#tsRow button, #cpTsRow button').forEach(
-    b => b.addEventListener('click', () => setTs(+b.dataset.ts)));
+  document.querySelectorAll('#tsRow button, #cpTsRow button').forEach(b => {
+    if (b.id === 'cpAutoTs') b.addEventListener('click', () => { U.setAutoTime(true); syncTs(); });
+    else b.addEventListener('click', () => setTs(+b.dataset.ts));
+  });
 
   /* ── 빠른 명령 패널 ── */
   function openPanel(on) {
@@ -41442,13 +41525,11 @@ window.Lang.add('ja', {
     const d = new Date();
     const dd = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') +
                '-' + String(d.getUTCDate()).padStart(2, '0');
-    el.innerHTML = L('날짜로 씨앗을 만듭니다 — 오늘은 누가 열어도 같은 바다, 같은 선단, 같은 호위입니다.') +
-      '<br>' + dd + ' (' + L('UTC 기준') + ') · ' + L(window.THEATERS.THEATERS[p.theater].name) + ' · ' +
+    el.innerHTML = dd + ' (' + L('UTC 기준') + ') · ' + L(window.THEATERS.THEATERS[p.theater].name) + ' · ' +
       (window.THEATERS.BOATS[p.boat] || {}).name + ' · ' +
       L((QUICK_DIFFICULTY[p.diff] || {}).label || '') + ' · ' + L(p.resolvedScn.ko) +
       '<br>' + L('씨앗') + ' <b id="dailySeed" style="color:var(--amber);cursor:pointer">' +
-      p.seed + '</b> <span style="color:var(--dim)">— ' +
-      L('눌러서 베끼기 · 고급 설정의 시드 칸에 넣으면 같은 판이 열립니다') + '</span>';
+      p.seed + '</b>';
     const sd = $('dailySeed');
     if (sd) sd.addEventListener('click', async () => {
       const t = String(p.seed);
@@ -54773,7 +54854,7 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
         '#epTutCard .say span{display:block;color:#9fc4d8;font-size:10.5px;letter-spacing:.08em;margin-bottom:1px}'; document.head.appendChild(st); }
     const b = document.createElement('button'); b.id = 'btnTrainSortie'; b.type = 'button'; b.className = anchor.className;
     b.style.width = '100%';
-    b.innerHTML = '훈련 출항 — 신참 함장, 뜻밖의 적<small>훈련 · 진짜 상선 · 할까 말까 · 공격 · 귀항 · 최소한의 전투법 · 5분</small>';
+    b.innerHTML = '훈련 출항 — 신참 함장, 뜻밖의 적';
     b.addEventListener('click', start);
     anchor.parentNode.insertBefore(b, anchor);
     try { if (sessionStorage.getItem('ep.afterTraining') === 'war') { sessionStorage.removeItem('ep.afterTraining'); setTimeout(() => click('#btnStart'), 600); } } catch (e) {}
