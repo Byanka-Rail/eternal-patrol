@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.85.0 Auto Battle</title>
-<script id="ep-build">window.EP_BUILD='6.85.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.85.1 Wakes & Loading</title>
+<script id="ep-build">window.EP_BUILD='6.85.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -10123,7 +10123,7 @@ window.AutoMission = (function () {
       if (!tubes.length) break;
       at += tubes.length;
       const selZ = salvoInfo(inp, tubes);
-      plan = Object.assign({}, plan, { offsets: wakeFan(plan, wakeAim(inp.own, z.pos, z.calc || z.contact, selZ, inp.env && inp.env.vis), z.calc || z.contact, z.tof, inp.time) });
+      plan = Object.assign({}, plan, { offsets: wakeFan(plan, wakeAim(inp.own, z.pos, z.calc || z.contact, selZ, inp.env), z.calc || z.contact, z.tof, inp.time) });
       salvos.push({ contactId: z.contact.id, tubes: tubes, runDepth: runDepthFor(inp, z.contact, selZ),
                     confidence: (z.calc || z.contact).solutionConfidence || 0,
                     range: Math.round(z.range), gyro: Math.round(z.gyro),
@@ -10932,7 +10932,7 @@ window.AutoMission = (function () {
             tubes: selR.tubes, runDepth: runDepthFor(inp, target, selR),
             /* **부채가 오차를 못 덮어도 쏜다.** 물 위에서는 다시 잴 시간이 없다 —
                라미지가 19발을 쓴 것은 아껴 쏠 상황이 아니었기 때문이다. */
-            fan: { offsets: wakeFan(plan, wakeAim(inp.own, pos, target, selR, inp.env && inp.env.vis), target, Math.max(10, rangeEst / tSpd), inp.time),
+            fan: { offsets: wakeFan(plan, wakeAim(inp.own, pos, target, selR, inp.env), target, Math.max(10, rangeEst / tSpd), inp.time),
                    width: plan ? Math.round(plan.width) : 0, ok: true },
           } });
         }
@@ -11449,7 +11449,8 @@ window.AutoMission = (function () {
         const nWant = Math.min((inp.loadedTubes || []).length,
                                inp.doctrine === 'AGGRESSIVE' ? 3 : 2);
         let sel = pickTubes(inp, inp.loadedTubes, nWant);
-        if (sel.wake && rangeEst > 700 && sel.pool > sel.tubes.length)
+        if (sel.wake && rangeEst > 700 && sel.pool > sel.tubes.length &&
+            wakeAim(inp.own, pos, target, sel, inp.env))
           sel = pickTubes(inp, inp.loadedTubes, 4);
         const nTube = sel.tubes.length;
         /* 어뢰 주행시간 — 산개 폭은 이 시간 동안 벌어지는 오차가 정한다 */
@@ -11536,7 +11537,7 @@ window.AutoMission = (function () {
               /* **발사기가 다시 계산하지 않게 한다.** 같은 상황에서 두 답이
                  나오면 자동임무가 쏘라고 한 발을 발사기가 거부해 맴돈다
                  (실측 — 「발사 불가」 로 초당 한 바퀴, 순환 518회). */
-              fan: { offsets: wakeFan(plan, wakeAim(inp.own, pos, target, sel, inp.env && inp.env.vis), target, tof, inp.time),
+              fan: { offsets: wakeFan(plan, wakeAim(inp.own, pos, target, sel, inp.env), target, tof, inp.time),
                      width: plan ? Math.round(plan.width) : 0,
                      ok: plan ? plan.ok : true },
             } });
@@ -12223,9 +12224,13 @@ window.AutoMission = (function () {
      그래서 **원래 조우점은 거의 빈 바다가 된다.** 두 갈래 각각에 대해 「그 배가 그렇게 돌았다면
      어뢰가 만나는 자리」를 풀어, 그 방향이 원래 항적과 만나는 점을 조준점으로 삼는다.
      가까우면 돌 틈이 없어 두 점이 원래 자리로 모인다. (아래 숫자는 상선 견시의 반응 규칙과 같은 값이다.) */
-  const WAKE_SEEN_M = 1400, WAKE_TURN_DEG = 55, WAKE_RUSH = 1.25, WAKE_RUSH_CAP = 9 * KN;
-  function wakeAim(own, pos, c, sel, vis) {
+  /* v6.85.1 — 보이는 거리는 호스트가 준다(함장도 날씨·밤을 안다). 반응 시간과 선회율은 평균값이다 —
+     표적의 실제 톤수는 모른다. 못 보는 거리·조건이면 null: 원래 조우점 그대로 쏜다. */
+  const WAKE_RUSH = 1.25, WAKE_RUSH_CAP = 9 * KN,
+        WAKE_SPOT_S = 1 / 0.35, WAKE_REACT_S = 8.5, WAKE_TURN_RATE = 1.3;
+  function wakeAim(own, pos, c, sel, env) {
     if (!sel || !sel.wake || !pos || !c || c.courseEstimate == null || c.speedEstimate == null) return null;
+    const seeM = env && typeof env === 'object' && env.wakeSeeM != null ? env.wakeSeeM : 2000;
     const s = Math.max(5, sel.wakeSpeed || 20), v = c.speedEstimate;
     const cr = d2r(c.courseEstimate), ux = Math.sin(cr), uy = Math.cos(cr);
     let T = Math.hypot(pos.x - own.x, pos.y - own.y) / s, lx = pos.x, ly = pos.y;
@@ -12237,21 +12242,32 @@ window.AutoMission = (function () {
     let ts = 0;
     for (; ts < T; ts += 0.5) {
       if (Math.hypot(own.x + dx * s * ts - (pos.x + ux * v * ts),
-                     own.y + dy * s * ts - (pos.y + uy * v * ts)) < WAKE_SEEN_M) break;
+                     own.y + dy * s * ts - (pos.y + uy * v * ts)) < seeM) break;
     }
-    ts = Math.min(T, ts + 1 / Math.max(0.2, 0.9 * (vis != null ? vis : 1)));
-    if (T - ts < 2) return null;
-    const psx = pos.x + ux * v * ts, psy = pos.y + uy * v * ts;
+    if (ts >= T) return null;                              /* 닿을 때까지 못 본다 */
+    ts += WAKE_SPOT_S + WAKE_REACT_S;
+    if (T - ts < 3) return null;                           /* 보더라도 꺾기 전에 닿는다 */
     const v2 = Math.min(v * WAKE_RUSH, WAKE_RUSH_CAP);
     const out = [];
-    for (const sg of [-1, 1]) {
-      const h = cr + sg * d2r(WAKE_TURN_DEG), hx = Math.sin(h), hy = Math.cos(h);
-      let t = T, ix = lx, iy = ly;
-      for (let i = 0; i < 8; i++) {
-        ix = psx + hx * v2 * Math.max(0, t - ts); iy = psy + hy * v2 * Math.max(0, t - ts);
-        t = Math.hypot(ix - own.x, iy - own.y) / s;
-      }
-      const rx = ix - own.x, ry = iy - own.y, rl = Math.hypot(rx, ry) || 1;
+    const torpH = Math.atan2(dx, dy);
+    for (const hT of [torpH, torpH + Math.PI]) {
+      /* 그 배가 항적과 나란해지도록(이쪽 또는 저쪽으로) 돌았다면 t초 뒤 어디 있는가 */
+      let dd = hT - cr; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd <= -Math.PI) dd += 2 * Math.PI;
+      const sgn = dd < 0 ? -1 : 1, lim = Math.abs(dd) * 180 / Math.PI;
+      const at = (t) => {
+        if (t <= ts) return { x: pos.x + ux * v * t, y: pos.y + uy * v * t };
+        let x = pos.x + ux * v * ts, y = pos.y + uy * v * ts, hd = 0;
+        for (let k = ts; k < t; k += 1) {
+          const st = Math.min(1, t - k);
+          hd = Math.min(lim, hd + WAKE_TURN_RATE * st);
+          const h = cr + sgn * d2r(hd);
+          x += Math.sin(h) * v2 * st; y += Math.cos(h) * v2 * st;
+        }
+        return { x: x, y: y };
+      };
+      let t = T, P = at(T);
+      for (let i = 0; i < 8; i++) { P = at(t); t = Math.hypot(P.x - own.x, P.y - own.y) / s; }
+      const rx = P.x - own.x, ry = P.y - own.y, rl = Math.hypot(rx, ry) || 1;
       const den = rx * uy - ry * ux;
       if (Math.abs(den) < rl * 0.20) return null;         /* 항적과 거의 나란한 사격 — 벌려도 소용없다 */
       const wx = lx - own.x, wy = ly - own.y;
@@ -12606,7 +12622,11 @@ window.UBOAT = (function () {
       for (const k of Object.keys(opts.torpStock)) stock[k] = opts.torpStock[k] | 0;
     }
     /* 발사관부터 채운다 — 주력을 먼저 */
-    const order = list.map(t => t.id);
+    /* v6.85.1 — 발사관은 **좋은 어뢰부터** 채운다: 자국 없는 것, 덜 불발인 것, 정직하게 달리는 것, 빠른 것.
+       유도어뢰는 귀한 물건이라 예비로 둔다. (예전에는 「주력」부터 채워 Gato 는 열 문이 전부 Mark 14 였다.) */
+    const rankT = t => (t.homing ? 0 : 1000) + (t.wake ? 0 : 300) + (1 - (t.dudChance || 0)) * 200 -
+                       (t.runsDeepBy || 0) * 15 + (t.speed || 0);
+    const order = list.slice().sort((a, z) => rankT(z) - rankT(a)).map(t => t.id);
     boat.torp.tubeType = [];
     /* v6.44 — 초계에서 이어 온 판이면 발사관은 「초계가 기억하는 만큼」만 차 있다.
        예전에는 매 교전 시작마다 발사관을 예비 어뢰(재고)에서 새로 채워, 지난 교전 끝에 발사관에 들어 있던 어뢰가
@@ -14867,7 +14887,7 @@ window.UBOAT = (function () {
                 bowTubes: b.torp.bow || UB.tubes },
       simMode: G.simMode,
       director: G.encounterDirector || null,
-      env: { vis: G.weather.vis, sea: G.weather.sea, night: G.night || 0,
+      env: { vis: G.weather.vis, sea: G.weather.sea, night: G.night || 0, wakeSeeM: wakeSeeRange(),
              seabed: G.seabed, seabedMaterial: G.seabedMaterial || null,
              /* 전황이 흐를수록 레이더가 밤을 뚫는다 — 연도를 아는 것은 함장도 마찬가지다 */
              era: G.escalation },
@@ -15386,6 +15406,19 @@ window.UBOAT = (function () {
         }
         const dr = (m.targetDepth || m.depth) - (m.depth || 0);
         m.depth = clamp((m.depth || 14) + clamp(dr, -(m.diveRate || .6) * dt, (m.diveRate || .6) * dt), 6, 34);
+      }
+      /* v6.85.1 — 항적을 본 배: 반응 시간이 지나면 뱃머리를 돌리기 **시작한다** */
+      if (m.wakeAlarm && !m.sawWake && G.time >= m.wakeAlarm.at) {
+        m.sawWake = true;
+        m.wakeTurnTo = m.wakeAlarm.to;
+        m.speed = Math.min(m.speed * 1.25, 9 * KNOT);
+        report('P1', 'weap', m.name + ' 이(가) 항적을 보고 침로를 틀기 시작했습니다.');
+      }
+      if (m.wakeTurnTo != null) {
+        const rate = clamp(2.0 - (m.tonnage || 5000) / 10000, 0.8, 1.8);   /* °/s — 작은 배가 빨리 돈다 */
+        const dh = angleDiff(m.heading, m.wakeTurnTo);
+        m.heading = norm360(m.heading + clamp(dh, -rate * dt, rate * dt));
+        if (Math.abs(dh) < 0.5) m.wakeTurnTo = null;
       }
       m.x += Math.sin(d2r(m.heading)) * m.speed * dt;
       m.y += Math.cos(d2r(m.heading)) * m.speed * dt;
@@ -16357,6 +16390,14 @@ window.UBOAT = (function () {
      맞은 것으로 쳤다. 105m 구축함의 이물이나 고물을 정확히 지나는 어뢰가
      「빗나감」이 됐다 — 군함이 유난히 안 맞던 이유다.
      이제는 배의 길이 방향으로 늘인 캡슐(길이 × 폭)을 쓴다. 옛 원판도 그대로 맞음으로 친다. */
+  /* ══════════ v6.85.1 — 흰 줄은 언제 보이는가 ══════════
+     맑은 낮 2km. 시정이 나쁘면, 밤이면, 바다가 거칠면(흰 파도가 거품을 감춘다) 훨씬 가까워야 보인다.
+     본 뒤에도 견시가 외치고 함교가 타를 꺾기까지 시간이 걸리고, 배는 제 선회율로 돈다. */
+  const WAKE_SPOT_RATE = 0.35, WAKE_REACT_MIN = 5, WAKE_REACT_VAR = 7;
+  function wakeSeeRange() {
+    const vis = G.weather.vis != null ? G.weather.vis : 1, night = G.night || 0, sea = G.weather.sea || 1;
+    return 2000 * (0.35 + 0.65 * vis) * (1 - 0.75 * night) * clamp(1.15 - 0.12 * sea, 0.55, 1);
+  }
   function torpTouchesHull(t, u, oldR) {
     const dx = t.x - u.x, dy = t.y - u.y;
     if (dx * dx + dy * dy < oldR * oldR) return true;
@@ -17181,13 +17222,17 @@ window.UBOAT = (function () {
          증기어뢰는 흰 거품 줄을 남긴다. 그 줄은 표적을 가리키는 동시에
          **쏜 쪽도 가리킨다.** 본 배는 피하고, 호위는 그 선을 거꾸로 훑어 온다. */
       if (t.wake && !t.dead) {
+        const seeR = wakeSeeRange();
         for (const m of G.convoy.ships) {
-          if (!m.alive || m.sawWake) continue;
-          if (dist(t.x, t.y, m.x, m.y) < 1400 && rnd() < dt * 0.9 * G.weather.vis) {
-            m.sawWake = true;
-            m.heading = norm360(m.heading + (rnd() < 0.5 ? -55 : 55));   /* 뱃머리를 돌린다 */
-            m.speed = Math.min(m.speed * 1.25, 9 * KNOT);
-            report('P1', 'weap', m.name + ' 이(가) 항적을 보고 침로를 틀었습니다.');
+          if (!m.alive || m.sawWake || m.wakeAlarm) continue;
+          if (dist(t.x, t.y, m.x, m.y) < seeR && rnd() < dt * WAKE_SPOT_RATE) {
+            /* 보았다 — 그러나 키를 꺾는 것은 조금 뒤다(실제 선회는 updateConvoy 가 한다) */
+            /* 견시가 외치는 것은 「어뢰 항적, 좌현 몇 도」다. 함교는 **항적과 나란해지도록** 돈다(빗기기 —
+               배의 폭만 내준다). 대개 덜 도는 쪽을 고르지만 늘 그렇지는 않다. */
+            const h1 = t.heading, h2 = norm360(t.heading + 180);
+            const near = Math.abs(angleDiff(m.heading, h1)) <= Math.abs(angleDiff(m.heading, h2)) ? h1 : h2;
+            const far = near === h1 ? h2 : h1;
+            m.wakeAlarm = { at: G.time + WAKE_REACT_MIN + rnd() * WAKE_REACT_VAR, to: rnd() < 0.75 ? near : far };
           }
         }
         for (const e of G.escorts) {

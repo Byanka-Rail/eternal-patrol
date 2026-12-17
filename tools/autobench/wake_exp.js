@@ -10,7 +10,7 @@ const html=process.argv[2]; const seed=+process.argv[3]||2037;
     function fresh(n){ c('#btnQuick'); c('#diffList button[data-diff="EASY"]'); c('#scnList [data-scn="LONE"]'); document.getElementById('qSeed').value=String(seed); document.getElementById('qWeather').value='clear'; c('#diffGo'); const g=U.state(); U.seedRandom(1000+n*7919); return g; }
     function trial(n,cfg){ const g=fresh(n); const KN=U.KNOT; for(const e of g.escorts){ e.alive=false; e.sunk=true; e.x=9e5; }
       const s=g.convoy.ships[0]; for(const o of g.convoy.ships) if(o!==s){ o.alive=false; o.x=8e5; }
-      const bt=g.boat; bt.depth=U.UB.periscopeDepth; g.orders.depth.value=bt.depth; bt.speed=0; g.orders.speed.value=0; bt.heading=0; g.orders.heading.value=0;
+      if(cfg.night!=null) g.night=cfg.night; const bt=g.boat; bt.depth=U.UB.periscopeDepth; g.orders.depth.value=bt.depth; bt.speed=0; g.orders.speed.value=0; bt.heading=0; g.orders.heading.value=0;
       const ta=(cfg.track||90)*Math.PI/180;                 // track angle: 90 = beam shot
       s.heading=(cfg.track||90); s.speed=(cfg.kn||8)*KN; s.zigzag=false; s.zigUntil=1e9; s.sawWake=false;
       // place ship so that it crosses dead ahead at range R when the torpedoes arrive (roughly): start it back along its track
@@ -20,7 +20,7 @@ const html=process.argv[2]; const seed=+process.argv[3]||2037;
       ct.obs=[{t:g.time,x:s.x,y:s.y}]; ct.courseEstimate=s.heading; ct.speedEstimate=s.speed; ct.solutionConfidence=0.95; ct.rangeEstimate=Math.hypot(s.x-bt.x,s.y-bt.y); ct.visualUpdatedAt=g.time; ct.rangeError=cfg.rerr||40; ct.aspect=1; ct.apparentLen=(s.len||110);
       const tubes=[]; for(let i=0;i<bt.torp.bowLoaded.length && tubes.length<cfg.n;i++) if(bt.torp.bowLoaded[i] && i<(bt.torp.bow||U.UB.tubes)){ if(cfg.type) bt.torp.tubeType[i]=cfg.type; tubes.push(i); }
       ct.rangeEstimate=Math.hypot(s.x-bt.x,s.y-bt.y);
-      let autoOffs=null; if(cfg.auto){ const AM=window.AutoMission; const info={wake:true,wakeSpeed:U.UB.torpedoSpeed}; const pos={x:s.x,y:s.y}; const tof=Math.max(10,ct.rangeEstimate/U.UB.torpedoSpeed); const plan=AM.fanPlan(ct,tof,g.time,tubes.length)||{offsets:tubes.map((_,i)=>(i-(tubes.length-1)/2)*60)}; const aim=AM.wakeAim({x:bt.x,y:bt.y},pos,ct,info,g.weather.vis); autoOffs=AM.wakeFan(plan,aim,ct,tof,g.time); window.__lastOffs=autoOffs.map(Math.round).join(',')+' aim '+(aim?aim.map(Math.round).join('/'):'-'); cfg.offs=autoOffs; }
+      let autoOffs=null; if(cfg.auto){ const AM=window.AutoMission; const info={wake:true,wakeSpeed:U.UB.torpedoSpeed}; const pos={x:s.x,y:s.y}; const tof=Math.max(10,ct.rangeEstimate/U.UB.torpedoSpeed); const plan=AM.fanPlan(ct,tof,g.time,tubes.length)||{offsets:tubes.map((_,i)=>(i-(tubes.length-1)/2)*60)}; const vis=g.weather.vis,night=g.night||0,sea=g.weather.sea||1; const env={wakeSeeM:2000*(0.35+0.65*vis)*(1-0.75*night)*Math.min(1,Math.max(0.55,1.15-0.12*sea))}; const aim=AM.wakeAim({x:bt.x,y:bt.y},pos,ct,info,env); autoOffs=AM.wakeFan(plan,aim,ct,tof,g.time); window.__lastOffs=autoOffs.map(Math.round).join(',')+' aim '+(aim?aim.map(Math.round).join('/'):'-'); cfg.offs=autoOffs; }
       const fan=cfg.offs?{offsets:cfg.offs.slice(0,tubes.length),width:Math.max(...cfg.offs)-Math.min(...cfg.offs),ok:true}:null;
       const hp0=s.hits||0; const r=U.fire(tubes,cfg.depth,ct.id,fan); if(!r||r.ok===false) return {err:r&&r.err};
       let guard=0; while(g.torpedoes.some(t=>!t.dead) && guard++<4000){ g.timeScale=1; g._acc=0.1001; U.advance(0.0001); ct.obs[0].t=g.time; }
