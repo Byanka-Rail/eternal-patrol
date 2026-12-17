@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.84.3 Carriers 3D</title>
-<script id="ep-build">window.EP_BUILD='6.84.3';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.84.4 Carriers 3D</title>
+<script id="ep-build">window.EP_BUILD='6.84.4';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -54155,7 +54155,10 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
         const foam = []; let t0 = performance.now(), raf = 0, done = false;
         const DUR = info.dur || 7.5;
         SC = { stop: () => finish() };
-        function finish() { if (done) return; done = true; cancelAnimationFrame(raf); ov.style.opacity = 0; lineEl.style.opacity = 0; setTimeout(() => { ov.style.display = 'none'; SC = null; res(); }, 620); }
+        function finish() { if (done) return; done = true; cancelAnimationFrame(raf); lineEl.style.opacity = 0;
+          /* v6.84.4 — hold: 검은 막을 걷지 않고 다음 장면(또는 판 준비)으로 넘긴다 — 사이에 제목 화면이 비치지 않게 */
+          if (info.hold) { try { const x = cv.getContext('2d'); x.fillStyle = '#05080b'; x.fillRect(0, 0, cv.width, cv.height); } catch (e) {} cap.style.opacity = 0; SC = null; setTimeout(res, 80); return; }
+          ov.style.opacity = 0; setTimeout(() => { ov.style.display = 'none'; SC = null; res(); }, 620); }
         ov.onclick = finish;
         setTimeout(() => { cap.style.opacity = 1; }, 900);
         const wl = waterline(im), MQ = A[k].meta.quarter;
@@ -54269,7 +54272,9 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
     C._epSailShown = true; play('in', info).then(() => { try { then(); } catch (e) {} });
     return true;
   }
-  window.EP_V676_SUBART = { version: '6.76.0', drawSide, play, stop: () => SC && SC.stop(), captionOut, captionIn, onDepart, beforeReport };
+  /* hold 로 붙잡아 둔 검은 막을 천천히 걷는다 */
+  function release() { const ov = $('epSail'); if (!ov || ov.style.display === 'none') return; ov.style.opacity = 0; setTimeout(() => { if (!SC) ov.style.display = 'none'; }, 650); }
+  window.EP_V676_SUBART = { version: '6.76.0', drawSide, play, release, stop: () => SC && SC.stop(), captionOut, captionIn, onDepart, beforeReport };
 })();
 
 </script>
@@ -54440,9 +54445,9 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
     S = { tons: 0 };
     const sa = SART(); if (!sa) return;
     try { window.EP_V637_TITLE && EP_V637_TITLE.stop && EP_V637_TITLE.stop(); } catch (e) {}
-    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 7,
+    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 7, hold: true,
       cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">훈 련 출 항</div>로리앙 · 신참 함장의 첫 초계 · Type VIIC' });
-    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 23, wx: { night: 0.35, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
+    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 23, hold: true, wx: { night: 0.35, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
       lines: [
         { at: 0.6, who: '부장', text: '항구를 벗어났습니다. 비스케이만을 건너는 데 이틀입니다.' },
         { at: 4.6, who: '항해사', text: '침로 270. 디젤 둘 다 순항. 연료는 넉넉합니다.' },
@@ -54452,6 +54457,7 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
         { at: 19.8, who: '함장', urgent: true, text: '잠항, 30m! 소리로 다가간다.', snd: 'emergency' },
       ] });
     startBattle();
+    setTimeout(() => { const s2 = SART(); if (s2 && s2.release && !on) s2.release(); }, 5000);   /* 판이 안 열리면 막이라도 걷는다 */
   }
   function startBattle() {
     if (!click('#btnQuick')) return;
@@ -54478,6 +54484,7 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
     g.boat.depth = 30; g.boat.periscope = false; if (U.issueDepthOrder) U.issueDepthOrder(30, 'PLAYER'); else g.orders.depth.value = 30;
     click('#tsRow button[data-ts="1"]');
     ensureUI(); on = true; document.body.classList.add('epTutOn'); enter(0);
+    setTimeout(() => { const sa = SART(); if (sa && sa.release) sa.release(); }, 450);   /* 판이 다 차린 뒤에 검은 막을 걷는다 */
   }
   async function battleDone(g) {
     on = false; document.body.classList.remove('epTutOn');

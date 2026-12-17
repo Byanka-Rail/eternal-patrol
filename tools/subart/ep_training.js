@@ -164,9 +164,9 @@
     S = { tons: 0 };
     const sa = SART(); if (!sa) return;
     try { window.EP_V637_TITLE && EP_V637_TITLE.stop && EP_V637_TITLE.stop(); } catch (e) {}
-    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 7,
+    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 7, hold: true,
       cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">훈 련 출 항</div>로리앙 · 신참 함장의 첫 초계 · Type VIIC' });
-    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 23, wx: { night: 0.35, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
+    await sa.play('out', { boatId: 'TYPE_VIIC', pennants: 0, dur: 23, hold: true, wx: { night: 0.35, sea: 2, vis: 0.8, id: 'haze' }, cap: '',
       lines: [
         { at: 0.6, who: '부장', text: '항구를 벗어났습니다. 비스케이만을 건너는 데 이틀입니다.' },
         { at: 4.6, who: '항해사', text: '침로 270. 디젤 둘 다 순항. 연료는 넉넉합니다.' },
@@ -176,6 +176,7 @@
         { at: 19.8, who: '함장', urgent: true, text: '잠항, 30m! 소리로 다가간다.', snd: 'emergency' },
       ] });
     startBattle();
+    setTimeout(() => { const s2 = SART(); if (s2 && s2.release && !on) s2.release(); }, 5000);   /* 판이 안 열리면 막이라도 걷는다 */
   }
   function startBattle() {
     if (!click('#btnQuick')) return;
@@ -202,6 +203,7 @@
     g.boat.depth = 30; g.boat.periscope = false; if (U.issueDepthOrder) U.issueDepthOrder(30, 'PLAYER'); else g.orders.depth.value = 30;
     click('#tsRow button[data-ts="1"]');
     ensureUI(); on = true; document.body.classList.add('epTutOn'); enter(0);
+    setTimeout(() => { const sa = SART(); if (sa && sa.release) sa.release(); }, 450);   /* 판이 다 차린 뒤에 검은 막을 걷는다 */
   }
   async function battleDone(g) {
     on = false; document.body.classList.remove('epTutOn');
