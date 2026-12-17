@@ -6,6 +6,12 @@ for v in meta['views']:
     b=base64.b64encode(open('/home/claude/renders/lspr/spr_%03d.webp'%v['aob'],'rb').read()).decode()
     views.append(dict(v,src=b))
 data={'LIBERTY':{'R0':meta['R0'],'ppd':round(meta['ppd'],4),'step':meta['step'],'views':views}}
+import glob, os
+for jf in sorted(glob.glob('/home/claude/renders/mspr/*.json')):
+    cls=os.path.basename(jf)[:-5]; m=json.load(open(jf)); vs=[]
+    for v in m['views']:
+        vs.append(dict(v,src=base64.b64encode(open('/home/claude/renders/mspr/%s_%03d.webp'%(cls,v['aob']),'rb').read()).decode()))
+    data[cls]={'R0':m['R0'],'ppd':round(m['ppd'],4),'step':m['step'],'views':vs}
 js='window.EP_SHIP3D_DATA='+json.dumps(data,separators=(',',':'))+';'
 def upsert(bid, js):
     global h
