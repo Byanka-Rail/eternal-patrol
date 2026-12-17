@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.85.2 Auto Time</title>
-<script id="ep-build">window.EP_BUILD='6.85.2';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.85.3 Hedgehog</title>
+<script id="ep-build">window.EP_BUILD='6.85.3';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -8798,6 +8798,7 @@ window.EscortAI = (function () {
   /* 접촉의 추정 위치. 방위만 있으면 추정 거리를 얹어 datum 을 만든다. */
   /* v6.85 — 폭뢰 투하 거리: 함미 투하대와 K-포가 닿는 범위 */
   const DC_DROP_R = 120;
+  const HH_THROW = 230;                   /* v6.85.3 — 헤지호그가 떨어지는 거리(뱃머리 앞) */
   function datumOf(esc, c, time) {
     /* 함저 음영에 들어가면 마지막 유효 반향의 **세계 좌표와 운동 추정**을 고정한다.
        마지막 점에만 던지면 직진만 해도 저절로 피하게 된다. 반대로 실제 자함 좌표를
@@ -9055,8 +9056,10 @@ window.EscortAI = (function () {
        대신 직격해야만 효과가 있어 조준이 훨씬 까다롭다. */
     const aimOff = Math.abs(angleDiff(esc.heading, brg));
     const hhLeft = esc.hhAmmo != null ? esc.hhAmmo : 0;
+    /* v6.85.3 — 발사대는 고정이다. 탄은 늘 뱃머리 앞 같은 거리에 떨어진다 —
+       표적이 그 자리에 있을 때(거리 ±35m, 방위 ±5°) 쏜다. */
     if (esc.hedgehog && hhLeft > 0 && ranged && c.rangeError <= 120 &&
-        score >= doc.attackConf + 0.08 && rng > 150 && rng < 460 && aimOff < 12 &&
+        score >= doc.attackConf + 0.08 && Math.abs(rng - HH_THROW) < 35 && aimOff < 5 &&
         time - esc.lastAttackAt > 18) {
       out.mode = 'ATTACK';
       out.desiredHeading = brg;
@@ -18279,18 +18282,20 @@ window.UBOAT = (function () {
        · 빗나가도 물이 흐트러지지 않아 호위함이 음탐 접촉을 놓치지 않는다
        · 터지는 소리가 나면 그것은 이미 맞았다는 뜻이다
      대신 조준이 정확해야 한다. 폭뢰처럼 「대충 뿌리는」 무기가 아니다. */
+  const HH_THROW = 230;
   function throwHedgehog(e, cmd) {
     const c = e.sensorContacts.find(z => z.id === cmd.contactId) ||
               e.sharedContacts.find(z => z.id === cmd.contactId);
     if (!c) return;
     e.lastAttackAt = G.time;
     e.hhAmmo = (e.hhAmmo == null ? 0 : e.hhAmmo) - 1;
-    const br = c.bearing * Math.PI / 180;
-    /* 배 앞 약 230m 에 지름 60m 짜리 원으로 떨어진다 */
-    const px = e.x + Math.sin(br) * (c.rangeEstimate * 0.92 + 40);
-    const py = e.y + Math.cos(br) * (c.rangeEstimate * 0.92 + 40);
+    /* v6.85.3 — 뱃머리 앞 약 230m 에 지름 40m 남짓한 원으로 떨어진다. 겨누는 것은 배 전체다 —
+       발사대는 접촉을 따라 돌지 않는다. */
+    const br = e.heading * Math.PI / 180;
+    const px = e.x + Math.sin(br) * HH_THROW + gauss(8);
+    const py = e.y + Math.cos(br) * HH_THROW + gauss(8);
     for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2, r = 26 + (i % 3) * 7;
+      const a = (i / 24) * Math.PI * 2, r = 19 + (i % 3) * 3;
       if (!G._dcBraked) {
         G._dcBraked = true;
         eventBrake({ mode: 'BRAKE', cap: 1,
@@ -18299,7 +18304,7 @@ window.UBOAT = (function () {
       }
       mark('dcFirst');
       G.charges.push({
-        x: px + Math.cos(a) * r + gauss(14), y: py + Math.sin(a) * r + gauss(14),
+        x: px + Math.cos(a) * r + gauss(5), y: py + Math.sin(a) * r + gauss(5),
         z: 0, hedgehog: true, armDepth: 999, t0: G.time,
       });
     }
