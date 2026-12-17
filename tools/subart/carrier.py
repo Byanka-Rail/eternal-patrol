@@ -300,7 +300,8 @@ def P_island2(G, x, l, w, h, y=None, funnel=None, mast='tripod', radar='sc', sty
     ztop = G['lt']
     if funnel:
         fx, fl, fw, fh, rk = funnel
-        loft_z('isf', [(z + h * 0.3, x + fx, fl / 2, fw, 2.6), (z + h + fh - 0.6, x + fx - rk, fl / 2 * 0.96, fw * 0.96, 2.6)], M['sup'], m=36, center_y=y)
+        loft_z('isf', [(z - 0.3, x + fx, fl / 2, fw, 2.6),           # stands on the flight deck (Lexington's slab is mostly clear of the island)
+                        (z + h + fh - 0.6, x + fx - rk, fl / 2 * 0.96, fw * 0.96, 2.6)], M['sup'], m=36, center_y=y)
         loft_z('isft', [(z + h + fh - 0.6, x + fx - rk, fl / 2 * 0.96, fw * 0.96, 2.6), (z + h + fh, x + fx - rk, fl / 2 * 0.96, fw * 0.96, 2.6), (z + h + fh, x + fx - rk, fl / 2 * 0.84, fw * 0.8, 2.6), (z + h + fh - 0.4, x + fx - rk, fl / 2 * 0.84, fw * 0.8, 2.6)], M['dark'], m=36, center_y=y)
         for k in range(3):   # funnel cap bands
             zz = z + h + fh - 2.0 - k * 1.6
