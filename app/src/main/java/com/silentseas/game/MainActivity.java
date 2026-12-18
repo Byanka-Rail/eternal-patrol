@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "업데이트를 내려받는 중입니다.", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
-                byte[] data = download(url, 16 * 1024 * 1024);
+                byte[] data = download(url, 64 * 1024 * 1024);   // v6.93.2 — 16MB 를 넘으면 실패하던 한도를 넉넉히
                 String head = new String(data, 0, Math.min(data.length, 4096), StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
                 if (!head.contains("<html") || !head.contains("<script")) throw new IllegalStateException("HTML 검증 실패");
                 if (!sha256.isEmpty() && !sha256.equals(hexSha256(data))) throw new IllegalStateException("SHA-256 불일치");
@@ -258,7 +258,8 @@ public class MainActivity extends Activity {
                     webView.loadUrl(HOME_URL);
                 });
             } catch (Exception e) {
-                main.post(() -> Toast.makeText(this, "업데이트 설치 실패", Toast.LENGTH_LONG).show());
+                final String why = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                main.post(() -> Toast.makeText(this, "업데이트 설치 실패 — " + why, Toast.LENGTH_LONG).show());
             }
         }, "EP-update-install").start();
     }
