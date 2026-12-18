@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.93.3 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.93.3';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.93.4 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.93.4';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -11402,7 +11402,8 @@ window.AutoMission = (function () {
           order('depth', Math.min(inp.presets.PERISCOPE + 10, inp.presets.LAYER_ABOVE));
           order('speed', 1.6);
           out.push({ type: 'silent', value: true });
-          order('course', Math.round(norm360(wantB0)));
+          /* v6.93.4 — 기다리는 동안 표적 쪽으로 돌릴 끝을 고른다. 고물이 훨씬 가까우면 함미 발사관을 겨눈다 */
+          order('course', Math.round(norm360(chooseSide(inp, mem, wantB0).course)));
           if (!mem.saidWait || inp.time - mem.saidWait > 420) {
             out.push({ type: 'memo', key: 'saidWait', value: inp.time });
             out.push({ type: 'report', priority: 'P1', who: 'nav',
@@ -11498,18 +11499,19 @@ window.AutoMission = (function () {
         /* 함수를 표적 쪽으로 돌린다 — 여기서 손을 놓으면 자이로각이 넘어가 쏘지 못한다 */
         const lead = pos ? leadPoint(target, pos, 0) : null;
         const wantB = lead ? bearingTo(inp.own, lead) : target.bearing;
-        order('course', Math.round(norm360(wantB)));
-        const gyro = angleDiff(inp.own.heading, wantB);
+        const cs = chooseSide(inp, mem, wantB);
+        order('course', Math.round(norm360(cs.course)));
+        const gyro = cs.gyro;
         if (Math.abs(gyro) > 60) {
           /* 아직 자세가 아니다. 계속 돌리되, 오래 걸리면 준비 단계로 돌아간다. */
-          teach('함수를 표적 쪽으로 돌리고 있습니다',
+          teach(cs.side === 'AFT' ? '함미를 표적 쪽으로 돌리고 있습니다' : '함수를 표적 쪽으로 돌리고 있습니다',
                 '자이로각 ' + Math.round(gyro) + '° — 60° 를 넘으면 어뢰가 자리를 잡기 전에 지나칩니다',
                 '자이로각이 60° 안으로 들어오면 발사 판단으로 넘어갑니다',
                 dur > 120 ? '3분 안에 자세가 안 나오면 처음부터 다시 잡습니다' : null);
           if (dur > 180) go('ATTACK_SETUP', '사격 자세가 나오지 않는다 — 다시 잡는다');
           break;
         }
-        teach('사격 자세를 잡았습니다',
+        teach(cs.side === 'AFT' ? '사격 자세를 잡았습니다 — 함미' : '사격 자세를 잡았습니다',
               '자이로각 ' + Math.round(gyro) + '° · 해법 ' + pct(conf) +
                 ' · 추정거리 ' + (km(rangeEst) || '불명'),
               '이제 쏠 만한 발인지 값을 매깁니다',
@@ -11539,16 +11541,17 @@ window.AutoMission = (function () {
         }
         const lead2 = pos ? leadPoint(target, pos, 0) : null;
         const wantB2 = lead2 ? bearingTo(inp.own, lead2) : target.bearing;
-        order('course', Math.round(norm360(wantB2)));
-        const gyro2 = angleDiff(inp.own.heading, wantB2);
+        const cs2 = chooseSide(inp, mem, wantB2);
+        order('course', Math.round(norm360(cs2.course)));
+        const gyro2 = cs2.gyro;
 
         /* v6.85 — 발사관을 종류로 고른다. 자국이 남는 어뢰로 멀리서 쏠 때는 네 발 — 표적이 어느 쪽으로 돌든 두 발씩 걸린다. */
-        const nWant = Math.min((inp.loadedTubes || []).length,
+        const nWant = Math.min(cs2.pool.length,
                                inp.doctrine === 'AGGRESSIVE' ? 3 : 2);
-        let sel = pickTubes(inp, inp.loadedTubes, nWant);
+        let sel = pickTubes(inp, inp.loadedTubes, nWant, cs2.side);
         if (sel.wake && rangeEst > 700 && sel.pool > sel.tubes.length &&
             wakeAim(inp.own, pos, target, sel, inp.env))
-          sel = pickTubes(inp, inp.loadedTubes, 4);
+          sel = pickTubes(inp, inp.loadedTubes, 4, cs2.side);
         const nTube = sel.tubes.length;
         /* 어뢰 주행시간 — 산개 폭은 이 시간 동안 벌어지는 오차가 정한다 */
         const tSpeed = sel.speed || (inp.limits && inp.limits.torpedoSpeed) || 15.4;
@@ -11575,7 +11578,7 @@ window.AutoMission = (function () {
                        : coverFail ? (held < Math.min(20, holdCap) ? 'HOLD' : 'REPOSITION')
                        : held < holdCap ? 'HOLD'
                        : fs.score >= need * 0.72 ? 'REPOSITION' : 'ABORT';
-        const multiPlan = decision === 'ATTACK'
+        const multiPlan = decision === 'ATTACK' && cs2.side !== 'AFT'
           ? buildMultiTargetSalvo(inp, doc, target, need) : null;
         const plannedTubes = multiPlan ? multiPlan.total : nTube;
         const plannedTargets = multiPlan ? multiPlan.salvos.length : 1;
@@ -12287,10 +12290,30 @@ window.AutoMission = (function () {
   }
   function tubeInfo(inp, t) { return (inp.torp && inp.torp.tubes && inp.torp.tubes[t]) || null; }
   /* 함수와 함미는 섞지 않는다(발사기가 거부한다). 좋은 어뢰부터 — 자국 없는 것, 덜 불발인 것, 빠른 것. */
-  function pickTubes(inp, pool, n) {
+  /* v6.93.4 — 함미 발사관. 예전엔 자동임무가 함수만 썼다 — 표적이 뒤쪽에 있으면 배를 통째로 돌리다
+     기회를 놓쳤다. 고물 쪽 자이로각이 함수 쪽보다 30° 이상 작고 함미에 장전된 발이 있으면 고물을 돌린다.
+     한 번 고른 쪽은 다른 쪽이 45° 이상 나아질 때까지 지킨다(좌우로 흔들리지 않게). */
+  function tubeSides(inp) {
     const bowN = inp.limits && inp.limits.bowTubes != null ? inp.limits.bowTubes : 99;
-    let side = (pool || []).filter(t => t < bowN);
-    if (!side.length) side = (pool || []).slice();
+    const L = inp.loadedTubes || [];
+    return { bow: L.filter(t => t < bowN), aft: L.filter(t => t >= bowN) };
+  }
+  function chooseSide(inp, m, wantB) {
+    const sd = tubeSides(inp);
+    const gB = angleDiff(inp.own.heading, wantB), gA = angleDiff(norm360(inp.own.heading + 180), wantB);
+    let side = m && m.fireSide || 'BOW';
+    if (!sd.aft.length) side = 'BOW';
+    else if (!sd.bow.length) side = 'AFT';
+    else if (side === 'BOW' && Math.abs(gA) + 30 < Math.abs(gB)) side = 'AFT';
+    else if (side === 'AFT' && Math.abs(gB) + 45 < Math.abs(gA)) side = 'BOW';
+    if (m) m.fireSide = side;
+    return { side, gyro: side === 'AFT' ? gA : gB, course: side === 'AFT' ? norm360(wantB + 180) : wantB,
+             pool: side === 'AFT' ? sd.aft : sd.bow };
+  }
+  function pickTubes(inp, pool, n, sideName) {
+    const bowN = inp.limits && inp.limits.bowTubes != null ? inp.limits.bowTubes : 99;
+    let side = (pool || []).filter(t => sideName === 'AFT' ? t >= bowN : t < bowN);
+    if (!side.length && sideName !== 'AFT') side = (pool || []).slice();
     const ranked = side.map((t, i) => ({ t: t, i: i, r: torpRank(tubeInfo(inp, t)) }))
       .sort((a, z) => (z.r - a.r) || (a.i - z.i)).map(z => z.t);
     return salvoInfo(inp, ranked.slice(0, Math.max(0, n)), side.length);
