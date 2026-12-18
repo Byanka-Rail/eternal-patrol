@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.93.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.93.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.93.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.93.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -40717,7 +40717,8 @@ window.EPSpeech = (function(){
       { k: 'hydro',    x: 0.405, y: 0.30, ko: '청음수' },
       { k: 'observer', x: 0.50, y: 0.34, ko: '관측원' },
       { k: 'tdc',      x: 0.43, y: 0.58, ko: '어뢰사관' },
-      { k: 'nav',      x: 0.53, y: 0.78, ko: '항해사' },
+      { k: 'exec',     x: 0.475, y: 0.80, ko: '부장' },
+      { k: 'nav',      x: 0.555, y: 0.78, ko: '항해사' },
       { k: 'damage',   x: 0.91, y: 0.70, ko: '손상통제' },
     ];
     const reloading = (b.torp.reloadJobs || []).length > 0;
@@ -40736,6 +40737,37 @@ window.EPSpeech = (function(){
     c.textAlign = 'right'; c.fillText(LL('함미 ▶', 'Stern ▶', '艦尾 ▶'), cx + hw, cy - hh * 0.30);
 
     c.restore();
+    /* v6.93.0 승조원 말풍선 — 방금 한 말을 그 사람 머리 위에(4초). 선체가 기울면 자리도 같이 돈다 */
+    try {
+      const SAY = window.EP_CREWSAY && window.EP_CREWSAY.recent ? window.EP_CREWSAY.recent() : [];
+      const SEAT = { hydro: 'hydro', weap: 'tdc', nav: 'nav', exec: 'exec', eng: 'damage', dc: 'damage', obs: 'observer' };
+      const rot = Math.abs(pitchDeg) > 0.3 ? -pitchDeg * Math.PI / 180 : 0, pcx = cx + hw / 2, pcy = cy + hh / 2;
+      const placed = [];
+      for (const m of SAY) {
+        const st = seats.find(z => z.k === SEAT[m.who]); if (!st) continue;
+        let x = cx + hw * st.x, y = cy + hh * st.y - 22;
+        if (rot) { const dx = x - pcx, dy = y - pcy; x = pcx + dx * Math.cos(rot) - dy * Math.sin(rot); y = pcy + dx * Math.sin(rot) + dy * Math.cos(rot); }
+        c.font = '600 10.5px system-ui';
+        const words = m.text.split(' '), lines = []; let cur = '';
+        for (const w of words) { const t2 = cur ? cur + ' ' + w : w; if (c.measureText(t2).width > 128 && cur) { lines.push(cur); cur = w; } else cur = t2; }
+        if (cur) lines.push(cur); lines.length = Math.min(lines.length, 2);
+        const bw = Math.max(...lines.map(l => c.measureText(l).width)) + 14, bh = lines.length * 13 + 8;
+        let bx = Math.min(W - bw - 4, Math.max(4, x - bw / 2)), by = y - bh - 8;
+        for (const q of placed) if (bx < q.x + q.w && bx + bw > q.x && by < q.y + q.h && by + bh > q.y) by = q.y - bh - 4;
+        by = Math.max(2, by);
+        placed.push({ x: bx, y: by, w: bw, h: bh });
+        const a = m.fade, hot = m.pri === 'P0';
+        c.globalAlpha = a;
+        c.fillStyle = hot ? 'rgba(70,12,10,.94)' : 'rgba(10,26,32,.94)'; c.strokeStyle = hot ? '#ff6a5a' : '#3dffa0'; c.lineWidth = 1;
+        c.beginPath(); const r = 6;
+        c.moveTo(bx + r, by); c.arcTo(bx + bw, by, bx + bw, by + bh, r); c.arcTo(bx + bw, by + bh, bx, by + bh, r);
+        c.lineTo(Math.min(bx + bw - 8, Math.max(bx + 14, x + 5)), by + bh); c.lineTo(x, y - 2); c.lineTo(Math.min(bx + bw - 14, Math.max(bx + 8, x - 5)), by + bh);
+        c.arcTo(bx, by + bh, bx, by, r); c.arcTo(bx, by, bx + bw, by, r); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = hot ? '#ffd9d4' : '#d6f5e6'; c.textAlign = 'left';
+        lines.forEach((l, i) => c.fillText(l, bx + 7, by + 15 + i * 13));
+        c.globalAlpha = 1;
+      }
+    } catch (e) {}
     if (Math.abs(pitchDeg) > 1) { c.fillStyle = '#ffb020'; c.font = '600 11px system-ui'; c.textAlign = 'center';
       c.fillText((pitchDeg > 0 ? LL('이물 숙임 ', 'Bow down ', '艦首下げ ') : LL('이물 듦 ', 'Bow up ', '艦首上げ ')) + Math.abs(pitchDeg).toFixed(0) + '°', cx + hw / 2, cy - hh * 0.62); }
     /* ── 아래쪽 계기 ── */
@@ -55694,6 +55726,40 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
                        get enabled() { return enabled; }, set enabled(x) { enabled = !!x; try { localStorage.setItem('ep.ship3d', x ? '1' : '0'); } catch (e) {} } };
 })();
 
+</script>
+<script id="ep-v693-crewsay">
+/* v6.93.0 승조원 말풍선 — P0·P1 보고를 짧은 말(음성 대본의 첫 줄)로 받아 4초 동안 들고 있는다.
+   배 단면 그림이 이것을 읽어 그 사람 머리 위에 띄운다. 음성을 꺼 두어도 말풍선은 나온다. */
+(function(){
+  const LIST = [];
+  function short(r){
+    try { const sc = window.EPSpeechScript && window.EPSpeechScript.script(r);
+      if (sc && sc.length) return { who: sc[0].who, text: String(sc[0].text).replace(/<[a-z]+>\s*/g, '').trim() };
+      if (sc && !sc.length) return null; } catch (e) {}
+    let t = String(r.text || '').replace(/\*\*/g, '').split(/\s—\s|\.\s/)[0];
+    if (t.length > 26) t = t.slice(0, 25) + '…';
+    return { who: r.who, text: t };
+  }
+  function add(r){
+    if (!r || !r.who || r.who === 'obs') return;
+    if (r.priority !== 'P0' && r.priority !== 'P1') return;
+    const s = short(r); if (!s || !s.text) return;
+    LIST.push({ who: s.who, text: s.text, pri: r.priority, at: performance.now() });
+    while (LIST.length > 6) LIST.shift();
+  }
+  function recent(){
+    const now = performance.now(), out = [], seen = new Set();
+    for (let i = LIST.length - 1; i >= 0 && out.length < 3; i--) {
+      const m = LIST[i], age = (now - m.at) / 1000; if (age > 4.2) continue;
+      if (seen.has(m.who)) continue; seen.add(m.who);
+      out.push({ who: m.who, text: m.text, pri: m.pri, fade: age < 3.4 ? 1 : Math.max(0, 1 - (age - 3.4) / 0.8) });
+    }
+    return out;
+  }
+  function hook(){ const U = window.UBOAT; if (!U || !U.on) return setTimeout(hook, 500); U.on((k, d) => { if (k === 'report') add(d); }); }
+  hook();
+  window.EP_CREWSAY = { recent, add, list: () => LIST.slice() };
+})();
 </script>
 <script id="ep-v691-sitfx">
 /* ══════════ v6.91.0 상황 화면 효과 ══════════
