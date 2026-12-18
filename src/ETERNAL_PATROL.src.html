@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.94.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.94.1';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.95.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.95.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -13947,22 +13947,32 @@ window.UBOAT = (function () {
        실제 초계대는 항공기 목격·방향탐지 같은 단서를 받고 그 자리를 훑으러 온 배들이다.
        그래서 처음부터 호위마다 우리 근처의 흐린 단서(오차 수백 m~1km)를 쥐고 수색에 들어가 있다.
        판은 「쫓기는 중」에서 시작하므로, 이기려면 정말로 뿌리쳐야 한다. */
-    if (opts.scenario === 'PATROL' && G.escorts.length) {
+    /* 빠른 전투의 초계대는 늘 항공기 목격으로 시작하고, 캠페인은 원인(huntCause)이 있을 때만 사냥대다 */
+    const HC = opts.huntCause || (opts.scenario === 'PATROL' ? { cause: 'AIR', ko: '항공기 목격 신고', clue: 550, conf: 0.5, all: true } : null);
+    if (HC && G.escorts.length) {
       const live = G.escorts.filter(e => !e.sunk);
       /* 단서의 공통 중심 — 우리와 어긋나 있다. 상급 호위는 원래 끈질겨서(사냥개 교리) 첫 단서까지
          정확하면 자동 회피로도 3분의 2가 죽었다(실측 6판 중 4판). 첫 단서는 흐리게 준다. */
-      const hard = opts.difficulty === 'HARD';
-      const dx = gauss(hard ? 800 : 550), dy = gauss(hard ? 800 : 550);
+      const hard = opts.difficulty === 'HARD' || HC.all === false;
+      const sig = Math.max(HC.clue || 550, hard ? 800 : 0);
+      const dx = gauss(sig), dy = gauss(sig);
       live.forEach((e, i) => {
         if (hard && i > 0) return;                         /* 상급: 첫 배만 단서를 쥐고, 나머지는 무전으로 나중에 받는다 */
         const share = i === 0 ? 1 : (i === 1 ? 0.8 : 0.6);
-        const cl = addClue(e, G.boat.x + dx, G.boat.y + dy, 'SHARED', (hard ? 0.36 : 0.5) * share, null);
-        e.suspicion = clamp(Math.max(e.suspicion || 0, (hard ? 0.32 : 0.45) * share), 0, 1);
+        const c0 = Math.min(HC.conf || 0.5, hard ? 0.36 : 1);
+        const cl = addClue(e, G.boat.x + dx, G.boat.y + dy, HC.cause === 'HFDF' ? 'HFDF' : 'SHARED', c0 * share, null);
+        e.suspicion = clamp(Math.max(e.suspicion || 0, c0 * 0.9 * share), 0, 1);
         e.searchAnchor = { x: cl.x, y: cl.y, heading: norm360(bearing(e.x, e.y, cl.x, cl.y)), t: G.time };
       });
       G.safety.everGripped = true;                         /* 이미 쫓기는 판이다 */
       G.patrolHunt = true;
-      report('P0', 'exec', '항공기가 우리를 보고 갔다 — 초계대가 이 부근을 훑으러 온다. 뿌리치고 빠져나간다.');
+      const OPEN = {
+        AIR: '항공기가 우리를 보고 갔다 — 초계대가 이 부근을 훑으러 온다. 뿌리치고 빠져나간다.',
+        REVENGE: '선단을 친 대가다 — 보복 수색대가 우리 자리를 훑으러 왔다. 뿌리치고 빠져나간다.',
+        HFDF: '보고 전파를 잡혔다 — 방향은 맞지만 거리는 모를 것이다. 조용히 벌린다.',
+        SHORE: '연안 작전이 알려졌다 — 수색대가 몰려온다. 뿌리치고 빠져나간다.',
+      };
+      report('P0', 'exec', (opts.huntCause && opts.huntCause.hoursAgo != null ? opts.huntCause.hoursAgo.toFixed(0) + '시간 전 일 — ' : '') + (OPEN[HC.cause] || OPEN.AIR));
     }
     return G;
   }
@@ -21710,7 +21720,7 @@ window.Campaign = (function () {
       interdicted: 0, tankers: 0, tankerTons: 0, disruption: 0, disruptDrift: 0,
       alertPeak: 0, escortsSunk: 0, detectedSec: 0, lostContactTimes: 0, grippedEngagements: 0,
       /* 소식 */
-      reports: [], log: [], events: [],
+      reports: [], log: [], events: [], hunts: [],
       weather: 'clear', weatherBase: 'clear', weatherSystems: [], weatherCellId: null, weatherIntensity: 0,
       seaState: 1, waveDir: 90, waveShelter: 0, waveExposure: 1, waveFetch: 1, seaZone: '외해',
       /* v6.13 — 이동 태풍과 지나간 항적의 잔류 너울까지 저장한다. */
@@ -22151,6 +22161,42 @@ window.Campaign = (function () {
        항로 위       선단이 대부분
        먼바다        단독선과 대잠 초계대
      전황이 흐를수록 초계대를 만나는 일이 잦아진다. */
+  /* ══════════ v6.95.0 사냥대 — 우리가 남긴 흔적이 부른 초계대 ══════════
+     초계대에는 두 가지가 있다.
+       · 우연히 만난 초계대 — 먼바다를 도는 배들. 우리를 모른다. 들키지 않고 지나가면 된다.
+       · 우리를 찾으러 온 사냥대 — 우리가 한 일 때문에 온다. 판이 「쫓기는 중」으로 시작한다.
+     원인마다 언제까지, 얼마나 넓게, 얼마나 정확하게 찾는지가 다르다.
+       REVENGE 선단 공격 뒤 보복 수색   4~30시간 · 공격 지점 · 비교적 정확
+       AIR     항공기 목격              ~12시간 · 목격 지점 · 정확, 모두 안다
+       HFDF    무전 송신 방향탐지        ~18시간 · 송신 지점 · 오차 몇 km
+       SHORE   함포·기뢰 작전 뒤         ~24시간 · 작전 지점 · 정확, 규모 큼
+     수색 해역은 시간이 갈수록 넓어지고(우리가 움직였을 테니) 단서는 흐려진다. */
+  const HUNT_KIND = {
+    REVENGE: { from: 4, to: 30, ko: '선단 공격의 보복 수색', clue: 700, conf: 0.48, all: true,  extra: 1 },
+    AIR:     { from: 0.3, to: 12, ko: '항공기 목격 신고',     clue: 500, conf: 0.52, all: true,  extra: 0 },
+    HFDF:    { from: 0.5, to: 18, ko: '무전 방향탐지',        clue: 2400, conf: 0.38, all: true, extra: 0 },
+    SHORE:   { from: 1, to: 24, ko: '연안 작전의 보복 수색',   clue: 600, conf: 0.5, all: true,  extra: 1 },
+  };
+  function addHunt(kind, x, y, strength) {
+    if (!C) return;
+    C.hunts = (C.hunts || []).filter(h => C.hours - h.at < HUNT_KIND[h.kind].to);
+    C.hunts.push({ kind: kind, at: C.hours, x: x, y: y, strength: clamp(strength, 0.1, 1) });
+    if (C.hunts.length > 6) C.hunts.shift();
+  }
+  /* 지금 우리를 찾고 있을 사냥대 — 기간 안이고, 그 지점에서 우리가 수색 범위 안에 있을 때 */
+  function activeHunt() {
+    let best = null, bw = 0;
+    for (const h of (C.hunts || [])) {
+      const K = HUNT_KIND[h.kind], age = C.hours - h.at;
+      if (age < K.from || age > K.to) continue;
+      const reach = cells(25 + age * 9);               /* 수색 해역: 25해리에서 시간당 9해리씩 넓어진다 */
+      const d = Math.hypot(C.x - h.x, C.y - h.y);
+      if (d > reach) continue;
+      const w = h.strength * (1 - age / K.to) * (1 - d / reach * 0.6);
+      if (w > bw) { bw = w; best = h; }
+    }
+    return best ? { h: best, w: bw } : null;
+  }
   function rollKind(th) {
     const near = T().routeProximity(C.theater, C.x, C.y);
     const onRoute = near.route && near.dist < cells(NM.onRoute);
@@ -22596,6 +22642,7 @@ window.Campaign = (function () {
     C.hours += 1.5;
     /* 이런 일은 반드시 알려진다 */
     C.alert = clamp(C.alert + 0.45, 0, 1);
+    addHunt('SHORE', C.x, C.y, 0.9);
     setSurfaced(false);
     say('■ ' + tgt.name + ' 포격 — 전과 ' + gained.toLocaleString() +
         '톤 상당. 곧바로 잠항한다. 이제 이 해역 전체가 우리를 찾을 것이다.', 'exec', 'shore');
@@ -22620,9 +22667,11 @@ window.Campaign = (function () {
       C.hull = clamp(C.hull - dmg, 0, 100);
       C.damage.engine = clamp(C.damage.engine + 0.15 + rnd() * 0.2, 0, 1);
       say('항공기! 긴급 잠항 — 늦었다. 선체 ' + Math.round(dmg) + ' 손상.', 'exec', 'air');
+      addHunt('AIR', C.x, C.y, 0.9);
       return { kind: 'AIR', source: 'AIRCRAFT', hit: true, damage: Math.round(dmg) };
     }
     say('항공기 발견 — 긴급 잠항으로 피했다.', 'exec', 'air');
+    addHunt('AIR', C.x, C.y, 0.7);
     return { kind: 'AIR', source: 'AIRCRAFT', hit: false };
   }
 
@@ -22660,7 +22709,7 @@ window.Campaign = (function () {
       if (o.progress>=(o.hours||4)) {
         const n=C.specialCargo&&C.specialCargo.mines||o.mines||6;
         if (C.specialCargo) C.specialCargo.mines=0;
-        C.alert=clamp(C.alert+.16,0,1); C.disruption=(C.disruption||0)+22;
+        C.alert=clamp(C.alert+.16,0,1); C.disruption=(C.disruption||0)+22; addHunt('SHORE', C.x, C.y, 0.6);
         finishSpecialOrder(o,events,(o.targetName||'항만 접근로')+'에 기뢰 '+n+'발 부설 완료. 표지 없이 이탈합니다.');
       }
       return;
@@ -23098,6 +23147,23 @@ window.Campaign = (function () {
 
       /* ── 추적 선단 탐지 ── */
       if (C.hours - C.lastEncounterHour > 1 && trackDetect(th, events)) return { events: events, stopped: true };
+      /* ── 사냥대 — 우리가 남긴 흔적이 부른 초계대 ── */
+      if (C.hours - C.lastEncounterHour > 2) {
+        const ah = activeHunt();
+        /* 강한 흔적 근처라면 시간당 최대 약 12% — 잠항해 조용히 벌리면 그만큼 덜 만난다 */
+        if (ah && rnd() < ah.w * 0.12 * (C.surfaced ? 1.3 : 0.8) * dt) {
+          const enc = makeEncounter(th, 'PATROL');
+          const K = HUNT_KIND[ah.h.kind];
+          enc.hunt = { cause: ah.h.kind, ko: K.ko, hoursAgo: +(C.hours - ah.h.at).toFixed(1), clue: K.clue, conf: K.conf, all: K.all };
+          enc.kindKo = '사냥대';
+          enc.kindDesc = K.ko + ' — 우리가 있는 것을 알고 온 배들이다. 뿌리치고 빠져나가야 한다.';
+          enc.escorts = clamp(enc.escorts + K.extra, 1, 6);
+          enc.from = K.ko;
+          C.hunts = C.hunts.filter(x => x !== ah.h);   /* 한 번 만나면 그 흔적은 소진된다 */
+          events.push({ kind: 'ENCOUNTER', encounter: enc });
+          return { events: events, stopped: true };
+        }
+      }
       /* ── 조우 ── */
       if (C.hours - C.lastEncounterHour > 2 && rnd() < encounterChance(th) * dt) {
         events.push({ kind: 'ENCOUNTER', encounter: makeEncounter(th) });
@@ -23182,6 +23248,7 @@ window.Campaign = (function () {
       tankerChance: e.kind === 'STRAGGLER' ? 0.45
                   : (e.route && /유조선/.test(e.route) ? 0.75 : 0.22),
       encounterKind: e.kind,
+      huntCause: e.hunt || null,
       /* 희귀 전투함 — 시뮬레이션에는 실제 함종을 넘기지만 화면은 이것을 읽지 않는다 */
       rare: e.rare || null,
       /* ── 그 자리의 바다 ── 여기가 얕으면 깊이 숨을 수 없다 */
@@ -23269,9 +23336,14 @@ window.Campaign = (function () {
         C.intel = (C.intel || 0) + intel;
         C.disruption += Math.round(intel * 0.6);
         say('식별 보고 송신 — 정보 ' + intel + '점. 쏘지 않아도 이것은 전과다.', 'exec');
+        addHunt('HFDF', C.x, C.y, 0.5);
       }
     }
 
+    /* v6.95.0 — 격침은 알려진다. 그 자리를 훑으러 올 보복 수색의 씨앗을 남긴다 */
+    if ((aar.sunkCount || 0) > 0 || (aar.sunkEscorts || 0) > 0)
+      addHunt('REVENGE', e ? e.x : C.x, e ? e.y : C.y,
+              clamp(0.35 + 0.15 * (aar.sunkCount || 0) + 0.25 * (aar.sunkEscorts || 0) + (aar.sunkTons || 0) / 60000, 0.3, 1));
     /* ── 전구별 목표 셈 ── */
     C.tankers += aar.sunkTankers || 0;
     /* 척수만으로는 2,000톤 연안 유조선과 16,000톤 함대 급유함이 같은 값이 된다.
@@ -23937,6 +24009,8 @@ window.Campaign = (function () {
     routeTraffic: function (route) { return route ? effectiveRouteTraffic(route) : 0; },
     routeMemoryAt: function (name) { return routeMemoryOf(name); },
     _encounterChance: function () { return C ? encounterChance(T().THEATERS[C.theater]) : 0; },
+    _hunts: function () { return C ? JSON.parse(JSON.stringify(C.hunts || [])) : []; },
+    _addHunt: function (k, st) { if (C) addHunt(k, C.x, C.y, st == null ? 0.8 : st); },
     _makeEncounter: function (kind) { return C ? makeEncounter(T().THEATERS[C.theater], kind) : null; },
     voyageChatterStats: function () { const ks=Object.keys(VCHAT); return {contexts:ks.length, combinations:ks.reduce((n,k)=>n+VCHAT[k].open.length*VCHAT[k].reply.length,0)}; },
   };
