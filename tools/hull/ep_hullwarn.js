@@ -1,7 +1,7 @@
 /* v6.91.0 선체 압궤 경고 — 안전심도 아래에 있는 동안 화면 위에 붉은 띠를 띄운다.
    배속은 묶지 않는다. 선체가 곧 무너질 때만 엔진이 시계를 붙들고, 이 띠가 그 이유를 말한다. */
 (function(){
-  const css=`#epHullWarn{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);z-index:60;
+  const css=`#epHullWarn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 122px);   /* v6.93 — 위쪽 긴급 단추 줄(긴급 잠항 등)을 가리지 않게 아래로 */transform:translateX(-50%);z-index:60;
     pointer-events:none;display:none;min-width:270px;max-width:94vw;white-space:nowrap;padding:7px 14px 8px;border-radius:8px;
     background:rgba(70,8,8,.86);border:1px solid #d33;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px rgba(220,40,40,.35);
     color:#ffd9d4;font:600 12.5px/1.35 system-ui,-apple-system,"Noto Sans KR",sans-serif;text-align:center}
@@ -25,6 +25,9 @@
     if(F&&F.planes){ const P=F.planes; lines.push((P.aft?'함미':'함수')+' 수평타 고착 — '+(P.dir>0?'하강각 ':'상승각 ')+P.ang+'° · 수리 '+mmss(P.left)+(P.dir>0?' · 감속하라':' · 떠오른다')); }
     if(F&&F.floodEnd) lines.push((F.floodEnd>0?'후부':'전부')+' 침수 — '+(F.floodEnd>0?'고물':'이물')+'이 무거움 '+Math.abs(Math.round(h.pitch))+'° · 물 '+Math.round(F.flood*100)+'%');
     if(F&&F.lights>0) lines.push('주 조명 고장 — 비상등 · 복구 '+mmss(F.lights));
+    if(F&&F.battery){ const BT=F.battery; lines.push((BT.gas>0.02?'염소가스 — 공기 '+Math.round((F.air||0)*100)+'% · ':'')+'전지 셀 파손 — '+Math.round(BT.lost*100)+'% 상실'+(BT.cut>0?' · 셀 떼어내기 '+mmss(BT.cut):'')); }
+    if(F&&F.periscope!=null) lines.push('잠망경 파손 — 물 위에서 수리 '+mmss(Math.max(0,120-F.periscope)));
+    if(F&&F.airLeak>0) lines.push('공기 계통 누설 — 수리 '+mmss(F.airLeak));
     const show=!!(h&&!h.outcome&&(deep||lines.length));
     el.classList.toggle('on',show);
     if(!show) return;

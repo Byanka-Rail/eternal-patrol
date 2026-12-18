@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.92.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.92.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.93.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.93.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -12803,6 +12803,26 @@ window.UBOAT = (function () {
       emit('fault', { kind: 'flood', end: F.floodEnd });
       any = true;
     }
+    /* v6.93.0 — 전지 셀 파손 · 잠망경 파손 · 공기 계통 누설 (한 번에 큰 고장은 하나만) */
+    if (!any && !F.battery && rnd() < 0.26 * sev) {
+      F.battery = { lost: Math.round((0.12 + 0.25 * sev) * 100) / 100, cut: Math.round(100 + 140 * sev), gas: 0 };
+      report('P0', 'eng', '전지 용기가 깨졌습니다 — 셀 ' + Math.round(F.battery.lost * 100) + '% 못 씁니다. 바닷물이 닿으면 염소가스가 납니다.');
+      emit('fault', { kind: 'battery', lost: F.battery.lost });
+      any = true;
+    }
+    if (!any && !F.periscope && rnd() < 0.20 * sev * (b.depth < 40 ? 1.4 : 0.6)) {
+      F.periscope = { fix: 0, said: -1e9 };
+      if (b.periscope) b.periscope = false;
+      report('P0', 'exec', '잠망경이 부서졌습니다 — 창이 깨지고 관에 물이 찼다. 물 위에서 고쳐야 한다.');
+      emit('fault', { kind: 'periscope' });
+      any = true;
+    }
+    if (!any && !F.airLeak && rnd() < 0.20 * sev) {
+      F.airLeak = { left: Math.round(70 + 110 * sev) };
+      report('P1', 'eng', '공기 계통이 샙니다 — 함내 공기가 빨리 나빠집니다.');
+      emit('fault', { kind: 'air' });
+      any = true;
+    }
     if (!F.lights && rnd() < 0.22 * sev) {
       F.lights = { left: Math.round(35 + 60 * sev) };
       report('P1', 'dc', '주 조명 나갔습니다 — 비상등으로 버팁니다.');
@@ -12834,6 +12854,44 @@ window.UBOAT = (function () {
       if ((b.flood || 0) < 0.02) { F.floodEnd = 0; report('P2', 'dc', '구획 물 다 뺐습니다 — 수평 돌아옵니다.'); }
     }
     if (F.lights) { F.lights.left -= dt; if (F.lights.left <= 0) { F.lights = null; report('P2', 'dc', '주 조명 복구.'); } }
+    /* 전지 — 깨진 셀은 판이 끝날 때까지 못 쓴다. 떼어내기 전에 침수가 전지칸에 닿으면 염소가스 */
+    const BT = F.battery;
+    if (BT) {
+      b.battery = Math.min(b.battery, 1 - BT.lost);
+      if (BT.cut > 0) {
+        BT.cut -= dt;
+        if ((b.flood || 0) > 0.12 && b.depth > 3) {
+          if (!BT.gas) { report('P0', 'eng', '전지칸에 물이 들었습니다 — 염소가스! 방독면!');
+            /* 가스가 나면 셀 떼어내기가 맨 앞으로 — 90초 안에 끊는다 */
+            BT.cut = Math.min(BT.cut, 90); BT.maskAt = G.time + 20; }
+          BT.gas = Math.min(1, BT.gas + dt * 0.02);
+        }
+        if (BT.cut <= 0) report('P1', 'eng', '깨진 셀 떼어냈습니다 — 가스는 더 안 납니다. 용량은 못 돌립니다.');
+      }
+      if (BT.gas > 0) {
+        /* 물속에선 갈 데가 없다. 다만 20초 뒤면 모두 방독면을 써서 덜 마신다 */
+        const masked = BT.maskAt != null && G.time > BT.maskAt;
+        if (b.depth > 3) b.air = clamp(b.air - dt * 0.0007 * (0.4 + BT.gas) * (masked ? 0.4 : 1), 0, 1);
+        else BT.gas = Math.max(0, BT.gas - dt / 120);                                   /* 물 위에서 환기 */
+        if (BT.cut <= 0 && b.depth > 3) BT.gas = Math.max(0, BT.gas - dt / 900);
+      }
+    }
+    /* 잠망경 — 올리면 아무것도 안 보인다. 물 위에서 2분 손보면 임시로 쓴다 */
+    const PS = F.periscope;
+    if (PS) {
+      if (b.periscope) { b.periscope = false; if (G.time - PS.said > 25) { PS.said = G.time; report('P1', 'exec', '잠망경은 부서졌다 — 올릴 수 없다. 청음으로 쏘거나 물 위로.'); } }
+      if (b.depth <= 3) { PS.fix += dt; if (PS.fix >= 120) { F.periscope = null; report('P1', 'exec', '잠망경 임시 수리 — 흐리지만 보인다.'); } }
+    }
+    /* 마지막 수단 — 산소병과 청정제. 판마다 한 번, 공기가 30% 아래로 떨어지면 기관장이 연다 */
+    if (b.depth > 3 && b.air < 0.30 && !F.oxyUsed && (F.airLeak || (BT && BT.gas > 0.02) || b.air < 0.30)) {
+      F.oxyUsed = true; b.air = clamp(b.air + 0.28, 0, 1);
+      report('P0', 'eng', '산소병 엽니다 — 청정제 깝니다. 이걸로 버팁니다, 한 번뿐입니다.');
+    }
+    /* 공기 계통 누설 */
+    if (F.airLeak) {
+      if (b.depth > 3) b.air = clamp(b.air - dt / ((UB.airHours || 32) * 3600) * 4, 0, 1);
+      F.airLeak.left -= dt; if (F.airLeak.left <= 0) { F.airLeak = null; report('P2', 'eng', '공기 계통 막았습니다.'); }
+    }
     b.pitch = (b.pitch || 0) + (pitch - (b.pitch || 0)) * clamp(dt * 0.6, 0, 1);
   }
   function depthZone(b) {
@@ -12856,7 +12914,9 @@ window.UBOAT = (function () {
      그 대신 물 위의 잠수함은 아주 멀리서도 보인다. */
   function speedCap(b) {
     const base = isSurfaced(b) ? (UB.surfaceSpeed || UB.maxSubmergedSpeed) : UB.maxSubmergedSpeed;
-    return base * (1 - b.damage.engine * 0.6);
+    /* v6.93.0 — 셀이 깨지면 물속 최고 속력이 줄어든다 */
+    const cell = (!isSurfaced(b) && G && G.faults && G.faults.battery) ? (1 - G.faults.battery.lost * 0.6) : 1;
+    return base * (1 - b.damage.engine * 0.6) * cell;
   }
   /* 잠수함이 들을 수 있는 정도 — 자기가 시끄러우면 못 듣는다 (신규) */
   function listenGain(b) {
@@ -20056,7 +20116,7 @@ window.UBOAT = (function () {
     setTimeControlMode: setTimeControlMode,
     /* 전장 이탈 · 제한시간 */
     canDisengage: canDisengage, disengage: disengage,
-    hullStatus: function () { if (!G || !G.boat) return null; const b = G.boat; return { depth: b.depth, safe: safeDepthNow(b), crush: crushDepthNow(b), risk: crushRisk(b), hp: b.hp, life: hullLifeSec(b), zone: depthZone(b), cap: G.timeControl ? G.timeControl.cap : 64, outcome: G.outcome, pitch: b.pitch || 0, faults: G.faults ? { planes: G.faults.planes ? Object.assign({}, G.faults.planes) : null, floodEnd: G.faults.floodEnd || 0, flood: b.flood || 0, lights: G.faults.lights ? G.faults.lights.left : 0 } : null }; },
+    hullStatus: function () { if (!G || !G.boat) return null; const b = G.boat; return { depth: b.depth, safe: safeDepthNow(b), crush: crushDepthNow(b), risk: crushRisk(b), hp: b.hp, life: hullLifeSec(b), zone: depthZone(b), cap: G.timeControl ? G.timeControl.cap : 64, outcome: G.outcome, pitch: b.pitch || 0, faults: G.faults ? { planes: G.faults.planes ? Object.assign({}, G.faults.planes) : null, floodEnd: G.faults.floodEnd || 0, flood: b.flood || 0, lights: G.faults.lights ? G.faults.lights.left : 0, battery: G.faults.battery ? Object.assign({}, G.faults.battery) : null, periscope: G.faults.periscope ? G.faults.periscope.fix : null, airLeak: G.faults.airLeak ? G.faults.airLeak.left : 0, air: b.air } : null }; },
     /* 실측용 — 어뢰 한 발마다 「왜 빗나갔는가」. 판단에는 쓰이지 않는다. */
     shots: function () { return G ? G.shots.slice() : []; },
     /* 실측용 — 「어디서 끊겼는가」. 판단에는 쓰이지 않는다. */
@@ -35257,6 +35317,15 @@ window.EPSpeech = (function(){
       [/(함미|함수) 수평타 고착\s*—\s*(하강각|상승각)\s*(\d+)도/, (m)=>[L('dc',m[1]+' 수평타 고착! '+m[2]+' '+m[3]+'도!',U), L('exec',m[2]==='하강각'?pick(['속력 줄여! 블로 준비!','기관 정지! 전원 함미로!']):pick(['속력 줄여! 앞 탱크 주수!','올라간다, 잡아!']),U)]],
       [/^(후부|전부) 구획 침수/, (m)=>[L('dc',m[1]+' 구획 침수! '+(m[1]==='후부'?'고물':'이물')+'이 무겁습니다!',U), L('exec',m[1]==='후부'?'전원 함수로! 펌프 돌려!':'전원 함미로! 펌프 돌려!',U)]],
       [/^주 조명 나갔습니다/, ()=>[L('dc','조명 나갔습니다. 비상등.',A)]],
+      [/^전지 용기가 깨졌습니다\s*—\s*셀\s*(\d+)%/, (m)=>[L('eng','전지 용기 파손! 셀 '+m[1]+' 퍼센트 못 씁니다!',U), L('exec','깨진 셀 떼어내! 빨리!',U)]],
+      [/^전지칸에 물이 들었습니다/, ()=>[L('eng','<breath> 염소가스! 전지칸에 물!',U), L('exec','방독면! 전원 방독면!',U)]],
+      [/^깨진 셀 떼어냈습니다/, ()=>[L('eng','<sigh> 셀 떼어냈습니다. 가스는 멎었습니다.',C)]],
+      [/^잠망경이 부서졌습니다/, ()=>[L('exec','잠망경이 나갔다! 관에 물이 찼다!',U)]],
+      [/^잠망경은 부서졌다/, ()=>[]],
+      [/^잠망경 임시 수리/, ()=>[L('exec','잠망경 임시 수리. 흐리지만 보인다.',C)]],
+      [/^산소병 엽니다/, ()=>[L('eng','산소병 엽니다! 청정제 깝니다. 한 번뿐입니다.',A)]],
+      [/^공기 계통이 샙니다/, ()=>[L('eng','공기 계통 누설! 공기가 빨리 나빠집니다.',A)]],
+      [/^공기 계통 막았습니다/, ()=>[L('eng','공기 계통 막았습니다.',C)]],
       [/^수평타 풀었습니다/, ()=>[L('dc','<sigh> 수평타 풀었습니다. 조종 돌아왔습니다.',C)]],
       [/^구획 물 다 뺐습니다/, ()=>[L('dc','물 다 뺐습니다. 수평 돌아옵니다.',C)]],
       [/^주 조명 복구/, ()=>[L('dc','조명 복구.',C)]],
@@ -55743,6 +55812,13 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
         for (const yy of [-H * 0.3, H * 0.3]) { cx.beginPath(); cx.moveTo(-W, yy); cx.lineTo(W, yy); cx.stroke(); }
         cx.setLineDash([]); cx.restore();
       }
+      if (hs.faults && hs.faults.battery && hs.faults.battery.gas > 0.02) {   /* 염소가스 — 누런 안개가 아래에서 차오른다 */
+        const k = Math.min(1, hs.faults.battery.gas), ph = performance.now() / 1000;
+        const gr = cx.createLinearGradient(0, H, 0, H * (0.55 - 0.35 * k));
+        gr.addColorStop(0, 'rgba(150,160,40,' + (0.34 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(150,160,40,0)');
+        cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+        cx.fillStyle = 'rgba(160,170,60,' + (0.06 + 0.05 * Math.sin(ph * 0.7)).toFixed(3) + ')'; cx.fillRect(0, 0, W, H);
+      }
       if (hs.faults && hs.faults.lights > 0) {
         const fl = Math.random() < 0.06 ? 0.55 : 1;
         cx.fillStyle = 'rgba(60,0,0,' + (0.30 * fl).toFixed(3) + ')'; cx.fillRect(0, 0, W, H);
@@ -55807,7 +55883,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     scan(g, dt);
     let need = FX.length > 0;
     const sea = (g.weather && g.weather.sea) || 0; if (sea >= 5 && g.boat.depth <= 22) need = true;
-    try { const h = U.hullStatus && U.hullStatus(); if (h && (h.zone === 'CRUSH' || Math.abs(h.pitch || 0) > 1.5 || (h.faults && h.faults.lights > 0))) need = true;
+    try { const h = U.hullStatus && U.hullStatus(); if (h && (h.zone === 'CRUSH' || Math.abs(h.pitch || 0) > 1.5 || (h.faults && (h.faults.lights > 0 || (h.faults.battery && h.faults.battery.gas > 0.02))))) need = true;
  } catch (e) {}
     if (!need) { if (dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); dirty = false; } return; }
     dirty = true; draw(rdt, g);
@@ -55820,7 +55896,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     window.EP_V691_SITFX = { version: '6.91.0', count: () => FX.length, pingFx: () => pingSt.fx || 0,
       test: { ping: (side, held) => add({ t: 'ping', side: side || 0, k: held ? 1 : 0.5, life: 1.25 }),
               fire: (n, aft) => { for (let i = 0; i < (n || 1); i++) add({ t: 'launch', aft: !!aft, life: 0.9, delay: i * 0.28, x: 0.5 + (i - ((n || 1) - 1) / 2) * 0.07 }); },
-              fault: kind => { const g = U.state(); if (!g) return; const F = g.faults || (g.faults = {}); F.lastAt = -1e9; if (kind === 'planes') F.planes = { dir: 1, ang: 12, left: 90, total: 90, aft: true }; else if (kind === 'lights') F.lights = { left: 40 }; else { F.floodEnd = 1; g.boat.flood = 0.35; } },
+              fault: kind => { const g = U.state(); if (!g) return; const F = g.faults || (g.faults = {}); F.lastAt = -1e9; if (kind === 'planes') F.planes = { dir: 1, ang: 12, left: 90, total: 90, aft: true }; else if (kind === 'lights') F.lights = { left: 40 }; else if (kind === 'battery') { F.battery = { lost: 0.3, cut: 200, gas: 0 }; g.boat.flood = 0.3; } else if (kind === 'periscope') F.periscope = { fix: 0, said: -1e9 }; else if (kind === 'air') F.airLeak = { left: 90 }; else { F.floodEnd = 1; g.boat.flood = 0.35; } },
       boom: k => { add({ t: 'boom', k: k || 0.9, life: 1.6, sx: 0.3, sy: 0.4 }); if ((k || 0.9) > 0.55) add({ t: 'redlight', k: k || 0.9, life: 2.8 }); },
               spray: k => add({ t: 'spray', k: k || 1, life: 2.6, side: 1 }) } };
   }
@@ -55831,7 +55907,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
 /* v6.91.0 선체 압궤 경고 — 안전심도 아래에 있는 동안 화면 위에 붉은 띠를 띄운다.
    배속은 묶지 않는다. 선체가 곧 무너질 때만 엔진이 시계를 붙들고, 이 띠가 그 이유를 말한다. */
 (function(){
-  const css=`#epHullWarn{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);z-index:60;
+  const css=`#epHullWarn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 122px);   /* v6.93 — 위쪽 긴급 단추 줄(긴급 잠항 등)을 가리지 않게 아래로 */transform:translateX(-50%);z-index:60;
     pointer-events:none;display:none;min-width:270px;max-width:94vw;white-space:nowrap;padding:7px 14px 8px;border-radius:8px;
     background:rgba(70,8,8,.86);border:1px solid #d33;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px rgba(220,40,40,.35);
     color:#ffd9d4;font:600 12.5px/1.35 system-ui,-apple-system,"Noto Sans KR",sans-serif;text-align:center}
@@ -55855,6 +55931,9 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     if(F&&F.planes){ const P=F.planes; lines.push((P.aft?'함미':'함수')+' 수평타 고착 — '+(P.dir>0?'하강각 ':'상승각 ')+P.ang+'° · 수리 '+mmss(P.left)+(P.dir>0?' · 감속하라':' · 떠오른다')); }
     if(F&&F.floodEnd) lines.push((F.floodEnd>0?'후부':'전부')+' 침수 — '+(F.floodEnd>0?'고물':'이물')+'이 무거움 '+Math.abs(Math.round(h.pitch))+'° · 물 '+Math.round(F.flood*100)+'%');
     if(F&&F.lights>0) lines.push('주 조명 고장 — 비상등 · 복구 '+mmss(F.lights));
+    if(F&&F.battery){ const BT=F.battery; lines.push((BT.gas>0.02?'염소가스 — 공기 '+Math.round((F.air||0)*100)+'% · ':'')+'전지 셀 파손 — '+Math.round(BT.lost*100)+'% 상실'+(BT.cut>0?' · 셀 떼어내기 '+mmss(BT.cut):'')); }
+    if(F&&F.periscope!=null) lines.push('잠망경 파손 — 물 위에서 수리 '+mmss(Math.max(0,120-F.periscope)));
+    if(F&&F.airLeak>0) lines.push('공기 계통 누설 — 수리 '+mmss(F.airLeak));
     const show=!!(h&&!h.outcome&&(deep||lines.length));
     el.classList.toggle('on',show);
     if(!show) return;

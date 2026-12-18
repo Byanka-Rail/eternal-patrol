@@ -114,6 +114,13 @@
         for (const yy of [-H * 0.3, H * 0.3]) { cx.beginPath(); cx.moveTo(-W, yy); cx.lineTo(W, yy); cx.stroke(); }
         cx.setLineDash([]); cx.restore();
       }
+      if (hs.faults && hs.faults.battery && hs.faults.battery.gas > 0.02) {   /* 염소가스 — 누런 안개가 아래에서 차오른다 */
+        const k = Math.min(1, hs.faults.battery.gas), ph = performance.now() / 1000;
+        const gr = cx.createLinearGradient(0, H, 0, H * (0.55 - 0.35 * k));
+        gr.addColorStop(0, 'rgba(150,160,40,' + (0.34 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(150,160,40,0)');
+        cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+        cx.fillStyle = 'rgba(160,170,60,' + (0.06 + 0.05 * Math.sin(ph * 0.7)).toFixed(3) + ')'; cx.fillRect(0, 0, W, H);
+      }
       if (hs.faults && hs.faults.lights > 0) {
         const fl = Math.random() < 0.06 ? 0.55 : 1;
         cx.fillStyle = 'rgba(60,0,0,' + (0.30 * fl).toFixed(3) + ')'; cx.fillRect(0, 0, W, H);
@@ -178,7 +185,7 @@
     scan(g, dt);
     let need = FX.length > 0;
     const sea = (g.weather && g.weather.sea) || 0; if (sea >= 5 && g.boat.depth <= 22) need = true;
-    try { const h = U.hullStatus && U.hullStatus(); if (h && (h.zone === 'CRUSH' || Math.abs(h.pitch || 0) > 1.5 || (h.faults && h.faults.lights > 0))) need = true;
+    try { const h = U.hullStatus && U.hullStatus(); if (h && (h.zone === 'CRUSH' || Math.abs(h.pitch || 0) > 1.5 || (h.faults && (h.faults.lights > 0 || (h.faults.battery && h.faults.battery.gas > 0.02))))) need = true;
  } catch (e) {}
     if (!need) { if (dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); dirty = false; } return; }
     dirty = true; draw(rdt, g);
@@ -191,7 +198,7 @@
     window.EP_V691_SITFX = { version: '6.91.0', count: () => FX.length, pingFx: () => pingSt.fx || 0,
       test: { ping: (side, held) => add({ t: 'ping', side: side || 0, k: held ? 1 : 0.5, life: 1.25 }),
               fire: (n, aft) => { for (let i = 0; i < (n || 1); i++) add({ t: 'launch', aft: !!aft, life: 0.9, delay: i * 0.28, x: 0.5 + (i - ((n || 1) - 1) / 2) * 0.07 }); },
-              fault: kind => { const g = U.state(); if (!g) return; const F = g.faults || (g.faults = {}); F.lastAt = -1e9; if (kind === 'planes') F.planes = { dir: 1, ang: 12, left: 90, total: 90, aft: true }; else if (kind === 'lights') F.lights = { left: 40 }; else { F.floodEnd = 1; g.boat.flood = 0.35; } },
+              fault: kind => { const g = U.state(); if (!g) return; const F = g.faults || (g.faults = {}); F.lastAt = -1e9; if (kind === 'planes') F.planes = { dir: 1, ang: 12, left: 90, total: 90, aft: true }; else if (kind === 'lights') F.lights = { left: 40 }; else if (kind === 'battery') { F.battery = { lost: 0.3, cut: 200, gas: 0 }; g.boat.flood = 0.3; } else if (kind === 'periscope') F.periscope = { fix: 0, said: -1e9 }; else if (kind === 'air') F.airLeak = { left: 90 }; else { F.floodEnd = 1; g.boat.flood = 0.35; } },
       boom: k => { add({ t: 'boom', k: k || 0.9, life: 1.6, sx: 0.3, sy: 0.4 }); if ((k || 0.9) > 0.55) add({ t: 'redlight', k: k || 0.9, life: 2.8 }); },
               spray: k => add({ t: 'spray', k: k || 1, life: 2.6, side: 1 }) } };
   }
