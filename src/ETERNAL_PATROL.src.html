@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.93.4 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.93.4';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.94.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.94.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -13942,6 +13942,28 @@ window.UBOAT = (function () {
         report('P2', 'nav', '선단이 우리보다 빠르다 — 자리를 잃으면 부상하지 않고는 되찾지 못한다.');
       }
     }
+    /* ── v6.94.0 대잠 초계대는 **우리가 있는 것을 알고** 나온다 ──
+       예전엔 아무도 모르는 바다에서 시작해, 초계선에 다가가지도 않고 돌아서면 그대로 승리였다.
+       실제 초계대는 항공기 목격·방향탐지 같은 단서를 받고 그 자리를 훑으러 온 배들이다.
+       그래서 처음부터 호위마다 우리 근처의 흐린 단서(오차 수백 m~1km)를 쥐고 수색에 들어가 있다.
+       판은 「쫓기는 중」에서 시작하므로, 이기려면 정말로 뿌리쳐야 한다. */
+    if (opts.scenario === 'PATROL' && G.escorts.length) {
+      const live = G.escorts.filter(e => !e.sunk);
+      /* 단서의 공통 중심 — 우리와 어긋나 있다. 상급 호위는 원래 끈질겨서(사냥개 교리) 첫 단서까지
+         정확하면 자동 회피로도 3분의 2가 죽었다(실측 6판 중 4판). 첫 단서는 흐리게 준다. */
+      const hard = opts.difficulty === 'HARD';
+      const dx = gauss(hard ? 800 : 550), dy = gauss(hard ? 800 : 550);
+      live.forEach((e, i) => {
+        if (hard && i > 0) return;                         /* 상급: 첫 배만 단서를 쥐고, 나머지는 무전으로 나중에 받는다 */
+        const share = i === 0 ? 1 : (i === 1 ? 0.8 : 0.6);
+        const cl = addClue(e, G.boat.x + dx, G.boat.y + dy, 'SHARED', (hard ? 0.36 : 0.5) * share, null);
+        e.suspicion = clamp(Math.max(e.suspicion || 0, (hard ? 0.32 : 0.45) * share), 0, 1);
+        e.searchAnchor = { x: cl.x, y: cl.y, heading: norm360(bearing(e.x, e.y, cl.x, cl.y)), t: G.time };
+      });
+      G.safety.everGripped = true;                         /* 이미 쫓기는 판이다 */
+      G.patrolHunt = true;
+      report('P0', 'exec', '항공기가 우리를 보고 갔다 — 초계대가 이 부근을 훑으러 온다. 뿌리치고 빠져나간다.');
+    }
     return G;
   }
 
@@ -19707,6 +19729,10 @@ window.UBOAT = (function () {
       (e.alertState === 'SEARCH' || e.alertState === 'LOST') &&
       dist(G.boat.x, G.boat.y, e.x, e.y) < G.safety.nearRange);
     if (close) return { ok: false, why: '호위함이 아직 이 부근을 훑고 있다.' };
+    /* v6.94.0 — 초계대 판은 우리를 찾으러 온 배들이다. 훑는 배가 6km 안에 있는 동안은 「빠져나왔다」가 아니다 */
+    if (G.patrolHunt && G.escorts.some(e => !e.sunk && e.alertState !== 'UNAWARE' && e.alertState !== 'GIVEUP' &&
+        dist(G.boat.x, G.boat.y, e.x, e.y) < 6000))
+      return { ok: false, why: '초계대가 아직 우리 근처를 훑고 있다 — 6km 밖으로 벌리거나 놈들이 포기할 때까지 버텨라.' };
     return { ok: true, why: null };
   }
   function disengage() {
@@ -30112,7 +30138,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     { id: 'CONVOY', ko: '호송선단 공격', task: '가치 표적 선택과 이탈',
       ships: 5, escorts: 3, note: '상선 여러 척과 호위망. 무엇을 쏠지, 언제 빠질지가 전부입니다.' },
     { id: 'PATROL', ko: '대잠 초계대 회피', task: '싸우지 않고 접촉 끊기',
-      ships: 0, escorts: 3, note: '상선이 없습니다. 전과가 아니라 **초계선을 지나 살아 나가는 것**이 목표입니다. 다가가지도 않고 돌아서면 성과가 아닙니다.' },
+      ships: 0, escorts: 3, note: '상선이 없습니다. 항공기가 우리를 보고 갔고, 초계대가 **우리가 있는 것을 알고** 훑으러 옵니다. 뿌리치고 빠져나가는 것이 목표입니다.' },
     { id: 'STRAGGLER', ko: '낙오선 추격', task: '짧은 기회와 위험 판단',
       ships: 1, escorts: 1, straggler: true, note: '손상되어 처진 배. 호위가 돌아오기 전에 끝내야 합니다.' },
     { id: 'WARSHIP', ko: '희귀 전투함 요격', task: '함종 식별 · 고가치 공격 · 생환',
