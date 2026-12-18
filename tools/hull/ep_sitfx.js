@@ -31,7 +31,7 @@
     if (kind === 'ping') {
       /* 탐신음은 호위마다 몇 초에 한 번씩 온다 — 전부 그리면 화면을 볼 수 없다.
          그리는 것은 세 가지뿐: ① 한동안 조용하다가 처음 들린 탐신음 ② 호위가 우리를 **새로 쥔** 순간
-         ③ 아주 가까운(1.2km 안) 탐신음 — 이것도 30초에 한 번. (실측: 어려움 호송선단 30분, 탐신음 551번 → 그림 약 40번) */
+         ③ 아주 가까운(1.2km 안) 탐신음 — 이것도 30초에 한 번. (실측: 어려움 호송선단 30분, 탐신음 551번 → 그림 48번) */
       const gt = g.time, held = (g.escorts || []).some(e => !e.sunk && e.alertState === 'CONTACT');
       const close = d && d.range != null && d.range < 1200;
       const first = gt - (pingSt.lastHeard == null ? -1e9 : pingSt.lastHeard) > 60;
@@ -98,6 +98,28 @@
       gt.addColorStop(0, 'rgba(10,40,48,' + (0.14 * k * (0.5 + 0.5 * Math.sin(ph + 1.4))).toFixed(3) + ')'); gt.addColorStop(1, 'rgba(10,40,48,0)');
       cx.fillStyle = gt; cx.fillRect(0, 0, W, H);
     }
+    /* v6.92 고장 — 기울기와 비상등 */
+    let hs = null; try { hs = U.hullStatus && U.hullStatus(); } catch (e) {}
+    if (hs && !hs.outcome) {
+      const pt = hs.pitch || 0;
+      if (Math.abs(pt) > 1.5) {   /* 낮은 쪽(이물이 숙이면 왼쪽=함수 쪽)으로 어둠과 물이 고인다 */
+        const k = Math.min(1, Math.abs(pt) / 14), low = pt > 0 ? 0 : W;
+        const gr = cx.createLinearGradient(low, 0, W - low, 0);
+        gr.addColorStop(0, 'rgba(0,10,16,' + (0.38 * k).toFixed(3) + ')'); gr.addColorStop(0.55, 'rgba(0,10,16,0)');
+        cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+        /* 수평 기준선 두 줄 — 배가 기운 만큼 화면에 대해 기울어 보인다 */
+        const ang = -pt * Math.PI / 180 * (rm ? 0.6 : 1);
+        cx.save(); cx.translate(W / 2, H * 0.5); cx.rotate(ang);
+        cx.strokeStyle = 'rgba(255,190,90,' + (0.16 + 0.18 * k).toFixed(3) + ')'; cx.lineWidth = 1; cx.setLineDash([10, 8]);
+        for (const yy of [-H * 0.3, H * 0.3]) { cx.beginPath(); cx.moveTo(-W, yy); cx.lineTo(W, yy); cx.stroke(); }
+        cx.setLineDash([]); cx.restore();
+      }
+      if (hs.faults && hs.faults.lights > 0) {
+        const fl = Math.random() < 0.06 ? 0.55 : 1;
+        cx.fillStyle = 'rgba(60,0,0,' + (0.30 * fl).toFixed(3) + ')'; cx.fillRect(0, 0, W, H);
+        edge(0, 0.30 * fl, '40,0,0');
+      }
+    }
     /* 압궤 위험 */
     try { const h = U.hullStatus && U.hullStatus(); if (h && h.zone === 'CRUSH' && !h.outcome) {
       const beat = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * (2 + h.risk * 4) * Math.PI);
@@ -156,7 +178,8 @@
     scan(g, dt);
     let need = FX.length > 0;
     const sea = (g.weather && g.weather.sea) || 0; if (sea >= 5 && g.boat.depth <= 22) need = true;
-    try { const h = U.hullStatus && U.hullStatus(); if (h && h.zone === 'CRUSH') need = true; } catch (e) {}
+    try { const h = U.hullStatus && U.hullStatus(); if (h && (h.zone === 'CRUSH' || Math.abs(h.pitch || 0) > 1.5 || (h.faults && h.faults.lights > 0))) need = true;
+ } catch (e) {}
     if (!need) { if (dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); dirty = false; } return; }
     dirty = true; draw(rdt, g);
   }
@@ -168,7 +191,8 @@
     window.EP_V691_SITFX = { version: '6.91.0', count: () => FX.length, pingFx: () => pingSt.fx || 0,
       test: { ping: (side, held) => add({ t: 'ping', side: side || 0, k: held ? 1 : 0.5, life: 1.25 }),
               fire: (n, aft) => { for (let i = 0; i < (n || 1); i++) add({ t: 'launch', aft: !!aft, life: 0.9, delay: i * 0.28, x: 0.5 + (i - ((n || 1) - 1) / 2) * 0.07 }); },
-              boom: k => { add({ t: 'boom', k: k || 0.9, life: 1.6, sx: 0.3, sy: 0.4 }); if ((k || 0.9) > 0.55) add({ t: 'redlight', k: k || 0.9, life: 2.8 }); },
+              fault: kind => { const g = U.state(); if (!g) return; const F = g.faults || (g.faults = {}); F.lastAt = -1e9; if (kind === 'planes') F.planes = { dir: 1, ang: 12, left: 90, total: 90, aft: true }; else if (kind === 'lights') F.lights = { left: 40 }; else { F.floodEnd = 1; g.boat.flood = 0.35; } },
+      boom: k => { add({ t: 'boom', k: k || 0.9, life: 1.6, sx: 0.3, sy: 0.4 }); if ((k || 0.9) > 0.55) add({ t: 'redlight', k: k || 0.9, life: 2.8 }); },
               spray: k => add({ t: 'spray', k: k || 1, life: 2.6, side: 1 }) } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
