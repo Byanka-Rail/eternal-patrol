@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.93.2 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.93.2';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.93.3 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.93.3';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -19333,7 +19333,21 @@ window.UBOAT = (function () {
      (한 번은 3.5km 안쪽까지 들어갔다), 지금 우리를 찾는 배가 모두 5km 밖이고,
      한동안 조용하다면 — 그때가 끝이다. 난이도가 낮을수록 짧게 인정한다. */
   const SLIP_NEAR = 3500, SLIP_FAR = 5000, SLIP_HOLD = 180;
+  /* v6.93.3 — 「초계선을 실제로 지났는가」. 가장 가까이 다가간 거리는 언제나 잰다
+     (예전엔 아래 문이 일찍 돌아가면 재지 않아, 시작하자마자 돌아선 판도 구분하지 못했다). */
+  function trackNearEver() {
+    let near = 1e9;
+    for (const e of G.escorts) if (!e.sunk) near = Math.min(near, dist(G.boat.x, G.boat.y, e.x, e.y));
+    if (near < (G._nearEver == null ? 1e9 : G._nearEver)) G._nearEver = near;
+    return near;
+  }
+  function patrolPassed() {
+    trackNearEver();
+    return !!((G._nearEver != null && G._nearEver < SLIP_NEAR) || (G.safety && G.safety.everGripped) ||
+              G.time > Math.round(720 * (G.escapeEase || 1)));
+  }
   function slipPastSuccess(dt) {
+    trackNearEver();
     if (openingDecisionProtected()) return null;
     if (G.convoy.ships.some(x => x.alive)) return null;   /* 칠 것이 남았으면 이 문이 아니다 */
     const m = G.autoMission;
@@ -19678,7 +19692,10 @@ window.UBOAT = (function () {
     report('P0', 'exec', '전장 이탈 — 침로를 벌린다.');
     const achD = achievement();
     if (achD) finish('WIN', '함장 판단 — ' + eul(achD) + ' 안고 전장을 떠났다');
-    else if (!G.convoy.ships.length) finish('WIN', '함장 판단 — 초계망을 빠져나왔다');
+    /* 상선 없는 초계대 판 — 초계선을 지나갔거나, 쫓겼다 뿌리쳤거나, 충분히 버텼을 때만 「빠져나왔다」.
+       시작하자마자 반대쪽으로 돌아서면 임무를 한 것이 아니다(그 판은 0점짜리 고득점이었다). */
+    else if (!G.convoy.ships.length && patrolPassed()) finish('WIN', '함장 판단 — 초계망을 빠져나왔다');
+    else if (!G.convoy.ships.length) finish('DRAW', '함장 판단 — 초계선을 지나지 않고 돌아섰다');
     else if (G.stats.torpHit > 0)
       finish('DRAW', '함장 판단 — 맞히기는 했으나 가라앉히지 못하고 전장을 떠났다');
     else if (G.stats.torpFired > 0)
@@ -19865,6 +19882,7 @@ window.UBOAT = (function () {
       escapeSec: G.safety.clear,
       lostContactTimes: G.stats.lostContact || 0,
       everGripped: !!G.safety.everGripped,
+      patrolPassed: patrolPassed(),
       /* 임무 상실 — 격침 외의 성과 */
       missionKills: (G.stats.missionKills || []).slice(),
       airStopped: !!G.airStopped,
@@ -30071,7 +30089,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     { id: 'CONVOY', ko: '호송선단 공격', task: '가치 표적 선택과 이탈',
       ships: 5, escorts: 3, note: '상선 여러 척과 호위망. 무엇을 쏠지, 언제 빠질지가 전부입니다.' },
     { id: 'PATROL', ko: '대잠 초계대 회피', task: '싸우지 않고 접촉 끊기',
-      ships: 0, escorts: 3, note: '상선이 없습니다. 전과가 아니라 **살아 나가는 것**이 목표입니다.' },
+      ships: 0, escorts: 3, note: '상선이 없습니다. 전과가 아니라 **초계선을 지나 살아 나가는 것**이 목표입니다. 다가가지도 않고 돌아서면 성과가 아닙니다.' },
     { id: 'STRAGGLER', ko: '낙오선 추격', task: '짧은 기회와 위험 판단',
       ships: 1, escorts: 1, straggler: true, note: '손상되어 처진 배. 호위가 돌아오기 전에 끝내야 합니다.' },
     { id: 'WARSHIP', ko: '희귀 전투함 요격', task: '함종 식별 · 고가치 공격 · 생환',
@@ -33915,7 +33933,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     switch (scenario) {
       /* 상선이 없다. 싸우지 않고 접촉을 끊는 것 자체가 목표다. */
       case 'PATROL':
-        return { ko: '접촉 단절', done: back };
+        return { ko: '초계선 통과 · 접촉 단절', done: back && a.patrolPassed !== false };
       /* 「식별해서 보고만 해도 성과」 — 격침을 요구하지 않는다. */
       case 'WARSHIP':
         return { ko: '식별 보고 또는 무력화', done: a.outcome !== 'LOSE' && (ident || kill) };
@@ -33974,7 +33992,9 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     for (const mk of (a.missionKills || [])) val += 120 * (mk.prestige || 0.5);
     add('격침 · 손상 가치', val, (a.missionKills || []).length ? '임무 상실 포함' : '');
     /* 생환 */
-    add('생환', a.survived && a.outcome !== 'LOSE' ? 250 : 0, a.outcome === 'LOSE' ? '자함 상실' : '');
+    /* 초계대 판에서 초계선에 다가가지도 않고 돌아섰다면 살아 돌아온 것은 공이 아니다 */
+    const shirk = q && q.scenario === 'PATROL' && a.patrolPassed === false;
+    add('생환', a.survived && a.outcome !== 'LOSE' && !shirk ? 250 : 0, a.outcome === 'LOSE' ? '자함 상실' : (shirk ? '초계선에 가지 않았다' : ''));
     /* 어뢰 효율 */
     const eff = -20 * a.torpFired + 60 * a.torpHit;
     add('어뢰 효율', eff, a.torpFired + '발 / ' + a.torpHit + '발 명중');
@@ -33987,7 +34007,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     /* 피탐 시간 — 상한을 둔다 */
     add('피탐 감점', -Math.min(200, Math.round(a.detectedSec * 0.7)), Math.round(a.detectedSec) + '초');
     /* 선체·전지 잔량 */
-    add('선체 · 전지 잔량', Math.round((a.hp / 100) * 90 + (a.battery || 0) * 60), '');
+    add('선체 · 전지 잔량', shirk ? 0 : Math.round((a.hp / 100) * 90 + (a.battery || 0) * 60), '');
     /* 함종 식별 */
     add('함종 식별', Math.round((a.identQuality || 0) * 100),
         (a.identReport || []).filter(r => r.saved).length + '건 판단');
