@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.97.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.97.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.98.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.98.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -28135,6 +28135,40 @@ window.Snd = (function () {
     for (const d of batch) if ((d.range == null ? 1e9 : d.range) < (nearest.range == null ? 1e9 : nearest.range)) nearest = d;
     S.dcboom({ count: batch.length, range: nearest.range, pan: nearest.pan });
   }
+
+  /* ── v6.98 초계기 엔진 ── 물 위에서만 들린다(물속 선체 안으로는 공기 중의 소리가 들어오지 않는다).
+     성형 엔진 둘 — 조금 어긋난 두 톱니파가 맥놀이로 「웅웅」 울고, 프로펠러 바람 소리를 잡음으로 얹는다.
+     한 번 만들어 두고 크기·높이·좌우만 바꾼다. g=0 이면 소리는 꺼진다(노드는 남는다). */
+  let airV = null;
+  function airDrone(g, pan, pitch) {
+    if (!ok()) { if (airV && AC) try { airV.out.gain.setTargetAtTime(0, now(), 0.2); } catch (e) {} return; }
+    g = Math.max(0, Math.min(0.12, g || 0)) * mix('contacts');
+    if (!airV) {
+      if (g <= 0.0005) return;
+      const out = AC.createGain(); out.gain.value = 0;
+      const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 620; lp.Q.value = 0.7;
+      const o1 = AC.createOscillator(), o2 = AC.createOscillator(), o3 = AC.createOscillator();
+      o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'triangle';
+      o1.frequency.value = 84; o2.frequency.value = 87.3; o3.frequency.value = 42;
+      const m1 = AC.createGain(); m1.gain.value = 0.42; const m3 = AC.createGain(); m3.gain.value = 0.55;
+      o1.connect(m1); o2.connect(m1); o3.connect(m3); m1.connect(lp); m3.connect(lp);
+      const ns = AC.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true;
+      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 260; bp.Q.value = 0.9;
+      const mn = AC.createGain(); mn.gain.value = 0.55; ns.connect(bp); bp.connect(mn); mn.connect(lp);
+      lp.connect(out);
+      let pn = null;
+      if (AC.createStereoPanner) { pn = AC.createStereoPanner(); out.connect(pn); pn.connect(sfxBus || master); }
+      else out.connect(sfxBus || master);
+      o1.start(); o2.start(); o3.start(); ns.start();
+      airV = { out, pn, o1, o2, o3, lp };
+    }
+    const t = now(), k = Math.max(0.6, Math.min(1.6, pitch || 1));
+    airV.out.gain.setTargetAtTime(g, t, 0.35);
+    airV.o1.frequency.setTargetAtTime(84 * k, t, 0.4); airV.o2.frequency.setTargetAtTime(87.3 * k, t, 0.4);
+    airV.o3.frequency.setTargetAtTime(42 * k, t, 0.4);
+    airV.lp.frequency.setTargetAtTime(380 + 900 * Math.min(1, g / 0.07), t, 0.4);   /* 가까울수록 밝다 */
+    if (airV.pn) airV.pn.pan.setTargetAtTime(clampPan(pan), t, 0.3);
+  }
   function event(kind, data) {
     if (!ok()) return;
     data = data || {};
@@ -28508,7 +28542,7 @@ window.Snd = (function () {
   return {
     LEVELS: ['off', 'quiet', 'on', 'hydro', 'cinematic'],
     boot: boot, set: set, unlock: unlock, preview: preview,
-    event: event, ambience: ambience, voyage: voyage, scene: sceneSound,
+    event: event, ambience: ambience, voyage: voyage, scene: sceneSound, air: airDrone,
     get: function () { return level; },
     setMix: setMix, getMix: getMix,
     ready: function () { return ok(); },
@@ -28516,6 +28550,45 @@ window.Snd = (function () {
     /* 지금 몇 개의 적 스크류가 울고 있는가 — 검증에서만 쓴다 */
     voiceCount: function () { return voices.size; },
   };
+})();
+</script>
+<script id="ep-v698-airsnd">/* ═══ v6.98 초계기 소리 ═══
+   · 엔진 — 물 위에 있을 때, 약 7km 안에서 들린다. 가까울수록 크고 밝다. 다가오면 높아지고 멀어지면 낮아진다(도플러).
+            좌우는 함수 기준 방위로. 내리꽂을 때(ATTACK)는 엔진을 높여 더 크게 운다. 바람·파도가 덮는다.
+   · 경보기 — Metox·Naxos·SD 보고가 뜨면 짧은 경보음(무전실 스피커에서 울리던 그것).
+   물속에서는 아무것도 들리지 않는다 — 머리 위를 지나가도 모른다. 그것이 MAD 가 무서운 까닭이다. */
+(function () {
+  const U = window.UBOAT; if (!U || !window.Snd || !Snd.air) return;
+  let lastR = null, lastT = null;
+  function tick() {
+    try {
+      const g = U.state && U.state();
+      const A = g && g.air;
+      if (!g || !A || A.gone || g.outcome || !(g.boat.depth <= 3)) { Snd.air(0); lastR = null; return; }
+      const b = g.boat, r = Math.hypot(A.x - b.x, A.y - b.y);
+      const sea = (g.weather && g.weather.sea) || 0, R0 = 7000 * (1 - Math.min(9, sea) / 16);
+      if (r > R0) { Snd.air(0); lastR = r; lastT = g.time; return; }
+      let vr = 0;
+      if (lastR != null && g.time > lastT) vr = (r - lastR) / (g.time - lastT);
+      lastR = r; lastT = g.time;
+      const near = 1 - r / R0;
+      let gain = 0.075 * near * near + 0.004;
+      if (A.mode === 'ATTACK') gain *= 1.5;
+      /* 실제 도플러(70m/s 면 ±25%)는 게임 스피커로는 우스꽝스럽다 — 6할만 쓴다 */
+      const dop = Math.max(0.88, Math.min(1.15, 1 - 0.6 * Math.max(-90, Math.min(90, vr)) / 340));
+      const pitch = dop * (A.mode === 'ATTACK' ? 1.12 : 1);
+      const brg = Math.atan2(A.x - b.x, A.y - b.y) * 180 / Math.PI;
+      const rel = ((brg - b.heading) % 360 + 540) % 360 - 180;
+      Snd.air(gain, Math.sin(rel * Math.PI / 180) * 0.85, pitch);
+    } catch (e) {}
+  }
+  setInterval(tick, 250);
+  if (U.on) U.on(function (kind, d) {
+    if (kind === 'report' && d && /^(Metox 경보|Naxos 경보|SD 레이더 — 항공기)/.test(d.text || '')) {
+      try { Snd.event('airalarm', {}); } catch (e) {}
+    }
+  });
+  window.EP_V698_AIRSND = { tick: tick };
 })();
 </script>
 <script id="uboat-lang">/* ═══════════════════════════════════════════════════════════════
