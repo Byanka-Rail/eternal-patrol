@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.95.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.95.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.96.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.96.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -13974,6 +13974,11 @@ window.UBOAT = (function () {
       };
       report('P0', 'exec', (opts.huntCause && opts.huntCause.hoursAgo != null ? opts.huntCause.hoursAgo.toFixed(0) + '시간 전 일 — ' : '') + (OPEN[HC.cause] || OPEN.AIR));
     }
+    /* v6.96 — 초계대 판의 셋 중 하나쯤(항공기 목격으로 시작한 판이면 그보다 조금 자주)에는 초계기가 있다 */
+    G.air = null;
+    if ((opts.scenario === 'PATROL' || opts.encounterKind === 'PATROL') && G.escorts.length &&
+        rnd() < (HC && HC.cause === 'AIR' ? 0.35 : 0.25) * (opts.airMul != null ? opts.airMul : 1))
+      spawnAircraft();
     return G;
   }
 
@@ -15586,6 +15591,8 @@ window.UBOAT = (function () {
     /* v6.92.0 고장 — 수평타가 걸리면 조종은 밸러스트와 이물 수평타뿐이라 거의 듣지 않는다 */
     const FJ = G.faults && G.faults.planes;
     if (FJ) rate *= (G.emergency && G.emergency.surfaceMul && b.targetDepth < b.depth) ? 0.5 : 0.12;   /* 긴급 부상(블로)만은 반쯤 듣는다 */
+    /* v6.96 — Metox 의 나무틀 안테나를 걷어 들이는 몇 초 동안은 해치를 닫을 수 없다 */
+    if (G.air && G.time < G.air.crossUntil && b.targetDepth > b.depth && b.depth < 4) rate = 0;
     b.depth += clamp(b.targetDepth - b.depth, -rate * dt, rate * dt);
     faultsStep(b, dt);
 
@@ -19101,6 +19108,163 @@ window.UBOAT = (function () {
     replayEvent('CREEP', c.x, c.y, D.id + ' 지시 · ' + A.id + ' 기어가기 공격 개시');
   }
 
+
+  /* ══════════ v6.96.0 초계기 — 카탈리나와 그 친구들 ══════════
+     초계대 판의 셋 중 하나쯤에는 하늘에 초계기 한 대가 있다. 수상함이 훑는 자리 위를 사각형으로 넓혀 가며 돈다.
+       · 물 위    레이더(시기에 따라 미터파→센티미터파)와 눈으로 우리를 찾는다. 찾으면 곧장 내리꽂아 얕은 폭뢰 넷.
+       · 잠망경   잠망경·스노켈을 세운 얕은 물은 센티미터파 레이더(1944~)에 가까이서 잡힌다.
+       · 물속    1944년부터는 자기탐지기(MAD) — 얕게(약 110m 안) 바로 밑을 지나면 우리를 느낀다.
+                 우리에게는 아무 경고도 없다. 연막 부표를 떨어뜨리고 호위함에 정확한 자리를 넘긴다.
+     우리 쪽 경보 — 물 위에 있을 때만 들린다.
+       · 독일 유보트: 1942 중반~43 초 Metox(미터파 레이더를 멀리서 듣는다. 안테나 「비스케이 십자가」를
+         걷어 들이느라 잠항이 몇 초 늦다) · 1943 봄 센티미터파가 나오자 Metox 는 침묵 · 1943 가을부터 Naxos(짧은 거리).
+       · 미국 잠수함: SD 대공 레이더(1942~) · 그 밖: 견시원의 눈뿐. */
+  function airProfile() {
+    const navy = String((G.spec && G.spec.navy) || (UB && UB.navy) || '');
+    const era = String(G.era || 'MID').toUpperCase();
+    const de = /독일/.test(navy), us = /미 해군/.test(navy), jp = /일본/.test(navy);
+    const label = us ? '일본 초계기' : jp ? 'PBY 카탈리나' : de ? '카탈리나' : '적 초계기';
+    let radar = 'METRIC', rwr = 'NONE', mad = false;
+    if (era === 'EARLY') { radar = rnd() < 0.5 ? 'NONE' : 'METRIC'; }
+    else if (era === 'MID') {
+      radar = rnd() < 0.62 ? 'METRIC' : 'CM';
+      if (de) { if (radar === 'METRIC') rwr = 'METOX'; else if (rnd() < 0.45) rwr = 'NAXOS'; }
+    } else { radar = 'CM'; mad = !us || rnd() < 0.5; if (de) rwr = 'NAXOS'; }
+    if (us && era !== 'EARLY') rwr = 'SD';
+    if (jp) { if (era === 'EARLY') radar = 'NONE'; mad = era === 'LATE'; }
+    const rwrKo = { METOX: 'Metox', NAXOS: 'Naxos', SD: 'SD 대공 레이더', NONE: '' }[rwr];
+    return { label, radar, rwr, rwrKo, mad, de };
+  }
+  function spawnAircraft() {
+    const P = airProfile();
+    const ang = rnd() * Math.PI * 2, r0 = 14000 + rnd() * 6000;
+    /* 도는 자리 — 수상함이 쥔 단서가 있으면 그 근처, 없으면 우리 근처 몇 km 어딘가 */
+    const holder = G.escorts.find(e => e.clues && e.clues.length);
+    const ax = holder ? holder.clues[0].x : G.boat.x + gauss(2500), ay = holder ? holder.clues[0].y : G.boat.y + gauss(2500);
+    G.air = Object.assign(P, {
+      x: G.boat.x + Math.cos(ang) * r0, y: G.boat.y + Math.sin(ang) * r0, hd: 0, spd: 58,
+      ax, ay, leg: 0, legLen: 1800, wp: null, mode: 'TRANSIT',
+      leaveAt: G.time + 2700 + rnd() * 2400,
+      seenUntil: -1e9, seenX: 0, seenY: 0, warned: -1e9, crossUntil: -1e9,
+      madCool: -1e9, drops: 0, gone: false, tick: 0, mx: 0, my: 0, markUntil: 0,
+    });
+    G.air.hd = bearing(G.air.x, G.air.y, ax, ay);
+  }
+  function airWarn(text) {
+    const A = G.air;
+    if (G.time - A.warned < 60) return;
+    A.warned = G.time;
+    report('P0', 'exec', text);
+    eventBrake({ mode: 'BRAKE', cap: 1, eventId: 'air:' + Math.round(G.time), reason: '항공기' });
+    /* 자동임무·관전 중이면 함장 대신 부장이 곧장 잠항시킨다 */
+    if (G.autoMission && G.autoMission.enabled && isSurfaced(G.boat)) crashDive();
+  }
+  function updateAircraft(dt) {
+    const A = G.air; if (!A || A.gone) return;
+    const b = G.boat;
+    if (G.time > A.leaveAt && A.mode !== 'ATTACK') A.mode = 'LEAVE';
+    let tx, ty;
+    if (A.mode === 'LEAVE') {
+      tx = A.x + Math.sin(d2r(A.hd)) * 5000; ty = A.y + Math.cos(d2r(A.hd)) * 5000;
+      if (dist(A.x, A.y, b.x, b.y) > 25000) { A.gone = true; return; }
+    } else if (A.mode === 'ATTACK') { tx = b.x; ty = b.y; }
+    else if (A.mode === 'MARK') {
+      const a2 = G.time * 0.05; tx = A.mx + Math.cos(a2) * 700; ty = A.my + Math.sin(a2) * 700;
+      if (G.time > A.markUntil) A.mode = 'PATROL';
+    } else {
+      if (A.mode === 'TRANSIT' && dist(A.x, A.y, A.ax, A.ay) < 600) A.mode = 'PATROL';
+      if (A.mode === 'TRANSIT') { tx = A.ax; ty = A.ay; }
+      else {
+        /* 사각형을 넓혀 가며 — 다리 하나 끝날 때마다 90° 돌고, 두 다리마다 길이를 늘린다 */
+        if (!A.wp || dist(A.x, A.y, A.wp.x, A.wp.y) < 200) {
+          const dir = A.leg % 4, len = A.legLen * (1 + Math.floor(A.leg / 2) * 0.6);
+          const base = A.wp || { x: A.ax, y: A.ay };
+          A.wp = { x: base.x + [0, len, 0, -len][dir], y: base.y + [len, 0, -len, 0][dir] };
+          A.leg++;
+          if (A.leg > 14) { A.leg = 0; A.wp = null; A.ax += gauss(800); A.ay += gauss(800); }
+        }
+        tx = A.wp ? A.wp.x : A.ax; ty = A.wp ? A.wp.y : A.ay;
+      }
+    }
+    const want = bearing(A.x, A.y, tx, ty);
+    A.hd = norm360(A.hd + clamp(angleDiff(A.hd, want), -6 * dt, 6 * dt));
+    const sp = A.mode === 'ATTACK' ? 70 : A.spd;
+    A.x += Math.sin(d2r(A.hd)) * sp * dt; A.y += Math.cos(d2r(A.hd)) * sp * dt;
+
+    A.tick += dt; if (A.tick < 1) return; const step = A.tick; A.tick = 0;
+    const r = dist(A.x, A.y, b.x, b.y), surf = isSurfaced(b);
+    const day = 1 - (G.night || 0), vis = G.weather.vis;
+    const raised = !surf && b.depth <= 16 && (b.periscope || isSnorkeling(b));
+
+    /* ── 우리가 알아채는가 (물 위에서만) ── */
+    const eyes = (7000 * day + 1200) * vis;
+    if (surf && A.mode !== 'LEAVE') {
+      let warnR = 0, why = '';
+      if (A.rwr === 'METOX' && A.radar === 'METRIC') { warnR = 26000; why = 'Metox 경보 — 항공기 레이더가 우리를 훑는다! 십자가 안테나 걷고 잠항!'; }
+      else if (A.rwr === 'NAXOS' && A.radar === 'CM') { warnR = 8000; why = 'Naxos 경보 — 센티미터 레이더! 가깝다, 잠항!'; }
+      else if (A.rwr === 'SD') { warnR = 18000; why = 'SD 레이더 — 항공기 접근, 거리 ' + (r / 1000).toFixed(0) + 'km! 잠항!'; }
+      if (warnR && r < warnR) {
+        if (A.rwr === 'METOX' && G.time - A.warned >= 60) A.crossUntil = G.time + 7;
+        airWarn(why);
+      } else if (r < eyes) {
+        airWarn('견시 — 항공기! 방위 ' + String(Math.round(bearing(b.x, b.y, A.x, A.y))).padStart(3, '0') + ', ' + (r / 1000).toFixed(1) + 'km! 잠항!');
+      }
+    }
+    if (surf && r < eyes) { A.seenUntil = G.time + 30; A.seenX = A.x; A.seenY = A.y; }
+
+    /* ── 초계기가 우리를 찾는가 ── */
+    if (A.mode === 'PATROL' || A.mode === 'TRANSIT' || A.mode === 'MARK') {
+      let found = false;
+      if (surf) {
+        const radR = A.radar === 'CM' ? 15000 : A.radar === 'METRIC' ? 10000 : 0;
+        const eyeR = (9000 * day + 600) * vis;
+        found = r < Math.max(radR * (0.6 + 0.4 * rnd()), eyeR);
+      } else if (raised) {
+        const radR = A.radar === 'CM' && String(G.era).toUpperCase() === 'LATE' ? 3500 : 0;
+        found = r < radR * (0.5 + 0.5 * rnd()) || (r < 1500 * day * vis && rnd() < 0.25 * step);
+      }
+      if (found && G.time < (A.reattackAt || 0)) found = false;
+      if (found) {
+        A.mode = 'ATTACK';
+        for (const e of G.escorts) if (!e.sunk) addClue(e, b.x, b.y, 'SIGHT', 0.8, b.heading);
+      }
+      /* 자기탐지 — 바로 밑, 얕은 물. 경고는 없다 */
+      if (!surf && A.mad && b.depth < 110 && G.time > A.madCool && r < 320 && rnd() < 0.55 * step) {
+        A.madCool = G.time + 150;
+        A.mode = 'MARK'; A.mx = b.x; A.my = b.y; A.markUntil = G.time + 300;
+        for (const e of G.escorts) if (!e.sunk) {
+          addClue(e, b.x, b.y, 'SIGHT', 0.85, null);
+          e.searchAnchor = { x: b.x, y: b.y, heading: norm360(bearing(e.x, e.y, b.x, b.y)), t: G.time };
+        }
+        replayEvent('MAD', b.x, b.y, A.label + ' 자기탐지 — 연막 부표');
+        emit('aircraft', { kind: 'mad' });
+      }
+    }
+    /* ── 공격 ── */
+    if (A.mode === 'ATTACK') {
+      if (r < 90) {
+        if (b.depth < 22 && A.drops < 2) {
+          A.drops++;
+          for (let i = 0; i < 4; i++) {
+            const off = (i - 1.5) * 28;
+            G.charges.push({ x: b.x + Math.sin(d2r(A.hd)) * off + gauss(32), y: b.y + Math.cos(d2r(A.hd)) * off + gauss(32),   /* 내리꽂으며 눈대중 — 오차가 크다 */
+                             z: 0, armDepth: 9 + rnd() * 6, t0: G.time, escortId: 'AIR', aircraft: true });
+          }
+          report('P0', 'hydro', '머리 위로 항공기 — 폭뢰가 떨어진다!');
+          eventBrake({ mode: 'BRAKE', cap: 1, eventId: 'airdc:' + Math.round(G.time), reason: '항공기 폭뢰' });
+          replayEvent('AIRDC', b.x, b.y, A.label + ' 폭뢰 넷');
+          emit('aircraft', { kind: 'attack' });
+        }
+        /* 지나간 뒤에는 그 자리를 표시하고 수상함을 부른다. 다시 내리꽂으려면 크게 돌아와야 한다(최소 1분) */
+        A.mode = 'MARK'; A.mx = b.x; A.my = b.y; A.markUntil = G.time + 300; A.reattackAt = G.time + 60;
+        for (const e of G.escorts) if (!e.sunk) addClue(e, b.x, b.y, 'SIGHT', 0.85, b.heading);
+      } else if (!surf && b.depth > 30 && r < 1500) {
+        /* 이미 깊이 들어갔다 — 마지막으로 본 자리에 표시만 한다 */
+        A.mode = 'MARK'; A.mx = b.x + gauss(150); A.my = b.y + gauss(150); A.markUntil = G.time + 240;
+      }
+    }
+  }
+
   function updateEscorts(dt) {
     assignHolder();
     creepCoordinator();
@@ -19988,6 +20152,7 @@ window.UBOAT = (function () {
     updateTorpedoes(dt);
     updateDeckGun(dt);
     updateEscorts(dt);
+    updateAircraft(dt);
     updateCharges(dt);
     updateCrises(dt);
     damageCrisisHook();
@@ -20202,6 +20367,7 @@ window.UBOAT = (function () {
     setTimeControlMode: setTimeControlMode,
     /* 전장 이탈 · 제한시간 */
     canDisengage: canDisengage, disengage: disengage,
+    _spawnAir: function (era) { if (!G) return null; if (era) G.era = era; spawnAircraft(); return G.air; },
     hullStatus: function () { if (!G || !G.boat) return null; const b = G.boat; return { depth: b.depth, safe: safeDepthNow(b), crush: crushDepthNow(b), risk: crushRisk(b), hp: b.hp, life: hullLifeSec(b), zone: depthZone(b), cap: G.timeControl ? G.timeControl.cap : 64, outcome: G.outcome, pitch: b.pitch || 0, faults: G.faults ? { planes: G.faults.planes ? Object.assign({}, G.faults.planes) : null, floodEnd: G.faults.floodEnd || 0, flood: b.flood || 0, lights: G.faults.lights ? G.faults.lights.left : 0, battery: G.faults.battery ? Object.assign({}, G.faults.battery) : null, periscope: G.faults.periscope ? G.faults.periscope.fix : null, airLeak: G.faults.airLeak ? G.faults.airLeak.left : 0, air: b.air } : null }; },
     /* 실측용 — 어뢰 한 발마다 「왜 빗나갔는가」. 판단에는 쓰이지 않는다. */
     shots: function () { return G ? G.shots.slice() : []; },
@@ -35465,6 +35631,12 @@ window.EPSpeech = (function(){
       [/^전지 급감\s*—\s*지시가 없어/, ()=>[L('exec','전지 급감. 상비 명령대로 처리했습니다.',A)]],
       [/^전지 급감\s*—/, ()=>[L('eng','전지가 바닥입니다!',U), L('exec','함장님, 결심해 주십시오!',U)]],
       [/배터리\s*(\d+)%/, (m)=>[L('nav','전지 '+m[1]+' 퍼센트. 속력을 줄여야 합니다.',A)]],
+      /* ── v6.96 항공기 ── */
+      [/^Metox 경보/, ()=>[L('exec','메톡스 경보! 항공기다! 안테나 걷어, 잠항!',U), L('nav','급속 잠항!',U)]],
+      [/^Naxos 경보/, ()=>[L('exec','낙소스 경보! 가깝다, 잠항! 잠항!',U), L('nav','급속 잠항!',U)]],
+      [/^SD 레이더\s*—\s*항공기 접근, 거리 (\d+)km/, (m)=>[L('exec','항공기 접근, '+m[1]+'킬로! 잠항!',U), L('nav','급속 잠항!',U)]],
+      [/^견시\s*—\s*항공기! 방위 (\d+)/, (m)=>[L('exec','항공기! 방위 '+m[1]+'! 잠항! 잠항!',U), L('nav','급속 잠항!',U)]],
+      [/^머리 위로 항공기/, ()=>[L('hydro','머리 위에 항공기! 폭뢰!',U), L('exec','충격 대비!',U)]],
       /* ── v6.92 고장 ── */
       [/(함미|함수) 수평타 고착\s*—\s*(하강각|상승각)\s*(\d+)도/, (m)=>[L('dc',m[1]+' 수평타 고착! '+m[2]+' '+m[3]+'도!',U), L('exec',m[2]==='하강각'?pick(['속력 줄여! 블로 준비!','기관 정지! 전원 함미로!']):pick(['속력 줄여! 앞 탱크 주수!','올라간다, 잡아!']),U)]],
       [/^(후부|전부) 구획 침수/, (m)=>[L('dc',m[1]+' 구획 침수! '+(m[1]==='후부'?'고물':'이물')+'이 무겁습니다!',U), L('exec',m[1]==='후부'?'전원 함수로! 펌프 돌려!':'전원 함미로! 펌프 돌려!',U)]],
@@ -41412,6 +41584,21 @@ window.EPSpeech = (function(){
       c.textAlign = 'left'; c.fillStyle = '#3dffa0';
       c.fillText(LL('자동항해 ▶ ', 'Auto navigation ▶ ', '自動航行 ▶ ') + (g.nav.activeIndex + 1) + '/' + g.nav.waypoints.length +
         (wp ? ' · ' + Math.round(Math.hypot(wp.x - b.x, wp.y - b.y)) + 'm' : ''), 8, 14);
+    }
+    /* ── v6.96 초계기 ── 물 위에서 견시가 본 것만(마지막으로 본 자리와 방향). 물속에선 보이지 않는다.
+       관전 모드면 진실 그대로 — 어디를 돌고 있었는지 */
+    if (g.air && !g.air.gone && (ui.obs || g.time < g.air.seenUntil)) {
+      const A = g.air, truth = !!ui.obs, ax = truth ? A.x : A.seenX, ay = truth ? A.y : A.seenY;
+      const p = px(ax, ay), fade = truth ? 1 : clamp((A.seenUntil - g.time) / 30, 0.25, 1);
+      c.save(); c.globalAlpha = fade; c.translate(p[0], p[1]); c.rotate(A.hd * Math.PI / 180);
+      c.strokeStyle = '#ff9d5c'; c.fillStyle = 'rgba(255,157,92,.25)'; c.lineWidth = 1.6;
+      c.beginPath();                                    /* 위에서 본 비행정 — 긴 날개, 몸통, 꼬리 */
+      c.moveTo(0, -9); c.lineTo(0, 9); c.moveTo(-13, -2); c.lineTo(13, -2); c.moveTo(-5, 7); c.lineTo(5, 7);
+      c.stroke(); c.restore();
+      c.globalAlpha = fade; c.fillStyle = '#ff9d5c'; c.font = '10px system-ui'; c.textAlign = 'left';
+      c.fillText(A.label + (truth ? ' · ' + A.mode : ''), p[0] + 12, p[1] - 8); c.globalAlpha = 1;
+      if (truth && A.mode === 'MARK') { const q = px(A.mx, A.my); c.strokeStyle = 'rgba(255,157,92,.6)'; c.setLineDash([3, 3]);
+        c.beginPath(); c.arc(q[0], q[1], 8, 0, 7); c.stroke(); c.setLineDash([]); }
     }
     /* ── 관전 겹쳐 그리기 ── 맨 마지막에, 평소 화면 위에 얹는다 */
     if (ui.obs) drawObserver(c, px, W, H);
