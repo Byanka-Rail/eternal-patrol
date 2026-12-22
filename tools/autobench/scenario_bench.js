@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const cases=[];
+for(const scn of (process.argv[2]||'LONE,WARSHIP').split(','))for(const diff of ['EASY','NORMAL','HARD'])for(let s=101;s<=+(process.argv[4]||108);s++)cases.push({scn,diff,s});
+const res=[];async function run(cs){const p=await(await b.newContext()).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;});await p.goto('file:///home/claude/eternal-patrol/ETERNAL_PATROL.html');await p.waitForTimeout(600);
+const r=await p.evaluate(cs=>{const c=s=>{const e=document.querySelector(s);if(e)e.click();return !!e;};c('#btnQuick');const d=c('#diffList button[data-diff="'+cs.diff+'"]');const k=c('#scnList [data-scn="'+cs.scn+'"]');if(!k)return{skip:[...document.querySelectorAll('#scnList [data-scn]')].map(e=>e.dataset.scn).join()};
+document.getElementById('qSeed').value=String(cs.s);c('#diffGo');const U=UBOAT,g=U.state();let reps=0,p0=0;const rt={};U.on((k,d)=>{if(k==='report'){reps++;if(d.priority==='P0')p0++;const t=d.text.replace(/[\d.]+/g,'#').slice(0,26);rt[t]=(rt[t]||0)+1;}});
+U.setAskApproach(false);U.startAutoMission({});let wall=0,ack=0,fire=null,firstAct=null;
+while(!g.outcome&&g.time<7200){const tc=g.timeControl;if(tc.brakeUntilAck){ack+=.1;if(ack>3){try{U.ackBrake&&U.ackBrake()}catch(e){}tc.brakeUntilAck=false;ack=0;}}
+g._acc=.1001;U.advance(.0001);if(g.pendingApproval)U.approveAttack(true);if(g.pendingDecision)U.decideApproach(g.pendingDecision.auto);if(fire==null&&g.stats.torpFired>0)fire=g.time;wall+=.1/Math.max(1,tc.effective||1);}
+return{lone:g.lone&&{z:g.lone.zig,g:g.lone.gun,s:g.lone.sos,sent:g.lone.sent,arr:g.lone.arrived,zigs:g.lone.zigs,shots:g.lone.mg&&g.lone.mg.n},gunTaken:g.stats.gunTaken,cap:g.convoy.ships[0]&&[g.convoy.ships[0].shipType,g.convoy.ships[0].hits,g.convoy.ships[0].hitsToSink],scnG:g.scenario,op:g.opener,air:!!g.air,out:g.outcome||'NONE',why:(g.outcomeReason||'').slice(0,40),t:g.time/60,wall:wall/60,fire:fire&&fire/60,fired:g.stats.torpFired,hits:g.stats.torpHits||g.stats.hits||0,ships:g.convoy.ships.length,sunk:g.convoy.ships.filter(m=>!m.alive).length,st:g.autoMission&&g.autoMission.state,hp:Math.round(g.boat.hp),bat:g.boat.battery,reps,p0,rt:Object.entries(rt).sort((a,b)=>b[1]-a[1]).slice(0,5)};},cs);
+await p.context().close();return Object.assign({cs,errs},r);}
+await Promise.all([0,1,2].map(async()=>{while(cases.length){const cs=cases.shift();try{res.push(await run(cs));}catch(e){res.push({cs,err:String(e).slice(0,100)});}fs.writeFileSync(''+(process.argv[3]||'b2')+'.json',JSON.stringify(res));}}));await b.close();})();

@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.99.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.99.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.0.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.0.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -11547,7 +11547,8 @@ window.AutoMission = (function () {
         const gyro2 = cs2.gyro;
 
         /* v6.85 — 발사관을 종류로 고른다. 자국이 남는 어뢰로 멀리서 쏠 때는 네 발 — 표적이 어느 쪽으로 돌든 두 발씩 걸린다. */
-        const nWant = Math.min(cs2.pool.length,
+        /* v7.0 — 큰 군함은 두 발로 가라앉지 않는다(실측 24판 격침 0). 군함 요격에서는 네 발 */
+        const nWant = Math.min(cs2.pool.length, inp.bigGame ? 4 :
                                inp.doctrine === 'AGGRESSIVE' ? 3 : 2);
         let sel = pickTubes(inp, inp.loadedTubes, nWant, cs2.side);
         if (sel.wake && rangeEst > 700 && sel.pool > sel.tubes.length &&
@@ -13222,6 +13223,7 @@ window.UBOAT = (function () {
     /* ── 호위 ── */
     const nEsc = clamp(opts.escorts != null ? opts.escorts :
       (theater ? Math.round(lerpRange(theater.convoy.escorts, rnd())) : 1), 0, 6);
+    const LONE = loneTraits(opts, opts.seed != null ? opts.seed : _seed);
     let docs = theater ? theater.convoy.doctrines.slice() : ['veteran'];
     /* 전황(0~1)이 올라갈수록 신참은 노련으로, 노련은 사냥개로 바뀐다 */
     const eSkill = clamp(opts.escortSkill != null ? opts.escortSkill : 0, 0, 1);
@@ -13292,7 +13294,8 @@ window.UBOAT = (function () {
        경계선도 같이 커진다. */
     const halfW = ((nCol - 1) / 2) * COL_GAP, halfL = ((nRow - 1) / 2) * ROW_GAP;
     const screenR = Math.max(1200, Math.hypot(halfW, halfL) + 1100);
-    for (let i = 0; i < nEsc; i++) {
+    /* v7.0 — 구조 신호를 듣고 올 구축함도 같은 틀로 만들어 두었다가 바다에서는 빼 둔다 */
+    for (let i = 0; i < nEsc + (LONE && LONE.sos ? 1 : 0); i++) {
       const ang = d2r(i * (360 / Math.max(1, nEsc)) - 40);
       /* 앞뒤보다 좌우로 벌린다 — 선단이 가로로 길므로 경계선도 타원이다 */
       const ex = Math.sin(ang) * screenR * 0.75,
@@ -13438,6 +13441,8 @@ window.UBOAT = (function () {
       const ap = accelOf(e.tonnage || 1200, e.maxSpeed);
       e.accel = ap.accel; e.decel = ap.decel;
     }
+
+    if (LONE && LONE.sos) { LONE.relief = escorts.pop(); LONE.relief.searchRole = 0; LONE.relief.searchCount = 1; }
 
     /* 상선·유조선도 실루엣 계열을 가진다. 같은 상선이라도 coaster, Liberty,
        T2 유조선은 전혀 같은 그림이 아니다. 조우를 만든 뒤 톤수에 가장 가까운
@@ -13785,6 +13790,7 @@ window.UBOAT = (function () {
       /* 빠른전투·초계 조우의 종류. 종료 판정은 이것으로 '회피/식별 임무'를
          일반 호송전의 빈 판과 구분한다. */
       scenario: opts.scenario || opts.encounterKind || null,
+      lone: LONE,
       timedSalvo: null,
       spec: { id: UB.id, name: UB.name, navy: UB.navy },
       boat: (rememberNames(ships.map(m => m.name)), boat),
@@ -15093,6 +15099,7 @@ window.UBOAT = (function () {
              seabed: G.seabed, seabedMaterial: G.seabedMaterial || null,
              /* 전황이 흐를수록 레이더가 밤을 뚫는다 — 연도를 아는 것은 함장도 마찬가지다 */
              era: G.escalation },
+      bigGame: G.scenario === 'WARSHIP',
       danger: { depthCharging: G.charges.length > 0,
                 /* v6.97 — 초계기가 근처에 있다(4분 안에 경보·목격, 또는 우리를 노리는 중) */
                 airThreat: !!(G.air && !G.air.gone && (G.time - G.air.warned < 240 || G.air.mode === 'ATTACK' || G.time < G.air.seenUntil + 90)),
@@ -15390,6 +15397,7 @@ window.UBOAT = (function () {
              seabed: G.seabed, seabedMaterial: G.seabedMaterial || null,
              /* 전황이 흐를수록 레이더가 밤을 뚫는다 — 연도를 아는 것은 함장도 마찬가지다 */
              era: G.escalation },
+      bigGame: G.scenario === 'WARSHIP',
       danger: { depthCharging: G.charges.length > 0,
                 /* v6.97 — 초계기가 근처에 있다(4분 안에 경보·목격, 또는 우리를 노리는 중) */
                 airThreat: !!(G.air && !G.air.gone && (G.time - G.air.warned < 240 || G.air.mode === 'ATTACK' || G.time < G.air.seenUntil + 90)),
@@ -15885,6 +15893,140 @@ window.UBOAT = (function () {
   }
 
   /* ═══════════ 선단 갱신 ═══════════ */
+  /* ══════ v7.0 단독선도 가만히 죽지 않는다 ══════
+     실측 — 단독선은 하·중·상 24판을 전부 이겼고 평균 8분에 끝났다. 난이도가 만지는 것이 호위뿐인데
+     호위가 없으니 셋이 같은 판이었다. 실제 독항선이 하던 세 가지를 준다. 하 는 그대로 둔다(배우는 판).
+       zig  지그재그   몇 분마다 침로를 튼다 — 해법을 다시 재야 한다
+       gun  무장 상선  물 위에 있는 것을 보면 쏜다 — 갑판포로 쉽게 끝내지 못한다
+       sos  SSS 신호   맞거나 우리를 보면 위치를 친다. 몇 분 뒤 구축함이 온다 — 쏘고 난 뒤가 남는다
+     성질은 시드에서 따로 낸다(공용 난수 흐름을 건드리지 않는다). */
+  function loneTraits(opts, seed) {
+    const kind = opts.scenario || opts.encounterKind;
+    if (kind !== 'LONE' || opts.loneTraits === false) return null;
+    const esc = opts.escalation != null ? opts.escalation : 0.5;
+    const P = opts.loneTraits ? opts.loneTraits
+      : opts.mode === 'QUICK' ? { EASY: null, NORMAL: { zig: 0.55, gun: 0.45, sos: 0.50 }, HARD: { zig: 1, gun: 0.75, sos: 0.90 } }[opts.difficulty]
+      : { zig: 0.15 + 0.7 * esc, gun: 0.15 + 0.6 * esc, sos: 0.15 + 0.7 * esc };
+    if (!P) return null;
+    const hard = opts.difficulty === 'HARD', s = seed | 0, u = k => readNoise(s + k * 97, 70001 + k * 31);
+    return { zig: u(1) < P.zig, gun: u(2) < P.gun, sos: u(3) < P.sos, hard: hard,
+             firstZig: (hard ? 100 : 160) + u(4) * 140, side: u(5) < 0.5 ? -1 : 1,
+             delay: (hard ? 360 : 540) + u(6) * 180, from: u(7) * 360 };
+  }
+  function loneShip() { return G && G.lone ? G.convoy.ships.find(m => m.id === 'M1') : null; }
+  function loneSos(m, why) {
+    const L = G.lone;
+    if (!L || !L.sos || L.sosAt != null) return;
+    L.sosAt = G.time + (L.hard ? 20 : 35) + rnd() * 25; L.sosWhy = why;
+  }
+  function updateLone(dt) {
+    const L = G.lone; if (!L || G.outcome) return;
+    const m = loneShip(), b = G.boat; if (!m) return;
+    if (m.alive) {
+      G.convoy.x = m.x; G.convoy.y = m.y;
+      /* 지그재그 — 기준 침로 양쪽으로. 항적을 보고 피하는 중이거나 상한 배는 하지 않는다 */
+      if (L.zig && !m.damaged && !m.sawWake && !m.wakeAlarm) {
+        if (L.nextZig == null) L.nextZig = L.firstZig;
+        if (G.time >= L.nextZig) {
+          L.side = -L.side;
+          m.wakeTurnTo = norm360(G.convoy.course + L.side * (L.hard ? 24 + rnd() * 18 : 18 + rnd() * 14));
+          L.nextZig = G.time + (L.hard ? 210 + rnd() * 150 : 300 + rnd() * 180);
+          L.zigs = (L.zigs || 0) + 1;
+          const c = G.contacts.find(z => z.unitId === m.id);
+          const age = c ? G.time - Math.max(c.acousticUpdatedAt || -999, c.visualUpdatedAt || -999, c.lastUpdate || -999) : 1e9;
+          if (c && age < 60) {       /* 듣고 있거나 보고 있을 때만 안다 */
+            c.solutionConfidence = (c.solutionConfidence || 0) * 0.6;
+            report('P1', 'hydro', c.id + ' 침로를 틀었습니다' + (L.zigs > 1 ? ' — 또 지그재그입니다.' : ' — 지그재그 항해입니다. 다시 재야 합니다.'));
+          }
+        }
+      }
+      const r = dist(b.x, b.y, m.x, m.y);
+      if (L.gun && !L.gunSeen && b.periscope && r < 2600 && G.contacts.some(z => z.unitId === m.id && G.time - (z.visualUpdatedAt || -999) < 5)) {
+        L.gunSeen = true;
+        report('P1', 'exec', '저 배, 고물에 포가 있다 — 무장 상선이다. 물 위로 올라가면 얻어맞는다.');
+      }
+      /* 물 위의 우리를 본다 — 상선 견시는 호위함보다 못하다 */
+      if (isSurfaced(b)) {
+        const see = 7500 * (0.30 + 0.70 * G.weather.vis) * (0.22 + 0.78 * (1 - (G.night || 0)));
+        if (r < see && !L.sawUs && rnd() < (1 - r / see) * dt * 0.05) {
+          L.sawUs = true;
+          report('P0', 'exec', '상선이 우리를 보았다 — 고물을 돌려 달아난다' + (L.gun ? '. 포에 사람이 붙는다!' : '!'));
+          m.wakeTurnTo = bearing(b.x, b.y, m.x, m.y); m.speed = Math.min(m.speed * 1.2, 12 * KNOT);
+          loneSos(m, '우리를 보고');
+        }
+        if (L.gun && L.sawUs && r < see * 1.3) {
+          const g = L.mg || (L.mg = { at: G.time + 25, n: 0 });
+          if (G.time >= g.at) {
+            g.at = G.time + 9; g.n++;
+            const ranging = [0, 0, 0, 0.2, 0.4, 0.6, 0.8][Math.min(6, g.n - 1)];
+            const p = gunHitChance(r, 5200, UB.hullLen || 67, G.night || 0, G.weather.sea, L.hard ? 0.35 : 0.2) * ranging * (m.damaged ? 0.6 : 1);
+            const miss = (1 - p) * 70 + 14;
+            G.splashes.push({ x: b.x + gauss(miss), y: b.y + gauss(miss), t: G.time, from: m.id });
+            if (!G._gunBraked) { G._gunBraked = true; eventBrake({ mode: 'HARD', eventId: 'surfaceGun', reason: '물 위에서 포격을 받고 있습니다' }); }
+            if (rnd() < p) surfaceShellHit(102, 0.8, m, '상선');
+            else if (g.n === 1 || rnd() < 0.2) report('P0', 'exec', '상선이 포를 쏜다 — 물기둥! 잠항하거나 거리를 벌려야 한다.');
+          }
+        }
+      } else if (L.mg) L.mg = null;
+    }
+    if (m.damaged || !m.alive) loneSos(m, '맞고');
+    loneAutoLeave(); loneHunterRun();
+    if (L.sosAt != null && !L.sent && G.time >= L.sosAt) {
+      L.sent = G.time; L.x = m.x; L.y = m.y; L.arriveAt = G.time + L.delay;
+      if (m.wakeTurnTo == null && m.alive && !L.sawUs) m.wakeTurnTo = bearing(b.x, b.y, m.x, m.y);
+      const rr = report('P0', 'exec', '무전실 — 상선이 ' + L.sosWhy + ' SSS 를 친다! 위치까지 불렀다. ' +
+        Math.round(L.delay / 60) + '분쯤이면 구축함이 온다. 그 전에 끝내고 ' + (loneFar() / 1000).toFixed(0) + 'km 는 벌려라 — 물속 속력으로는 못 닿는다.');
+      if (rr) rr.sos = true;
+      replayEvent('SOS', m.x, m.y, '상선의 구조 신호 — 구축함이 오는 중');
+    }
+    if (L.sent && !L.arrived && G.time >= L.arriveAt && L.relief) {
+      const e = L.relief, a = d2r(L.from); L.arrived = G.time; L.relief = null; L.hunterId = e.id;
+      e.x = L.x + Math.sin(a) * 4500; e.y = L.y + Math.cos(a) * 4500; e.homeX = L.x; e.homeY = L.y;
+      e.heading = bearing(e.x, e.y, L.x, L.y); e.speed = Math.min(e.maxSpeed || 12, 20 * KNOT);
+      e.suspicion = 0.7; e.alertState = 'SEARCH'; e.stateSince = G.time; e.clues = []; e.sensorContacts = []; e.sharedContacts = [];
+      addClue(e, L.x + gauss(450), L.y + gauss(450), 'SHARED', L.hard ? 0.5 : 0.4, null);
+      e.searchAnchor = { x: L.x, y: L.y };
+      G.escorts.push(e);
+      if (G.safety) G.safety.everGripped = true;       /* 이제부터는 뿌리쳐야 끝나는 판이다 */
+      report('P0', 'hydro', '고속 스크류! 방위 ' + String(Math.round(bearing(b.x, b.y, e.x, e.y))).padStart(3, '0') + ' — 구축함이 신호를 듣고 달려온다.');
+      eventBrake({ mode: 'BRAKE', cap: 4, eventId: 'reliefArrives', reason: '구축함이 현장으로 달려옵니다' });
+    }
+  }
+  /* 자동임무 — 표적은 가라앉았는데 구축함이 오고 있다. 할 일이 없다고 그 자리에 앉아 있지 않는다 */
+  function loneAutoLeave() {
+    const L = G.lone, am = G.autoMission, b = G.boat, m = loneShip();
+    if (!am || !am.enabled || !L.sent || (m && m.alive) || ['IDLE', 'COMPLETE', 'SURFACE_RUN', 'INTERCEPT', 'CONTACT_LOST'].indexOf(am.state) < 0 || !loneHold()) return;
+    if (G.time < (L.autoAt || 0)) return; L.autoAt = G.time + 20;
+    issueCourseOrder(bearing(L.x, L.y, b.x, b.y), 'AUTOMISSION');
+    issueDepthOrder(L.arrived ? Math.min(100, (UB.safeDepth || 100) - 10) : 60, 'AUTOMISSION');
+    issueSpeedOrder(L.arrived ? 2.5 : 5, 'AUTOMISSION');
+  }
+  /* 달려오는 동안 단서가 낡아 현장에 닿기도 전에 포기하던 것(실측 4분)을 막는다 — 닿을 때까지는 받은 위치가 살아 있다 */
+  function loneHunterRun() {
+    const L = G.lone; if (!L.arrived || L.onScene) return;
+    const e = G.escorts.find(z => z.id === L.hunterId); if (!e || e.sunk) { L.onScene = true; return; }
+    if (dist(e.x, e.y, L.x, L.y) < 900 || G.time - L.arrived > 600 || e.alertState === 'CONTACT') { L.onScene = true; return; }
+    if (G.time < (L.runAt || 0)) return; L.runAt = G.time + 45;
+    addClue(e, L.x, L.y, 'SHARED', L.hard ? 0.5 : 0.4, null);
+    if (e.alertState === 'GIVEUP' || e.alertState === 'UNAWARE') { e.alertState = 'SEARCH'; e.stateSince = G.time; }
+  }
+  function loneFar() { return G.lone && G.lone.hard ? 5000 : 4000; }
+  /* 신호가 나갔으면 「다 잡았으니 끝」이 아니다 — 오기 전에 벌리거나, 온 놈을 떼어 내야 한다 */
+  function loneHold() {
+    const L = G && G.lone, b = G && G.boat; if (!L || L.sosAt == null) return null;
+    if (!L.sent) return '상선이 무전을 치려 한다.';
+    if (!L.arrived) {
+      const d = dist(b.x, b.y, L.x, L.y);
+      return d < loneFar() ? '구조 신호가 나갔다 — 그 자리에서 ' + (loneFar() / 1000).toFixed(0) + 'km 는 벌려야 한다(지금 ' + (d / 1000).toFixed(1) + 'km).' : null;
+    }
+    const e = G.escorts.find(z => z.id === L.hunterId);
+    if (!e || e.sunk) return null;
+    /* 막 나타난 배는 아직 4.5km 밖이다 — 거리만 재면 오자마자 「떼어 냈다」가 된다. 현장을 한 번은 훑게 둔다 */
+    if (G.time - L.arrived < 600) return '구축함이 신호가 나온 자리로 달려오는 중이다.';
+    if (e.alertState === 'GIVEUP') return null;
+    return dist(b.x, b.y, e.x, e.y) < G.safety.farRange || e.alertState === 'CONTACT' ? '신호를 듣고 온 구축함이 아직 가까이 있다.' : null;
+  }
+
   function updateConvoy(dt) {
     for (const m of G.convoy.ships) {
       if (!m.alive) continue;
@@ -16889,8 +17031,8 @@ window.UBOAT = (function () {
     G.stats.missionKills.push({ name: m.name, type: m.shipType, tonnage: m.tonnage,
                                 ko: m.missionKill.ko, prestige: m.missionKill.prestige });
     if (m.missionKill.airStop) G.airStopped = true;
-    report('P0', 'weap', m.name + ' — ' + m.missionKill.ko + '. 격침은 못 해도 **이것으로 임무는 끝났습니다.**');
-    replayEvent('MISSIONKILL', m.x, m.y, m.name + ' 임무 상실');
+    report('P0', 'weap', m.name + ' — ' + m.missionKill.ko + '. 가라앉지는 않았지만 **적함은 더 싸울 수 없습니다.** 무력화 전과입니다.');
+    replayEvent('MISSIONKILL', m.x, m.y, m.name + ' 무력화');
     emit('missionKill', { name: m.name, ko: m.missionKill.ko });
   }
 
@@ -18821,18 +18963,22 @@ window.UBOAT = (function () {
         report('P0', 'exec', '포탄이 스쳤다 — 물기둥이 함교를 덮는다. 여기 오래 있을 수 없다!');
       return;
     }
+    surfaceShellHit(e.gun.mm, e.gun.power, e);
+  }
+  function surfaceShellHit(mm, power, e, by) {
+    const b = G.boat;
     /* ── 명중 ── */
     G.stats.gunTaken = (G.stats.gunTaken || 0) + 1;
-    const heavy = e.gun.mm >= 100;
-    b.hp -= (heavy ? 20 : 14) * (e.gun.power || 1);
+    const heavy = mm >= 100;
+    b.hp -= (heavy ? 20 : 14) * (power || 1);
     /* 압력선체가 뚫렸다 — 이제 깊이 들어갈 수 없다. 이것이 진짜 사형선고다. */
     b.damage.depthCtrl = clamp(b.damage.depthCtrl + (heavy ? 0.34 : 0.22), 0, 1);
     b.damage.engine = clamp(b.damage.engine + (heavy ? 0.16 : 0.10), 0, 1);
     b.gunHoles = (b.gunHoles || 0) + 1;
     G.booms.push({ x: b.x + gauss(6), y: b.y + gauss(6), t: G.time, big: heavy });
-    report('P0', 'exec', '피탄! ' + e.gun.mm + 'mm 가 선체를 뚫었다 — 압력선체 손상. ' +
+    report('P0', 'exec', '피탄! ' + mm + 'mm 가 선체를 뚫었다 — 압력선체 손상. ' +
       '이 상태로는 깊이 들어갈 수 없다!');
-    replayEvent('GUNHIT', b.x, b.y, e.id + ' 포탄 명중 — 압력선체 손상');
+    replayEvent('GUNHIT', b.x, b.y, (by || e.id) + ' 포탄 명중 — 압력선체 손상');
     emit('shock', { hard: true,
       pan: Math.sin(d2r(angleDiff(b.heading, bearing(b.x, b.y, e.x, e.y)))) * 0.88 });
     markSnap('포탄에 맞기 직전');
@@ -19667,7 +19813,7 @@ window.UBOAT = (function () {
   }
   function achievement() {
     if (G.stats.sunkCount > 0) return '전과';
-    if ((G.stats.missionKills || []).length) return '임무 상실';
+    if ((G.stats.missionKills || []).length) return '적함 무력화 전과';
     if (G.convoy.ships.some(s => s.capital) && identQuality() >= 0.6) return '정보';
     return null;
   }
@@ -19956,7 +20102,7 @@ window.UBOAT = (function () {
          **원래 문을 닫아서는 안 된다.** 새 문이 열리지 않는 배치가 있고,
          그때 판이 끝나지 못하면 배는 결국 죽는다(실측 — 층 아래로 내려간
          여덟 판 중 다섯이 그렇게 죽었다). 새 문은 더 **빨리** 열릴 뿐이다. */
-      const ev = openerNotYet() ? null : evadeSuccess() || evadeSuccessSlow() || slipPastSuccess(dt) ||
+      const ev = openerNotYet() || (G.lone && G.lone.arrived && loneHold()) ? null : evadeSuccess() || evadeSuccessSlow() || slipPastSuccess(dt) ||
                  ((safeNow && G.safety.everGripped && G.time > 900) ? classify() : null);
       if (ev) finish(ev.kind, ev.reason);
     }
@@ -19987,11 +20133,13 @@ window.UBOAT = (function () {
     /* ── 칠 것이 남지 않았다 ──
        상선을 다 잡았고 쫓기지도 않는데 제한시간까지 빈 바다를 떠도는 판이 있었다.
        실측에서 EASY/단독선 판의 절반이 50분 넘게 아무 일도 없이 흘렀다. */
-    if (!G.outcome && G.preCombat && G.stats.sunkCount > 0 && !det &&
+    if (!G.outcome && G.preCombat && G.stats.sunkCount > 0 && !det && !loneHold() &&
         G.convoy.ships.length && !G.convoy.ships.some(m => m.alive) &&
         !G.escorts.some(e => !e.sunk && e.alertState === 'CONTACT')) {
       G._doneFor = (G._doneFor || 0) + dt;
-      if (G._doneFor > 60) finish('WIN', '표적을 모두 잡고 물러났다');
+      if (G._doneFor > 60) finish('WIN', G.lone && G.lone.sent
+        ? (G.lone.arrived ? '표적을 잡고, 신호를 듣고 온 구축함도 떼어 냈다' : '표적을 잡고 구축함이 오기 전에 물러났다')
+        : '표적을 모두 잡고 물러났다');
     } else G._doneFor = 0;
 
     /* ── 15분 동안 아무 일도 없으면 그 판은 끝난 판이다 ──
@@ -20035,7 +20183,7 @@ window.UBOAT = (function () {
       const working = autoWorking || manualWorking;
       /* 문턱을 15분에서 7분으로 좁혔다. 다만 실제 접촉·식별·회피가 진행 중인
          판은 닫지 않는다. */
-      if (!openingDecisionProtected() &&
+      if (!openingDecisionProtected() && !loneHold() &&
           G.time - (G.funnel.lastEventAt || 0) > 420 && !det && !working) {
         const achQ = achievement();
         finish(achQ ? 'WIN' : 'DRAW',
@@ -20085,6 +20233,7 @@ window.UBOAT = (function () {
       (e.alertState === 'SEARCH' || e.alertState === 'LOST') &&
       dist(G.boat.x, G.boat.y, e.x, e.y) < G.safety.nearRange);
     if (close) return { ok: false, why: '호위함이 아직 이 부근을 훑고 있다.' };
+    const lh = loneHold(); if (lh) return { ok: false, why: lh };
     if (openerNotYet()) return { ok: false, why: '초계대가 아직 이 구역에 닿지도 않았다 — 놈들이 지나가거나 30분은 버텨야 빠져나온 것이다.' };
     /* v6.94.1 — 초계대 판은 우리를 찾으러 온 배들이다. 따로 정한 숫자를 두지 않고 난이도의 **안전 거리**
        (하 3.2km · 중 4km · 상 4.3km, 이탈 판정이 원래 쓰는 값)를 쓴다. 다만 거리를 두 가지로 잰다 —
@@ -20328,7 +20477,7 @@ window.UBOAT = (function () {
     updateNav(dt);
     updateBoat(dt);
     updateBoatThermoState();             /* 이동 뒤 센서·표시는 새 심도를 읽는다 */
-    updateConvoy(dt);
+    updateConvoy(dt); updateLone(dt);
     updatePassive(dt);
     updateOwnRadar(dt);
     updateTimedSalvo();
@@ -27126,7 +27275,7 @@ window.UBOAT_LEARNING = (function () {
     { term: '도주 예상선', text: '적이 「이쯤으로 달아났겠다」고 짐작해 앞질러 가는 선. 마지막으로 알던 침로에서 뽑아낸다. 능숙한 호위대는 한 척을 여기에 붙인다 — 같은 방향으로만 달아나면 잡힌다.' },
     { term: '확신 단계', text: '식별 결과를 백분율 대신 여섯 마디로 나눈 것. 불명 · 가능성 있음 · 유력 · 높음 · 매우 높음 · 확정에 가까움. 정확한 숫자를 늘 들이대면 해석하는 재미가 사라지기 때문이다.' },
     { term: '모순 (Contradiction)', text: '서로 맞지 않는 증거가 함께 있는 상태. 「아주 큰 선체」와 「고속 경량 스크류」 같은 것이다. 게임은 어느 쪽이 틀렸다고 말하지 않고, **가능한 원인과 다시 볼 곳**만 알려 준다.' },
-    { term: '임무 상실 (Mission kill)', text: '가라앉히지는 못했지만 **하던 일을 못 하게 만든 것**. 전함이 속력을 잃어 전열에서 빠지거나 항공모함이 비행갑판을 잃는 경우다. 사령부는 이것도 성과로 친다.' },
+    { term: '적함 무력화 (Mission kill)', text: '가라앉히지는 못했지만 **하던 일을 못 하게 만든 것**. 전함이 속력을 잃어 전열에서 빠지거나 항공모함이 비행갑판을 잃는 경우다. 사령부는 이것도 성과로 친다.' },
     { term: '세 막', text: '한 판의 구조. 제1막 사냥(접근·식별·판단) · 제2막 혼란(쏜 직후) · 제3막 생환(접촉을 끊고 나가기). 전과 보고에 막마다 쓴 시간이 나온다 — **제3막이 짧다면 그것은 잘한 것이 아니라 운이 좋았던 것**이다.' },
     { term: '함미 발사관 (Stern tube)', de: 'Hecktorpedorohr', text: '배 **뒤쪽**을 향해 달린 어뢰 발사관. 쫓기며 달아나는 중에도 쏠 수 있는 유일한 관이다. 자이로각은 함수관과 정확히 180도 어긋나므로, 함수에 나쁜 각이 함미에는 좋은 각이다. **함수와 함미를 한 번에 쏠 수는 없다.** Type VIIC 1문 · Gato급 4문 · I-15형 없음.' },
     { term: '음향유도어뢰 (Acoustic homing torpedo)', de: 'Zaunkönig (T5)', text: '표적의 프로펠러 소리를 듣고 **스스로 방향을 잡는** 어뢰. 독일 T5(1943년 9월) · 미 Mark 27 「Cutie」. 느린 대신 표적이 피해도 따라간다. **가장 시끄러운 배**를 물기 때문에, 쏜 뒤 자함이 얕고 시끄러우면 이쪽으로 돌아온다 — 쏘고 나면 즉시 깊이 내려가고 속력을 줄이는 것까지가 발사 절차였다.' },
@@ -29171,8 +29320,8 @@ window.Lang.add('en', {
   '함종 식별 · 고가치 공격 · 생환': 'Identify the type · high-value attack · come home',
   '전구 가중치로 조우를 만듭니다. 무엇이 나올지는 붙어 봐야 압니다.':
     'The encounter is drawn by theatre weighting. What turns up, you find out on contact.',
-  '상선 한 척, 드물게 호위 한 척. 절차를 익히기에 가장 좋습니다.':
-    'One merchant, rarely a single escort. The best place to learn the drill.',
+  '상선 한 척. 하 에서는 절차를 익히기에 가장 좋습니다. 중·상 에서는 지그재그로 피하고, 포를 달았거나, 맞으면 구조 신호를 쳐서 구축함을 부릅니다.':
+    "One merchant. On Easy it is the best place to learn the drill. On Normal and Hard she may zigzag, carry a gun, or radio for help and bring a destroyer.",
   '상선 여러 척과 호위망. 무엇을 쏠지, 언제 빠질지가 전부입니다.':
     'Several merchants behind a screen. What to shoot and when to leave is the whole problem.',
   '상선이 없습니다. 전과가 아니라 **살아 나가는 것**이 목표입니다.':
@@ -29620,8 +29769,8 @@ window.Lang.add('ja', {
   '함종 식별 · 고가치 공격 · 생환': '艦種の識別・高価値攻撃・生還',
   '전구 가중치로 조우를 만듭니다. 무엇이 나올지는 붙어 봐야 압니다.':
     '戦域の重みづけで遭遇を作ります。何が出るかは接触してみるまで分かりません。',
-  '상선 한 척, 드물게 호위 한 척. 절차를 익히기에 가장 좋습니다.':
-    '商船一隻、まれに護衛一隻。手順を覚えるのに最も適しています。',
+  '상선 한 척. 하 에서는 절차를 익히기에 가장 좋습니다. 중·상 에서는 지그재그로 피하고, 포를 달았거나, 맞으면 구조 신호를 쳐서 구축함을 부릅니다.':
+    "商船一隻。初級では手順を覚えるのに最適です。中級・上級ではジグザグし、砲を備え、被雷すると救難信号で駆逐艦を呼ぶことがあります。",
   '상선 여러 척과 호위망. 무엇을 쏠지, 언제 빠질지가 전부입니다.':
     '複数の商船と護衛網。何を撃つか、いつ抜けるかが全てです。',
   '상선이 없습니다. 전과가 아니라 **살아 나가는 것**이 목표입니다.':
@@ -30641,7 +30790,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     { id: 'RANDOM', ko: '완전 무작위', task: '상황 적응',
       note: '단독선·호송선단·대잠 초계대·낙오선·희귀 전투함 가운데 하나를 가중 추첨합니다.' },
     { id: 'LONE', ko: '단독선 사냥', task: '접근 · 관측 · 어뢰 기본',
-      ships: 1, escorts: 0, note: '상선 한 척, 드물게 호위 한 척. 절차를 익히기에 가장 좋습니다.' },
+      ships: 1, escorts: 0, note: '상선 한 척. 하 에서는 절차를 익히기에 가장 좋습니다. 중·상 에서는 지그재그로 피하고, 포를 달았거나, 맞으면 구조 신호를 쳐서 구축함을 부릅니다.' },
     { id: 'CONVOY', ko: '호송선단 공격', task: '가치 표적 선택과 이탈',
       ships: 5, escorts: 3, note: '상선 여러 척과 호위망. 무엇을 쏠지, 언제 빠질지가 전부입니다.' },
     { id: 'PATROL', ko: '대잠 초계대 회피', task: '싸우지 않고 접촉 끊기',
@@ -34563,7 +34712,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     /* 격침·손상 가치 */
     let val = Math.min(500, a.sunkTons / 40);
     for (const mk of (a.missionKills || [])) val += 120 * (mk.prestige || 0.5);
-    add('격침 · 손상 가치', val, (a.missionKills || []).length ? '임무 상실 포함' : '');
+    add('격침 · 손상 가치', val, (a.missionKills || []).length ? '적함 무력화 포함' : '');
     /* 생환 */
     /* 초계대 판에서 초계선에 다가가지도 않고 돌아섰다면 살아 돌아온 것은 공이 아니다 */
     const shirk = q && q.scenario === 'PATROL' && a.patrolPassed === false;
@@ -34676,7 +34825,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
         ? row('보조 설정', '난이도 기본에서 변경됨') : '') +
       row('격침', a.sunkCount + '척 · ' + a.sunkTons.toLocaleString() + '톤') +
       ((a.missionKills || []).length
-        ? row('임무 상실', a.missionKills.map(m => m.name + ' — ' + m.ko).join('<br>')) : '') +
+        ? row('적함 무력화', a.missionKills.map(m => m.name + ' — ' + m.ko).join('<br>')) : '') +
       row('어뢰', a.torpFired + '발 발사 / ' + a.torpHit + '발 명중') +
       ((a.gunFired || 0) ? row('갑판포', a.gunFired + '발 발사 / ' + (a.gunHits || 0) + '발 명중') : '') +
       row('폭뢰 피격', a.dcNear + '회 근접') +
@@ -34755,7 +34904,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       CRISIS: LL('위기 발생', 'Crisis', '危機発生'),
       CRISIS_ANS: LL('위기 대응', 'Crisis response', '危機対応'),
       IDENT: LL('판단 저장', 'Assessment saved', '判定保存'),
-      MISSIONKILL: LL('임무 상실', 'Mission kill', '任務遂行不能'),
+      MISSIONKILL: LL('적함 무력화', 'Mission kill', '任務遂行不能'),
       OPEN: LL('개막', 'Opening', '開始'),
       DC: LL('폭뢰 투하', 'Depth charges released', '爆雷投下'),
       DCEND: LL('폭뢰 패턴 종료', 'Depth-charge pattern ended', '爆雷パターン終了'),
@@ -34846,12 +34995,12 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     if (kind === 'PREMATURE' && raw === '어뢰 조기폭발')
       return LL('어뢰 조기폭발', 'Torpedo detonated prematurely', '魚雷が早発');
     if ((kind === 'SINK' || kind === 'HIT' || kind === 'MISSIONKILL') &&
-        (m = raw.match(/^(.+?) (격침|명중\(비침몰\)|임무 상실)(?: \(갑판포\))?$/))) {
+        (m = raw.match(/^(.+?) (격침|명중\(비침몰\)|임무 상실|무력화)(?: \(갑판포\))?$/))) {
       const result = m[2] === '격침'
         ? LL('격침', 'sunk', '撃沈')
         : m[2] === '명중(비침몰)'
           ? LL('명중(비침몰)', 'hit, not sunk', '命中（未沈没）')
-          : LL('임무 상실', 'mission-killed', '任務遂行不能');
+          : LL('무력화', 'mission-killed', '任務遂行不能');
       const gun = /\(갑판포\)$/.test(raw) ? LL(' (갑판포)', ' (deck gun)', '（甲板砲）') : '';
       return repUnitName(m[1]) + ' ' + result + gun;
     }
