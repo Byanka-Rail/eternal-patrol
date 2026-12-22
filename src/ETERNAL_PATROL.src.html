@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.0.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.0.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.0.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.0.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -15975,9 +15975,14 @@ window.UBOAT = (function () {
       L.sent = G.time; L.x = m.x; L.y = m.y; L.arriveAt = G.time + L.delay;
       if (m.wakeTurnTo == null && m.alive && !L.sawUs) m.wakeTurnTo = bearing(b.x, b.y, m.x, m.y);
       const rr = report('P0', 'exec', '무전실 — 상선이 ' + L.sosWhy + ' SSS 를 친다! 위치까지 불렀다. ' +
-        Math.round(L.delay / 60) + '분쯤이면 구축함이 온다. 그 전에 끝내고 ' + (loneFar() / 1000).toFixed(0) + 'km 는 벌려라 — 물속 속력으로는 못 닿는다.');
+        Math.round(L.delay / 60) + '분쯤이면 구축함이 온다. 그 전에 끝내고 ' + (loneFar() / 1000).toFixed(1) + 'km 는 벌려라 — 물 위로 달려야 닿는다.');
       if (rr) rr.sos = true;
       replayEvent('SOS', m.x, m.y, '상선의 구조 신호 — 구축함이 오는 중');
+    }
+    /* 표적을 잡고 먼저 벌렸으면 이긴 달리기다 — 판이 닫히는 1분 사이에 구축함이 끼어들지 않는다 */
+    if (L.sent && !L.arrived && L.relief && !m.alive && dist(b.x, b.y, L.x, L.y) >= loneFar()) {
+      L.relief = null; L.cleared = true;
+      report('P1', 'exec', '충분히 벌렸다 — 구축함이 와도 빈 바다만 훑을 것이다.');
     }
     if (L.sent && !L.arrived && G.time >= L.arriveAt && L.relief) {
       const e = L.relief, a = d2r(L.from); L.arrived = G.time; L.relief = null; L.hunterId = e.id;
@@ -16010,14 +16015,16 @@ window.UBOAT = (function () {
     addClue(e, L.x, L.y, 'SHARED', L.hard ? 0.5 : 0.4, null);
     if (e.alertState === 'GIVEUP' || e.alertState === 'UNAWARE') { e.alertState = 'SEARCH'; e.stateSince = G.time; }
   }
-  function loneFar() { return G.lone && G.lone.hard ? 5000 : 4000; }
+  /* v7.0.1 — 물 위로 달리면(17노트 ≈ 분당 520m) 닿을 수 있는 거리여야 한다. 상 5km 는 전속으로도 늦었다(실측) */
+  function loneFar() { return G.lone && G.lone.hard ? 3500 : 4000; }
   /* 신호가 나갔으면 「다 잡았으니 끝」이 아니다 — 오기 전에 벌리거나, 온 놈을 떼어 내야 한다 */
   function loneHold() {
     const L = G && G.lone, b = G && G.boat; if (!L || L.sosAt == null) return null;
     if (!L.sent) return '상선이 무전을 치려 한다.';
+    if (L.cleared) return null;
     if (!L.arrived) {
       const d = dist(b.x, b.y, L.x, L.y);
-      return d < loneFar() ? '구조 신호가 나갔다 — 그 자리에서 ' + (loneFar() / 1000).toFixed(0) + 'km 는 벌려야 한다(지금 ' + (d / 1000).toFixed(1) + 'km).' : null;
+      return d < loneFar() ? '구조 신호가 나갔다 — 그 자리에서 ' + (loneFar() / 1000).toFixed(1) + 'km 는 벌려야 한다(지금 ' + (d / 1000).toFixed(1) + 'km).' : null;
     }
     const e = G.escorts.find(z => z.id === L.hunterId);
     if (!e || e.sunk) return null;
