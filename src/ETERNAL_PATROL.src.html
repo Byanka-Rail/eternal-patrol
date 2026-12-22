@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.0.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.0.1';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.1.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.1.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -1153,6 +1153,7 @@
   #log .rep.actionable{ cursor:pointer; border-radius:4px; padding-left:3px; padding-right:3px; }
   #log .rep.actionable:active{ background:var(--selBg); }
   #repFilter{ margin-bottom:6px; }
+  #log .rep.quiet{ opacity:.62; }
 
   /* ── 탭바 ── */
   #tabs{ flex:0 0 auto; display:grid; grid-template-columns:repeat(4,1fr);
@@ -2123,9 +2124,10 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <div class="card">
 <h3>함내 통화</h3>
 <div class="row" id="repFilter">
-<button class="tiny on" data-pri="ALL">전체</button>
+<button class="tiny on" data-pri="ALL">주요</button>
 <button class="tiny" data-pri="P0">즉시 개입</button>
 <button class="tiny" data-pri="P1">전술</button>
+<button class="tiny" data-pri="EVERY">모두</button>
 </div>
 <div id="log"></div>
 </div>
@@ -14381,6 +14383,56 @@ window.UBOAT = (function () {
     if (f.majorEvents.length > 400) f.majorEvents.splice(0, 200);
   }
 
+  /* ══════ v7.1 반복 보고는 조용히 ══════
+     실측(중 16판) — 호송선단 한 판에 보고가 많게는 388건, 그중 6할이 회전수·방위 안정·심속 도달·커짐/작아짐·
+     같은 경고의 되풀이였다. 정작 들어야 할 줄이 묻힌다. 버리지는 않는다 — 기록과 판정에는 그대로 남고(quiet),
+     화면 목록·말풍선·음성에서만 뺀다. 접촉의 값은 접촉 카드가 늘 보여 준다. 「모두」를 누르면 전부 보인다.
+     돌려주는 값: null = 규칙 없음(늘 말한다) · true = 조용히 · false = 말한다 */
+  function reportQuiet(text) {
+    const S = G._said || (G._said = {}), now = G.time;
+    /* cool 초 안에 같은 갈래를 이미 말했으면 조용히. same(prev) 가 거짓이면(값이 달라졌으면) 말한다 */
+    const gate = (key, cool, val, same) => {
+      const p = S[key];
+      if (p && now - p.t < cool && (!same || same(p.v))) return true;
+      S[key] = { t: now, v: val }; return false;
+    };
+    let m;
+    const src = k => (G.orders && G.orders[k] && G.orders[k].source) || 'PLAYER';
+    /* 함장이 고른 접촉(또는 자동임무의 표적)이 아니면 회전수·커짐/작아짐은 카드에만 적는다 */
+    const minded = id => id === G.selectedContactId || !!(G.autoMission && G.autoMission.enabled && G.autoMission.targetContactId === id);
+    if ((m = text.match(/^신규 접촉 (C\d+) — 방위 \d+도, (.+?)\./))) { S['hear:' + m[1]] = { t: now, v: m[2] }; return false; }
+    if (/^목표 심도 \d+m 도달/.test(text)) return src('depth') === 'AUTOMISSION' || src('depth') === 'AUTOCREW';
+    if (/^명령 속력 [\d.]+kn 도달/.test(text)) return src('speed') === 'AUTOMISSION' || src('speed') === 'AUTOCREW';
+    if ((m = text.match(/^(C\d+) 축 회전수 .*?([\d.]+)(?:노트쯤|kn)/)))
+      /* 같은 배도 셀 때마다 몇 노트씩 흔들린다 — 달라졌어도 5분에 한 번까지만 */
+      return !minded(m[1]) || (S['rpm:' + m[1]] && now - S['rpm:' + m[1]].t < 300) || gate('rpm:' + m[1], 1e9, +m[2], v => Math.abs(v - m[2]) < 2.5);
+    if ((m = text.match(/^(C\d+) 신호가 (커|작)/))) {
+      const c = G.contacts.find(z => z.id === m[1]); if (c) c.heardTrend = { dir: m[2] === '커' ? 1 : -1, t: now };
+      return !minded(m[1]) || gate('trend:' + m[1] + m[2], 420);
+    }
+    if ((m = text.match(/^(C\d+) (?:집중 청음 (?:개시|완료)|방위 안정)/))) {
+      const h = G.hydroFocus;
+      if (h && h.manual && h.contactId === m[1]) return false;      /* 함장이 시킨 청음은 끝까지 보고한다 */
+      return true;
+    }
+    if ((m = text.match(/^(C\d+) 방위 \d+도, (.+?)\. 계속 듣겠습니다/)))
+      return gate('hear:' + m[1], 1e9, m[2], v => v === m[2]);
+    if ((m = text.match(/^(C\d+) — (상선|호위함)으로 봅니다/)))
+      return gate('class:' + m[1], 1e9, m[2], v => v === m[2]);
+    if ((m = text.match(/^(C\d+) (접촉이 끊겼습니다|접촉 재획득)/))) return gate(m[2] + m[1], 240);
+    if ((m = text.match(/^(C\d+) 해법이 낡았습니다/))) return gate('stale:' + m[1], 240);
+    if ((m = text.match(/^(C\d+) 해법 신뢰도 .*사격 준비됐습니다/))) return gate('ready:' + m[1], 180);
+    if (/^적 추진음이 지나쳤습니다/.test(text)) return gate('passed', 300);
+    if (/^적 추진음이 갈라집니다/.test(text)) return gate('split', 300);
+    if (/^접촉들이 호송대 쪽으로 멀어집니다/.test(text)) return gate('leaving', 300);
+    if (/^자함 소음이 큽니다/.test(text)) return gate('ownnoise', 420);
+    if (/접촉이 우리 쪽으로 고정되고 있습니다|^능동 탐신음이 반복됩니다/.test(text)) return gate('grip', 150);
+    if ((m = text.match(/^심도 (\d+)m — (?:안전심도 한계|더 내려가면)/)))
+      return gate('deep', 300, +m[1], v => m[1] - v < 10);
+    if ((m = text.match(/^자동임무 — ([^(.]+)/))) return gate('auto:' + m[1].trim(), 150);
+    if (/^표적 재평가 —/.test(text)) return gate('retarget', 90);
+    return null;
+  }
   function report(priority, who, text, opts) {
     if (!G) return null;
     opts = opts || {};
@@ -14397,10 +14449,11 @@ window.UBOAT = (function () {
       priority: priority, who: who, text: text,
       tag: opts.tag || null, seen: false,
     };
+    if (reportQuiet(text)) r.quiet = true;
     G.reports.unshift(r);
-    if (G.reports.length > 80) G.reports.pop();
+    if (G.reports.length > 240) G.reports.pop();
     const label = WHO_LABEL[who] || '';
-    logMsg((label ? label + ': ' : '') + text, priority === 'P0' ? 'warn' : who);
+    if (!r.quiet) logMsg((label ? label + ': ' : '') + text, priority === 'P0' ? 'warn' : who);
     /* ── 보고는 보고만 한다 ──
        **보고의 중요도와 시간제어는 다른 것이다.** 예전에는 P1 이라는 이유만으로
        배율이 ×4 로 떨어졌고, 자동임무는 상태가 바뀔 때마다 P1 을 냈다.
@@ -14410,7 +14463,7 @@ window.UBOAT = (function () {
     /* v6.24.3 — 시뮬레이션은 음성 엔진을 모른다.
        APK가 제공한 선택형 브리지가 있을 때만 현재 보고를 넘기고,
        웹판/미설치/오류에서는 텍스트 보고만 그대로 남는다. */
-    try { if (window.EPVoice && window.EPVoice.onReport) window.EPVoice.onReport(r); } catch (e) {}
+    if (!r.quiet) try { if (window.EPVoice && window.EPVoice.onReport) window.EPVoice.onReport(r); } catch (e) {}
     return r;
   }
 
@@ -29079,7 +29132,7 @@ window.Lang.add('en', {
   '청음': 'Hydrophone', '해도': 'Chart', '단면': 'Section', '접촉': 'Contacts',
   '전술': 'Tactical', '방침': 'Posture', '균형': 'Balanced', '은신': 'Stealth',
   '이탈': 'Withdraw', '닫기': 'Close', '취소': 'Cancel', '확인': 'Acknowledge',
-  '계속': 'Continue', '돌아가기': 'Back', '전체': 'All', '수동': 'Manual',
+  '계속': 'Continue', '돌아가기': 'Back', '전체': 'All', '주요': 'Main', '모두': 'Everything', '수동': 'Manual',
   '정상': 'Normal', '정지': 'Stop', '켜짐': 'On', '위': 'Above', '실제': 'Actual',
 
   /* ── 청음 ── */
@@ -29529,7 +29582,7 @@ window.Lang.add('ja', {
   '청음': '聴音', '해도': '海図', '단면': '断面', '접촉': '接触',
   '전술': '戦術', '방침': '方針', '균형': '均衡', '은신': '隠密',
   '이탈': '離脱', '닫기': '閉じる', '취소': '取消', '확인': '確認',
-  '계속': '続ける', '돌아가기': '戻る', '전체': '全体', '수동': '手動',
+  '계속': '続ける', '돌아가기': '戻る', '전체': '全体', '주요': '主要', '모두': 'すべて', '수동': '手動',
   '정상': '正常', '정지': '停止', '켜짐': '入', '위': '上', '실제': '実際',
 
   /* ── 청음 ── */
@@ -34449,7 +34502,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
   function renderBrief() {
     const g = U.state(); if (!g) return;
     const m = g.autoMission;
-    const p0 = g.reports.find(r => r.priority === 'P0' && !r.resolved && g.time - r.t < 25 &&
+    const p0 = g.reports.find(r => r.priority === 'P0' && !r.resolved && !r.quiet && g.time - r.t < 25 &&
       !(/접근 방법을 정해 주십시오/.test(r.text || '') && !g.pendingDecision));
     const activeTorps = (g.torpedoes || []).filter(t => !t.dead);
     const asw = aswSituation(g);
@@ -34576,7 +34629,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
              (best ? LL(' · 가장 강한 신호 ', ' · strongest ', ' · 最強信号 ') + best.id + ' ' +
              String(Math.round(best.bearing)).padStart(3, '0') + '°' : '')
              : LL('들리는 것이 없다', 'No contacts heard', '接触音なし');
-      const r = g.reports.filter(x => g.time - x.t < 60).slice(-1)[0];
+      const r = g.reports.find(x => !x.quiet && g.time - x.t < 60);   /* 가장 새것 — 예전엔 60초 안에서 가장 묵은 줄을 골랐다 */
       sub = r ? r.text : stationLine();
       route = r ? routeForSituation(r.text, r.who) : (best ? 'chart' : 'hydro');
       $('brief').className = '';
@@ -35627,7 +35680,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       c.id + ':' + Math.round(c.bearing) + ':' + Math.round(c.strength * 40) + ':' +
       (c.courseEstimate != null ? Math.round(c.courseEstimate) : '') + ':' +
       (c.rangeEstimate != null ? Math.round(c.rangeEstimate / 25) : '') + ':' +
-      (c.ident && c.ident.broad ? c.ident.broad + Math.round((c.ident.broadP || 0) * 50) : '')
+      (c.ident && c.ident.broad ? c.ident.broad + Math.round((c.ident.broadP || 0) * 50) : '') + ':' + (c.shaftRpm || '') +
+      (c.heardTrend && g.time - c.heardTrend.t < 240 ? c.heardTrend.dir : '')
     ).join(',');
     if (box.dataset.stamp === stamp) return;
     box.dataset.stamp = stamp;
@@ -35640,6 +35694,9 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
          침로는 여전히 모르지만 속력은 눈 없이도 말할 수 있다. */
       const rpmTxt = c.shaftRpm != null
         ? LL('축 ' + c.shaftRpm + 'rpm · 약 ' + c.shaftSpeedKn.toFixed(1) + 'kn', 'shaft ' + c.shaftRpm + ' rpm · about ' + c.shaftSpeedKn.toFixed(1) + ' kn', '軸 ' + c.shaftRpm + 'rpm・約 ' + c.shaftSpeedKn.toFixed(1) + 'kt') : null;
+      const tr = c.heardTrend && g.time - c.heardTrend.t < 240 ? c.heardTrend.dir : 0;   /* v7.1 — 말로 되풀이하던 「커집니다/작아집니다」 */
+      const trTxt = tr > 0 ? LL(' · ▲ 다가옴', ' · ▲ closing', '・▲ 接近') : tr < 0 ? LL(' · ▼ 멀어짐', ' · ▼ opening', '・▼ 離遠') : '';
+      const rpmTail = c.courseEstimate != null && c.shaftRpm != null ? ' · ' + c.shaftRpm + 'rpm' : '';
       const sol = c.courseEstimate != null
         ? LL('침로 ' + c.courseEstimate.toFixed(0) + '° · ' + (c.speedEstimate / KNOT).toFixed(1) + 'kn', 'course ' + c.courseEstimate.toFixed(0) + '° · ' + (c.speedEstimate / KNOT).toFixed(1) + ' kn', '針路 ' + c.courseEstimate.toFixed(0) + '°・' + (c.speedEstimate / KNOT).toFixed(1) + 'kt')
         : (rpmTxt || (c.rangeEstimate != null ? LL('거리 ' + Math.round(c.rangeEstimate) + 'm', 'range ' + Math.round(c.rangeEstimate) + ' m', '距離 ' + Math.round(c.rangeEstimate) + 'm') : prop));
@@ -35652,7 +35709,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       return '<div class="citem' + (ui.sel === c.id ? ' sel' : '') + '" data-c="' + c.id + '">' +
              '<div class="cid">' + c.id + '</div>' +
              '<div class="cb">' + c.bearing.toFixed(0).padStart(3, '0') + '°' + berr + '</div>' +
-             '<div class="cm">' + known + ' · ' + sol + focusTxt +
+             '<div class="cm">' + known + ' · ' + sol + rpmTail + trTxt + focusTxt +
              '<div class="bar"><i style="width:' + Math.round(c.strength * 100) + '%"></i></div></div>' +
              '<button type="button" class="cdet" aria-label="' + LL('세부 정보', 'Details', '詳細') + '">›</button></div>';
     }).join('');
@@ -42705,22 +42762,24 @@ window.EPSpeech = (function(){
                    weap: '어뢰사관', eng: '기관장', dc: '손상통제' };
   function renderLog() {
     const g = U.state(); if (!g) return;
-    const key = window.Lang.get() + ':' + g.reports.length + ':' + ui.repFilter + ':' + g.log.length;
+    /* 길이만 보면 80줄이 찬 뒤로 목록이 멈춘다 — 맨 위 보고의 번호를 함께 본다 */
+    const key = window.Lang.get() + ':' + (g.reports[0] ? g.reports[0].id : '') + ':' + g.reports.length + ':' + ui.repFilter + ':' + g.log.length;
     if (key === lastLog) return;
     lastLog = key;
     const clock = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' +
                        String(Math.floor(t % 60)).padStart(2, '0');
     let rows = g.reports;
-    if (ui.repFilter !== 'ALL') rows = rows.filter(r => r.priority === ui.repFilter);
+    if (ui.repFilter !== 'EVERY') rows = rows.filter(r => !r.quiet);
+    if (ui.repFilter !== 'ALL' && ui.repFilter !== 'EVERY') rows = rows.filter(r => r.priority === ui.repFilter);
     if (!rows.length && ui.repFilter === 'ALL') {
       $('log').innerHTML = g.log.slice(0, 20).map(l =>
         '<div class="' + l.who + '">' + clock(l.t) + ' <b>' + LR(l.text) + '</b></div>').join('');
       return;
     }
-    $('log').innerHTML = rows.slice(0, 24).map(r => {
+    $('log').innerHTML = rows.slice(0, ui.repFilter === 'EVERY' ? 80 : 24).map(r => {
       const route = routeForSituation(r.text, r.who);
       const cid = contactIdFromText(r.text);
-      return '<div class="rep ' + r.priority + ' actionable" data-route="' + route + '"' +
+      return '<div class="rep ' + r.priority + (r.quiet ? ' quiet' : '') + ' actionable" data-route="' + route + '"' +
         (cid ? ' data-contact="' + cid + '"' : '') + ' title="' +
         LL('관련 조작 화면으로 이동', 'Open the relevant controls', '関連操作画面へ') + '">' +
         '<span class="rt">' + clock(r.t) + '</span>' +
@@ -56539,7 +56598,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     return { who: r.who, text: t };
   }
   function add(r){
-    if (!r || !r.who || r.who === 'obs') return;
+    if (!r || !r.who || r.who === 'obs' || r.quiet) return;
     if (r.priority !== 'P0' && r.priority !== 'P1') return;
     const s = short(r); if (!s || !s.text) return;
     LIST.push({ who: s.who, text: s.text, pri: r.priority, at: performance.now() });
