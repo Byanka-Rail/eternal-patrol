@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v6.98.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='6.98.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v6.99.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='6.99.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -9348,7 +9348,7 @@ window.AutoCrew = (function () {
      명령을 바꾸지 않는다. 위험은 먼저 보고한다(8.3). */
   function nav(inp, mem, out) {
     const own = inp.own;
-    if (own.battery < 0.25 && !mem._batSaid) {
+    if (own.battery < 0.25 && own.depth > 5 && !mem._batSaid) {   /* 물 위에서 충전 중이면 할 말이 아니다 */
       mem._batSaid = true;
       out.push({ type: 'report', priority: 'P1', who: 'nav',
         text: '배터리 ' + Math.round(own.battery * 100) + '% 남았습니다. 속력을 줄이면 오래 갑니다.' });
@@ -13980,9 +13980,18 @@ window.UBOAT = (function () {
     if (!G.escorts.length) OPN = null;
     if (OPN === 'AIR_APPROACH' && G.convoy.ships.length < 2) OPN = null;
     G.opener = OPN || null;
-    const surfaceStart = (b, kn) => {
-      b.depth = 0; b.targetDepth = 0; b.periscope = false; b.snorkel = false;
-      b.speed = kn * KNOT; b.targetSpeed = kn * KNOT; b.silent = false;
+    /* v6.99 — 배의 상태뿐 아니라 **명령**도 물 위 항해로 적는다. 예전엔 속력 명령이 「저속」, 침로 명령이 250° 로 남아
+       15노트로 연 판이 1~2분 만에 2.5노트로 주저앉았다(실측 4판). */
+    const surfaceStart = (b, tgId) => {
+      b.depth = 0; b.targetDepth = 0; b.periscope = false; b.snorkel = false; b.silent = false;
+      const tg = TELEGRAPH.find(t => t.id === tgId), kn = telegraphKn(tg, b);
+      b.speed = b.targetSpeed = kn * KNOT;
+      Object.assign(G.orders.speed, { value: kn * KNOT, telegraph: tgId, source: 'PLAYER', issuedAt: G.time });
+      Object.assign(G.orders.heading, { value: Math.round(b.heading), source: 'PLAYER', issuedAt: G.time });
+      G.orders.depth.preset = 'SURFACE';
+      /* 사전 판정이 남긴 「잠항한 채 기다린다」·「스쳤다」 같은 보고는 이 판의 이야기가 아니다 */
+      G.reports = G.reports.filter(r => !/잠항한 채|소리를 죽이고|우리를 스쳤다/.test(r.text || ''));
+      G.startState = null; G.escortGrace = Math.max(G.escortGrace || 0, 0);
       if (b.wake) b.wake.length = 0;
       G._belowThermo = false;
       if (G.orders && G.orders.depth) G.orders.depth.value = 0;
@@ -14004,20 +14013,21 @@ window.UBOAT = (function () {
       const R0 = 7000 + rnd() * 2500;
       const q = keepAway(cx + Math.sin(ang) * R0, cy + Math.cos(ang) * R0, 6500);
       b.x = q[0]; b.y = q[1];
-      b.battery = Math.min(b.battery, 0.20 + rnd() * 0.15);
+      b.battery = Math.min(b.battery, 0.15 + rnd() * 0.08);
       b.heading = b.targetHeading = norm360(r2d(ang) + gauss(40));
-      surfaceStart(b, 6);
+      surfaceStart(b, 'CREEP');
     } else if (OPN === 'AIR_APPROACH') {
       const b = G.boat, cr = d2r(G.convoy.course), cxc = G.convoy.x || 0, cyc = G.convoy.y || 0, lead = dist(b.x, b.y, cxc, cyc);
       /* 선단 진로 위 앞쪽 한 점을 향해 달리고 있었다 */
       const aimX = cxc + Math.sin(cr) * (lead * 0.55), aimY = cyc + Math.cos(cr) * (lead * 0.55);
       b.heading = b.targetHeading = norm360(bearing(b.x, b.y, aimX, aimY));
-      surfaceStart(b, Math.min(15, (UB.surfaceSpeed || 8) / KNOT * 0.9));
-      /* 호위는 아직 우리를 모른다 — 사전 판정이 「일찍 들킴」을 냈어도 물 위 접근 판의 이야기와 맞지 않는다 */
-      for (const e of G.escorts) {
-        e.suspicion = 0; e.alertState = 'UNAWARE'; e.clues = []; e.searchAnchor = null;
-        e.sensorContacts = []; e.sharedContacts = [];
-      }
+      surfaceStart(b, 'FULL');
+    }
+    /* 호위는 아직 우리를 모른다 — 사전 판정이 「일찍 들킴」을 냈어도 물 위에서 여는 판의 이야기와 맞지 않는다.
+       (충전 판의 초계대는 바로 아래에서 넓은 구역 단서만 새로 받는다) */
+    if (OPN) for (const e of G.escorts) {
+      e.suspicion = 0; e.alertState = 'UNAWARE'; e.clues = []; e.searchAnchor = null;
+      e.sensorContacts = []; e.sharedContacts = [];
     }
     /* 자리를 옮겼으면 쥐고 있던 접촉도 새 자리에서 다시 잰다 — 옛 자리의 방위가 남으면 엉뚱한 곳을 쫓는다 */
     if (OPN === 'NIGHT_CHARGE') for (const c of G.contacts) {
@@ -14043,12 +14053,16 @@ window.UBOAT = (function () {
          정확하면 자동 회피로도 3분의 2가 죽었다(실측 6판 중 4판). 첫 단서는 흐리게 준다. */
       const hard = opts.difficulty === 'HARD' || HC.all === false;
       const nc = G.opener === 'NIGHT_CHARGE';            /* 밤 충전 판 — 넓은 구역만 안다 */
-      const sig = Math.max(HC.clue || 550, hard ? 800 : 0, nc ? 2200 : 0);
-      const dx = gauss(sig), dy = gauss(sig);
+      const sig = Math.max(HC.clue || 550, hard ? 800 : 0, nc ? 3500 : 0);
+      let dx = gauss(sig), dy = gauss(sig);
+      if (nc) {        /* 훑는 구역의 한복판은 우리에게서 3~5km 어긋나 있다 — 바로 찾아오지 않는다 */
+        const m = Math.hypot(dx, dy) || 1, want = clamp(m, 3000, 5000);
+        dx *= want / m; dy *= want / m;
+      }
       live.forEach((e, i) => {
         if (hard && i > 0) return;                         /* 상급: 첫 배만 단서를 쥐고, 나머지는 무전으로 나중에 받는다 */
         const share = i === 0 ? 1 : (i === 1 ? 0.8 : 0.6);
-        const c0 = Math.min(HC.conf || 0.5, hard ? 0.36 : 1, nc ? 0.32 : 1);
+        const c0 = Math.min(HC.conf || 0.5, hard ? 0.36 : 1, nc ? 0.24 : 1);
         const cl = addClue(e, G.boat.x + dx, G.boat.y + dy, HC.cause === 'HFDF' ? 'HFDF' : 'SHARED', c0 * share, null);
         e.suspicion = clamp(Math.max(e.suspicion || 0, c0 * 0.9 * share), 0, 1);
         e.searchAnchor = { x: cl.x, y: cl.y, heading: norm360(bearing(e.x, e.y, cl.x, cl.y)), t: G.time };
@@ -14061,7 +14075,7 @@ window.UBOAT = (function () {
         HFDF: '보고 전파를 잡혔다 — 방향은 맞지만 거리는 모를 것이다. 조용히 벌린다.',
         SHORE: '연안 작전이 알려졌다 — 수색대가 몰려온다. 뿌리치고 빠져나간다.',
       };
-      if (nc) report('P0', 'exec', '야간 충전 중 — 전지 ' + Math.round(G.boat.battery * 100) + '%. 초계대가 수 km 밖을 넓게 훑고 있다. 견시 경계, 경보기 켜 둬.');
+      if (nc) report('P0', 'exec', '야간 충전 중 — 전지 ' + Math.round(G.boat.battery * 100) + '%, 분당 2%씩 찬다. 초계대는 수 km 밖을 넓게 훑고 있다. 오래 버틸수록 물속에서 길게 견딘다.');
       else report('P0', 'exec', (opts.huntCause && opts.huntCause.hoursAgo != null ? opts.huntCause.hoursAgo.toFixed(0) + '시간 전 일 — ' : '') + (OPEN[HC.cause] || OPEN.AIR));
     }
     /* v6.96 — 초계대 판의 셋 중 하나쯤(항공기 목격으로 시작한 판이면 그보다 조금 자주)에는 초계기가 있다 */
@@ -14086,13 +14100,14 @@ window.UBOAT = (function () {
         A.ax = (G.convoy.x || 0) + Math.sin(cr) * 6000 + gauss(2500); A.ay = (G.convoy.y || 0) + Math.cos(cr) * 6000 + gauss(2500);
       }
       A.hd = bearing(A.x, A.y, A.ax, A.ay); A.mode = 'TRANSIT';
-      if (!nc && r0 > warnR) {       /* 경보기 거리 밖 — 견시가 먼저 봤다 */
+      if (!nc) report('P1', 'exec', '수상 항해 중 — 선단까지 ' + (Math.hypot(b.x - (G.convoy.x || 0), b.y - (G.convoy.y || 0)) / 1000).toFixed(0) + 'km. 진로 앞을 잡으러 달리는 중이다.');
+      if (!nc && r0 > warnR) {       /* 경보기 거리 밖(또는 경보기 없음) — 무전실이 엄호기의 교신을 먼저 잡았다. 밤에 10km 밖 항공기는 눈에 안 보인다 */
         A.warned = G.time;
-        const rr = report('P0', 'exec', '견시 — 항공기! 방위 ' + String(Math.round(bearing(b.x, b.y, A.x, A.y))).padStart(3, '0') + ', ' + (r0 / 1000).toFixed(1) + 'km! 아직 우릴 못 본 것 같다.');
+        const tb = norm360(bearing(b.x, b.y, A.x, A.y) + gauss(12));
+        A.sense = { kind: 'BEARING', src: 'RADIO', brg: tb, half: 25, t: G.time, hold: G.time + 60 };
+        const rr = report('P0', 'exec', '무전실 — 선단 엄호기 교신! 방위 ' + String(Math.round(tb)).padStart(3, '0') + ' 쪽, ' + Math.round(r0 / 1000) + 'km 안팎. 아직 우릴 못 봤다.');
         if (rr) rr.air = true;
-        if (G.autoMission && G.autoMission.enabled) crashDive();
       }
-      if (!nc) report('P0', 'exec', '수상 항해 중 — 선단까지 ' + (Math.hypot(b.x - (G.convoy.x || 0), b.y - (G.convoy.y || 0)) / 1000).toFixed(0) + 'km. 진로 앞을 잡으러 달리는 중이다.');
     } else if ((opts.scenario === 'PATROL' || opts.encounterKind === 'PATROL') && G.escorts.length &&
         rnd() < (HC && HC.cause === 'AIR' ? 0.35 : 0.25) * (opts.airMul != null ? opts.airMul : 1))
       spawnAircraft();
@@ -15790,7 +15805,10 @@ window.UBOAT = (function () {
     }
     const charging = isCharging(b);
     if (charging) {
-      const rate = 1 / ((UB.chargeHours || 4.5) * ((G.refit && G.refit.chargeMul) || 1) * 3600) * (isSnorkeling(b) ? 0.6 : 1);
+      /* v6.99 야간 충전 판 — 실제 속도(4.5시간에 가득)로는 5분에 2%p 라 「조금 더 버틸까」가 고민이 못 된다.
+         이 판에서만 분당 약 2%p 로 당긴다(게임 규칙). 물속 정숙 소모가 분당 0.7%p 쯤이니 1분 버티면 3분을 번다. */
+      const nc = G.opener === 'NIGHT_CHARGE' && isSurfaced(b);
+      const rate = nc ? 0.02 / 60 : 1 / ((UB.chargeHours || 4.5) * ((G.refit && G.refit.chargeMul) || 1) * 3600) * (isSnorkeling(b) ? 0.6 : 1);
       const was = b.battery;
       b.battery = clamp(b.battery + rate * dt, 0, 1);
       if (was < 1 && b.battery >= 1) report('P2', 'eng', '전지 충전 완료.');
@@ -16719,7 +16737,7 @@ window.UBOAT = (function () {
     }
     if (b.damage.engine > 0.35) openCrisis('ENGINE', '기관 손상');
     if ((b.damage.sensor || 0) > 0.3) openCrisis('SENSOR', '청음기 손상');
-    if (b.battery < 0.22) openCrisis('BATTERY', '전지 부족');
+    if (b.battery < 0.22 && !isCharging(b)) openCrisis('BATTERY', '전지 부족');
     if (b.air < 0.30) openCrisis('AIR', '함내 공기');
   }
 
@@ -19265,7 +19283,7 @@ window.UBOAT = (function () {
     G.air = Object.assign(P, {
       x: G.boat.x + Math.cos(ang) * r0, y: G.boat.y + Math.sin(ang) * r0, hd: 0, spd: 58,
       ax, ay, leg: 0, legLen: 1800, wp: null, mode: 'TRANSIT',
-      leaveAt: G.time + 2700 + rnd() * 2400,
+      sense: null, leaveAt: G.time + 2700 + rnd() * 2400,
       seenUntil: -1e9, seenX: 0, seenY: 0, warned: -1e9, crossUntil: -1e9,
       madCool: -1e9, drops: 0, gone: false, tick: 0, mx: 0, my: 0, markUntil: 0,
     });
@@ -19351,6 +19369,18 @@ window.UBOAT = (function () {
         /* 경보기가 없거나 침묵해도 — 밤바다에선 엔진 소리가 먼저 온다. 방위는 대강이다 */
         airWarn('견시 — 항공기 엔진 소리! 방위 ' + String(Math.round(norm360(bearing(b.x, b.y, A.x, A.y) + gauss(20)))).padStart(3, '0') + ' 쪽! 잠항!');
       }
+    }
+    /* v6.99 — 경보기·귀가 아는 만큼만 해도에 남긴다. SD 는 거리만(방위 모름), Metox 는 대강의 방위와 세기(거리 모름),
+       Naxos 는 「가깝다」뿐, 엔진 소리는 대강의 방위. 눈으로 보면 비로소 자리가 찍힌다. */
+    if (surf && A.mode !== 'LEAVE') {
+      const keep = A.sense && G.time < (A.sense.hold || 0) ? A.sense : null;
+      const tb = bearing(b.x, b.y, A.x, A.y);
+      const brgOf = (src, sd) => (keep && keep.src === src) ? { brg: keep.brg, hold: keep.hold } : { brg: norm360(tb + gauss(sd)), hold: G.time + 20 };
+      if (A.rwr === 'SD' && r < 18000) A.sense = { kind: 'RANGE', src: 'SD', r: Math.round(r / 500) * 500, t: G.time };
+      else if (A.rwr === 'METOX' && A.radar === 'METRIC' && r < 26000)
+        A.sense = Object.assign({ kind: 'BEARING', src: 'METOX', half: 35, level: r < 7000 ? 3 : r < 14000 ? 2 : 1, t: G.time }, brgOf('METOX', 14));
+      else if (A.rwr === 'NAXOS' && A.radar === 'CM' && r < 8000) A.sense = { kind: 'WITHIN', src: 'NAXOS', r: 8000, t: G.time };
+      else if (r < airHearR()) A.sense = Object.assign({ kind: 'BEARING', src: 'EAR', half: 25, t: G.time }, brgOf('EAR', 10));
     }
     if (surf && r < eyes) { A.seenUntil = G.time + 30; A.seenX = A.x; A.seenY = A.y; }
 
@@ -30476,6 +30506,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     learnPractice = false;
     trainNow = null;
     U.newGame(applyAssist(opts));
+    openerView();
     ui.sel = null;
     ui.tubes = U.state().boat.torp.bowLoaded.map((_, i) => i === 0);
     ui.salvo = { open: false, side: 'BOW', alloc: {} };
@@ -34250,6 +34281,15 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     runBriefAction(b.dataset.briefAction);
   });
 
+  function airRep(g) { return g.air && !g.air.gone ? g.reports.find(r => r.air && g.time - r.t < 60) : null; }
+  const airClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));   /* 화면 쪽에는 clamp 가 없다 — v6.96~98 은 항공기를 눈으로 보는 순간 화면이 멎었다 */
+  /* v6.99 — 물 위에서 여는 판은 해도로 연다. 우리 배·선단(또는 초계대)·항공기 경보가 한 화면에 들어오게 축척을 맞춘다 */
+  function openerView() {
+    const g = U.state(); if (!g || !g.opener) { if (ui._opZoom) { ui.zoom = ui._opZoom; ui._opZoom = null; } return; }
+    if (!ui._opZoom) ui._opZoom = ui.zoom;
+    ui.zoom = 0.019; ui.chart.follow = true;
+    setTimeout(() => { const v = document.querySelector('#viewRow button[data-view="chart"]'); if (v) v.click(); }, 60);
+  }
   function renderBrief() {
     const g = U.state(); if (!g) return;
     const m = g.autoMission;
@@ -34277,6 +34317,13 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
         { id: 'hold', label: LL('보류', 'Hold', '保留') }
       ];
       $('brief').className = 'warn';
+    } else if (g.boat.depth <= 3 && !asw.charges.length && airRep(g)) {
+      /* v6.99 — 물 위에서 항공기 경보가 살아 있으면 다른 줄에 덮이지 않는다. 충전 중이면 지금 잠항의 값도 함께 보인다 */
+      main = '⚠ ' + airRep(g).text;
+      sub = g.opener === 'NIGHT_CHARGE' ? LL('전지 ', 'Battery ', '電池 ') + Math.round(g.boat.battery * 100) + LL('% · 물 위에서 분당 2%씩 충전', '% · charging 2% per minute on the surface', '%・水上で毎分2%充電') : '';
+      route = 'chart';
+      actions = [{ id: 'crash', label: LL('긴급 잠항', 'Crash dive', '急速潜航'), kind: 'primary' }];
+      $('brief').className = 'bad';
     } else if (asw.direct.length) {
       main = LL('ASDIC 직접 추적 — 적이 현재 위치를 갱신 중',
                 'Direct ASDIC track — the enemy is updating your position',
@@ -34423,7 +34470,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       briefAck.loudAt = now;
       flash(close ? '능동 핑 — 바로 위다!' : '능동 핑 감지 — 수색 중이다.', 'ping');
     }
-    else if (kind === 'spotted') flash('잠망경이 발각됐다!');
+    else if (kind === 'spotted') flash((d && d.surfaced) || (U.state() && U.state().boat.depth <= 3) ? LL('물 위에 떠 있는 것이 발각됐다!', 'Sighted on the surface!', '浮上中を発見された！') : '잠망경이 발각됐다!');
     /* ── 세우지 않고 알리기만 하는 사건 ──
        유효 접촉은 처음 한 번만 시계를 세운다. 그 뒤로는 배속을 빼앗지 않고
        이 줄로만 알린다 — 함장은 이미 물렸다는 것을 알고 있다. */
@@ -35863,7 +35910,7 @@ window.EPSpeech = (function(){
       [/^Metox 경보/, ()=>[L('exec','메톡스 경보! 항공기다! 안테나 걷어, 잠항!',U), L('nav','급속 잠항!',U)]],
       [/^Naxos 경보/, ()=>[L('exec','낙소스 경보! 가깝다, 잠항! 잠항!',U), L('nav','급속 잠항!',U)]],
       [/^SD 레이더\s*—\s*항공기 접근, 거리 (\d+)km/, (m)=>[L('exec','항공기 접근, '+m[1]+'킬로! 잠항!',U), L('nav','급속 잠항!',U)]],
-      [/^견시\s*—\s*항공기! 방위 (\d+), ([\d.]+)km! 아직 우릴 못 본/, (m)=>[L('exec','항공기, 방위 '+m[1]+'. 아직 우릴 못 봤다. 계속 주시해.',A)]],
+      [/^무전실\s*—\s*선단 엄호기 교신! 방위 (\d+)/, (m)=>[L('exec','항공기, 방위 '+m[1]+'. 아직 우릴 못 봤다. 계속 주시해.',A)]],
       [/^견시\s*—\s*항공기 엔진 소리! 방위 (\d+)/, (m)=>[L('exec','엔진 소리다! 방위 '+m[1]+' 쪽, 잠항!',U), L('nav','급속 잠항!',U)]],
       [/^견시\s*—\s*항공기! 방위 (\d+)/, (m)=>[L('exec','항공기! 방위 '+m[1]+'! 잠항! 잠항!',U), L('nav','급속 잠항!',U)]],
       [/^머리 위로 항공기/, ()=>[L('hydro','머리 위에 항공기! 폭뢰!',U), L('exec','충격 대비!',U)]],
@@ -41819,7 +41866,7 @@ window.EPSpeech = (function(){
        관전 모드면 진실 그대로 — 어디를 돌고 있었는지 */
     if (g.air && !g.air.gone && (ui.obs || g.time < g.air.seenUntil)) {
       const A = g.air, truth = !!ui.obs, ax = truth ? A.x : A.seenX, ay = truth ? A.y : A.seenY;
-      const p = px(ax, ay), fade = truth ? 1 : clamp((A.seenUntil - g.time) / 30, 0.25, 1);
+      const p = px(ax, ay), fade = truth ? 1 : airClamp((A.seenUntil - g.time) / 30, 0.25, 1);
       c.save(); c.globalAlpha = fade; c.translate(p[0], p[1]); c.rotate(A.hd * Math.PI / 180);
       c.strokeStyle = '#ff9d5c'; c.fillStyle = 'rgba(255,157,92,.25)'; c.lineWidth = 1.6;
       c.beginPath();                                    /* 위에서 본 비행정 — 긴 날개, 몸통, 꼬리 */
@@ -41829,6 +41876,32 @@ window.EPSpeech = (function(){
       c.fillText(A.label + (truth ? ' · ' + A.mode : ''), p[0] + 12, p[1] - 8); c.globalAlpha = 1;
       if (truth && A.mode === 'MARK') { const q = px(A.mx, A.my); c.strokeStyle = 'rgba(255,157,92,.6)'; c.setLineDash([3, 3]);
         c.beginPath(); c.arc(q[0], q[1], 8, 0, 7); c.stroke(); c.setLineDash([]); }
+    }
+    /* v6.99 — 경보기·귀·무전실이 아는 만큼. 화면 밖이면 부채꼴이 가장자리까지 뻗고, 표식 줄은 늘 화면 안에 둔다 */
+    if (g.air && !g.air.gone && !ui.obs && g.air.sense && g.time - g.air.sense.t < 60 && g.time >= g.air.seenUntil) {
+      const Q = g.air.sense, p = px(b.x, b.y), fade = airClamp((60 - (g.time - Q.t)) / 30, 0.2, 1);
+      let txt = '';
+      c.save(); c.globalAlpha = fade; c.strokeStyle = '#ff9d5c'; c.fillStyle = 'rgba(255,157,92,.13)'; c.lineWidth = 1.4;
+      if (Q.kind === 'BEARING') {
+        const R = Math.hypot(W, H), a0 = (Q.brg - Q.half - 90) * Math.PI / 180, a1 = (Q.brg + Q.half - 90) * Math.PI / 180;
+        c.beginPath(); c.moveTo(p[0], p[1]); c.arc(p[0], p[1], R, a0, a1); c.closePath(); c.fill();
+        c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
+        const brg = String(Math.round(Q.brg)).padStart(3, '0') + '°';
+        txt = Q.src === 'METOX' ? LL('Metox ' + brg + ' 쪽 · 세기 ', 'Metox ~' + brg + ' · strength ', 'Metox ' + brg + '方向・強度 ') + '●●●'.slice(0, Q.level) + '○○○'.slice(0, 3 - Q.level)
+            : Q.src === 'RADIO' ? LL('엄호기 교신 ' + brg + ' 쪽', 'Aircraft radio ~' + brg, '護衛機の交信 ' + brg + '方向')
+            : LL('엔진 소리 ' + brg + ' 쪽', 'Engine noise ~' + brg, 'エンジン音 ' + brg + '方向');
+      } else {
+        c.setLineDash([5, 5]); c.beginPath(); c.arc(p[0], p[1], Q.r * Z, 0, 7); c.stroke(); c.setLineDash([]);
+        if (Q.kind === 'WITHIN') c.fill();
+        const km = (Q.r / 1000).toFixed(Q.kind === 'WITHIN' ? 0 : 1);
+        txt = Q.kind === 'WITHIN' ? LL('Naxos — ' + km + 'km 안', 'Naxos — within ' + km + ' km', 'Naxos — ' + km + 'km以内')
+            : LL('SD ' + km + 'km · 방위 모름', 'SD ' + km + ' km · bearing unknown', 'SD ' + km + 'km・方位不明');
+      }
+      c.font = 'bold 12px system-ui'; c.textAlign = 'left';
+      const tw = c.measureText(LL('항공기 · ', 'Aircraft · ', '航空機・') + txt).width;
+      c.fillStyle = 'rgba(8,12,16,.86)'; c.fillRect(8, 8, tw + 16, 24); c.strokeRect(8, 8, tw + 16, 24);
+      c.fillStyle = '#ff9d5c'; c.fillText(LL('항공기 · ', 'Aircraft · ', '航空機・') + txt, 16, 24);
+      c.restore();
     }
     /* ── 관전 겹쳐 그리기 ── 맨 마지막에, 평소 화면 위에 얹는다 */
     if (ui.obs) drawObserver(c, px, W, H);
