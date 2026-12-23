@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.4.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.4.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.5.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.5.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -10729,6 +10729,9 @@ window.AutoMission = (function () {
            기본값이 있는 것과 같다. */
         /* 잠항해야 할 실제 이유가 없으면 물 위로 올라가 앞지른다.
            함장이 결심할 자리는 이 함수 앞머리에 따로 있다. */
+        /* v7.5 — 홀로 가는 배 코앞(3km 안)에서 떠오르면 곧바로 들킨다. 아직 앞이나 옆이면 물속에서 한 번 더 노린다 */
+        const nearLone = inp.loneAlone && mem.lonePass !== t.id && t.rangeEstimate != null && t.rangeEstimate < 3000;
+        if (nearLone) { out.push({ type: 'memo', key: 'lonePass', value: t.id }); go('ATTACK_SETUP', t.id + ' — 물속에서 한 번 더 노린다'); break; }
         go((doc.surfaceKn && surfaceOk(inp, doc, th)) ? 'SURFACE_RUN' : 'INTERCEPT',
            t.id + ' 로 접근');
         break;
@@ -11480,6 +11483,18 @@ window.AutoMission = (function () {
         const denyHold = inp.denyHoldUntil != null && inp.time < inp.denyHoldUntil;
         if (!denyHold && conf0 >= doc.minConfidence && fresh && rangeEst != null &&
             rangeEst < doc.fireRange && coverOk && (inp.loadedTubes || []).length > 0) {
+          /* v7.5 — 호위 없는 배가 제 발로 다가오는데 2km 밖에서 서둘러 쏘지 않는다. 1.4km 안까지 기다린다.
+             처음 한 번 본 침로는 30도씩 틀리므로(실측) 최근접 계산을 믿지 않고, 거리가 실제로 줄고 있는지만 본다.
+             지나쳐 가거나 다시 벌어지면 그 자리에서 쏜다 */
+          const lm = mem.loneMin, lw = mem.loneWaitAt;
+          if (inp.loneAlone && lw == null) out.push({ type: 'memo', key: 'loneWaitAt', value: inp.time });
+          if (inp.loneAlone && (lm == null || rangeEst < lm)) out.push({ type: 'memo', key: 'loneMin', value: rangeEst });
+          if (inp.loneAlone && rangeEst > 1400 && (lm == null || rangeEst < lm + 120) && (aob0 == null || aob0 < 80) &&
+              (lw == null || inp.time - lw < 300)) {
+            teach('더 다가오기를 기다립니다', '호위가 없습니다 — 추정거리 ' + km(rangeEst) + ', 저쪽이 다가오고 있습니다',
+                  '1.4km 안으로 들어오면 쏩니다', null);
+            break;
+          }
           go('ATTACK_READY', '해법 ' + Math.round(conf0 * 100) + '%');
         }
         break;
@@ -12070,7 +12085,7 @@ window.AutoMission = (function () {
         }
         /* **추정 위협으로 얼어붙지 않는다.** 실제로 쫓기고 있지 않고 어뢰가 남아
            있으면 다시 붙는다. 조용히 숨어 있는 것과 임무를 접은 것은 다르다. */
-        if (mayRetry && tries < 4 && haveTorp && dur > 150 && !realDanger(inp) &&
+        if (mayRetry && tries < 4 && haveTorp && dur > (inp.loneAlone ? 20 : 150) && !realDanger(inp) &&      /* 호위가 없으면 숨 고를 까닭이 없다 */
             (inp.escapeSeconds == null || inp.escapeSeconds > 60)) {
           out.push({ type: 'memo', key: 'retry', value: tries + 1 });
           out.push({ type: 'memo', key: 'commitAt', value: null });
@@ -14156,9 +14171,9 @@ window.UBOAT = (function () {
        물 위로 올라가 디젤로 앞지르는 것. 그 사실을 숨길 이유는 없다. */
     if (G.convoy.ships.length) {
       const brg = bearing(G.convoy.x, G.convoy.y, boat.x, boat.y);
-      const off = Math.abs(((brg - course + 540) % 360) - 180);   /* 고물에서 잰 각 */
+      const off = Math.abs(((brg - course + 540) % 360) - 180);   /* 뱃머리에서 잰 각 — 0 이면 바로 앞, 180 이면 바로 뒤 */
       const faster = G.convoy.speed > UB.maxSubmergedSpeed * 0.95;
-      if (faster && off < 80) {
+      if (faster && off > 100) {      /* v7.5 — 부호가 뒤집혀 있었다. 앞에 앉은 배에게 「뒤쪽이니 부상하라」고 했다(단독선 120판 중 95판) */
         report('P1', 'nav', '선단이 우리보다 빠르고 우리는 뒤쪽에 있다 — ' +
           '물속에서는 따라붙지 못한다. 앞지르려면 부상해서 디젤을 돌려야 한다.');
       } else if (faster) {
@@ -15346,6 +15361,7 @@ window.UBOAT = (function () {
              /* 전황이 흐를수록 레이더가 밤을 뚫는다 — 연도를 아는 것은 함장도 마찬가지다 */
              era: G.escalation },
       bigGame: G.scenario === 'WARSHIP',
+      loneAlone: !!G.lone && !G.escorts.some(e => !e.sunk),
       danger: { depthCharging: G.charges.length > 0,
                 /* v6.97 — 초계기가 근처에 있다(4분 안에 경보·목격, 또는 우리를 노리는 중) */
                 airThreat: !!(G.air && !G.air.gone && (G.time - G.air.warned < 240 || G.air.mode === 'ATTACK' || G.time < G.air.seenUntil + 90)),
@@ -15653,7 +15669,7 @@ window.UBOAT = (function () {
     if (!m.enabled) return;
     autoTimeStep();
     const b = G.boat;
-    if (isleAmbush()) return;
+    if (isleAmbush() || loneAutoLeave()) return;
     const acts = window.AutoMission.decide({
       enabled: m.enabled, state: m.state, stateSince: m.stateSince,
       doctrine: m.doctrine, targetContactId: m.targetContactId,
@@ -15682,6 +15698,7 @@ window.UBOAT = (function () {
              /* 전황이 흐를수록 레이더가 밤을 뚫는다 — 연도를 아는 것은 함장도 마찬가지다 */
              era: G.escalation },
       bigGame: G.scenario === 'WARSHIP',
+      loneAlone: !!G.lone && !G.escorts.some(e => !e.sunk),
       danger: { depthCharging: G.charges.length > 0,
                 /* v6.97 — 초계기가 근처에 있다(4분 안에 경보·목격, 또는 우리를 노리는 중) */
                 airThreat: !!(G.air && !G.air.gone && (G.time - G.air.warned < 240 || G.air.mode === 'ATTACK' || G.time < G.air.seenUntil + 90)),
@@ -16262,7 +16279,7 @@ window.UBOAT = (function () {
       } else if (L.mg) L.mg = null;
     }
     if (m.damaged || !m.alive) loneSos(m, '맞고');
-    loneAutoLeave(); loneHunterRun();
+    loneHunterRun();
     if (L.sosAt != null && !L.sent && G.time >= L.sosAt) {
       L.sent = G.time; L.x = m.x; L.y = m.y; L.arriveAt = G.time + L.delay;
       if (m.wakeTurnTo == null && m.alive && !L.sawUs) m.wakeTurnTo = bearing(b.x, b.y, m.x, m.y);
@@ -16291,14 +16308,28 @@ window.UBOAT = (function () {
       eventBrake({ mode: 'BRAKE', cap: 4, eventId: 'reliefArrives', reason: '구축함이 현장으로 달려옵니다' });
     }
   }
-  /* 자동임무 — 표적은 가라앉았는데 구축함이 오고 있다. 할 일이 없다고 그 자리에 앉아 있지 않는다 */
+  /* 자동임무 — 구축함이 오고 있다. 표적을 잡았으면 물 위로 전속으로 벌리고, 못 잡았어도 올 때가 되면 접고 빠진다.
+     v7.5 까지는 5노트로 느릿느릿 벗어나다가, 또는 가라앉은 자리 옆을 맴돌다가 붙잡혔다.
+     돌려주는 값이 참이면 이번 박자의 자동임무는 여기서 끝난다. 물리거나 폭뢰를 맞으면 평소의 회피가 맡는다. */
   function loneAutoLeave() {
-    const L = G.lone, am = G.autoMission, b = G.boat, m = loneShip();
-    if (!am || !am.enabled || !L.sent || (m && m.alive) || ['IDLE', 'COMPLETE', 'SURFACE_RUN', 'INTERCEPT', 'CONTACT_LOST'].indexOf(am.state) < 0 || !loneHold()) return;
-    if (G.time < (L.autoAt || 0)) return; L.autoAt = G.time + 20;
-    issueCourseOrder(bearing(L.x, L.y, b.x, b.y), 'AUTOMISSION');
-    issueDepthOrder(L.arrived ? Math.min(100, (UB.safeDepth || 100) - 10) : 60, 'AUTOMISSION');
-    issueSpeedOrder(L.arrived ? 2.5 : 5, 'AUTOMISSION');
+    const L = G.lone, am = G.autoMission, b = G.boat; if (!L || !L.sent || L.cleared || !am || !am.enabled) return false;
+    if (isDetected() || G.charges.length || G.pendingApproval || am.state === 'EVADE') return false;
+    const m = loneShip(), alive = !!(m && m.alive), left = L.arrived ? 0 : L.arriveAt - G.time;
+    if (alive && (left > 150 || ['ATTACK_READY', 'FIRE_DECISION', 'ATTACK'].indexOf(am.state) >= 0)) return false;
+    if (!loneHold() && !(alive && !L.arrived)) return false;
+    if (G.time < (L.autoAt || 0)) return true; L.autoAt = G.time + 10;
+    const e = L.arrived && G.escorts.find(z => z.id === L.hunterId), heard = e && G.contacts.find(z => z.unitId === e.id && G.time - (z.acousticUpdatedAt || -999) < 90);
+    const run = !alive && left > 40;          /* 물 위로 달릴 틈이 있는가 — 무장한 산 배 곁에서는 올라가지 않는다 */
+    b.periscope = false;
+    issueCourseOrder(heard ? norm360(heard.bearing + 180) : bearing(L.x, L.y, b.x, b.y), 'AUTOMISSION');
+    issueSilentOrder(!run && left < 60, 'AUTOMISSION');
+    issueDepthOrder(run ? 0 : Math.max(UB.periscopeDepth, Math.min(100, safeDepthNow(b) - 10, (G.seabed || 4000) - 18)), 'AUTOMISSION');
+    issueSpeedOrder(run ? (UB.surfaceSpeed || UB.maxSubmergedSpeed) / KNOT : left > 60 ? 5 : 2.5, 'AUTOMISSION');
+    if (!L.leaving) { L.leaving = true; report('P1', 'exec', alive ? '구축함이 올 때가 됐다 — 이 배는 보내고 빠진다.' : '표적은 잡았다. 구축함이 오기 전에 ' + (run ? '물 위로 전속, 이 자리를 벗어난다.' : '조용히 벗어난다.')); }
+    am.teacher = { action: run ? '물 위로 전속력으로 벌리고 있습니다' : '깊이 내려가 조용히 벗어나고 있습니다',
+                   reason: '상선의 구조 신호를 듣고 구축함이 ' + (L.arrived ? '와 있습니다' : '오고 있습니다'), next: (loneFar() / 1000).toFixed(1) + 'km 를 벌리면 구축함은 빈 바다만 훑습니다', warning: null };
+    am.teacherAt = G.time;
+    return true;
   }
   /* 달려오는 동안 단서가 낡아 현장에 닿기도 전에 포기하던 것(실측 4분)을 막는다 — 닿을 때까지는 받은 위치가 살아 있다 */
   function loneHunterRun() {
