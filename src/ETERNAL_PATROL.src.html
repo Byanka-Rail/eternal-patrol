@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.18.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.18.1';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.19.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.19.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -1377,6 +1377,9 @@
 
   /* 고급 설정은 접히는 글이 아니라 큰 조작 버튼으로 보이게 한다. */
   /* 빠른전투 시나리오 — 작은 가로 띠 대신 손가락으로 확실히 누르는 카드 */
+  html:not(.epDevOn) .epDev{ display:none !important; }      /* v7.19 — 설계 설명은 개발자 모드(제목 다섯 번 두드리기)에서만 */
+  html:not(.epDevOn) .scenarioChoice{ min-height:46px; }
+  .scenarioChoice.special{ grid-column:1/-1; }
   .scenarioGrid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
   .scenarioChoice{ width:100%; min-height:72px; padding:9px 10px; text-align:left;
                    border:1px solid var(--steel); border-radius:8px; background:var(--btnBg);
@@ -1386,7 +1389,7 @@
   .scenarioChoice.on{ border-color:var(--green); box-shadow:inset 0 0 0 1px var(--green); background:var(--goodBg); }
   .scenarioChoice.special b{ color:var(--amber); }
   .scenarioChoice.special.on b{ color:var(--green); }
-  @media(max-width:460px){ .scenarioGrid{ grid-template-columns:1fr; } }
+  @media(max-width:460px){ html.epDevOn .scenarioGrid{ grid-template-columns:1fr; } }
 
   /* 작전 카이사르 차단 전용 사격 카드 */
   #venturerCard{ display:none; border-color:var(--amber); }
@@ -2387,7 +2390,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini emg" id="btnCrash">긴급 잠항</button>
 <button class="mini emg" id="btnBlow">긴급 부상</button>
 </div>
-<div class="cp-note" id="captainCmdNote" style="margin-top:7px">버튼을 누르면 함장이 직접 심도 명령을 내립니다.</div>
+<div class="epDev cp-note" id="captainCmdNote" style="margin-top:7px">버튼을 누르면 함장이 직접 심도 명령을 내립니다.</div>
 </div>
 <!-- 2. 조타·기관 -->
 <div class="card">
@@ -2412,7 +2415,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-rud="10">우 10</button>
 <button class="mini" data-rud="35">우 전타</button>
 </div>
-<div class="cp-note">방향타를 직접 잡으면 침로 자동유지는 잠시 손을 뗍니다. <b>중앙</b> 또는 새 침로 명령으로 다시 넘겨줍니다.</div>
+<div class="cp-note epDev">방향타를 직접 잡으면 침로 자동유지는 잠시 손을 뗍니다. <b>중앙</b> 또는 새 침로 명령으로 다시 넘겨줍니다.</div>
 </div>
 <div class="card">
 <h3>기관</h3>
@@ -2477,7 +2480,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-preset="COMMAND">함장 모드</button>
 </div>
 <div class="grid2" id="acRow" style="margin-top:6px"></div>
-<div class="cp-note">각 자리는 따로 켜고 끕니다. 자동화가 켜져 있어도 직접 조작할 수 있고,
+<div class="cp-note epDev">각 자리는 따로 켜고 끕니다. 자동화가 켜져 있어도 직접 조작할 수 있고,
           직접 조작하면 그 자리만 잠시 손을 뗍니다.</div>
 </div>
 <!-- 6. 손상통제 -->
@@ -2498,7 +2501,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-ts="32">×32</button>
 <button class="mini" data-ts="64">×64</button>
 </div>
-<div class="cp-note" id="tsNote">위험이 생기면 배율은 저절로 내려갑니다. 저절로 올라가지는 않습니다.</div>
+<div class="epDev cp-note" id="tsNote">위험이 생기면 배율은 저절로 내려갑니다. 저절로 올라가지는 않습니다.</div>
 </div>
 </div>
 <!-- ═══ 접촉 상세 — v6.44.3: 고르기만 해서는 뜨지 않는다. 부를 때만 펼쳐진다 ═══
@@ -2612,7 +2615,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-ts="64">×64</button>
 <button class="mini" id="cpAutoTs" style="display:none">자동 배속</button>
 </div>
-<div class="cp-note" id="cpTsNote">배속은 함장이 정합니다 — 중요한 사건에서만 한 번 멈춥니다.</div>
+<div class="epDev cp-note" id="cpTsNote">배속은 함장이 정합니다 — 중요한 사건에서만 한 번 멈춥니다.</div>
 <!-- 사건 정지 — 확인하면 같은 사건으로 다시 멈추지 않는다 -->
 <div class="tsbrake" id="tsBrake">
 <b>중요 사건</b>
@@ -2663,7 +2666,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-lamp="day"><span class="sw" style="background:#e8e4d8"></span>주간 백색</button>
 <button class="mini" data-lamp="sepia"><span class="sw" style="background:#2b241d"></span>인화지</button>
 </div>
-<div class="cp-note lampNote" id="lampNote">야간 적색등은 눈의 암순응을 지킵니다 — 실제 유보트가 부상 전에 하던 일입니다.</div>
+<div class="epDev cp-note lampNote" id="lampNote">야간 적색등은 눈의 암순응을 지킵니다 — 실제 유보트가 부상 전에 하던 일입니다.</div>
 </div>
 <div class="cp-sec">
 <button class="mini" id="cpBook" style="width:100%">교범 · 전술실험</button>
@@ -2789,7 +2792,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <div class="card">
 <h3>초계 경력 · 사령부 지원</h3>
 <div class="career-line"><span id="hqFame">명성 0</span><b id="hqSupportPts">지원 우선권 0</b></div>
-<div class="cp-note" id="hqSupportNote">명성이 오르면 요청 가능한 지원이 늘어납니다.</div>
+<div class="epDev cp-note" id="hqSupportNote">명성이 오르면 요청 가능한 지원이 늘어납니다.</div>
 <div class="support-grid" id="hqSupportList"></div>
 <div class="career-tags" id="hqCommendations"></div>
 </div>
@@ -2922,10 +2925,10 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <div class="cp-note" id="wNote">지도를 눌러 경유점을 찍고 <b>항해 개시</b>를 누르십시오.</div>
 <div class="card" id="wPortInfo" style="margin-top:7px">
 <h3><span id="wPortName">전략 거점</span><span class="hsub" id="wPortKind"></span></h3>
-<div class="cp-note" id="wTheaterSelection"></div>
+<div class="cp-note epDev" id="wTheaterSelection"></div>
 <div class="sel-detail" id="wPortDetail" style="margin-top:7px">
 <div class="sl"><b>실제 성격</b> <span id="wPortHistory">지도에서 거점 표식을 누르십시오.</span></div>
-<div class="sl"><b>선정 이유</b> <span id="wPortReason">초계·보급·호송로에 직접 영향을 주는 점만 표시합니다.</span></div>
+<div class="sl epDev"><b>선정 이유</b> <span id="wPortReason">초계·보급·호송로에 직접 영향을 주는 점만 표시합니다.</span></div>
 <div class="sl"><b>게임에서</b> <span id="wPortGame"></span></div>
 </div>
 </div>
@@ -2986,7 +2989,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <!-- V6.23 HISTORICAL OPERATIONS -->
 <div class="ov" id="ovHistOps">
   <h2 id="histOpsTitle">역사 작전</h2>
-  <div class="tag" id="histOpsLead">대해전의 승패를 혼자 결정하지 않습니다. <b style="color:var(--ink)">잠수함이 실제로 맡을 법한 역할</b>만 수행합니다.</div>
+  <div class="epDev tag" id="histOpsLead">대해전의 승패를 혼자 결정하지 않습니다. <b style="color:var(--ink)">잠수함이 실제로 맡을 법한 역할</b>만 수행합니다.</div>
   <div class="box">
     <div class="histTheaters" id="histTheaterList">
       <button class="mini on" data-hth="ATLANTIC">북대서양</button>
@@ -2996,7 +2999,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
     </div>
     <div class="histScenarioList" id="histScenarioList"></div>
     <div class="cp-note" id="histScenarioNote"></div>
-    <details class="quickAdvanced" style="margin-top:8px">
+    <details class="quickAdvanced epDev" style="margin-top:8px">
       <summary><span class="quickAdvLabel"><b>역사전 전용 규칙</b><small>전황 · 임무 · 평가</small></span></summary>
       <div class="quickAdvBody" id="histRuleNote">
         실제 날짜·작전 맥락과 잠수함 역할은 고정합니다. 세부 접촉 위치와 전술 기하는 소폭 변할 수 있습니다.
@@ -3015,17 +3018,17 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <!-- ═══ 빠른 전투 — 단판 설정 ═══ -->
 <div class="ov" id="ovDiff">
 <h2>빠른 전투</h2>
-<div class="tag">지도도 전역도 없이 <b style="color:var(--ink)">한 판</b>만 싸웁니다.<br/>
+<div class="tag epDev">지도도 전역도 없이 <b style="color:var(--ink)">한 판</b>만 싸웁니다.<br/>
     난이도는 <b style="color:var(--ink)">체력이나 피해를 몰래 만지지 않습니다</b> —
     정보·승조원·적의 운용 능력·시작 조건만 바뀝니다.</div>
 <div class="box">
 <div style="font-size:10.5px;color:var(--dim);margin-bottom:4px">난이도</div>
 <div id="diffList"></div>
-<div class="cp-note" id="diffNote" style="margin-top:8px"></div>
+<div class="epDev cp-note" id="diffNote" style="margin-top:8px"></div>
 <div style="font-size:10.5px;color:var(--dim);margin:10px 0 4px">시나리오</div>
 <div aria-label="시나리오 선택" class="scenarioGrid" id="scnList"></div>
-<div class="cp-note" id="scnNote"></div>
-<div class="cp-note" id="quickForceNote" style="margin-top:7px">
+<div class="epDev cp-note" id="scnNote"></div>
+<div class="epDev cp-note" id="quickForceNote" style="margin-top:7px">
       전구와 잠수함은 교전 개시 때 시드로 함께 무작위 결정됩니다. 같은 시드를 다시 넣으면 같은 조합이 나옵니다.
     </div>
 <div style="font-size:10.5px;color:var(--dim);margin:10px 0 4px">전황</div>
@@ -3034,7 +3037,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini on" data-era="MID">중기전</button>
 <button class="mini" data-era="LATE">말기전</button>
 </div>
-<div class="cp-note" id="eraNote"></div>
+<div class="epDev cp-note" id="eraNote"></div>
 <details class="quickAdvanced" id="quickAdvanced">
 <summary aria-label="기상과 시드 고급 설정 열기">
 <span class="quickAdvLabel"><b>고급 설정</b><small>기상 · 같은 판 재현용 시드</small></span>
@@ -3055,7 +3058,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <input id="qSeed" inputmode="numeric" placeholder="비우면 무작위" style="width:100%;min-height:44px;background:var(--panel2);border:1px solid var(--steel);
                           border-radius:5px;color:var(--ink);padding:0 8px;font-size:13px" type="number"/></div>
 </div>
-<div class="cp-note">승조원 프리셋은 난이도 기본값으로 시작하지만 판 안에서 언제든 바꿀 수 있습니다.
+<div class="cp-note epDev">승조원 프리셋은 난이도 기본값으로 시작하지만 판 안에서 언제든 바꿀 수 있습니다.
           바꾼 사실은 전과 보고에 함께 남습니다.</div>
 </div>
 </details>
@@ -3132,7 +3135,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <!-- ═══ 전투 훈련 세 판 · 교범에는 판독훈련 포함 ═══ -->
 <div class="ov" id="ovTrain">
 <h2>훈 련</h2>
-<div class="tag">전투 훈련은 세 판으로 나누고, 교범에는 별도 판독훈련을 둡니다.<br/>
+<div class="tag epDev">전투 훈련은 세 판으로 나누고, 교범에는 별도 판독훈련을 둡니다.<br/>
 <b style="color:var(--ink)">쏘는 법과 살아 돌아오는 법은 같은 비중입니다.</b></div>
 <div class="box">
 <div id="trainList"></div>
@@ -3158,7 +3161,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-snd="hydro">청음 강조</button>
 <button class="mini" data-snd="cinematic">영화적</button>
 </div>
-<div class="startOptNote sndNote" id="sndNote"></div>
+<div class="epDev startOptNote sndNote" id="sndNote"></div>
 <div class="audioMixV6249" data-audio-mix>
   <div class="mixLine"><b>효과음</b><input type="range" min="0" max="100" step="5" data-audio-vol="effects"/><output data-audio-out="effects">100%</output></div>
   <div class="mixLine"><b>배경음</b><input type="range" min="0" max="100" step="5" data-audio-vol="ambience"/><output data-audio-out="ambience">75%</output></div>
@@ -3175,7 +3178,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" data-lang="en" lang="en">English</button>
 <button class="mini" data-lang="ja" lang="ja">日本語</button>
 </div>
-<div class="startOptNote" id="langNote"></div>
+<div class="epDev startOptNote" id="langNote"></div>
 </div>
 <!-- 난이도 보조 — 상·중·하와 별개다. 「호위는 빡세게, 승조원은 베테랑」이 된다. -->
 <div class="startOpt">
@@ -3184,7 +3187,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini on" data-assist="STANDARD">표준</button>
 <button class="mini" data-assist="KIND">관대</button>
 </div>
-<div class="startOptNote" id="assistNote"></div>
+<div class="epDev startOptNote" id="assistNote"></div>
 </div>
 <!-- 잠망경 확인 — 배속을 올려 두면 관측 순간이 통째로 지나가 버린다.
          이 게임에서 가장 값진 화면이므로 기본은 「세운다」다. -->
@@ -3194,7 +3197,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini on" data-pb="on">시야에 표적이 들면 ×1 로 세운다</button>
 <button class="mini" data-pb="off">세우지 않는다</button>
 </div>
-<div class="startOptNote" id="periBrakeNote"></div>
+<div class="epDev startOptNote" id="periBrakeNote"></div>
 </div>
 <!-- 함장의 결심 — 자동임무가 조용히 정하던 판단을 되돌려받는다 -->
 <div class="startOpt">
@@ -3203,7 +3206,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini on" data-ask="on">접근 방법을 나에게 묻는다</button>
 <button class="mini" data-ask="off">자동임무가 알아서 한다</button>
 </div>
-<div class="startOptNote" id="askNote"></div>
+<div class="epDev startOptNote" id="askNote"></div>
 </div>
 
 <!-- v6.24.3 선택형 승조원 신경망 음성 -->
@@ -3219,13 +3222,13 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini on" data-voice-fx="auto">자리 소리</button>
 <button class="mini" data-voice-fx="off">맨 목소리</button>
 </div>
-<div class="startOptNote" id="voiceFxNoteV689">부장·항해사는 발령소 안 육성, 청음수·어뢰실·기관실·손상통제는 함내 전화로 들립니다.</div>
+<div class="epDev startOptNote" id="voiceFxNoteV689">부장·항해사는 발령소 안 육성, 청음수·어뢰실·기관실·손상통제는 함내 전화로 들립니다.</div>
 <div class="lampRow" style="margin-top:7px">
 <button class="mini go" id="voicePackBtnV6241">음성팩 상태 확인</button>
 <button class="mini" id="voiceTestBtnV6241">기본 음성 시험</button>
 </div>
 <div class="startOptNote" id="voicePackNoteV6241">APK 음성 브리지를 확인하는 중…</div>
-<div class="startOptNote" style="margin-top:7px">상황 발화는 표시된 보고의 중요도와 자함 상태만 보고 자동 선택합니다. 목소리 자체는 유지하고 발화 속도·음량·문장 뒤 휴지를 조절합니다.</div>
+<div class="startOptNote epDev" style="margin-top:7px">상황 발화는 표시된 보고의 중요도와 자함 상태만 보고 자동 선택합니다. 목소리 자체는 유지하고 발화 속도·음량·문장 뒤 휴지를 조절합니다.</div>
 <div class="lampRow" id="voiceMoodTestRowV6248" style="margin-top:6px">
 <button class="mini" data-voice-test-mood="CALM">평시 시험</button>
 <button class="mini" data-voice-test-mood="ALERT">경계 시험</button>
@@ -3284,7 +3287,7 @@ THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRES
 <button class="mini" data-lamp="day"><span class="sw" style="background:#e8e4d8"></span>주간 백색</button>
 <button class="mini" data-lamp="sepia"><span class="sw" style="background:#2b241d"></span>인화지</button>
 </div>
-<div class="startOptNote lampNote" id="lampNoteStart"></div>
+<div class="epDev startOptNote lampNote" id="lampNoteStart"></div>
 </div>
 <button class="go" id="optBack" style="width:100%;margin-top:10px">돌아가기</button>
 </div>
@@ -3312,7 +3315,7 @@ THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRES
 <!-- ═══ 되돌리기 — 보는 것과 해 보는 것은 다르다 ═══ -->
 <div class="card" id="repRewindCard">
 <h3>그 순간으로 돌아가기</h3>
-<div class="cp-note">복기는 무엇이 잘못됐는지 보여 줄 뿐입니다.
+<div class="cp-note epDev">복기는 무엇이 잘못됐는지 보여 줄 뿐입니다.
         「그때 수온약층 아래로 내려갔다면?」에 답하려면 그 자리로 돌아가 직접 해 봐야 합니다.
         난수 씨앗까지 그대로 되돌리므로, 달라지는 것은 <b>당신의 선택뿐</b>입니다.</div>
 <div id="repRewind"></div>
@@ -12681,8 +12684,22 @@ window.UBOAT = (function () {
     C.top = C.A.reduce((q, w) => q + w, 0) + C.caps.reduce((q, w) => Math.max(q, w.h), 0);
     return C;
   }
+  /* v7.19 — 큰 굴곡. 예전 해안은 굴곡이 몇백 미터뿐이라 양쪽을 세우면 자로 그은 수로가 됐다.
+     만(큰 물결 둘)으로 물러났다 나왔다 하고, 싸움터(c 둘레 half)를 벗어나면 양 끝이 제각각 크게 물러난다 — 해협이 넓은 바다로 열린다.
+     **물러나기만 한다**(언제나 0 이상). 그래서 배들이 지나갈 물길과 C.top 은 그대로 지켜진다. */
+  function coastBack(F, s) {
+    let b = F.b1 * (0.5 + 0.5 * Math.sin(s / F.l1 + F.p1)) + F.b2 * (0.5 + 0.5 * Math.sin(s / F.l2 + F.p2));
+    const d = s - F.c, z = Math.abs(d) - F.half; if (z > 0) { const e = d > 0 ? F.e1 : F.e0, x = z / e.l; b += e.a * x * x / (1 + x * x); }
+    return b;
+  }
+  /* open 앞뒤로 벌어지는 크기(m) · bay 만의 깊이(m) */
+  function coastFar(seed, c, half, open, bay) {
+    const u = k => readNoise((seed | 0) + k * 61, 85009 + k * 23), end = k => { const a = open * (0.45 + 0.85 * u(k)); return { a: a, l: a * (0.75 + 0.55 * u(k + 1)) }; };
+    return { c: c, half: half, e0: end(1), e1: end(3), b1: bay * (0.6 + 0.4 * u(5)), l1: 2900 * (0.8 + 0.5 * u(6)), p1: u(7) * 6.283, b2: bay * 0.42 * (0.5 + 0.5 * u(8)), l2: 1250 * (0.8 + 0.4 * u(9)), p2: u(10) * 6.283 };
+  }
   function coastF(C, s) {
     let f = 0; for (let i = 0; i < 4; i++) f += C.A[i] * Math.sin(s / C.L[i] + C.p[i]);
+    if (C.far) f -= coastBack(C.far, s);
     for (const q of C.caps) { const z = (s - q.s) / q.w; if (z > -4 && z < 4) f += q.h * Math.exp(-z * z); }
     return f;
   }
@@ -12694,7 +12711,7 @@ window.UBOAT = (function () {
     const f = coastF(C, s), g = (coastF(C, s + 40) - coastF(C, s - 40)) / 80;
     const h = v - f, near = h / Math.sqrt(1 + g * g); if (h < 150) return near;
     /* v7.10.2 — 물가에서 떨어지면 바로 아래 비탈 하나로는 거리를 못 잰다(곶 옆이 실제보다 얕게 나왔다). 둘레의 물가 가운데 가장 가까운 곳을 찾는다 */
-    let m = h * h; for (let k = 1; k <= 8; k++) { const o = h * k / 8; for (const q of [s - o, s + o]) { const z = v - coastF(C, q); if (z < 0) { m = Math.min(m, o * o); continue; } m = Math.min(m, z * z + o * o); } }
+    const N = h > 2500 ? 18 : 8; let m = h * h; for (let k = 1; k <= N; k++) { const o = h * k / N; for (const q of [s - o, s + o]) { const z = v - coastF(C, q); if (z < 0) { m = Math.min(m, o * o); continue; } m = Math.min(m, z * z + o * o); } }
     m = Math.sqrt(m); return h < 400 ? near + (m - near) * (h - 150) / 250 : m;
   }
   function coastMax(C, s, w) { let m = -1e9; for (let k = -5; k <= 5; k++) m = Math.max(m, coastF(C, s + k * w / 5)); return m; }
@@ -13980,7 +13997,9 @@ window.UBOAT = (function () {
         const C = makeCoast((sd | 0) + k * 733, 0, 0, course - sg * 90, caps);
         const dir = C.t[0] * fw[0] + C.t[1] * fw[1] > 0 ? 1 : -1;      /* 해안을 따라 재는 쪽이 선단 진행 쪽인가 */
         caps[0].s = dir * (2600 + u(k + 4) * 3200); caps[1].s = dir * (-3500 - u(k + 5) * 4000 + (u(k + 6) < 0.4 ? 14000 : 0));
-        let D = half + (kind === 'STRAIT' ? 2300 : 1800) + C.top;
+        /* 해협의 목은 선단이 막 들어서는 앞쪽 — 양쪽 목이 조금 어긋나 있다 */
+        C.far = kind === 'STRAIT' ? coastFar((sd | 0) + k * 911, dir * (1500 + u(k + 8) * 5000), 3200 + u(k + 9) * 2600, 17000, 2300) : coastFar((sd | 0) + k * 911, dir * 2000, 6000, 9000, 1900);
+        let D = half + (kind === 'STRAIT' ? 2900 : 1800) + C.top;
         for (const q of all) D = Math.max(D, sg * (q[0] * rt[0] + q[1] * rt[1]) + q[2] + coastMax(C, coastS(C, q[0], q[1]), 1500));
         D += u(k + 7) * 500; C.x = rt[0] * sg * D; C.y = rt[1] * sg * D; list.push(C);
       };
@@ -13988,6 +14007,7 @@ window.UBOAT = (function () {
       let fort = null, port = null;
       if (kind === 'HARBOR') {
         const C = makeCoast((sd | 0) + 5099, 0, 0, course, [{ s: 0, h: -650, w: 900 }, { s: 1900 + u(20) * 700, h: 420, w: 520 }, { s: -1900 - u(21) * 700, h: 420, w: 520 }]);
+        C.far = coastFar((sd | 0) + 5903, 0, 5200, 8000, 0); C.far.b1 = 0; C.far.b2 = 0;      /* 항구 둘레는 그대로, 그 너머만 물러난다 */
         let B = -1e9; for (const q of all) B = Math.max(B, q[2] + coastMax(C, coastS(C, q[0], q[1]), 1500) - (q[0] * fw[0] + q[1] * fw[1]));
         B += 300 + u(22) * 500; C.x = -fw[0] * B; C.y = -fw[1] * B; list.push(C);
         const at = (s, off) => { const v = coastF(C, s) + off; return { x: C.x + C.t[0] * s + C.n[0] * v, y: C.y + C.t[1] * s + C.n[1] * v }; };
@@ -14290,7 +14310,7 @@ window.UBOAT = (function () {
       const b = G.boat, L = G.land; G.seabed = Math.max(4, waterDepthAt(b.x, b.y));
       const w = C => String(Math.round(norm360(C.nb + 180))).padStart(3, '0'), km = (shoreDist(b.x, b.y) / 1000).toFixed(1);
       if (L.kind === 'STRAIT') report('P1', 'nav', (L.name ? L.name + ' — ' : '해협이다. ') + '방위 ' + w(L.coasts[0]) + ' 와 ' + w(L.coasts[1]) + ' 양쪽이 뭍이고 폭은 ' +
-        ((coastV(L.coasts[0], b.x, b.y) + coastV(L.coasts[1], b.x, b.y)) / 1000).toFixed(0) + 'km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.');
+        (L.coasts.reduce((q, C) => q + coastV(C, b.x, b.y) - coastF(C, coastS(C, b.x, b.y)), 0) / 1000).toFixed(0) + 'km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.');
       else if (L.kind === 'HARBOR') report('P1', 'nav', (L.name ? L.name + ' 앞바다다. ' : '항구 앞이다. ') + '선단이 막 나왔다. 방위 ' + w(L.coasts[0]) + ' 쪽이 뭍이고 해안 포대가 있다 — 물 위로 올라가지 마라.');
       else report('P1', 'nav', '해안을 끼고 있다. 방위 ' + w(L.coasts[0]) + ' 쪽이 뭍, 물가까지 ' + km + 'km. 그쪽은 얕고 막혔다. 곶 뒤로 돌면 적의 눈과 탐신음을 끊을 수 있다.');
       if (L.guard >= 2) report('P1', 'exec', L.guard >= 3 ? '적이 목을 지키는 길목이다 — 초계기가 늘 떠 있다. 물 위로 올라가지 말고, 잠망경은 짧게만 올려라.' : '경비가 심한 길목이다 — 초계기가 자주 돈다. 잠망경은 짧게만 올려라.');
@@ -19056,6 +19076,7 @@ window.UBOAT = (function () {
     return SNAPS.map((s, i) => ({ i: i, t: Math.round(s.t), label: s.label || null }));
   }
   function rewindTo(i) {
+    const devUsed = !!(G && G.devUsed);          /* 되돌려도 개발자 모드로 본 판이라는 사실은 남는다 */
     const s = SNAPS[i];
     if (!s) return false;
     const rep = G ? G.replay : null;
@@ -19066,6 +19087,7 @@ window.UBOAT = (function () {
         if (Array.isArray(rep[k])) rep[k] = rep[k].filter(x => (x && x.t != null ? x.t : 0) <= s.t);
     }
     g2.replay = rep;
+    if (devUsed) g2.devUsed = true;
     G = g2;
     _seed = s.seed >>> 0;
     G.outcome = null; G.outcomeReason = null; G.running = true; G._acc = 0;
@@ -21055,7 +21077,7 @@ window.UBOAT = (function () {
   function aar() {
     const b = G.boat;
     return {
-      outcome: G.outcome, reason: G.outcomeReason,
+      outcome: G.outcome, reason: G.outcomeReason, devUsed: !!G.devUsed,
       elapsed: G.time,
       sunkTons: G.stats.sunkTons, sunkCount: G.stats.sunkCount,
       torpFired: G.stats.torpFired, torpHit: G.stats.torpHit,
@@ -21305,7 +21327,8 @@ window.UBOAT = (function () {
     setPeriscopeBrake: function (on) { if (G) { G.periBrake = !!on; if (!on) G._periSeen = null; }
                                         return !!(G && G.periBrake); },
     periscopeBrake: function () { return !!(G && G.periBrake); },
-    setObserver: function (on) { if (G) G.observer = !!on; return !!(G && G.observer); },
+    setObserver: function (on) { if (G) { G.observer = !!on; if (on) G.devUsed = true; }      /* v7.19 — 한 번이라도 켠 판은 전적·보상에서 뺀다. 끄고 이겨도 마찬가지 */
+                                       return !!(G && G.observer); },
     isObserver: function () { return !!(G && G.observer); },
     observerView: observerView,
     /* 시간압축 — 5장 */
@@ -24578,6 +24601,11 @@ window.Campaign = (function () {
     if (aar.everGripped) C.grippedEngagements=(C.grippedEngagements||0)+1;
     if (C.battery < 0.3) say('전지가 얼마 남지 않았다 — 충전할 자리를 찾아야 한다.', 'eng');
     if (C.air < 0.4) say('함내 공기가 탁하다 — 환기해야 한다.', 'eng');
+    /* v7.19 — 개발자 모드로 싸운 교전: 잃은 것(선체·어뢰·전지)과 적의 보복은 그대로, 전과와 보상만 뺀다 */
+    const realAar = aar.real || aar;
+    if (aar.devUsed) {
+      say('개발자 모드로 치른 교전 — 전과와 보상에 넣지 않는다.', 'exec');
+    }
     if (aar.sunkTons) {
       C.tonnage += aar.sunkTons;
       C.sunk.push({ h: C.hours, grid: e ? e.grid : '?', tons: aar.sunkTons,
@@ -24628,9 +24656,9 @@ window.Campaign = (function () {
       if (f && !C.gates.some(q => q.name === n)) { C.gates.push({ name: n, guard: e.isle.guard, fame: f }); say(n + '에서 거둔 전과다 — 살아 돌아가면 명성 +' + f + '.', 'exec'); }
     }
     /* v6.95.0 — 격침은 알려진다. 그 자리를 훑으러 올 보복 수색의 씨앗을 남긴다 */
-    if ((aar.sunkCount || 0) > 0 || (aar.sunkEscorts || 0) > 0)
+    if ((realAar.sunkCount || 0) > 0 || (realAar.sunkEscorts || 0) > 0)
       addHunt('REVENGE', e ? e.x : C.x, e ? e.y : C.y,
-              clamp(0.35 + 0.15 * (aar.sunkCount || 0) + 0.25 * (aar.sunkEscorts || 0) + (aar.sunkTons || 0) / 60000, 0.3, 1));
+              clamp(0.35 + 0.15 * (realAar.sunkCount || 0) + 0.25 * (realAar.sunkEscorts || 0) + (realAar.sunkTons || 0) / 60000, 0.3, 1));
     /* ── 전구별 목표 셈 ── */
     C.tankers += aar.sunkTankers || 0;
     /* 척수만으로는 2,000톤 연안 유조선과 16,000톤 함대 급유함이 같은 값이 된다.
@@ -31799,6 +31827,9 @@ SJ 레이더 정지.|SJ radar off.|SJレーダー停止。
 레이더 접촉 — #km. 눈으로는 아직 아무것도 보이지 않습니다.|Radar contact — @1 km. Nothing to be seen by eye yet.|レーダー接触 — @1km。目ではまだ何も見えません。
 5km 격자 · 빈 바다를 누르면 그리로|5 km grid · tap open sea to go there|5km格子・海を押すとそこへ
 붉은 고리 = 들킬 거리 · 푸른 고리 = 보는 거리|Red ring = they may spot you · blue ring = your sight|赤い輪＝見つかる距離・青い輪＝見える距離
+개발자 모드 켬 — 설계 설명이 보이고 해도에 진짜 위치가 겹칩니다|Developer mode on — design notes shown, true positions on the chart|開発者モード入・設計の説明を表示し、海図に実際の位置を重ねます
+개발자 모드로 치른 교전 — 전과와 보상에 넣지 않는다.|Fought in developer mode — not counted for results or rewards.|開発者モードでの交戦・戦果と報酬に数えない。
+개발자 모드 끔|Developer mode off|開発者モード切
 발사 불가 — @: 너무 깊습니다. 잠망경 심도로 올라와야 합니다. 자세를 다시 잡겠습니다.|Can't fire — @1: too deep. We must come to periscope depth. Lining up again.|発射不可・@1：深すぎます。潜望鏡深度へ上がる必要があります。態勢を取り直します。
 발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @ — 자리를 바꿔도 나아지지 않습니다|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4 — a new position won't help|発射点数@1%／基準@2%・必要散開幅@3・不足は@4・位置を変えても改善しません
 발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4|発射点数@1%／基準@2%・必要散開幅@3・不足は@4
@@ -34457,6 +34488,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
   function syncHistValidationDevAccess(){
     const b = document.getElementById('btnHistValidate');
     if (b) b.style.display = ui.obs ? '' : 'none';
+    /* v7.19 — 왜 이렇게 만들었는지 적은 설명(.epDev)은 개발자 모드에서만 보인다. 원고는 그대로 두고 CSS 로만 감춘다 */
+    document.documentElement.classList.toggle('epDevOn', !!ui.obs);
   }
   syncHistValidationDevAccess();
   /* 겹쳐 그릴 것 넷. 기본은 전부 켬이고, 관전 중에 숫자키로 하나씩 끈다.
@@ -34479,8 +34512,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       if (!ui.obs && U.setObserver) U.setObserver(false);
       syncHistValidationDevAccess();
       if (typeof flash === 'function')
-        flash(ui.obs ? '관전 모드 켬 — 해도에 진짜 위치가 겹쳐 보입니다'
-                     : '관전 모드 끔');
+        flash(ui.obs ? '개발자 모드 켬 — 설계 설명이 보이고 해도에 진짜 위치가 겹칩니다'
+                     : '개발자 모드 끔');
     });
   })();
 
@@ -34841,7 +34874,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
         b.type = 'button';
         b.className = 'scenarioChoice' + (sc.special ? ' special' : '');
         b.dataset.scn = sc.id;
-        b.innerHTML = '<b>' + L(sc.ko) + '</b><small>' + L(sc.task) + '</small>';
+        b.innerHTML = '<b>' + L(sc.ko) + '</b><small class="epDev">' + L(sc.task) + '</small>';
         box.appendChild(b);
       }
       /* 컨테이너 위임으로 처리한다. 카드가 다시 그려져도 터치 이벤트가 끊기지 않는다. */
@@ -35185,6 +35218,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     if(!histRunV623||!histRunV623.scenario) return null;
     const sc=histRunV623.scenario,m=histMetricsV623(),score=histScoreV623(sc,m),pass=histPassV623(sc,m);
     if(!force && (!pass || histRunV623.passSaved)) return {pass,score,m};
+    /* 개발자 모드로 치른 일반 판은 기록하지 않는다. 검증 판은 그 자체가 개발용이라 남긴다 */
+    if(!histRunV623.validation && U.state() && U.state().devUsed) return {pass,score,m};
     const store=histStoreLoadV623(), old=store[sc.id]||{};
     store[sc.id]={
       attempts:(old.attempts||0)+1, passed:!!(old.passed||pass),
@@ -35255,8 +35290,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       const b=document.createElement('button');
       b.className='histScn'+(sc.id===histPickV623?' on':'');
       b.dataset.hsid=sc.id;
-      const badge=r.passed?'<span class="histBadge pass">검증 통과</span>':(r.attempts?'<span class="histBadge warn">재검증</span>':'<span class="histBadge">미검증</span>');
-      b.innerHTML=badge+'<b>'+sc.title+'</b><small>'+sc.date+' · '+sc.role+(sc.prototype?' · 실험 골격':'')+'</small>';
+      const badge=r.passed?'<span class="histBadge pass epDev">검증 통과</span>':(r.attempts?'<span class="histBadge warn epDev">재검증</span>':'<span class="histBadge epDev">미검증</span>');
+      b.innerHTML=badge+'<b>'+sc.title+'</b><small>'+sc.date+' · '+sc.role+(sc.prototype?'<span class="epDev"> · 실험 골격</span>':'')+'</small>';
       b.addEventListener('click',()=>{histPickV623=sc.id;histRenderMenuV623();});
       box.appendChild(b);
     });
@@ -35264,10 +35299,10 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     if(sc){
       const w=sc.weights;
       $('histScenarioNote').innerHTML='<b style="color:var(--ink)">'+sc.title+'</b> · '+sc.date+
-        '<br>'+sc.brief+
+        (sc.prototype?'<span class="epDev"><br>'+sc.brief+'</span>':'<br>'+sc.brief)+
         '<br><span style="color:var(--dim)">주목표: '+sc.req.map(x=>HIST_OBJ_KO_V623[x]||x).join(' · ')+
         (sc.bonus&&sc.bonus.length?'<br>보너스: '+sc.bonus.map(x=>HIST_OBJ_KO_V623[x]||x).join(' · '):'')+
-        '<br>평가축 I/I/D/ST/SV: '+w.join('/')+'</span>';
+        '<span class="epDev"><br>평가축 I/I/D/ST/SV: '+w.join('/')+'</span></span>';
     }
   }
   function histOpenMenuV623(validation){
@@ -38595,7 +38630,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     else if (kind === 'hit') flash('명중 — ' + d.tonnage.toLocaleString() + '톤 격침', 'good');
     else if (kind === 'end') {
       /* 초계 중이라면 이 교전의 결과가 다음 바다로 이어진다 */
-      if (ui.inCampaign && Campaign.state()) { Campaign.resolveEncounter(d); Campaign.save(); }
+      if (ui.inCampaign && Campaign.state()) { Campaign.resolveEncounter(uncredited(d)); Campaign.save(); }
       showEnd(d);
     }
   });
@@ -38765,6 +38800,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
             ? (a.outcome === 'WIN' ? '접촉을 끊고 생환' : a.outcome === 'LOSE' ? '자함 상실' : '이탈 미완료')
             : (trSuccess ? '목표 달성' : '목표 미달'))) : '';
     $('endTable').innerHTML =
+      (a.devUsed && !tr ? row(LL('기록', 'Record', '記録'), LL('개발자 모드 — 전적·보상에서 제외', 'Developer mode — not counted', '開発者モード・戦績と報酬の対象外')) : '') +
       trainingRows +
       (q ? row('난이도', q.label + ' · 점수 배율 ×' + q.scoreMul.toFixed(2)) : '') +
       (q ? row(LL('시나리오', 'Scenario', 'シナリオ'),
@@ -44684,6 +44720,7 @@ window.EPSpeech = (function(){
   }
 
   /* v7.2 — 수평선 위의 섬. 산등성이는 섬마다 정해진 모양이고, 멀수록 하늘빛에 묻힌다 */
+  const coastRay = new WeakMap();
   function paintIsleView(c, W, H, g, env, viewBrg, half, pxPerDeg) {
     if (!g.land) return;
     const b = g.boat, base = env.baseY, visR = 14000 * g.weather.vis;
@@ -44691,8 +44728,11 @@ window.EPSpeech = (function(){
       const v0 = U.coastV(C, b.x, b.y), s0 = U.coastS(C, b.x, b.y), dim = 1 - 0.84 * Math.min(1, Math.max(0, (g.night || 0) * 1.15));
       for (let x = 0; x <= W; x += 2) {
         const a = (viewBrg + (x - W / 2) / pxPerDeg) * Math.PI / 180, dn = Math.sin(a) * C.n[0] + Math.cos(a) * C.n[1], ds = Math.sin(a) * C.t[0] + Math.cos(a) * C.t[1];
-        if (dn > -0.015) continue;
-        let R = Math.max(100, (v0 - C.top * 0.5) / -dn); for (let k = 0; k < 4; k++) R = Math.max(80, (v0 - U.coastF(C, s0 + ds * R)) / -dn);
+        if (dn > (v0 < C.top ? 0.6 : -0.004)) continue;
+        /* v7.19 — 해안이 크게 굽으면 한 번에 풀 수 없다. 시선을 따라가며 처음 닿는 물가를 찾고, 배가 30m 움직일 때까지 기억한다 */
+        const key = Math.round(b.x / 30) + ',' + Math.round(b.y / 30); let M = coastRay.get(C); if (!M || M.key !== key) coastRay.set(C, M = { key: key, r: new Map() });
+        const ai = Math.round(a * 1146); let R = M.r.get(ai);
+        if (R === undefined) { R = 1e9; for (let q = 80, p = 0; q < 19000; p = q, q += Math.max(50, q * 0.05)) if (v0 + dn * q < U.coastF(C, s0 + ds * q)) { let lo = p, hi = q; for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (v0 + dn * m < U.coastF(C, s0 + ds * m)) hi = m; else lo = m; } R = Math.max(80, hi); break; } M.r.set(ai, R); }
         if (R > visR * 1.3) continue;
         const s = s0 + ds * R, back = R + (layer ? 1500 : 260), q = s / 1000 + C.hp;
         const h = layer ? 120 + 55 * Math.sin(q * 0.55) + 26 * Math.sin(q * 1.7 + 1) + 9 * Math.sin(q * 5.3) : 26 + 13 * Math.sin(q * 1.3 + 2) + 7 * Math.sin(q * 4.1) + 3 * Math.sin(q * 13);
@@ -45712,7 +45752,9 @@ window.EPSpeech = (function(){
     for (const I of land.isles) shapes.push({ at: (off, k) => { const a = k / 120 * Math.PI * 2, r = U.isleR(I, a) + off; return [I.x + Math.sin(a) * r, I.y + Math.cos(a) * r]; }, n: 120 });
     for (const C of land.coasts || []) { const s0 = Math.round(U.coastS(C, b.x, b.y) / 200) * 200;
       const w = (q, v) => [C.x + C.t[0] * q + C.n[0] * v, C.y + C.t[1] * q + C.n[1] * v];
-      shapes.push({ at: (off, k) => { const q = s0 - 26000 + k * 200; return w(q, coastEdge(C, q, off)); }, n: 260, back: [w(s0 + 26000, -30000), w(s0 - 26000, -30000)] }); }
+      /* 가까이는 200m, 멀리는 1km 간격 — 가장 작게 줄여도 뭍의 끝이 보이지 않는다 */
+      const step = k => k < 60 ? s0 - 86000 + k * 1000 : k <= 320 ? s0 - 26000 + (k - 60) * 200 : s0 + 26000 + (k - 320) * 1000;
+      shapes.push({ at: (off, k) => { const q = step(k); return w(q, coastEdge(C, q, off)); }, n: 380, back: [w(s0 + 86000, -140000), w(s0 - 86000, -140000)] }); }
     const bands = DEPTH_BANDS.filter(z => !z[1] || z[1] < land.base), W = labels && c.canvas.clientWidth || c.canvas.width, H = labels && c.canvas.clientHeight || c.canvas.height;
     c.save(); c.lineJoin = 'round';
     const lab = [];
@@ -46426,6 +46468,12 @@ window.EPSpeech = (function(){
       }
     }
     c.restore();
+  }
+
+  /* v7.19 — 개발자 모드 판의 결과에서 전과만 뺀 사본. 초계·훈장·승조원·기질이 모두 이것을 받는다 */
+  function uncredited(d) {
+    if (!d || !d.devUsed) return d;
+    return Object.assign({}, d, { real: d, sunkTons: 0, sunkCount: 0, sunkTankers: 0, sunkTankerTons: 0, sunkEscorts: 0, sunkList: [], missionKills: [], airStopped: false, identQuality: 0, torpHit: 0, gunHits: 0 });
   }
 
   /* ═══════════ 화면 갱신 ═══════════ */
@@ -51172,7 +51220,7 @@ body.epTutOn .lrn-hl{ outline:none !important; }
     const anchor = document.getElementById('voiceOptV6241'); if (!anchor || document.getElementById('epPeriFxOpt')) return;
     const d = document.createElement('div'); d.className = 'startOpt'; d.id = 'epPeriFxOpt';
     d.innerHTML = '<label>잠망경 그래픽 (시험)</label><div class="lampRow"><button class="mini" data-fx="1">향상 — 하늘·파도·날씨</button><button class="mini" data-fx="0">기본</button></div>' +
-      '<div class="startOptNote">구름·해·별·파도가 방위에 붙어 돌고, 배율을 올리면 같이 커집니다. 거친 바다에선 잠망경이 물을 뒤집어씁니다. 느린 기기에선 「기본」.</div>';
+      '<div class="startOptNote epDev">구름·해·별·파도가 방위에 붙어 돌고, 배율을 올리면 같이 커집니다. 거친 바다에선 잠망경이 물을 뒤집어씁니다. 느린 기기에선 「기본」.</div>';
     anchor.parentNode.insertBefore(d, anchor);
     const sync = () => d.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', (b.dataset.fx === '1') === enabled));
     d.addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b) return; enabled = b.dataset.fx === '1'; try { localStorage.setItem(KEY, enabled ? '1' : '0'); } catch (err) {} sync(); });
@@ -54127,7 +54175,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
   function addOption() {
     const anchor = document.querySelector('#ovOptions .startOpt'); if (!anchor || $('epFxLevel')) return;
     const box = document.createElement('div'); box.className = 'startOpt'; box.id = 'epFxLevel';
-    box.innerHTML = '<label>연출 / Effects</label><div class="row" style="gap:6px"><button class="mini" data-fx="low">가볍게</button><button class="mini" data-fx="mid">보통</button><button class="mini" data-fx="high">화려하게</button></div><div class="startOptNote" id="epFxNote"></div>';
+    box.innerHTML = '<label>연출 / Effects</label><div class="row" style="gap:6px"><button class="mini" data-fx="low">가볍게</button><button class="mini" data-fx="mid">보통</button><button class="mini" data-fx="high">화려하게</button></div><div class="startOptNote epDev" id="epFxNote"></div>';
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
     box.addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b) return; try { localStorage.setItem('ep.fxLevel', b.dataset.fx); } catch (err) {} sync(); });
     sync();
@@ -55441,7 +55489,7 @@ html[data-lamp="day"][data-skin="film"] :is(.zbtn, #wExitQuick, .chartBig){ back
       const mk = (k, t, s) => { const b = document.createElement('button'); b.className = 'mini'; b.dataset.skinPick = k; b.innerHTML = t + '<small>' + s + '</small>'; return b; };
       row.appendChild(mk('topo', '지형도', '흰 종이 · 잉크'));
       row.appendChild(mk('film', '작전 투명도', '필름 · 그리스 펜'));
-      const n = document.createElement('div'); n.className = 'epSkinNote'; n.textContent = '지형도 · 작전 투명도는 주간 백색 조명과 함께 켜집니다.';
+      const n = document.createElement('div'); n.className = 'epSkinNote epDev'; n.textContent = '지형도 · 작전 투명도는 주간 백색 조명과 함께 켜집니다.';
       row.after(n);
       const cur = document.documentElement.getAttribute('data-skin') || 'blue';
       row.querySelectorAll('[data-skin-pick]').forEach(b => b.classList.toggle('on', b.dataset.skinPick === cur));
@@ -58647,7 +58695,7 @@ window.EP_LB_V667 = {"scen": {"NORMAL": {"w": 5, "intro": ["기름 막 위로 �
     const T = { lab: ['함선 그림', 'Ship rendering', '艦船の描画'], on: ['채색 — 도장·명암·물결', 'Painted — camouflage, light, bow wave', '彩色 — 迷彩・陰影・波'], off: ['실루엣', 'Silhouette', 'シルエット'],
       note: ['나라와 바다에 맞는 그 시절 도장으로 칠합니다. 멀수록 수평선 빛에 녹고, 밤에는 검은 실루엣이 됩니다.', 'Ships wear period paint for their navy and sea. Distance fades them into the horizon; at night they are black shapes again.', '国と海に合った当時の塗装で描きます。遠いほど水平線に溶け、夜は黒い影に戻ります。'] };
     const d = document.createElement('div'); d.className = 'startOpt'; d.id = 'epShipPaintOpt';
-    d.innerHTML = '<label>' + T.lab[li] + '</label><div class="lampRow"><button class="mini" data-sp="1">' + T.on[li] + '</button><button class="mini" data-sp="0">' + T.off[li] + '</button></div><div class="startOptNote">' + T.note[li] + '</div>';
+    d.innerHTML = '<label>' + T.lab[li] + '</label><div class="lampRow"><button class="mini" data-sp="1">' + T.on[li] + '</button><button class="mini" data-sp="0">' + T.off[li] + '</button></div><div class="startOptNote epDev">' + T.note[li] + '</div>';
     anchor.parentNode.insertBefore(d, anchor);
     const sync = () => d.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', (b.dataset.sp === '1') === enabled));
     d.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; enabled = b.dataset.sp === '1'; try { localStorage.setItem(KEY, enabled ? '1' : '0'); } catch (err) {} sync(); });
@@ -58954,8 +59002,8 @@ window.EP_LB_V667 = {"scen": {"NORMAL": {"w": 5, "intro": ["기름 막 위로 �
     h += '<div class="cca">' + AX.map(a => { const v = val(c, a), p = Math.abs(v) / 2;
       return '<span class="l' + (v < -8 ? ' on' : '') + '">' + esc(tx(AXN[a][1])) + '</span><i><em style="' + (v >= 0 ? 'left:50%' : 'right:50%') + ';width:' + p.toFixed(1) + '%"></em></i><span class="' + (v > 8 ? 'on' : '') + '">' + esc(tx(AXN[a][0])) + '</span>'; }).join('') + '</div>';
     const seen = {}, hs = c.hist.filter(x => TAGS[x.t] && TAGS[x.t].l && !seen[x.t] && (seen[x.t] = 1)).slice(0, 4);
-    if (hs.length) h += '<div class="cch"><small>' + T('최근의 선택', 'Recent choices', '最近の選択') + '</small>' + hs.map(x => '<span>· ' + esc(tx(TAGS[x.t].l)) + '</span>').join('') + '</div>';
-    else h += '<div class="cch"><small>' + T('구명정 앞에서, 사관실에서, 보고서 앞에서 고른 것들이 함장의 사람됨을 만듭니다.', 'What you choose by the lifeboats, in the wardroom and in your reports makes the kind of captain you are.', '救命艇の前で、士官室で、報告書の前で選んだことが艦長の人柄を作ります。') + '</small></div>';
+    if (hs.length) h += '<div class="cch epDev"><small>' + T('최근의 선택', 'Recent choices', '最近の選択') + '</small>' + hs.map(x => '<span>· ' + esc(tx(TAGS[x.t].l)) + '</span>').join('') + '</div>';
+    else h += '<div class="cch epDev"><small>' + T('구명정 앞에서, 사관실에서, 보고서 앞에서 고른 것들이 함장의 사람됨을 만듭니다.', 'What you choose by the lifeboats, in the wardroom and in your reports makes the kind of captain you are.', '救命艇の前で、士官室で、報告書の前で選んだことが艦長の人柄を作ります。') + '</small></div>';
     el.innerHTML = h;
   }
 
@@ -60987,7 +61035,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     d.innerHTML = '<label>' + LLx('배 그림', 'Ship art', '艦船の絵') + '</label><div class="lampRow">' +
       '<button class="mini" data-s3="1">' + LLx('3D — 사각대로 보임', '3D — true angle on the bow', '3D — 実際の方位角') + '</button>' +
       '<button class="mini" data-s3="0">' + LLx('저사양 — 2D 그림', 'Low spec — 2D art', '軽量 — 2Dの絵') + '</button></div>' +
-      '<div class="startOptNote">' + LLx('3D 그림이 있는 함종만 바뀝니다. 느린 기기에선 「저사양」.', 'Only classes with 3D art change. Use Low spec on slow devices.', '3Dの絵がある艦種だけ変わります。遅い端末では「軽量」。') + '</div>';
+      '<div class="startOptNote epDev">' + LLx('3D 그림이 있는 함종만 바뀝니다. 느린 기기에선 「저사양」.', 'Only classes with 3D art change. Use Low spec on slow devices.', '3Dの絵がある艦種だけ変わります。遅い端末では「軽量」。') + '</div>';
     anchor.parentNode.insertBefore(d, anchor.nextSibling);
     const sync = () => d.querySelectorAll('[data-s3]').forEach(b => b.classList.toggle('on', (b.dataset.s3 === '1') === enabled));
     d.addEventListener('click', e => { const b = e.target.closest('[data-s3]'); if (!b) return; window.EP_SHIP3D.enabled = b.dataset.s3 === '1'; sync(); });
@@ -61599,7 +61647,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     if (EL && EL.coasts) { const UE = window.UBOAT; for (const [off, z, fill, edge] of [[1600, -155, 'rgba(40,70,80,.10)', .16], [1000, -88, 'rgba(50,80,85,.14)', .22], [300, -22, 'rgba(80,100,84,.24)', .36], [0, 0, 'rgba(58,64,52,.95)', .9], [-500, 40, 'rgba(66,74,58,.95)', .4], [-1300, 95, 'rgba(78,86,68,.95)', .4]])
       for (const C of EL.coasts) { const s0 = Math.round(UE.coastS(C, V.tx, V.ty) / 500) * 500, pt = (s, v) => P(C.x + C.t[0] * s + C.n[0] * v, C.y + C.t[1] * s + C.n[1] * v, z < 0 ? z * ZX : z);
         for (let s = s0 - 11000; s < s0 + 11000; s += 500) {
-          const f0 = UE.coastF(C, s) + off, f1 = UE.coastF(C, s + 500) + off, q = [pt(s, f0), pt(s + 500, f1), pt(s + 500, Math.min(f1 - 400, -3200)), pt(s, Math.min(f0 - 400, -3200))];
+          const f0 = UE.coastF(C, s) + off, f1 = UE.coastF(C, s + 500) + off, q = [pt(s, f0), pt(s + 500, f1), pt(s + 500, Math.min(f1 - 2600, -3200)), pt(s, Math.min(f0 - 2600, -3200))];
           if (q.some(w => !w)) continue;
           c.fillStyle = fill; c.beginPath(); q.forEach((w, i) => i ? c.lineTo(w[0], w[1]) : c.moveTo(w[0], w[1])); c.closePath(); c.fill();
           c.strokeStyle = 'rgba(150,160,125,' + edge + ')'; c.lineWidth = DPR; c.beginPath(); c.moveTo(q[0][0], q[0][1]); c.lineTo(q[1][0], q[1][1]); c.stroke();
@@ -62043,6 +62091,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     const u = U(); const g = u && u.state && u.state(); if (!g || g.__careerCounted || !g.outcome) return;
     g.__careerCounted = true;
     let a = {}; try { a = u.aar ? u.aar() : {}; } catch (e) {}
+    if (g.devUsed) return;      /* 개발자 모드 판은 경력에 넣지 않는다 */
     const cr = careerStats();
     cr.sec += Math.round(a.elapsed || g.time || 0); cr.sorties += 1; if (a.survived) cr.home += 1;
     cr.ships += a.sunkCount || 0; cr.tons += Math.round(a.sunkTons || 0);
