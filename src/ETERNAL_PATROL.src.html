@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.8.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.8.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.9.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.9.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -14065,7 +14065,7 @@ window.UBOAT = (function () {
       scenario: opts.scenario || opts.encounterKind || null,
       lone: LONE,
       land: ISLE ? { isles: isles, base: opts.scenario === 'ISLE' ? 400 : Math.max(28, seabed), post: ISLE.post }
-          : COAST ? { isles: [], coasts: COAST.coasts, kind: COAST.kind, name: COAST.name, fort: COAST.fort, port: COAST.port, base: opts.mode === 'QUICK' ? 160 : Math.max(28, seabed), post: null } : null,
+          : COAST ? { isles: [], coasts: COAST.coasts, kind: COAST.kind, name: COAST.name, guard: opts.coastGuard || 0, sd: (opts.seed != null ? opts.seed : _seed) | 0, fort: COAST.fort, port: COAST.port, base: opts.mode === 'QUICK' ? 160 : Math.max(28, seabed), post: null } : null,
       timedSalvo: null,
       spec: { id: UB.id, name: UB.name, navy: UB.navy },
       boat: (rememberNames(ships.map(m => m.name)), boat),
@@ -14235,6 +14235,7 @@ window.UBOAT = (function () {
         ((coastV(L.coasts[0], b.x, b.y) + coastV(L.coasts[1], b.x, b.y)) / 1000).toFixed(0) + 'km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.');
       else if (L.kind === 'HARBOR') report('P1', 'nav', (L.name ? L.name + ' 앞바다다. ' : '항구 앞이다. ') + '선단이 막 나왔다. 방위 ' + w(L.coasts[0]) + ' 쪽이 뭍이고 해안 포대가 있다 — 물 위로 올라가지 마라.');
       else report('P1', 'nav', '해안을 끼고 있다. 방위 ' + w(L.coasts[0]) + ' 쪽이 뭍, 물가까지 ' + km + 'km. 그쪽은 얕고 막혔다. 곶 뒤로 돌면 적의 눈과 탐신음을 끊을 수 있다.');
+      if (L.guard >= 2) report('P1', 'exec', L.guard >= 3 ? '적이 목을 지키는 길목이다 — 초계기가 늘 떠 있다. 물 위로 올라가지 말고, 잠망경은 짧게만 올려라.' : '경비가 심한 길목이다 — 초계기가 자주 돈다. 잠망경은 짧게만 올려라.');
     } else if (G.land && !G.land.post) {
       const b = G.boat, I = G.land.isles.reduce((p, q) => dist(q.x, q.y, b.x, b.y) - q.rMax < dist(p.x, p.y, b.x, b.y) - p.rMax ? q : p), n = G.land.isles.length; G.seabed = Math.max(4, waterDepthAt(b.x, b.y));
       report('P1', 'nav', '방위 ' + String(Math.round(bearing(b.x, b.y, I.x, I.y))).padStart(3, '0') + ', ' + (Math.max(0, shoreDist(b.x, b.y)) / 1000).toFixed(1) +
@@ -16328,6 +16329,23 @@ window.UBOAT = (function () {
     const L = G.lone;
     if (!L || !L.sos || L.sosAt != null) return;
     L.sosAt = G.time + (L.hard ? 20 : 35) + rnd() * 25; L.sosWhy = why;
+  }
+  /* v7.9 길목의 초계기 — 신호를 듣고 오는 것이 아니라 늘 돌고 있다. 선단 앞길을 훑으며 온다 */
+  function updateGuard(dt) {
+    const L = G.land; if (L.airAt == null) {
+      const s = L.sd, u = k => readNoise(s + k * 37, 87011 + k * 23), era = String(G.era || 'MID').toUpperCase();
+      const p = [0, 0.25, 0.50, 0.85][L.guard] || 0;
+      /* 레이더 없는 초기의 밤, 거친 바다에는 뜨지 않는다 */
+      L.airAt = u(1) < p && !(era === 'EARLY' && (G.night || 0) > 0.6) && !(G.weather.sea > 6) ? 90 + u(2) * 420 : 1e12;
+      return;
+    }
+    if (G.time < L.airAt || L.airDone) return;
+    L.airDone = true; if (G.air && !G.air.gone) return;
+    spawnAircraft();
+    const A = G.air, cr = d2r(G.convoy.course || 0), ahead = 1500 + 2500 * readNoise(L.sd, 87999);
+    A.ax = (G.convoy.x || G.boat.x) + Math.sin(cr) * ahead; A.ay = (G.convoy.y || G.boat.y) + Math.cos(cr) * ahead; A.leaveAt = G.time + 1500 + rnd() * 900;
+    if (String(L.name || '').indexOf('지브롤터') === 0 && String(G.era).toUpperCase() !== 'EARLY') A.mad = true;      /* 1944년 이 해협을 막은 것이 자기탐지기를 단 카탈리나였다 */
+    replayEvent('AIR', A.x, A.y, A.label + ' — 길목 초계');
   }
   /* v7.8 해안 포대 — 항구 앞에서 물 위에 떠 있으면 쏜다. 보고 나서 재고, 세 발째부터 맞기 시작한다 */
   function fortSee() { return 9000 * (0.30 + 0.70 * G.weather.vis) * (0.20 + 0.80 * (1 - (G.night || 0))); }
@@ -20991,7 +21009,7 @@ window.UBOAT = (function () {
     updateNav(dt);
     updateBoat(dt);
     updateBoatThermoState();             /* 이동 뒤 센서·표시는 새 심도를 읽는다 */
-    updateConvoy(dt); updateLone(dt); if (G.land && G.land.fort) updateFort(dt);
+    updateConvoy(dt); updateLone(dt); if (G.land && G.land.fort) updateFort(dt); if (G.land && G.land.guard) updateGuard(dt);
     updatePassive(dt);
     updateOwnRadar(dt);
     updateTimedSalvo();
@@ -23448,6 +23466,15 @@ window.Campaign = (function () {
     MEDITERRANEAN: [[35.9, 14.6, '몰타'], [31.2, 29.8, '알렉산드리아'], [32.1, 24.0, '토브루크'], [32.1, 20.0, '벵가지'], [37.4, 9.9, '비제르트'], [36.8, 3.1, '알제'], [35.8, -0.7, '오랑'], [31.4, 32.4, '포트사이드'], [32.9, 34.9, '하이파']],
     PACIFIC: [[35.0, 139.7, '도쿄 만'], [14.5, 120.5, '마닐라'], [1.2, 104.0, '싱가포르'], [7.4, 151.8, '트루크'], [-4.2, 152.3, '라바울'], [15.2, 145.6, '사이판'], [7.4, 134.4, '팔라우'], [6.8, 125.7, '다바오'], [10.2, 123.9, '세부'], [-1.3, 117.0, '발릭파판'], [3.3, 117.8, '타라칸'], [5.1, 115.0, '브루나이'], [-7.1, 112.9, '수라바야'], [10.2, 107.2, '사이공'], [18.1, 109.5, '유린'], [22.5, 120.2, '가오슝'], [25.2, 121.9, '지룽'], [26.2, 127.5, '나하'], [33.0, 129.5, '사세보'], [41.6, 140.9, '하코다테'], [-3.8, 128.2, '암본']],
     EASTPAC: [[48.2, -124.6, '시애틀'], [46.2, -124.2, '컬럼비아강 어귀'], [37.7, -122.7, '샌프란시스코'], [33.6, -118.3, '로스앤젤레스'], [32.6, -117.3, '샌디에이고']] };
+  /* v7.9 경비 등급 — 상대가 목을 지키던 길목. 1 초계기가 가끔 · 2 초계기가 자주, 호위 한 척 더 · 3 초계기가 거의 늘 떠 있고 호위 한 척 더.
+     여기 없는 이름은 0 이다. 전쟁 초반에는 비행기도 배도 모자라 한 등급 낮다(지브롤터만은 처음부터 삼엄했다) */
+  const GUARD = { '지브롤터 해협': 3, '지브롤터': 3, '몰타': 2, '시칠리아 해협': 2, '알렉산드리아': 2, '알제': 1, '오랑': 1, '비제르트': 1, '포트사이드': 1, '하이파': 1,
+    '북해협': 2, '세인트조지 해협': 2, '리버풀': 2, '클라이드': 2, '레이캬비크': 2, '핼리팩스': 1, '세인트존스': 1, '캐벗 해협': 1,
+    '루손 해협': 2, '분고 수도': 2, '기이 수도': 2, '도쿄 만': 3, '쓰시마 해협': 2, '타이완 해협': 1, '쓰가루 해협': 1, '트루크': 2, '마닐라': 1, '싱가포르': 1, '사세보': 1, '가오슝': 1, '팔라우': 1, '사이판': 1,
+    '샌프란시스코': 1, '로스앤젤레스': 1, '샌디에이고': 2, '후안데푸카 해협': 1 };
+  function guardOf(name, esc) { const g = GUARD[name] || 0; return g && esc < 0.35 && name.indexOf('지브롤터') < 0 ? g - 1 : g; }
+  /* 빠른 전투가 이 전구의 이름난 곳을 하나 고른다 */
+  function coastPlace(theater, kind, u) { const L = (kind === 'HARBOR' ? NAMED_PORT : NAMED_STRAIT)[theater]; return L && L.length ? L[Math.min(L.length - 1, Math.floor(u * L.length))][2] : null; }
   /* 위경도 → 전략 지도 칸. 지도는 등장방형이고, 아래 넷은 지도에 찍힌 항구들로 되찾은 값이다(해안선 위에 찍어 맞는 것을 확인했다) */
   const MAP_LL = { ATLANTIC: [19.9271, 0.2648, 29.8984, 0.4198], MEDITERRANEAN: [5.3016, 0.6468, 28.5909, 0.6060], PACIFIC: [-22.7984, 0.2538, 12.3299, 0.2222], EASTPAC: [60.6883, 0.3777, 28.4518, 0.4894] };
   function namedNear(table, x, y, per, lim) {
@@ -23475,7 +23502,7 @@ window.Campaign = (function () {
     else if (harbor && ships && u < 0.60) { kind = 'HARBOR'; name = harbor; }
     else if (R <= 44 && Lf <= 44 && u < 0.50) kind = 'STRAIT';
     else if (Math.min(R, Lf) <= 16 && u < 0.45) kind = 'COAST';
-    return kind ? { nm: Math.max(1, Math.round(nm)), mode: kind, coast: kind, name: name, side: R <= Lf ? 1 : -1 } : null;
+    return kind ? { nm: Math.max(1, Math.round(nm)), mode: kind, coast: kind, name: name, guard: name ? guardOf(name, C.escalation != null ? C.escalation : 0.5) : 0, side: R <= Lf ? 1 : -1 } : null;
   }
   /* v7.3 연안 조우 — 전략 지도의 실제 해안선에서 얼마나 가까운가로 전장에 섬이 있을지 정한다.
      육지 판정 한 칸이 5~15해리라 「근처에 섬이 있다」까지만 지도를 따르고, 섬의 모양과 자리는 전투가 만든다.
@@ -23595,6 +23622,7 @@ window.Campaign = (function () {
       rare: rare,
     };
     enc.isle = coastIsle(enc);
+    if (enc.isle && enc.isle.guard >= 2 && (kind === 'CONVOY' || kind === 'WARSHIP')) enc.escorts = Math.min(6, enc.escorts + 1);
     enc.director = encounterDirector(enc);
     C.pendingEncounter = enc;
     C.encounters++;
@@ -23604,7 +23632,8 @@ window.Campaign = (function () {
        전술 화면의 청음·관측·식별이 시작 전부터 무력화된다.
        그래서 **범위와 정보 나이**로만 말한다. */
     if (enc.isle && enc.isle.coast) say({ STRAIT: enc.isle.name ? enc.isle.name + ' — 양쪽이 뭍이다. 물길이 좁다.' : '해협에 들어와 있다 — 양쪽이 뭍이다.', HARBOR: enc.isle.name ? enc.isle.name + ' 앞바다 — 해안 포대를 조심해라.' : '항구가 가깝다 — 해안 포대를 조심해라.', COAST: '해안을 끼고 있다 — 물가까지 가깝다.' }[enc.isle.coast], 'nav');
-    else if (enc.isle) say('해안까지 약 ' + enc.isle.nm + '해리 — ' + (enc.isle.mode === 'AMBUSH' ? (enc.isle.many ? '섬이 많은 바다, 그 그늘에 잠항해 기다리던 참이다.' : '섬 그늘에 잠항해 기다리던 참이다.') : enc.isle.many ? '섬이 많은 바다다.' : '가까이 섬이 있다.'), 'nav');
+    if (enc.isle && enc.isle.guard >= 2) say(enc.isle.guard >= 3 ? '적이 목을 지키는 길목이다 — 초계기가 늘 떠 있고 호위도 두텁다.' : '경비가 심한 길목이다 — 초계기가 자주 돌고 호위가 더 붙는다.', 'nav');
+    if (enc.isle && !enc.isle.coast) say('해안까지 약 ' + enc.isle.nm + '해리 — ' + (enc.isle.mode === 'AMBUSH' ? (enc.isle.many ? '섬이 많은 바다, 그 그늘에 잠항해 기다리던 참이다.' : '섬 그늘에 잠항해 기다리던 참이다.') : enc.isle.many ? '섬이 많은 바다다.' : '가까이 섬이 있다.'), 'nav');
     say('접촉! ' + enc.grid + ' — ' + enc.kindKo + ' · ' + enc.from + '. ' + vagueSize(enc), 'hydro', 'encounter');
     return enc;
   }
@@ -24325,7 +24354,7 @@ window.Campaign = (function () {
                   : (e.route && /유조선/.test(e.route) ? 0.75 : 0.22),
       encounterKind: e.kind,
       coastNm: e.kind === 'LONE' && T().coastDist ? Math.round(T().coastDist(C.theater, e.x, e.y, 600 / th.grid.nmPerCell) * th.grid.nmPerCell) : null,      /* v7.6 — 비행기가 닿는 바다인가 */
-      coast: e.isle ? e.isle.coast || null : null, coastSide: e.isle && e.isle.coast ? e.isle.side : 0, coastName: e.isle && e.isle.coast ? e.isle.name || null : null,
+      coast: e.isle ? e.isle.coast || null : null, coastSide: e.isle && e.isle.coast ? e.isle.side : 0, coastName: e.isle && e.isle.coast ? e.isle.name || null : null, coastGuard: e.isle && e.isle.guard || 0,
       isle: e.isle && !e.isle.coast ? e.isle.mode : null, isles: e.isle && !e.isle.coast ? e.isle.n || 1 : 0,          /* v7.3 — 연안에서 만났으면 근처에 섬이 있다 */
       huntCause: e.hunt || null,
       surfaced: !!C.surfaced,          /* v6.97 — 물 위에서 만났으면 물 위에서 여는 판이 잦다 */
@@ -25091,6 +25120,7 @@ window.Campaign = (function () {
     _encounterChance: function () { return C ? encounterChance(T().THEATERS[C.theater]) : 0; },
     _hunts: function () { return C ? JSON.parse(JSON.stringify(C.hunts || [])) : []; },
     _addHunt: function (k, st) { if (C) addHunt(k, C.x, C.y, st == null ? 0.8 : st); },
+    coastPlace: coastPlace, guardOf: guardOf,
     _makeEncounter: function (kind) { return C ? makeEncounter(T().THEATERS[C.theater], kind) : null; },
     voyageChatterStats: function () { const ks=Object.keys(VCHAT); return {contexts:ks.length, combinations:ks.reduce((n,k)=>n+VCHAT[k].open.length*VCHAT[k].reply.length,0)}; },
   };
@@ -30985,6 +31015,11 @@ window.LiveLang = (function () {
      한 줄에 「한국어|영어|일본어」. 한국어의 # 은 숫자, @ 는 아무 말(다시 옮긴다), 옮긴 글의 @1 @2 … 가 그 자리다.
      새 보고를 쓰면 여기에 한 줄을 보탠다. 빠진 것은 tools/autobench/tr.js 가 여러 판을 돌려 찾아 준다. */
   const TPL = `
+적이 목을 지키는 길목이다 — 초계기가 늘 떠 있다. 물 위로 올라가지 말고, 잠망경은 짧게만 올려라.|The enemy guards this chokepoint — patrol planes are always up. Don't surface, and keep periscope looks short.|敵が固める要衝だ。哨戒機が常に飛んでいる。浮上せず、潜望鏡は短く上げろ。
+경비가 심한 길목이다 — 초계기가 자주 돈다. 잠망경은 짧게만 올려라.|A heavily guarded passage — patrol planes come often. Keep periscope looks short.|警備の厳しい要衝だ。哨戒機がよく回る。潜望鏡は短く上げろ。
+적이 목을 지키는 길목이다 — 초계기가 늘 떠 있고 호위도 두텁다.|The enemy guards this chokepoint — patrol planes always up, and a heavier escort.|敵が固める要衝だ。哨戒機が常に飛び、護衛も厚い。
+경비가 심한 길목이다 — 초계기가 자주 돌고 호위가 더 붙는다.|A heavily guarded passage — patrol planes come often and the escort is stronger.|警備の厳しい要衝だ。哨戒機がよく回り、護衛も増える。
+@ — 길목 초계|@1 — chokepoint patrol|@1・要衝の哨戒
 지브롤터|Gibraltar|ジブラルタル
 @ — 방위 # 와 # 양쪽이 뭍이고 폭은 #km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.|@1 — land on both sides, bearing @2 and @3, about @4 km across. The convoy can't leave the channel, but we can't slip out sideways either — after firing, get out ahead or astern.|@1・方位@2と@3の両側が陸で、幅は約@4km。船団は水路を外れられないが、我々も横へは抜けられない。撃った後は前か後ろへ抜けろ。
 @ 앞바다다. 선단이 막 나왔다. 방위 # 쪽이 뭍이고 해안 포대가 있다 — 물 위로 올라가지 마라.|Off @1. The convoy has just come out. Land bears @2, with a shore battery — do not surface.|@1の沖だ。船団が出てきたばかりだ。方位@2が陸で海岸砲台がある。浮上するな。
@@ -32598,7 +32633,15 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       opts.periBrake = true;
     } else if (wx) opts.weather = wx;
     /* opts.seed는 빈 입력에서도 이미 확정되어 결과창과 재현에 남는다. */
-    if (sc.coast) { opts.coast = 'VARY'; opts.opener = false; opts.seabedMaterial = { id:'SAND', ko:'모래', activeMul:0.36, passiveFloor:0.018, blastMul:1.00, bottomable:true, scrapeRisk:0 }; }
+    if (sc.coast) { 
+      const cu = (k, n) => seededChoiceIndex(battleSeed, k, n);
+      opts.coast = ['STRAIT', 'STRAIT', 'STRAIT', 'HARBOR', 'HARBOR', 'COAST'][cu(0x434f4153, 6)];
+      if (opts.coast !== 'COAST' && window.Campaign && Campaign.coastPlace) {
+        opts.coastName = Campaign.coastPlace(force.theater, opts.coast, (cu(0x504c4143, 997) + 0.5) / 997);
+        opts.coastGuard = d.id === 'EASY' || !opts.coastName ? 0 : Campaign.guardOf(opts.coastName, ERA[eraPick].escalation);
+        if (opts.coastGuard >= 2) opts.escorts = Math.min(6, opts.escorts + 1);
+      }
+      opts.opener = false; opts.seabedMaterial = { id:'SAND', ko:'모래', activeMul:0.36, passiveFloor:0.018, blastMul:1.00, bottomable:true, scrapeRisk:0 }; }
     if (sc.isle) { opts.isle = true; opts.isles = 'VARY'; opts.opener = false; opts.seabed = 400; opts.seabedMaterial = { id:'SAND', ko:'모래', activeMul:0.36, passiveFloor:0.018, blastMul:1.00, bottomable:true, scrapeRisk:0 }; }
     if (sc.straggler) { opts.tankerChance = 0.45; opts.convoySpeedKn = 5; }
     if (sc.rare) {
