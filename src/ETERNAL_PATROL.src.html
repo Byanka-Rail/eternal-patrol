@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.10.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.10.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.10.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.10.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -9320,7 +9320,7 @@ window.AutoCrew = (function () {
       if (Math.abs(ds) > 0.22) {
         m.lastStrength = c.strength;
         out.push({ type: 'report', priority: 'P2', who: 'hydro', key: 'chg:' + c.id,
-          text: c.id + ' 신호가 ' + (ds > 0 ? '커집니다 — 가까워지는 중' : '작아집니다 — 멀어지는 중') + '.' });
+          text: c.id + ' 신호가 ' + (ds > 0 ? '커집니다 — 가까워지는 중' : c.landMask ? '끊깁니다 — ' + c.landMask + '에 가렸습니다' : '작아집니다 — 멀어지는 중') + '.' });
       }
 
       /* 접촉 소실 */
@@ -16700,6 +16700,9 @@ window.UBOAT = (function () {
       const r = landBlocks(b.x, b.y, u.x, u.y) ? 1e6 : dist(b.x, b.y, u.x, u.y);
       const hmax = (u.kind === 'escort' ? HEAR_ESCORT : HEAR_MERCHANT) * G.weather.sonarMul;
       let c = G.contacts.find(z => z.unitId === u.id);
+      if (c) {      /* v7.10.1 — 섬에 가려 끊긴 것인가. 화면과 보고가 「멀어진다」와 가려 말하게 한다 */
+        const m = r === 1e6; c.landMask = !m ? null : G.land.coasts ? '뭍' : '섬';
+      }
       if (r > hmax) { if (c) c.strength = Math.max(0, c.strength - dt * 0.15); continue; }
       const s = clamp(shipNoise(u) * (1 - r / hmax) * gain * 1.9, 0, 1);
       if (s < 0.10) { if (c) c.strength = Math.max(0, c.strength - dt * 0.1); continue; }
@@ -16731,6 +16734,15 @@ window.UBOAT = (function () {
       const kb = 1 - Math.exp(-dt / 1.2);
       const prev = c.bearing;
       c.bearing = lerpAng(c.bearing, want, kb);
+      /* 소리는 섬을 뚫지 못한다. 방위 오차 때문에 선이 섬 위로 그어지면 물길 쪽으로 옮긴다 — 청음수도 해도를 보고 있다 */
+      if (G.land) {
+        const thru = q => landBlocks(b.x, b.y, b.x + Math.sin(d2r(q)) * r, b.y + Math.cos(d2r(q)) * r);
+        if (thru(c.bearing)) {
+          let q = c.bearing; const e = angleDiff(c.bearing, trueB), st = e >= 0 ? 1 : -1;
+          for (let k = 0; k < Math.abs(e) && thru(q); k++) q = norm360(q + st);
+          c.bearing = thru(q) ? trueB : q; c.bias = angleDiff(trueB, c.bearing);
+        }
+      }
       const dtb = Math.max(0.1, G.time - c.acousticUpdatedAt);
       c.bearingRate = c.bearingRate * 0.85 + (angleDiff(prev, c.bearing) / dtb) * 0.15;
       c.strength = s;
@@ -31025,6 +31037,8 @@ window.LiveLang = (function () {
      한 줄에 「한국어|영어|일본어」. 한국어의 # 은 숫자, @ 는 아무 말(다시 옮긴다), 옮긴 글의 @1 @2 … 가 그 자리다.
      새 보고를 쓰면 여기에 한 줄을 보탠다. 빠진 것은 tools/autobench/tr.js 가 여러 판을 돌려 찾아 준다. */
   const TPL = `
+@ 신호가 끊깁니다 — 뭍에 가렸습니다.|@1 signal cut off — masked by land.|@1 の信号が途切れました。陸に遮られています。
+@ 신호가 끊깁니다 — 섬에 가렸습니다.|@1 signal cut off — masked by the island.|@1 の信号が途切れました。島に遮られています。
 @에서 거둔 전과다 — 살아 돌아가면 명성 +#.|A kill at a guarded passage (@1) — fame +@2 if we make it home.|@1での戦果だ。生還すれば名声+@2。
 호랑이 굴에서 돌아온 배|Back from the Lion's Den|虎穴からの生還
 적이 목을 지키는 길목이다 — 초계기가 늘 떠 있다. 물 위로 올라가지 말고, 잠망경은 짧게만 올려라.|The enemy guards this chokepoint — patrol planes are always up. Don't surface, and keep periscope looks short.|敵が固める要衝だ。哨戒機が常に飛んでいる。浮上せず、潜望鏡は短く上げろ。
@@ -37222,7 +37236,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       (c.courseEstimate != null ? Math.round(c.courseEstimate) : '') + ':' +
       (c.rangeEstimate != null ? Math.round(c.rangeEstimate / 25) : '') + ':' +
       (c.ident && c.ident.broad ? c.ident.broad + Math.round((c.ident.broadP || 0) * 50) : '') + ':' + (c.shaftRpm || '') +
-      (c.heardTrend && g.time - c.heardTrend.t < 240 ? c.heardTrend.dir : '')
+      (c.landMask || '') + (c.heardTrend && g.time - c.heardTrend.t < 240 ? c.heardTrend.dir : '')
     ).join(',');
     if (box.dataset.stamp === stamp) return;
     box.dataset.stamp = stamp;
@@ -37236,7 +37250,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       const rpmTxt = c.shaftRpm != null
         ? LL('축 ' + c.shaftRpm + 'rpm · 약 ' + c.shaftSpeedKn.toFixed(1) + 'kn', 'shaft ' + c.shaftRpm + ' rpm · about ' + c.shaftSpeedKn.toFixed(1) + ' kn', '軸 ' + c.shaftRpm + 'rpm・約 ' + c.shaftSpeedKn.toFixed(1) + 'kt') : null;
       const tr = c.heardTrend && g.time - c.heardTrend.t < 240 ? c.heardTrend.dir : 0;   /* v7.1 — 말로 되풀이하던 「커집니다/작아집니다」 */
-      const trTxt = tr > 0 ? LL(' · ▲ 다가옴', ' · ▲ closing', '・▲ 接近') : tr < 0 ? LL(' · ▼ 멀어짐', ' · ▼ opening', '・▼ 離遠') : '';
+      const trTxt = c.landMask ? LL(' · ' + c.landMask + '에 가려 안 들림', ' · masked by land', '・陸に遮られ聞こえない') : tr > 0 ? LL(' · ▲ 다가옴', ' · ▲ closing', '・▲ 接近') : tr < 0 ? LL(' · ▼ 멀어짐', ' · ▼ opening', '・▼ 離遠') : '';
       const rpmTail = c.courseEstimate != null && c.shaftRpm != null ? ' · ' + c.shaftRpm + 'rpm' : '';
       const sol = c.courseEstimate != null
         ? LL('침로 ' + c.courseEstimate.toFixed(0) + '° · ' + (c.speedEstimate / KNOT).toFixed(1) + 'kn', 'course ' + c.courseEstimate.toFixed(0) + '° · ' + (c.speedEstimate / KNOT).toFixed(1) + ' kn', '針路 ' + c.courseEstimate.toFixed(0) + '°・' + (c.speedEstimate / KNOT).toFixed(1) + 'kt')
@@ -42675,13 +42689,15 @@ window.EPSpeech = (function(){
 
     /* 세로 눈금 — 안전심도·압궤심도와 자함, 수온약층이 모두 들어오게.
        손상이 있으면 안전한 한계 자체가 얕아진다(교범 H24). */
-    const seabed = g.seabed;
+    const seabed = Math.round(g.seabed);
+    /* 뭍이 있는 바다는 우리가 움직일 때마다 발밑 수심이 바뀐다 — 눈금은 먼바다 수심으로 잡아야 출렁이지 않는다 */
+    const bedRef = g.land ? Math.round(g.land.base) : seabed;
     const safeD = (UB().safeDepth || UB().testDepth) * (1 - b.damage.depthCtrl * 0.35);
     const crushD = (UB().crushDepth || (UB().safeDepth || UB().testDepth) * 1.34) *
                    (1 - b.damage.depthCtrl * 0.30);
     let dMax = Math.max(crushD + 30, b.depth + 60,
                         U.thermoBottom(g.thermo) + 40, 120);
-    if (seabed < dMax) dMax = Math.max(seabed + 20, 60);
+    if (bedRef < dMax) dMax = Math.max(bedRef + 20, 60);
     const yOf = d => PADT + (d / dMax) * plotH;
 
     /* 가로 눈금 — 축은 한 방위선이다. 그 선 위로 모든 것을 눕힌다. */
@@ -42725,6 +42741,18 @@ window.EPSpeech = (function(){
     c.beginPath(); c.moveTo(PADL,mixY); c.lineTo(PADL+plotW,mixY); c.stroke();
     c.strokeStyle = 'rgba(95,208,255,.48)'; c.setLineDash([5,4]);
     c.beginPath(); c.moveTo(PADL,ly0); c.lineTo(PADL+plotW,ly0); c.moveTo(PADL,ly1); c.lineTo(PADL+plotW,ly1); c.stroke(); c.setLineDash([]);
+    /* v7.10.1 — 섬·해안의 경사. 이 방위선을 따라 실제 수심을 재어 비탈과 뭍을 그린다 */
+    if (g.land) {
+      const pts = []; for (let px = 0; px <= plotW; px += 2) { const q = (px - plotW / 2) / (plotW / 2) * rMax, x = b.x + ax * q, y = b.y + ay * q, sd = U.shoreDist(x, y);
+        pts.push([PADL + px, sd > 0 ? yOf(Math.min(dMax, U.waterDepthAt(x, y))) : PADT - Math.min(8, 2 + 6 * Math.sqrt(Math.min(1, -sd / 900))), sd <= 0]); }
+      const bot = PADT + plotH, gr = c.createLinearGradient(0, PADT, 0, bot); gr.addColorStop(0, '#34392c'); gr.addColorStop(0.35, '#232e22'); gr.addColorStop(1, '#152018');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(PADL, bot); for (const q of pts) c.lineTo(q[0], q[1]); c.lineTo(PADL + plotW, bot); c.closePath(); c.fill();
+      c.lineWidth = 1.4; c.strokeStyle = '#66775c'; c.beginPath(); let on = false;
+      for (const q of pts) { if (q[1] >= bot - 0.5) { on = false; continue; } on ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); on = true; } c.stroke(); c.lineWidth = 1;
+      /* 뭍마다 이름 하나 — 좁으면 적지 않는다 */
+      for (let a = 0; a < pts.length; a++) if (pts[a][2]) { let z = a; while (z + 1 < pts.length && pts[z + 1][2]) z++;
+        if (pts[z][0] - pts[a][0] > 16) { c.fillStyle = '#c3c8a2'; c.font = '10px system-ui'; c.textAlign = 'center'; c.fillText(g.land.coasts ? LL('뭍', 'Land', '陸') : LL('섬', 'Island', '島'), (pts[a][0] + pts[z][0]) / 2, PADT + 13); } a = z; }
+    }
     c.font = '10px system-ui'; c.textAlign = 'left';
     c.fillStyle='rgba(170,210,220,.72)';
     c.fillText(LL('혼합층 0–', 'Mixed layer 0–', '混合層 0–') + Math.round(tb.mixedBottom) + 'm', PADL+6, Math.max(PADT+12,mixY-4));
@@ -42749,7 +42777,12 @@ window.EPSpeech = (function(){
       c.fillText(LL('압궤 위험심도 ', 'Crush-risk depth ', '圧壊危険深度 ') + Math.round(crushD) + 'm', PADL + plotW - 4, y1 + 12);
     }
     /* 해저 */
-    if (seabed <= dMax) {
+    if (g.land) {
+      /* 발밑 수심 하나만, 배 바로 아래에 */
+      const tag = (t, x, y) => { c.font = '10px system-ui'; const w = c.measureText(t).width + 8; c.fillStyle = 'rgba(5,10,18,.72)'; c.fillRect(x - w / 2, y - 10, w, 14); c.fillStyle = '#b9d8b0'; c.textAlign = 'center'; c.fillText(t, x, y + 1); };
+      if (seabed <= dMax - 6) tag(LL('발밑 ', 'Below us ', '直下 ') + seabed + 'm', xOf(0), Math.min(PADT + plotH - 5, yOf(seabed) + 13));
+      else tag(LL('발밑 ', 'Below us ', '直下 ') + seabed + LL('m — 화면 밖', ' m — off screen', 'm・画面外'), xOf(0), PADT + plotH - 6);
+    } else if (seabed <= dMax) {
       c.fillStyle = '#1a2a1e'; c.fillRect(PADL, yOf(seabed), plotW, PADT + plotH - yOf(seabed));
       c.strokeStyle = '#2f4a35'; c.beginPath(); c.moveTo(PADL, yOf(seabed)); c.lineTo(PADL + plotW, yOf(seabed)); c.stroke();
       c.fillStyle = '#7fae8c'; c.textAlign = 'left';
@@ -42768,18 +42801,17 @@ window.EPSpeech = (function(){
       c.moveTo(PADL, yOf(d)); c.lineTo(PADL + plotW, yOf(d)); c.stroke();
     }
     /* 가로 눈금 */
-    c.textAlign = 'center';
     for (const r of [-rMax, -rMax / 2, 0, rMax / 2, rMax]) {
-      c.fillStyle = '#4e5f6b';
+      c.fillStyle = '#4e5f6b'; c.textAlign = r === rMax ? 'right' : 'center';      /* 오른쪽 끝 숫자가 잘렸다 */
       c.fillText(Math.abs(Math.round(r)) >= 1000 ? (Math.abs(r) / 1000).toFixed(1) + 'km'
-                                                 : Math.abs(Math.round(r)) + 'm', xOf(r), H - 7);
+                                                 : Math.abs(Math.round(r)) + 'm', r === rMax ? PADL + plotW + PADR - 3 : xOf(r), H - 7);
       c.strokeStyle = 'rgba(38,52,61,.4)'; c.beginPath();
       c.moveTo(xOf(r), PADT); c.lineTo(xOf(r), PADT + plotH); c.stroke();
     }
     c.fillStyle = '#4e5f6b'; c.textAlign = 'left';
-    c.fillText('← 방위 ' + String(Math.round((axis + 180) % 360)).padStart(3, '0') + '°', PADL + 2, 14);
+    c.fillText(LL('← 방위 ', '← Brg ', '← 方位 ') + String(Math.round((axis + 180) % 360)).padStart(3, '0') + '°', PADL + 2, 14);
     c.textAlign = 'right';
-    c.fillText('방위 ' + String(Math.round(axis)).padStart(3, '0') + '° →', PADL + plotW - 2, 14);
+    c.fillText(LL('방위 ', 'Brg ', '方位 ') + String(Math.round(axis)).padStart(3, '0') + '° →', PADL + plotW - 2, 14);
 
     /* 접촉 — 아는 만큼만 */
     for (const ct of g.contacts) {
@@ -42806,8 +42838,8 @@ window.EPSpeech = (function(){
     /* 거리를 모르는 접촉은 방위만 — 위쪽 가장자리에 세워 둔다 */
     const noRange = g.contacts.filter(ct => ct.rangeEstimate == null);
     if (noRange.length) {
-      c.fillStyle = 'rgba(143,208,255,.6)'; c.font = '9.5px system-ui'; c.textAlign = 'left';
-      c.fillText(LL('거리 미상 접촉 ' + noRange.length + '개 — 방위만 잡힘', noRange.length + ' contacts without range — bearing only', '距離不明接触 ' + noRange.length + '件・方位のみ'), PADL + 6, PADT + plotH - 22);
+      c.fillStyle = 'rgba(143,208,255,.6)'; c.font = '9.5px system-ui'; c.textAlign = 'center';      /* 바닥 글씨와 겹치던 것을 맨 윗줄 가운데로 */
+      c.fillText(LL('거리 미상 접촉 ' + noRange.length + '개', noRange.length + ' contacts, no range', '距離不明接触 ' + noRange.length + '件'), PADL + plotW / 2, 14);
     }
 
     /* 우리 어뢰 — 우리가 쏜 것이니 안다 */
@@ -43264,7 +43296,7 @@ window.EPSpeech = (function(){
     if (g.land && g.land.post && !g.land.postDone && !g.stats.torpFired) {
       const q = px(g.land.post.x, g.land.post.y); c.strokeStyle = 'rgba(143,208,255,.8)'; c.lineWidth = 1.3;
       c.beginPath(); c.arc(q[0], q[1], 7, 0, 7); c.stroke(); c.beginPath(); c.arc(q[0], q[1], 2.5, 0, 7); c.stroke();
-      c.fillStyle = 'rgba(143,208,255,.85)'; c.font = '10px system-ui'; c.textAlign = 'left'; c.fillText(LL('매복 자리', 'Ambush spot', '待ち伏せ位置'), q[0] + 11, q[1] + 4);
+      c.fillStyle = 'rgba(143,208,255,.85)'; c.font = '10px system-ui'; c.textAlign = 'left'; c.fillText(LL('매복 자리 · 선단이 앞을 지남', 'Ambush spot · convoy passes ahead', '待ち伏せ位置・船団が前を通る'), q[0] + 11, q[1] + 4);
     }
     /* 자함 항적 */
     c.strokeStyle = '#1f3a2c'; c.beginPath();
@@ -43410,7 +43442,7 @@ window.EPSpeech = (function(){
         else c.rect(p[0] - 4.5, p[1] - 4.5, 9, 9);
         c.fill(); c.stroke();
         c.fillStyle = isSel ? '#3dffa0' : '#7d8d9a'; c.font = '9.5px system-ui'; c.textAlign = 'left';
-        c.fillText(ct.id + ' ' + (age < 999 ? Math.round(age) + 's전' : ''), p[0] + 7, p[1] - 5);
+        c.fillText(ct.id + ' ' + (age < 999 ? Math.round(age) + LL('초 전', 's ago', '秒前') : '') + (ct.landMask ? LL(' · ' + ct.landMask + '에 가림', ' · masked', '・遮蔽') : ''), p[0] + 7, p[1] - 5);
       }
       /* 관측점 — 작도판의 × . 오래된 것일수록 흐리다 */
       ct.obs.forEach((o, oi) => {
@@ -43437,7 +43469,7 @@ window.EPSpeech = (function(){
         const lvl = ct.strength != null
           ? (ct.strength > 0.66 ? '강' : ct.strength > 0.33 ? '중' : '약') : null;
         const txt = Math.round(ct.bearing) + '° ' + L(src) + (lvl ? ' ' + L(lvl) : '') +
-                    (age > 8 ? ' · ' + Math.round(age) + 's전' : '');
+                    (age > 8 ? ' · ' + Math.round(age) + LL('초 전', 's ago', '秒前') : '');
         c.fillStyle = isSel ? 'rgba(61,255,160,.95)'
                             : 'rgba(143,208,255,' + Math.max(0.35, fade).toFixed(2) + ')';
         c.font = '9.5px system-ui';
@@ -44008,7 +44040,7 @@ window.EPSpeech = (function(){
         const se = U.sea ? U.sea() : null;
         if (se) {
           $('stSea').textContent = se.seabed >= 1000
-            ? (se.seabed / 1000).toFixed(1) + 'km' : se.seabed + 'm';
+            ? (se.seabed / 1000).toFixed(1) + 'km' : Math.round(se.seabed) + 'm';
           $('stClear').textContent = se.bottomed ? L('착저') : se.clearance + 'm';
           $('stClear').parentElement.className = se.bottomed ? 'warn' : (se.clearance < 25 ? 'warn' : '');
           $('stThStr').textContent = L(se.thermo.ko);
