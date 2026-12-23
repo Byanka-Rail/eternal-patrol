@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.9.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.9.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.10.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.10.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -23472,6 +23472,8 @@ window.Campaign = (function () {
     '북해협': 2, '세인트조지 해협': 2, '리버풀': 2, '클라이드': 2, '레이캬비크': 2, '핼리팩스': 1, '세인트존스': 1, '캐벗 해협': 1,
     '루손 해협': 2, '분고 수도': 2, '기이 수도': 2, '도쿄 만': 3, '쓰시마 해협': 2, '타이완 해협': 1, '쓰가루 해협': 1, '트루크': 2, '마닐라': 1, '싱가포르': 1, '사세보': 1, '가오슝': 1, '팔라우': 1, '사이판': 1,
     '샌프란시스코': 1, '로스앤젤레스': 1, '샌디에이고': 2, '후안데푸카 해협': 1 };
+  /* v7.10 — 위험을 무릅쓴 값. 살아 돌아와야 받는다. 한 초계에 같은 길목은 한 번만(눌러앉아 거듭 받지 못하게) */
+  const GATE_FAME = [0, 3, 6, 12];
   function guardOf(name, esc) { const g = GUARD[name] || 0; return g && esc < 0.35 && name.indexOf('지브롤터') < 0 ? g - 1 : g; }
   /* 빠른 전투가 이 전구의 이름난 곳을 하나 고른다 */
   function coastPlace(theater, kind, u) { const L = (kind === 'HARBOR' ? NAMED_PORT : NAMED_STRAIT)[theater]; return L && L.length ? L[Math.min(L.length - 1, Math.floor(u * L.length))][2] : null; }
@@ -23632,7 +23634,7 @@ window.Campaign = (function () {
        전술 화면의 청음·관측·식별이 시작 전부터 무력화된다.
        그래서 **범위와 정보 나이**로만 말한다. */
     if (enc.isle && enc.isle.coast) say({ STRAIT: enc.isle.name ? enc.isle.name + ' — 양쪽이 뭍이다. 물길이 좁다.' : '해협에 들어와 있다 — 양쪽이 뭍이다.', HARBOR: enc.isle.name ? enc.isle.name + ' 앞바다 — 해안 포대를 조심해라.' : '항구가 가깝다 — 해안 포대를 조심해라.', COAST: '해안을 끼고 있다 — 물가까지 가깝다.' }[enc.isle.coast], 'nav');
-    if (enc.isle && enc.isle.guard >= 2) say(enc.isle.guard >= 3 ? '적이 목을 지키는 길목이다 — 초계기가 늘 떠 있고 호위도 두텁다.' : '경비가 심한 길목이다 — 초계기가 자주 돌고 호위가 더 붙는다.', 'nav');
+    if (enc.isle && enc.isle.guard >= 2) say(enc.isle.guard >= 3 ? '적이 목을 지키는 길목이다 — 초계기가 늘 떠 있고 호위도 두텁다. 여기서 잡고 돌아가면 이름이 남는다.' : '경비가 심한 길목이다 — 초계기가 자주 돌고 호위가 더 붙는다. 대신 전과의 값도 크다.', 'nav');
     if (enc.isle && !enc.isle.coast) say('해안까지 약 ' + enc.isle.nm + '해리 — ' + (enc.isle.mode === 'AMBUSH' ? (enc.isle.many ? '섬이 많은 바다, 그 그늘에 잠항해 기다리던 참이다.' : '섬 그늘에 잠항해 기다리던 참이다.') : enc.isle.many ? '섬이 많은 바다다.' : '가까이 섬이 있다.'), 'nav');
     say('접촉! ' + enc.grid + ' — ' + enc.kindKo + ' · ' + enc.from + '. ' + vagueSize(enc), 'hydro', 'encounter');
     return enc;
@@ -24449,6 +24451,10 @@ window.Campaign = (function () {
       }
     }
 
+    if (e && e.isle && e.isle.guard && e.isle.name && C.hull > 0 && ((aar.sunkCount || 0) > 0 || (aar.missionKills || []).length)) {
+      const n = e.isle.name, f = GATE_FAME[e.isle.guard] || 0; C.gates = C.gates || [];
+      if (f && !C.gates.some(q => q.name === n)) { C.gates.push({ name: n, guard: e.isle.guard, fame: f }); say(n + '에서 거둔 전과다 — 살아 돌아가면 명성 +' + f + '.', 'exec'); }
+    }
     /* v6.95.0 — 격침은 알려진다. 그 자리를 훑으러 올 보복 수색의 씨앗을 남긴다 */
     if ((aar.sunkCount || 0) > 0 || (aar.sunkEscorts || 0) > 0)
       addHunt('REVENGE', e ? e.x : C.x, e ? e.y : C.y,
@@ -24551,6 +24557,7 @@ window.Campaign = (function () {
       shoreHits: C.shoreHits.slice(),
       alert: +(C.alert || 0).toFixed(2),
       alertPeak: +(C.alertPeak || 0).toFixed(2),
+      gates: (C.gates || []).slice(),
       interdicted: C.interdicted || 0, escortsSunk: C.escortsSunk || 0,
       tankers: C.tankers || 0, tankerTons: C.tankerTons || 0,
       disruption: Math.round(C.disruption || 0),
@@ -25397,6 +25404,7 @@ window.War = (function () {
     { id:'ESCORT_BREAKER', name:'호위망 절단', prestige:10, test:r=>(r.escortsSunk||0)>=1 },
     { id:'TANKER_HUNTER', name:'연료선을 끊은 자', prestige:10, test:r=>(r.tankers||0)>=2||(r.tankerTons||0)>=12000 },
     { id:'RESCUER', name:'사람을 먼저', prestige:8, test:r=>(r.rescued||0)>0 },
+    { id:'TIGER_DEN', name:'호랑이 굴에서 돌아온 배', prestige:10, test:r=>r.survived&&(r.gates||[]).some(q=>q.guard>=3) },
     { id:'SHORE_RAIDER', name:'해안에 남긴 흔적', prestige:8, test:r=>r.shoreHits&&r.shoreHits.length>0 },
   ];
 
@@ -26321,6 +26329,7 @@ window.War = (function () {
     }
     gainFame((report.tonnage || 0) / 4000);
     if (report.survived) gainFame(2);
+    if (report.survived) for (const q of (report.gates || [])) gainFame(q.fame || 0);      /* 경비가 삼엄한 길목의 전과 */
 
     /* 부가목표·표창·영구 명성. 명성은 실패나 함장 교체로 줄지 않는다. */
     const side=W.sideObjective ? JSON.parse(JSON.stringify(W.sideObjective)) : null;
@@ -26367,6 +26376,7 @@ window.War = (function () {
     if (radioStatV675) Object.assign(entry, radioStatV675);
     entry.debrief=debriefFor(report,entry);
     if (entry.specialPatrol) entry.debrief.notes.push((entry.specialPatrol.done?'특수초계 완수 · ':'특수초계 미완 · ')+(entry.specialPatrol.title||'특수초계'));
+    if (report.survived && (report.gates || []).length) entry.debrief.notes.unshift('길목 전과 ' + report.gates.map(q => q.name + ' 명성 +' + q.fame).join(', '));
     if (crewGrowth.length) {
       const top=crewGrowth.slice().sort((a,b)=>b.gain-a.gain).slice(0,2);
       entry.debrief.notes.push('승조원 성장 '+top.map(x=>x.name+' '+x.level+' '+Math.round(x.after*100)+'%').join(' · '));
@@ -31015,10 +31025,12 @@ window.LiveLang = (function () {
      한 줄에 「한국어|영어|일본어」. 한국어의 # 은 숫자, @ 는 아무 말(다시 옮긴다), 옮긴 글의 @1 @2 … 가 그 자리다.
      새 보고를 쓰면 여기에 한 줄을 보탠다. 빠진 것은 tools/autobench/tr.js 가 여러 판을 돌려 찾아 준다. */
   const TPL = `
+@에서 거둔 전과다 — 살아 돌아가면 명성 +#.|A kill at a guarded passage (@1) — fame +@2 if we make it home.|@1での戦果だ。生還すれば名声+@2。
+호랑이 굴에서 돌아온 배|Back from the Lion's Den|虎穴からの生還
 적이 목을 지키는 길목이다 — 초계기가 늘 떠 있다. 물 위로 올라가지 말고, 잠망경은 짧게만 올려라.|The enemy guards this chokepoint — patrol planes are always up. Don't surface, and keep periscope looks short.|敵が固める要衝だ。哨戒機が常に飛んでいる。浮上せず、潜望鏡は短く上げろ。
 경비가 심한 길목이다 — 초계기가 자주 돈다. 잠망경은 짧게만 올려라.|A heavily guarded passage — patrol planes come often. Keep periscope looks short.|警備の厳しい要衝だ。哨戒機がよく回る。潜望鏡は短く上げろ。
-적이 목을 지키는 길목이다 — 초계기가 늘 떠 있고 호위도 두텁다.|The enemy guards this chokepoint — patrol planes always up, and a heavier escort.|敵が固める要衝だ。哨戒機が常に飛び、護衛も厚い。
-경비가 심한 길목이다 — 초계기가 자주 돌고 호위가 더 붙는다.|A heavily guarded passage — patrol planes come often and the escort is stronger.|警備の厳しい要衝だ。哨戒機がよく回り、護衛も増える。
+적이 목을 지키는 길목이다 — 초계기가 늘 떠 있고 호위도 두텁다. 여기서 잡고 돌아가면 이름이 남는다.|The enemy guards this chokepoint — patrol planes always up, and a heavier escort. Score here, get home, and they'll remember your name.|敵が固める要衝だ。哨戒機が常に飛び、護衛も厚い。ここで仕留めて帰れば名が残る。
+경비가 심한 길목이다 — 초계기가 자주 돌고 호위가 더 붙는다. 대신 전과의 값도 크다.|A heavily guarded passage — patrol planes come often and the escort is stronger. But success here is worth more.|警備の厳しい要衝だ。哨戒機がよく回り、護衛も増える。その分、戦果の価値も大きい。
 @ — 길목 초계|@1 — chokepoint patrol|@1・要衝の哨戒
 지브롤터|Gibraltar|ジブラルタル
 @ — 방위 # 와 # 양쪽이 뭍이고 폭은 #km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.|@1 — land on both sides, bearing @2 and @3, about @4 km across. The convoy can't leave the channel, but we can't slip out sideways either — after firing, get out ahead or astern.|@1・方位@2と@3の両側が陸で、幅は約@4km。船団は水路を外れられないが、我々も横へは抜けられない。撃った後は前か後ろへ抜けろ。
