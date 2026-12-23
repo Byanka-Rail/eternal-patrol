@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.15.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.15.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.16.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.16.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -24751,7 +24751,7 @@ window.Campaign = (function () {
       sideObjective: C.sideObjective ? JSON.parse(JSON.stringify(C.sideObjective)) : null,
       /* 전쟁일지를 쓰려면 「무슨 일이 있었는가」가 시간 순으로 있어야 한다.
          C.log 는 최신이 앞이라 여기서 뒤집어 넘긴다. */
-      log: C.log.slice().reverse().map(x => ({ h: x.h, text: x.text, who: x.who })),
+      log: C.log.slice().reverse().map(x => ({ h: x.h, text: x.text, variants: x.variants || null, who: x.who })),
       homePort: C.homePort || null,
     };
   }
@@ -33069,9 +33069,677 @@ Order deadline passed — @|Order deadline passed — @1|命令期限超過・@1
 음높이|Pitch|音の高さ
 처음부터|From the start|最初から
 나중에|Later|後で
+수송선단 이동|Convoy movement|輸送船団の移動
+대잠 수색·호위|ASW search and escort|対潜捜索・護衛
+수상함대 기동|Surface fleet manoeuvre|水上艦隊の機動
+잠수함 초계|Submarine patrol|潜水艦哨戒
+해상 항공초계|Maritime air patrol|洋上航空哨戒
+호송선단 추정 이동|Suspected convoy movement|船団と推定される移動
+대잠 수색 활동|ASW search activity|対潜捜索活動
+수상함 활동 정황|Signs of surface ships|水上艦活動の兆候
+해상 활동 정황|Signs of activity at sea|海上活動の兆候
+최근 교전|Recent action|最近の交戦
+추축국|Axis|枢軸国
+연합군|Allies|連合軍
+일본|Japan|日本
+톤수 전쟁|Tonnage War|トン数戦争
+연합군이 새로 짓는 것보다 많이 가라앉혀라. 무엇을 격침했는지는 묻지 않는다 — **총 톤수**만이 셈에 든다.|Sink more than the Allies can build. What you sink does not matter — only **total tonnage** counts.|連合軍が造るより多く沈めよ。何を沈めたかは問わない。**総トン数**だけが勘定に入る。
+되니츠의 계산은 단순했다. 적이 짓는 속도를 넘기면 이긴다는 것이었다.|Dönitz's arithmetic was simple: sink ships faster than the enemy builds them, and win.|デーニッツの計算は単純だった。敵の建造速度を上回れば勝つというものだ。
+척 값|ship value|隻換算
+점|points|点
+보급 차단|Supply Cut|補給遮断
+몰타와 북아프리카로 가는 보급선단을 끊어라. **보급 항로에서 격침한 배**만 셈에 든다 — 엉뚱한 데서 잡은 배는 세지 않는다. 큰 보급선은 한 척 이상으로 친다.|Cut the supply convoys to Malta and North Africa. Only **ships sunk on the supply routes** count; kills elsewhere do not. A large supply ship counts as more than one.|マルタと北アフリカへの補給船団を断て。**補給航路で沈めた船**だけを数え、他所での戦果は数えない。大型補給船は一隻以上に数える。
+지중해의 싸움은 톤수가 아니라 보급이었다. 섬 하나를 굶기느냐 버티게 하느냐의 문제였다.|The Mediterranean war was about supply, not tonnage: whether one island would starve or hold out.|地中海の戦いはトン数でなく補給だった。一つの島を飢えさせるか持ちこたえさせるかの問題だった。
+유조선 우선|Tankers First|油槽船優先
+유조선을 노려라. 상선은 얼마든 있지만 **기름을 나르는 배**는 그렇지 않다. 척수만이 아니라 **얼마나 큰 배였는가**도 셈에 든다 — 만 톤마다 한 척 값이 더 붙는다.|Go for the tankers. Merchants are plentiful; **ships that carry oil** are not. Not only the number but **how big each ship was** counts: every 10,000 tons adds the value of one more ship.|油槽船を狙え。商船はいくらでもいるが**油を運ぶ船**はそうではない。隻数だけでなく**どれほど大きな船か**も勘定に入る。一万トンごとに一隻分が加わる。
+남방 자원지대에서 본토로 기름을 나르는 배를 끊는 것이 통상파괴의 핵심이었다.|Cutting the oil traffic from the southern resource area to Japan was the core of the commerce war.|南方資源地帯から本土へ油を運ぶ船を断つことが通商破壊の核心だった。
+교란|Disruption|攪乱
+여기서는 톤수가 목표가 아니다. **적의 앞마당을 시끄럽게 만드는 것**이 목표다. 연안 포격이 가장 크게, 경계를 끌어올리는 모든 행동이 조금씩 셈에 든다.|Tonnage is not the goal here. The goal is **to make trouble in the enemy's front yard**. Coastal bombardment counts most, and everything that raises the alert counts a little.|ここではトン数は目標ではない。**敵の庭先を騒がせること**が目標だ。沿岸砲撃が最も大きく、警戒を上げる行動はすべて少しずつ勘定に入る。
+미 서부 해안 작전의 물질적 전과는 미미했다. 목적은 위협과 교란이었고, 그 점에서는 성과가 있었다.|The material results off the US West Coast were slight. The aim was threat and disruption, and in that it had some success.|米西岸作戦の物的戦果はわずかだった。目的は脅威と攪乱であり、その点では成果があった。
+대위 (Kapitänleutnant)|Kapitänleutnant|大尉（Kapitänleutnant）
+소령 (Korvettenkapitän)|Korvettenkapitän|少佐（Korvettenkapitän）
+중령 (Fregattenkapitän)|Fregattenkapitän|中佐（Fregattenkapitän）
+소령 (Lieutenant Commander)|Lieutenant Commander|少佐（Lieutenant Commander）
+중령 (Commander)|Commander|中佐（Commander）
+대령 (Captain)|Captain|大佐（Captain）
+소좌 (少佐)|Shōsa (Lt. Cmdr.)|少佐
+중좌 (中佐)|Chūsa (Commander)|中佐
+대좌 (大佐)|Taisa (Captain)|大佐
+소좌|Lt. Cmdr.|少佐
+철십자 1급|Iron Cross 1st Class|一級鉄十字章
+철십자 2급|Iron Cross 2nd Class|二級鉄十字章
+기사철십자장|Knight's Cross|騎士鉄十字章
+감상 (感狀)|Citation|感状
+개인 감상|Individual citation|個人感状
+다음 초계 시작 때 신선한 선단 무전 1건을 받고 보고 빈도도 조금 오른다.|Start the next patrol with one fresh convoy report, and get reports a little more often.|次の哨戒開始時に新しい船団無電を1件受け、報告頻度も少し上がる。
+다음 초계 예비 어뢰 2발을 추가 배정한다.|Two extra spare torpedoes for the next patrol.|次の哨戒に予備魚雷2本を追加配当する。
+현재 주 임무를 한 번 새로 받는다.|Draw a new main order once.|現在の主任務を一度引き直す。
+승조원 숙련도를 즉시 8%p 올린다.|Raises crew skill by 8 points at once.|乗員の練度を直ちに8ポイント上げる。
+다음 초계의 희귀 전투함 정보 기회를 한 번 더 확보한다.|One more chance of word on a rare warship next patrol.|次の哨戒で希少戦闘艦の情報機会をもう一度得る。
+부가목표 · 추가 전과|Side goal · Extra tonnage|付加目標・追加戦果
+주 임무와 별개로 **#톤 이상** 격침하고 귀항하라.|Apart from the main order, sink **@1 tons or more** and return.|主任務とは別に**@1トン以上**を沈めて帰投せよ。
+부가목표 · 어뢰 절약|Side goal · Save torpedoes|付加目標・魚雷節約
+최소 1척을 격침하고 **격침 1척당 어뢰 2발 이하**로 귀항하라.|Sink at least one ship and return having used **no more than two torpedoes per kill**.|最低1隻を沈め、**撃沈1隻あたり魚雷2本以下**で帰投せよ。
+부가목표 · 온전한 귀환|Side goal · Home in one piece|付加目標・無傷の帰還
+적과 교전한 뒤 **선체 80% 이상**을 유지해 귀항하라.|Engage the enemy and return with **the hull at 80% or better**.|敵と交戦し、**船体80%以上**を保って帰投せよ。
+부가목표 · 조용한 초계|Side goal · Quiet patrol|付加目標・静かな哨戒
+최소 1척을 격침하고 적의 **확정 접촉 누적을 60초 이하**로 억제하라.|Sink at least one ship and keep the enemy's **firm contact on you to 60 seconds or less** in all.|最低1隻を沈め、敵の**確定接触の累計を60秒以下**に抑えよ。
+부가목표 · 앞자리|Side goal · Ahead of them|付加目標・前方位置
+선단을 따라붙어 **들키지 않은 채 선단 앞**에서 한 번 이상 공격을 시작하고 귀항하라.|Pursue a convoy, open at least one attack **from ahead and unseen**, and return.|船団を追い、**見つからずに船団前方**から一度以上攻撃を始めて帰投せよ。
+부가목표 · 연료 관리|Side goal · Fuel discipline|付加目標・燃料管理
+적과 한 번 이상 교전하고, 바다에서 보급받지 않은 채 **연료 30% 이상**을 남겨 귀항하라.|Engage at least once and return, without refuelling at sea, with **30% fuel or more**.|一度以上交戦し、洋上補給なしで**燃料30%以上**を残して帰投せよ。
+부가목표 · 접촉 절단|Side goal · Shake them off|付加目標・接触断ち
+확정 접촉을 당하더라도 **한 번 이상 끊고 생환**하라. 한 번도 잡히지 않아도 달성으로 친다.|Even if held, **break contact at least once and survive**. Never being held also counts.|確定接触されても**一度以上断って生還**せよ。一度も捕まらなくても達成とみなす。
+조용한 사냥꾼|Quiet Hunter|静かな狩人
+한 발을 아끼는 함장|The Thrifty Captain|一本を惜しむ艦長
+간신히 돌아온 배|Barely Home|辛うじて帰った艦
+호위망 절단|Screen Breaker|護衛網の切断
+연료선을 끊은 자|Cutter of the Oil Line|油の道を断つ者
+사람을 먼저|People First|人命第一
+해안에 남긴 흔적|A Mark on the Shore|海岸に残した跡
+사냥꾼|Hunter|狩猟型
+유조선 사냥|Tanker hunter|油槽船狙い
+특수임무형|Specialist|特殊任務型
+카를 노이만|Karl Neumann|カール・ノイマン
+에른스트 포스|Ernst Voss|エルンスト・フォス
+프리드리히 켈러|Friedrich Keller|フリードリヒ・ケラー
+루돌프 마이어|Rudolf Meyer|ルドルフ・マイヤー
+한스 브란트|Hans Brandt|ハンス・ブラント
+게오르크 린데|Georg Linde|ゲオルク・リンデ
+베르너 크루거|Werner Krüger|ヴェルナー・クリューガー
+오토 슐츠|Otto Schultz|オットー・シュルツ
+마르틴 헤세|Martin Hesse|マルティン・ヘッセ
+게르하르트 바이스|Gerhard Weiss|ゲルハルト・ヴァイス
+울리히 벡커|Ulrich Becker|ウルリヒ・ベッカー
+프란츠 로터|Franz Rother|フランツ・ローター
+잭 머서|Jack Mercer|ジャック・マーサー
+토머스 킨|Thomas Keane|トーマス・キーン
+로버트 헤일|Robert Hale|ロバート・ヘイル
+찰스 벤턴|Charles Benton|チャールズ・ベントン
+윌리엄 크로|William Crowe|ウィリアム・クロウ
+앨런 프라이스|Alan Price|アラン・プライス
+다카기 세이지|Seiji Takagi|高木誠二
+미우라 나오토|Naoto Miura|三浦直人
+모리카와 오사무|Osamu Morikawa|森川修
+이시다 겐|Ken Ishida|石田健
+오노 다카시|Takashi Ono|小野隆
+후지타 마사오|Masao Fujita|藤田正雄
+노이만|Neumann|ノイマン
+포스|Voss|フォス
+켈러|Keller|ケラー
+마이어|Meyer|マイヤー
+브란트|Brandt|ブラント
+린데|Linde|リンデ
+크루거|Krüger|クリューガー
+슐츠|Schultz|シュルツ
+헤세|Hesse|ヘッセ
+바이스|Weiss|ヴァイス
+벡커|Becker|ベッカー
+로터|Rother|ローター
+머서|Mercer|マーサー
+킨|Keane|キーン
+헤일|Hale|ヘイル
+벤턴|Benton|ベントン
+크로|Crowe|クロウ
+프라이스|Price|プライス
+다카기|Takagi|高木
+미우라|Miura|三浦
+모리카와|Morikawa|森川
+이시다|Ishida|石田
+오노|Ono|小野
+후지타|Fujita|藤田
+신임 함장 부임|New captain appointed|新艦長着任
+통신 두절 뒤 귀항 · 수리 입항|Home after radio silence · in for repair|通信途絶の後に帰投・修理入港
+손실 확정 · STILL ON PATROL|Loss confirmed · STILL ON PATROL|喪失確定・STILL ON PATROL
+미귀환 확정|Confirmed lost|未帰還確定
+수리 완료 · 다음 초계 준비|Repaired · readying for the next patrol|修理完了・次の哨戒準備
+도크 수리 중|In dock for repair|ドック修理中
+귀항 · #척 #톤|Home · @1 ships, @2 t|帰投・@1隻@2トン
+예정 귀항일 경과 · 통신 없음|Overdue · no signal|帰投予定日経過・通信なし
+귀항 · 손상으로 도크 수리|Home · damaged, in dock|帰投・損傷でドック修理
+당신|You|あなた
+우회·집중호위|rerouting, heavy escort|迂回・集中護衛
+호위 강화|escort strengthened|護衛強化
+경계 상승|alert rising|警戒上昇
+평시|normal|平時
+바다에서 돌아오다|Home from the Sea|海からの帰還
+돌아오지 못한 초계|The Patrol That Did Not Return|帰らなかった哨戒
+조용한 사냥|Quiet Hunt|静かな狩り
+무거운 장부|A Heavy Ledger|重い帳簿
+빈 바다|Empty Sea|空の海
+명령대로, 그리고 그 이상|As Ordered, and More|命令どおり、そしてそれ以上
+이번 초계의 기록은 귀항 보고가 아니라 마지막 교신으로 끝났다.|The record of this patrol ends not with a homecoming but with a last signal.|この哨戒の記録は帰投報告ではなく最後の交信で終わった。
+전과는 남았지만 적에게 남긴 단서는 적었다. 바다는 오래 기억하지 못했다.|The kills remain, but the enemy was left few clues. The sea did not remember for long.|戦果は残ったが、敵に残した手がかりは少ない。海は長くは覚えていなかった。
+적은 우리를 찾느라 시간을 썼고, 우리는 그 시간보다 먼저 사라졌다.|The enemy spent his time looking for us, and we were gone before it ran out.|敵は我々を捜すのに時間を費やし、我々はその前に消えた。
+항구가 보일 때까지 선체가 버틴 것이 이번 초계의 마지막 전과였다.|That the hull held until harbour came in sight was this patrol's last success.|港が見えるまで船体が持ったことが、この哨戒の最後の戦果だった。
+전과보다 먼저 눈에 들어온 것은 손상된 배였다. 그래도 계류줄은 걸렸다.|What met the eye first was not the score but the battered boat. Still, the lines went ashore.|戦果より先に目に入ったのは傷ついた艦だった。それでも舫いは取られた。
+격침 장부의 숫자가 이번 초계를 설명한다. 사령부가 이 항로를 다시 보게 될 것이다.|The figures in the ledger speak for this patrol. HQ will look at this route again.|撃沈帳簿の数字がこの哨戒を語る。司令部はこの航路を見直すだろう。
+이번 초계는 조용하지 않았지만 결과는 무거웠다.|This patrol was not quiet, but its results weigh heavy.|この哨戒は静かではなかったが、結果は重かった。
+확실한 공격 기회는 끝내 오지 않았다. 어뢰는 돌아왔고 관측기록만 늘었다.|A sure chance to attack never came. The torpedoes came home; only the observation log grew.|確実な攻撃機会はついに来なかった。魚雷は戻り、観測記録だけが増えた。
+바다는 넓었고 적은 보이지 않았다. 빈 초계도 다음 판단의 자료가 된다.|The sea was wide and the enemy unseen. Even an empty patrol informs the next decision.|海は広く敵は見えなかった。空の哨戒も次の判断の材料になる。
+주 임무를 마친 뒤에도 한 가지를 더 해냈다. 사령부는 그 차이를 기록한다.|With the main order done, you did one thing more. HQ records the difference.|主任務を終えた後にもう一つ成し遂げた。司令部はその差を記録する。
+전과와 소모, 그리고 살아 돌아온 배의 상태가 이번 초계의 전부다.|What was sunk, what was spent, and the state of the boat that came home: that is all of this patrol.|戦果と消耗、そして帰ってきた艦の状態がこの哨戒のすべてだ。
+항구에 들어오자 전투보다 먼저 정비 목록이 올라왔다. 다음 초계는 이 기록에서 시작한다.|In harbour the repair list came before the battle stories. The next patrol starts from this record.|入港すると戦闘より先に整備の一覧が上がってきた。次の哨戒はこの記録から始まる。
+부가목표 달성|side goal achieved|付加目標達成
+호위함 #척 격침|@1 escorts sunk|護衛艦@1隻撃沈
+표류자 #명 구조|@1 survivors rescued|漂流者@1名救助
+사건 처리 #건 · 공식 전과 제외|@1 incidents · not counted officially|事件処理@1件・公式戦果外
+확정 접촉 #초|held @1 s|確定接触@1秒
+신규 표창 @|new commendation: @1|新しい表彰：@1
+@ 적 대응 @ (#%)|enemy response in @1: @2 (@3%)|@1の敵対応：@2（@3%）
+적 연안|enemy coast|敵沿岸
+원양 지정해역|designated ocean area|遠洋指定海域
+특수초계 · 기뢰 부설|Special patrol · Minelaying|特殊哨戒・機雷敷設
+특수초계 · 기상관측|Special patrol · Weather|特殊哨戒・気象観測
+특수초계 · 라이프가드|Special patrol · Lifeguard|特殊哨戒・ライフガード
+특수초계 · 요원 상륙|Special patrol · Agent landing|特殊哨戒・要員上陸
+특수초계 · 함재기 정찰|Special patrol · Air reconnaissance|特殊哨戒・搭載機偵察
+특수초계 · 항만 감시|Special patrol · Harbour watch|特殊哨戒・港湾監視
+**@ 접근로**에 침투해 잠항 상태로 기뢰 6발을 부설하라.|Penetrate the approaches to **@1** and lay six mines while submerged.|**@1接近路**に侵入し、潜航状態で機雷6個を敷設せよ。
+격자 **@**에서 18시간 기상·해양 관측을 실시하고 암호 보고하라.|Observe weather and ocean in grid **@1** for 18 hours, then report in code.|格子**@1**で18時間の気象・海洋観測を行い暗号報告せよ。
+격자 **@**에서 12시간 항공작전 구조대기하라.|Stand lifeguard duty in grid **@1** for 12 hours.|格子**@1**で12時間、航空作戦の救難待機をせよ。
+**@ 인근 해안**에 접근해 야간 부상 상태로 요원조를 상륙시켜라.|Approach the coast near **@1** and land the agent team surfaced at night.|**@1付近の海岸**に近づき、夜間浮上状態で要員班を上陸させよ。
+격자 **@**에 접근해 함재기를 실제 발진시켜 광역 정찰을 실시하라.|Reach grid **@1** and launch the aircraft for a wide reconnaissance.|格子**@1**に近づき、搭載機を発進させ広域偵察を行え。
+**@ 접근로**에서 잠항 상태로 10시간 감시해 출입선과 호위 패턴을 기록하라.|Watch the approaches to **@1** submerged for 10 hours and log traffic and escort patterns.|**@1接近路**で潜航状態のまま10時間監視し、出入船と護衛の型を記録せよ。
+격자 @ 부근에서 **#시간 이상** 초계하라.|Patrol near grid @1 for **@2 hours or more**.|格子@1付近で**@2時間以上**哨戒せよ。
+그 구역에 적 선박이 오간다는 정보가 있다.|Enemy ships are reported passing through that area.|その区域を敵船が往来するとの情報がある。
+**@** 에서 #척 이상 격침하라.|Sink @2 or more ships on **@1**.|**@1**で@2隻以上を撃沈せよ。
+이 항로의 통항을 끊는 것이 이번 초계의 목적이다.|The aim of this patrol is to cut traffic on this route.|この航路の通航を断つことが今回の哨戒の目的だ。
+**@** 를 포격하라.|Bombard **@1**.|**@1**を砲撃せよ。
+적 본토를 때리는 것 자체가 목적이다. 전과보다 파장이 크다.|Striking the enemy mainland is itself the aim. The shock outweighs the damage.|敵本土を叩くこと自体が目的だ。戦果より波紋が大きい。
+자유 초계 — 사냥터는 함장이 정하라.|Free patrol — the captain chooses the hunting ground.|自由哨戒・狩場は艦長が決めよ。
+이번에는 특별한 지시가 없다.|No special instructions this time.|今回は特別な指示はない。
+@ 부근|near @1|@1付近
+지정 구역|designated area|指定区域
+초기 — 아직 허술하다|Early — still full of gaps|初期・まだ手薄だ
+중기 — 호위가 붙기 시작했다|Middle — escorts are appearing|中期・護衛が付き始めた
+후기 — 사냥당하는 쪽이 바뀌고 있다|Late — the hunted and the hunters are changing places|後期・狩られる側が入れ替わりつつある
+말기 — 나가는 것 자체가 도박이다|Final — putting to sea is itself a gamble|末期・出ること自体が賭けだ
+지금 고를 개조가 없습니다.|No refit to choose now.|今選べる改造はありません。
+이번 후보에 없는 개조입니다.|That refit isn't among this set.|今回の候補にない改造です。
+출항 준비 중에만 요청할 수 있습니다.|Only while preparing to sail.|出港準備中のみ要請できます。
+알 수 없는 지원 요청입니다.|Unknown support request.|不明な支援要請です。
+명성 # 이상이 필요합니다.|Fame of @1 or more is needed.|名声@1以上が必要です。
+이미 다음 초계에 배정되어 있습니다.|Already assigned to the next patrol.|既に次の哨戒に割り当て済みです。
+재직 중|in command|在任中
+현직|serving|現職
+특수초계 완수|special patrol completed|特殊哨戒完遂
+특수초계 미완|special patrol not completed|特殊哨戒未完
+특수초계 완수 · @|special patrol completed · @1|特殊哨戒完遂・@1
+특수초계 미완 · @|special patrol not completed · @1|特殊哨戒未完・@1
+길목 전과 @|guarded-passage kills: @1|要衝の戦果：@1
+@ 명성 +#|@1 fame +@2|@1 名声+@2
+승조원 성장 @|crew growth: @1|乗員の成長：@1
+전대 소식 @|flotilla news: @1|戦隊の便り：@1
+돌아오지 못했다|Did not return|帰らなかった
+기한 초과|deadline passed|期限超過
+@ 달성 — @|@1 achieved — @2|@1達成・@2
+전황이 바뀌었다. 이 바다에서는 더 이상 작전할 수 없다.|The war has moved on. We can no longer operate in these waters.|戦況が変わった。この海ではもう作戦できない。
+고속 다축 스크류|fast multiple screws|高速多軸推進器
+중속 스크류|medium-speed screws|中速推進器
+저속 대형 스크류|slow large screw|低速大型推進器
+#노트 이상|@1 kn or more|@1ノット以上
+#노트 미만|under @1 kn|@1ノット未満
+급격한 변침|sharp course changes|急な変針
+풍상으로 변침|turning into the wind|風上へ変針
+호송대 외곽 경계|guarding the convoy's edge|船団外周の警戒
+함대 중앙 위치|centre of the formation|艦隊中央に位置
+주변에 다수 호위|many escorts around|周囲に多数の護衛
+단독 항행|sailing alone|単独航行
+측면 관측|side view|側面観測
+선수·선미 관측|bow or stern view|艦首・艦尾観測
+시계 불량|poor visibility|視界不良
+근거리 관측|close view|近距離観測
+선체 · 크기|Hull · size|船体・大きさ
+상부 구조|Superstructure|上部構造
+상부 구조 · 굴뚝|Superstructure · funnels|上部構造・煙突
+무장 · 항공 설비|Armament · aviation|武装・航空設備
+톤수 · 화물 가치|tonnage · cargo value|トン数・貨物価値
+선체 중앙이 넓다|broad amidships|船体中央が広い
+함교가 함수 가까이|bridge near the bow|艦橋が艦首寄り
+연기·시계로 판독 불가|obscured by smoke or haze|煙・視界不良で判読不能
+갑판 배관 · 탱크 구조|deck piping · tanks|甲板配管・タンク構造
+호위가 붙어 있으면 발사 뒤 곧바로 수색이 온다|If escorted, the search comes right after you fire|護衛付きなら発射直後に捜索が来る
+전략 가치 높음 · 화재에 약함|high strategic value · burns easily|戦略価値高・火災に弱い
+불이 붙으면 밤에도 멀리서 보인다 — 경계가 크게 오른다|A fire is seen for miles even at night — the alert jumps|火がつけば夜でも遠くから見え、警戒が大きく上がる
+능동 음탐|active sonar|能動ソナー
+톤수 낮음 · 호위망 약화|low tonnage · weakens the screen|トン数低・護衛網を弱める
+작고 흘수가 얕다 — 어뢰가 밑으로 빠져나가기 쉽다|Small, shallow draught — torpedoes tend to run under|小さく喫水が浅い・魚雷が下を抜けやすい
+고속 추격|fast pursuit|高速追撃
+톤수 낮음 · 호위망 제거 효과|low tonnage · removes part of the screen|トン数低・護衛網を削る
+작고 빠르다 — 자이로각과 선행이 조금만 틀려도 빗나간다|Small and fast — a slight error in angle or lead and you miss|小さく速い・射角や見越しが少し狂えば外れる
+고속|high speed|高速
+고화력|heavy gunfire|高火力
+구축함 동반|destroyers in company|駆逐艦随伴
+전략 가치 중상 · 손상만으로도 임무 이탈|fairly high value · damage alone takes her off her mission|戦略価値やや高・損傷だけでも任務離脱
+빠르다 — 발사 뒤 이쪽으로 곧장 달려들 수 있다|Fast — she may charge straight at you after you fire|速い・発射後まっすぐ突っ込んでくることがある
+호위 동반|escorts in company|護衛随伴
+전략 가치 높음|high strategic value|戦略価値高
+#발 이상|@1 or more|@1本以上
+#~#발|@1–@2|@1〜@2本
+장갑이 두껍다 — 한 발로는 세우지 못한다|Heavily armoured — one hit won't stop her|装甲が厚い・一本では止まらない
+다수 호위|many escorts|多数の護衛
+장기 추격|long pursuit|長時間の追撃
+다수 어뢰 필요|many torpedoes needed|多数の魚雷が必要
+격침 외에 속력 저하 · 회항도 성과|slowing her or turning her back also counts|撃沈以外に速力低下・反転も成果
+한두 발로는 가라앉지 않는다. 속력을 뺏는 것이 현실적인 목표다|One or two hits won't sink her. Robbing her of speed is the realistic goal|一、二本では沈まない。速力を奪うのが現実的な目標だ
+잠망경 노출 위험|periscope exposure risk|潜望鏡露見の危険
+최우선 전략표적 · 항공작전 중단 효과|top strategic target · halts air operations|最優先戦略目標・航空作戦を止める
+주변이 두껍다. 쏘는 순간부터가 진짜 문제다|Thickly guarded. The real trouble starts when you fire|周囲が厚い。撃った瞬間からが本当の問題だ
+정찰기 운용|operates scout planes|偵察機を運用
+지원함 편성|sails with support ships|支援艦編成
+희귀 전과 · 적 정찰망 약화|rare kill · weakens enemy scouting|希少な戦果・敵偵察網を弱める
+항공모함으로 잘못 보기 쉽다 — 함미를 확인하라|Easily mistaken for a carrier — check the stern|空母と見誤りやすい・艦尾を確かめよ
+日進 수상기모함|seaplane tender Nisshin|日進 水上機母艦
+먼바다 대잠 초계나 대형함 호위로 만난다.|Met on ocean ASW patrol or screening large ships.|外洋の対潜哨戒や大型艦の護衛で出会う。
+순양함 전대|cruiser division|巡洋艦戦隊
+군항 접근로나 특수 항로에서 스친다.|Glimpsed near naval ports or on special routes.|軍港の接近路や特殊航路ですれ違う。
+순양함 전대의 기함으로 붙는다.|Sails as flagship of a cruiser division.|巡洋艦戦隊の旗艦として付く。
+수상기모함|seaplane tender|水上機母艦
+기지 이동이나 정찰 임무 중에 잡힌다.|Caught while changing base or scouting.|基地移動や偵察任務中に捕まる。
+전역 사건이나 정보부 보고가 있을 때만 나온다.|Appears only with a campaign event or an intelligence report.|戦役の事件や情報部報告があるときだけ現れる。
+함대 이동 정보가 있을 때만 나온다. 호위가 두껍다.|Appears only on word of a fleet movement. Heavily escorted.|艦隊移動の情報があるときだけ現れる。護衛が厚い。
+측면에서 상부 갑판을 확인하십시오. 포탑인지 비행갑판인지가 갈립니다.|Check the upper deck from the side: turrets or a flight deck.|側面から上甲板を確かめてください。砲塔か飛行甲板かで分かれます。
+함미를 보십시오. 크레인과 작업 갑판이 있으면 수상기모함입니다.|Look at the stern. A crane and working deck mean a seaplane tender.|艦尾を見てください。クレーンと作業甲板があれば水上機母艦です。
+함미 크레인과 작업 갑판을 확인하십시오.|Check for a stern crane and working deck.|艦尾のクレーンと作業甲板を確かめてください。
+속력과 어뢰발사관, 그리고 대형 안의 자리를 확인하십시오.|Check her speed, torpedo tubes and place in the formation.|速力と魚雷発射管、隊形内の位置を確かめてください。
+갑판의 배관과 탱크 구획을 확인하십시오.|Check the deck for piping and tank divisions.|甲板の配管とタンク区画を確かめてください。
+포탑 크기와 함교 형태를 확인하십시오. 더 가까이 붙어야 갈립니다.|Check turret size and bridge shape. You must close to tell them apart.|砲塔の大きさと艦橋の形を確かめてください。もっと近づかないと分かれません。
+측면에서 한 번 더 관측하면 후보가 갈립니다.|One more look from the side will separate the candidates.|側面からもう一度観測すれば候補が絞れます。
+확정에 가까움|near certain|ほぼ確定
+유력|likely|有力
+가능성 있음|possible|可能性あり
+「아주 큰 선체」와 「고속 경량 스크류」가 서로 맞지 않습니다.|A “very large hull” does not fit “fast light screws”.|「非常に大きな船体」と「高速軽量推進器」が合いません。
+거리 추정 오류|range estimate wrong|距離推定の誤り
+여러 접촉의 소리가 겹침|sounds of several contacts overlapping|複数の接触音が重なっている
+실루엣 판독 오류|silhouette misread|シルエットの判読誤り
+측면 관측 또는 거리 재측정|observe from the side or measure the range again|側面観測または距離の再測定
+「전장형 비행갑판」과 「대형 포탑」이 함께 보이기는 어렵습니다.|A “full-length flight deck” and “large turrets” rarely go together.|「全通飛行甲板」と「大型砲塔」が共に見えることはまずありません。
+실루엣 오판|silhouette misjudged|シルエットの誤認
+앞의 배에 뒤의 배가 가림|one ship hidden behind another|手前の船に後ろの船が隠れている
+항모와 전함 후보를 모두 열어 두고 재관측|keep both carrier and battleship open and look again|空母と戦艦の両方を候補に残して再観測
+작은 배가 함대 한가운데에서 두껍게 지켜지고 있습니다.|A small ship is heavily guarded in the middle of the formation.|小さな船が艦隊の真ん中で厚く守られています。
+거리 과대 추정|range overestimated|距離の過大推定
+지휘 구축함일 수 있음|may be a command destroyer|指揮駆逐艦の可能性
+크기 판단의 근거가 된 거리를 다시 재십시오|measure again the range you judged her size by|大きさの判断に使った距離を測り直してください
+상선형 선체인데 25노트가 넘습니다.|A merchant hull, yet over 25 knots.|商船型の船体なのに25ノットを超えています。
+속력 해법이 낡음|speed solution out of date|速力諸元が古い
+다른 배의 속력을 옮겨 씀|another ship's speed was used|別の船の速力を使った
+20초 간격으로 다시 관측해 속력을 갱신하십시오|observe again 20 seconds apart to update the speed|20秒間隔で観測し直して速力を更新してください
+비행갑판이 보이는데 선체가 작습니다.|A flight deck is visible, but the hull is small.|飛行甲板が見えるのに船体が小さいです。
+호위항공모함일 수 있음|may be an escort carrier|護衛空母の可能性
+거리 오판|range misjudged|距離の誤認
+거리를 다시 재고 함교 위치를 확인하십시오|measure the range again and check where the bridge is|距離を測り直し艦橋の位置を確かめてください
+속력·침로 정보가 낡았습니다. 다시 관측하십시오.|Speed and course are out of date. Observe again.|速力・針路の情報が古いです。観測し直してください。
+잠망경으로 실루엣 특징을 한두 개 더 확인하면 후보가 좁아집니다.|One or two more features through the periscope will narrow it down.|潜望鏡でシルエットの特徴をあと一、二点確かめれば候補が絞れます。
+해법과 발사|Solution and firing|諸元と発射
+어뢰병|Torpedoman|魚雷員
+갑판장|Boatswain|甲板長
+전대장|Flotilla commander|戦隊司令
+기관장|Chief engineer|機関長
+스크루 하나, 느립니다. 무거운 화물선 같습니다. 훈련 표적선 소리하고는 다릅니다.|One screw, slow. Sounds like a heavy freighter. Not like our target ship.|推進器一つ、遅いです。重い貨物船のようです。訓練の標的船の音とは違います。
+30m 아래에서는 아무것도 보이지 않습니다. 청음기가 스크루 소리를 잡았습니다 — 뻗은 선이 [소리가 오는 방위 #°]입니다. 거리는 아직 모릅니다.|At 30 m we can't see a thing. The hydrophone has picked up a screw — the long line is [the bearing of the sound, @1°]. We don't know the range yet.|30mの深さでは何も見えません。聴音器が推進器音を捉えました。伸びた線が[音の来る方位@1°]です。距離はまだわかりません。
+소리 쪽으로 돌리시죠. 천천히 다가가면 됩니다.|Let's turn toward the sound. Slow and easy.|音の方へ回しましょう。ゆっくり近づけばいいんです。
+컴퍼스 링을 끌어 호박색 표식을 [#°]에 맞추십시오. 소리가 오는 쪽입니다.|Drag the compass ring to put the amber mark on [@1°], toward the sound.|コンパスの輪を動かし、琥珀色の印を[@1°]に合わせてください。音の来る方向です。
+반속이요? 전지는 넉넉합니다. 조용히 밀겠습니다.|Half speed? Plenty of battery. I'll push her along quietly.|半速ですか？電池は十分です。静かに押します。
+전신기 레버를 [반속(4kn)]쯤으로 올리십시오. 빠를수록 시끄럽지만 지금은 호위가 없습니다.|Move the telegraph up to about [Half (4 kn)]. Faster is louder, but there are no escorts now.|テレグラフのレバーを[半速（4kn）]あたりまで上げてください。速いほど騒がしいですが、今は護衛がいません。
+다가간다|Closing in|近づく
+소리가 조금씩 커집니다…|It's getting louder, bit by bit…|音が少しずつ大きくなります…
+가깝습니다. 스크루가 철썩거리는 게 다 들립니다.|She's close. I can hear every slap of the screw.|近いです。推進器の水を打つ音まで聞こえます。
+시계를 ×8로 돌렸습니다. 상선도 움직이니 부장이 침로를 소리 쪽으로 계속 고쳐 잡습니다. 거리 약 [#m] — [1,800m] 안이면 올라갑니다.|The clock is running at ×8. The merchant moves too, so the exec keeps correcting toward the sound. Range about [@1 m] — inside [1,800 m] we go up.|時計を×8にしました。商船も動くので副長が針路を音の方へ直し続けます。距離約[@1m]、[1,800m]以内で上がります。
+올라가겠습니다. 다들 숨소리도 줄이고.|Taking her up. Everyone, breathe quietly.|上がります。みんな息も殺して。
+심도에서 [잠망경 심도]를 누르십시오. 지금 [#m] — 떠오르는 데 조금 걸립니다.|Under Depth, press [Periscope depth]. We're at [@1 m] — coming up takes a little while.|深度で[潜望鏡深度]を押してください。今[@1m]、上がるのに少しかかります。
+잠망경은 잠깐만 올립니다. 오래 두면 물자국이 남습니다.|Only a quick look. Leave it up and it makes a wake.|潜望鏡は少しだけ上げます。長く出すと航跡が残ります。
+함장님, 잠망경 심도입니다. [잠망경 올림]을 누르십시오.|Captain, periscope depth. Press [Raise periscope].|艦長、潜望鏡深度です。[潜望鏡 上げ]を押してください。
+회색 칠한 화물선입니다. 갑판에 짐이 산더미 — 보급선이군요.|A grey freighter, deck piled high. A supply ship.|灰色塗りの貨物船です。甲板に荷が山積み、補給船ですね。
+잠망경 화면을 [손으로 좌우로 끌어] 상선을 십자선에 놓으십시오. 견시가 본 방위는 [#°], 지금 보는 곳은 #°.|[Drag the periscope view left or right] to put the merchant on the crosshair. She was heard at [@1°]; you're looking at @2°.|潜望鏡の画面を[左右に動かし]、商船を十字線に合わせてください。方位は[@1°]、今見ているのは@2°。
+방위, 거리 받아 적겠습니다.|Ready to note bearing and range.|方位、距離を書き取ります。
+십자선에 걸렸습니다. [관측 기록] — 방위와 거리가 적힙니다.|She's on the crosshair. [Take observation] — it notes bearing and range.|十字線に入りました。[観測記録]で方位と距離が記録されます。
+한 번 더 본다|One more look|もう一度見る
+서두르지 마십시오. 훈련 때처럼 한 번 더 보면 맞습니다. 처음엔 다들 이걸 못 참습니다.|Don't rush. One more look, as in training, and you'll hit. Nobody can wait for it the first time.|急がないでください。訓練どおりもう一度見れば当たります。最初は皆これが我慢できません。
+한 번 본 것은 점일 뿐입니다. 배가 움직인 뒤 다시 보면 [침로와 속력]이 나옵니다 — 부장이 두 점으로 계산판을 맞춥니다. [#초] 기다렸다가 다시 [관측 기록].|One look is only a point. Look again after she has moved and you get [course and speed] — the exec sets the computer from the two points. Wait [@1 s], then [Take observation] again.|一度見ただけでは点です。船が動いてからもう一度見れば[針路と速力]が出ます。副長が二点で計算盤を合わせます。[@1秒]待って再び[観測記録]。
+지금입니다 — 상선을 십자선에 두고 [관측 기록].|Now — keep her on the crosshair and [Take observation].|今です。商船を十字線に置いて[観測記録]。
+공격 탭|Attack tab|攻撃タブ
+해법 나왔습니다. 침로·속력, 계산판에 걸었습니다.|We have a solution. Course and speed are on the computer.|諸元が出ました。針路・速力、計算盤に入れました。
+해법이 섰습니다. 아래 [공격] 탭.|The solution is ready. Go to the [Attack] tab below.|諸元が立ちました。下の[攻撃]タブへ。
+표적을 고른다|Pick the target|目標を選ぶ
+표적판에서 [■ 상선]을 누르십시오.|On the attack plot, press [■ Merchant].|攻撃図で[■ 商船]を押してください。
+관 전부 장전돼 있습니다. 어느 관이든 명령만 주십시오!|All tubes loaded. Any tube, just give the word!|全管装填済みです。どの管でも命令をください！
+초록 램프가 켜진 [발사관 하나]를 누르십시오.|Press [one tube] with a green lamp.|緑のランプがついた[発射管を一つ]押してください。
+이번엔 연습탄이 아닙니다. ……함장님 명령입니다.|This one isn't a practice shot. …On your order, Captain.|今度は演習弾ではありません。……艦長のご命令です。
+[발 사]를 [길게] 누르십시오. 다 채워지기 전에 놓으면 취소됩니다.|[Hold] the [F I R E] button. Let go before it fills and it cancels.|[発 射]を[長く]押してください。満ちる前に離すと取り消されます。
+발사|Fire|発射
+명중! 불기둥이 하늘까지 — 탄약을 실었나 봅니다!|Hit! Flames to the sky — she must be carrying ammunition!|命中！火柱が空まで、弾薬を積んでいたようです！
+어뢰 달립니다… 곧게 갑니다…|Torpedo running… hot and straight…|魚雷走っています…まっすぐです…
+[명중!] 상선이 기울어집니다.|[Hit!] The merchant is heeling over.|[命中！] 商船が傾いていきます。
+어뢰가 달립니다 — [#초]. 시계를 ×4로 돌렸습니다.|Torpedo running — [@1 s]. The clock is at ×4.|魚雷が走っています・[@1秒]。時計を×4にしました。
+상선이 조난 신호를 칩니다! 근처에 구축함이 있으면 달려올 겁니다.|She's sending a distress call! Any destroyer nearby will come running.|商船が遭難信号を打っています！近くに駆逐艦がいれば飛んできます。
+폭음은 사방에 들립니다. 먼저 [잠망경 내림](관측 탭).|The blast is heard all around. First, [Lower periscope] (Observe tab).|爆音は四方に聞こえます。まず[潜望鏡 下げ]（観測タブ）。
+깊이 잠항|Go deep|深く潜る
+약층 밑으로 숨겠습니다. 위에서는 물이 거울처럼 소리를 튕겨 냅니다.|We'll hide below the layer. From above, the water turns sound back like a mirror.|躍層の下に隠れます。上からは水が鏡のように音を跳ね返します。
+함내 → 심도에서 [약층 아래]를 누르십시오. 수온약층 밑으로 내려가면 위에서 잘 못 듣습니다.|Boat → Depth, press [Below layer]. Under the thermal layer they can hardly hear us from above.|艦内→深度で[躍層の下]を押してください。水温躍層の下に入れば上からは聞こえにくくなります。
+조용히 빠진다|Slip away|静かに抜ける
+멀리서 고속 스크루… 구축함입니다. 우리 쪽은 아닙니다.|Fast screws, far off… a destroyer. Not coming our way.|遠くに高速推進器音…駆逐艦です。こちらではありません。
+침몰음이 들립니다. 쇠가 꺾이는 소리…|I can hear her going down. Steel bending…|沈む音が聞こえます。鉄の折れる音…
+배가 가라앉습니다 — 심도 [#m]. 미속으로 그 자리를 떠납니다.|We're going down — depth [@1 m]. Leaving the scene at slow speed.|艦が沈降中・深度[@1m]。微速でその場を離れます。
+훈련 출항을 그만둘까요?|Stop the training sortie?|訓練出港をやめますか？
+훈련 출항 · @|Training sortie · @1|訓練出港・@1
+훈 련 출 항|TRAINING SORTIE|訓 練 出 港
+로리앙 앞바다 · 신참 함장의 첫 훈련 · Type VIIC|Off Lorient · a new captain's first exercise · Type VIIC|ロリアン沖・新米艦長の初訓練・Type VIIC
+잠항 훈련 세 번, 연습 어뢰 한 발. 해 지기 전에 돌아오게.|Three practice dives, one practice torpedo. Be back before dark.|潜航訓練三回、演習魚雷一本。日没前に戻れ。
+연습 어뢰는 머리에 화약이 없습니다. 맞혀도 쿵 소리뿐이죠.|A practice torpedo has no explosive in its head. A hit is just a thump.|演習魚雷の頭部に火薬はありません。当たってもゴンと鳴るだけです。
+그래도 나머지 관에는 진짜가 그대로 실려 있습니다. 늘 그렇듯이.|The other tubes hold the real thing, though. As always.|でも残りの管には本物が入ったままです。いつもどおり。
+— 훈련 해역 —|— Exercise area —|— 訓練海域 —
+잠항 훈련 두 번째. 견시가 수평선을 봅니다.|The second practice dive. The lookout scans the horizon.|二度目の潜航訓練。見張りが水平線を見る。
+연기! 우현 수평선 — 훈련 표적이 아닙니다. 진짜 상선입니다!|Smoke! Starboard horizon — not our target ship. A real merchantman!|煙！右舷水平線、訓練標的ではありません。本物の商船です！
+적 깃발입니다. 혼자 갑니다. 호위는 안 보입니다.|Enemy flag. She's alone. No escort in sight.|敵の旗です。単独です。護衛は見えません。
+우린 훈련 나온 겁니다, 함장님. 보고만 하고 돌아가도 아무도 뭐라 안 합니다.|We're out here to train, Captain. Report her and go home; no one would blame us.|我々は訓練中です、艦長。報告だけして戻っても誰も責めません。
+……관에 든 건 진짜입니다.|…The ones in the tubes are real.|……管の中身は本物です。
+모두가 함장을 봅니다.|Everyone looks at the captain.|全員が艦長を見る。
+……해보자. 잠항, 30m. 소리로 다가간다.|…Let's do it. Dive, 30 metres. We close by sound.|……やろう。潜航、30m。音で近づく。
+귀 항|HOMECOMING|帰 港
+로리앙 · 훈련 출항 · 뜻밖의 격침 1척 · #톤|Lorient · training sortie · one unexpected kill · @1 t|ロリアン・訓練出港・思わぬ撃沈1隻・@1トン
+훈련 나갔다가 깃발 한 장 — #톤. 탄약을 실은 보급선이었습니다.|Out for training, back with a pennant — @1 tons. She was a supply ship loaded with ammunition.|訓練に出て旗一枚、@1トン。弾薬を積んだ補給船でした。
+연습 어뢰는 쏘지도 않고 그대로 가져왔습니다.|We brought the practice torpedo back unfired.|演習魚雷は撃たずにそのまま持ち帰りました。
+부두에 군악대가 나와 있습니다. 훈련 나간 배를 마중 나온 건 처음 봅니다.|There's a band on the quay. Never seen that for a boat back from training.|埠頭に軍楽隊が出ています。訓練帰りの艦の出迎えは初めて見ます。
+연습 어뢰 한 발 쏘고 오랬더니 진짜를 쏘고 왔군. 이번엔 훈장이다. 다음엔 보고부터 하게.|I told you to fire one practice torpedo, and you fired a real one. This time, a medal. Next time, report first.|演習魚雷一本撃ってこいと言ったら本物を撃ってきたか。今回は勲章だ。次はまず報告しろ。
+훈련 나간 신참 함장이 영웅이 되어 돌아왔다. 그리고 이제, 진짜 전쟁이다.|A new captain went out to train and came home a hero. And now, the real war.|訓練に出た新米艦長が英雄になって帰ってきた。そしてこれから、本当の戦争だ。
+훈련 출항 끝|Training sortie complete|訓練出港 終了
+전투는 이 다섯 가지로 시작합니다|Every battle starts with these five|戦闘はこの五つから始まります
+[청음]으로 다가가 · [잠망경]으로 보고 · [두 번 관측]해 해법을 세우고 · 발사를 [길게 눌러] 쏘고 · 잠망경을 내리고 [약층 아래]로 빠진다.|Close by [hydrophone], look through the [periscope], [observe twice] for a solution, [hold] the button to fire, then lower the periscope and slip [below the layer].|[聴音]で近づき、[潜望鏡]で見て、[二度観測]して諸元を立て、発射を[長押し]して撃ち、潜望鏡を下げて[躍層の下]へ抜ける。
+실전은 이 위에 호위가 얹힙니다. 더 자세한 것은 교범(훈련·전술실험)에 있습니다.|Real battles add escorts. The manual (training, tactics lab) has more.|実戦ではこれに護衛が加わります。詳しくは教範（訓練・戦術実験）にあります。
+전역 시작|Start a campaign|戦役を始める
+처음 화면|Title screen|最初の画面
+훈련 출항 — 신참 함장, 뜻밖의 적|Training sortie — a new captain, an unexpected enemy|訓練出港・新米艦長、思わぬ敵
+소리를 듣는다|Listen|音を聴く
+침로를 소리 쪽으로|Turn toward the sound|針路を音の方へ
+반속 전진|Ahead half|半速前進
+잠망경 심도로|To periscope depth|潜望鏡深度へ
+배를 찾는다|Find the ship|船を探す
+어뢰 주행|Torpedo running|魚雷航走
+그만두기|Quit|やめる
+다음|Next|次へ
+다음 ›|Next ›|次へ ›
+① 접근 · 관측|① Approach · observe|① 接近・観測
+② 두 번 보고 쏜다|② Look twice, then fire|② 二度見て撃つ
+③ 잠항 · 이탈|③ Dive · withdraw|③ 潜航・離脱
+청음기가 배 소리를 잡았습니다. 가운데가 우리 배, 뻗은 선이 [소리가 오는 방위 #°]입니다. 선이 길수록 소리가 큽니다. 거리는 아직 모릅니다.|The hydrophone has a ship. We're in the centre; the long line is [the bearing of the sound, @1°]. A longer line means a louder sound. The range is still unknown.|聴音器が船の音を捉えました。中央が自艦、伸びた線が[音の来る方位@1°]です。線が長いほど音が大きい。距離はまだ不明です。
+해도로|To the chart|海図へ
+위 [해도]를 누르십시오. 같은 소리를 지도 위에서 봅니다.|Press [Chart] above to see the same sound on the map.|上の[海図]を押してください。同じ音を地図上で見ます。
+해도를 읽는다|Read the chart|海図を読む
+초록 점이 우리 배, 짧은 선이 지금 침로(#°)입니다. 점선이 청음 방위 — 배는 저 점선 어딘가에 있습니다. [침로를 점선 쪽으로] 돌리면 다가갑니다.|The green dot is us; the short line is our course (@1°). The dotted line is the sound bearing — she is somewhere along it. [Turn toward the dotted line] to close.|緑の点が自艦、短い線が今の針路（@1°）です。点線が聴音方位で、船はその線上のどこかにいます。[針路を点線の方へ]向ければ近づきます。
+함내로|To the boat|艦内へ
+아래 [함내] 탭을 누르십시오. 배를 움직이는 곳입니다.|Press the [Boat] tab below. That's where you handle the boat.|下の[艦内]タブを押してください。艦を動かす所です。
+[조타]를 누르십시오.|Press [Helm].|[操舵]を押してください。
+컴퍼스 링을 끌어 호박색 표식을 [#°]에 맞추십시오. 청음이 잡은 상선의 방위입니다. 톱니(1°·10°)로 다듬어도 됩니다.|Drag the compass ring to put the amber mark on [@1°], the bearing of the merchant. Fine-tune with the 1° and 10° buttons.|コンパスの輪を動かし琥珀色の印を[@1°]に合わせてください。聴音が捉えた商船の方位です。1°・10°ボタンで微調整できます。
+[기관]을 누르십시오.|Press [Engines].|[機関]を押してください。
+전신기 레버를 [반속(4kn)]쯤으로 올리십시오. 빠르면 시끄럽지만 지금은 호위가 없습니다.|Move the telegraph up to about [Half (4 kn)]. Speed is noisy, but there are no escorts now.|テレグラフのレバーを[半速（4kn）]あたりまで上げてください。速いと騒がしいですが、今は護衛がいません。
+시간을 돌린다|Speed up the clock|時間を進める
+[명령] 묶음의 시간에서 [×4]를 누르십시오. 접근은 오래 걸립니다.|Under [Orders], set the time to [×4]. An approach takes a while.|[命令]の時間で[×4]を押してください。接近には時間がかかります。
+접근 중|Closing|接近中
+해도에서 초록 점이 점선을 따라 가는 것을 보십시오. 거리 [#m] — [1,800m] 안이면 올라갑니다.|Watch the green dot follow the dotted line on the chart. Range [@1 m] — inside [1,800 m] we go up.|海図で緑の点が点線に沿って進むのを見てください。距離[@1m]、[1,800m]以内で上がります。
+해도에서 초록 점이 점선을 따라 가는 것을 보십시오. 거리 [#m] — [1,800m] 안이면 올라갑니다. 소리가 옆으로 비껴갑니다(#°) — 상선도 움직이니 괜찮습니다.|Watch the green dot follow the dotted line on the chart. Range [@1 m] — inside [1,800 m] we go up. The sound is drifting to one side (@2°) — she is moving too, that's fine.|海図で緑の点が点線に沿って進むのを見てください。距離[@1m]、[1,800m]以内で上がります。音が横へずれていきます（@2°）が、商船も動くので大丈夫です。
+[심도]를 누르십시오.|Press [Depth].|[深度]を押してください。
+심도계의 [잠망경 심도]를 누르십시오. 배가 [#m]에서 떠오르는 데 시간이 좀 걸립니다.|Press [Periscope depth] on the depth gauge. Coming up from [@1 m] takes a while.|深度計の[潜望鏡深度]を押してください。[@1m]から上がるのに少しかかります。
+관측으로|To observation|観測へ
+아래 [관측] 탭을 누르십시오.|Press the [Observe] tab below.|下の[観測]タブを押してください。
+[잠망경 올림]. 올라간 동안은 들킬 수 있으니 오래 두지 않습니다.|[Raise periscope]. It can be seen while it's up, so don't leave it long.|[潜望鏡 上げ]。上げている間は見つかることがあるので長くは出しません。
+잠망경 화면을 [손으로 끌어] 배를 찾으십시오. 소리는 [#°], 지금 보는 방위는 #°.|[Drag the periscope view] to find the ship. The sound is at [@1°]; you're looking at @2°.|潜望鏡の画面を[指で動かして]船を探してください。音は[@1°]、今見ている方位は@2°。
+배가 십자선에 있습니다. [관측 기록]을 누르십시오 — 방위와 거리가 적힙니다.|She's on the crosshair. Press [Take observation] — it notes bearing and range.|船が十字線にあります。[観測記録]を押してください。方位と距離が記録されます。
+기다린다|Wait|待つ
+한 번 본 것은 점입니다. 배가 움직인 뒤 다시 보면 [침로와 속력]이 나옵니다. [#초] 뒤 다시 [관측 기록]. 그동안 화면을 끌어 배를 십자선에 두십시오.|One look is a point. Look again after she has moved and you get [course and speed]. In [@1 s], [Take observation] again. Meanwhile keep her on the crosshair.|一度見ただけでは点です。船が動いた後にもう一度見れば[針路と速力]が出ます。[@1秒]後に再び[観測記録]。その間、船を十字線に置いてください。
+이제 배가 십자선에 있으면 [관측 기록]을 다시 누르십시오.|Now, with her on the crosshair, press [Take observation] again.|船が十字線にあれば[観測記録]をもう一度押してください。
+공격으로|To attack|攻撃へ
+아래 [공격] 탭을 누르십시오.|Press the [Attack] tab below.|下の[攻撃]タブを押してください。
+표적판에서 [■ 표적]을 누르십시오. 자이로각 부채 안에 있으면 쏠 수 있는 각입니다.|On the attack plot, press [■ Target]. Inside the gyro fan means you can fire.|攻撃図で[■ 目標]を押してください。射角の扇の中なら撃てる角度です。
+[1관]을 누르십시오. 초록 램프가 장전된 관입니다.|Press [Tube 1]. A green lamp means loaded.|[1番管]を押してください。緑のランプが装填済みの管です。
+[발 사]를 [길게] 누르십시오. 채워지는 동안 놓으면 취소됩니다.|[Hold] the [F I R E] button. Letting go early cancels.|[発 射]を[長く]押してください。途中で離すと取り消されます。
+[명중.] 배가 가라앉습니다. 그러나 폭음은 사방에 들립니다 — 이제 빠질 차례입니다.|[Hit.] She's sinking. But the blast is heard all around — time to leave.|[命中。] 船が沈みます。しかし爆音は四方に聞こえます。今度は抜ける番です。
+어뢰 주행 중 — [#초]. 시계를 ×4로 돌려 두었습니다. 어뢰가 물속을 달리는 동안은 기다립니다.|Torpedo running — [@1 s]. The clock is at ×4. We wait while it runs.|魚雷航走中・[@1秒]。時計を×4にしてあります。魚雷が走る間は待ちます。
+격침입니다. 먼저 [잠망경 내림]. 관측 탭에 있습니다.|She's sunk. First, [Lower periscope], on the Observe tab.|撃沈です。まず[潜望鏡 下げ]。観測タブにあります。
+빗나갔습니다 — 실전에선 두 발을 쏘거나 더 기다립니다. 먼저 [잠망경 내림]. 관측 탭에 있습니다.|Missed — in action you'd fire two, or wait longer. First, [Lower periscope], on the Observe tab.|外れました。実戦では二本撃つか、もっと待ちます。まず[潜望鏡 下げ]。観測タブにあります。
+[함내] 탭 → [심도].|[Boat] tab → [Depth].|[艦内]タブ→[深度]。
+약층 아래로|Below the layer|躍層の下へ
+심도계의 [약층 아래]를 누르십시오. 수온약층(#m 아래)이 소리를 꺾어 위에서 잘 못 듣습니다.|Press [Below layer] on the depth gauge. The thermal layer (below @1 m) bends sound, so they can hardly hear us from above.|深度計の[躍層の下]を押してください。水温躍層（@1m以深）が音を曲げ、上からは聞こえにくくなります。
+미속으로|Slow ahead|微速へ
+[기관] → 레버를 [미속]으로. 물속에서 빠르면 소리가 납니다. 조용히, 천천히.|[Engines] → lever to [Slow]. Speed makes noise underwater. Quietly, slowly.|[機関]→レバーを[微速]へ。水中で速いと音が出ます。静かに、ゆっくり。
+등을 돌린다|Turn away|背を向ける
+[조타] → 표식을 [#°] 근처로. 소리 난 곳에서 멀어지는 침로입니다.|[Helm] → mark to about [@1°], a course away from the noise.|[操舵]→印を[@1°]付近へ。音のした場所から離れる針路です。
+기초 훈련을 그만둘까요? 판은 그대로 이어집니다.|Stop the basic training? The battle carries on.|基礎訓練をやめますか？戦闘はそのまま続きます。
+기초 훈련 끝|Basic training complete|基礎訓練 終了
+세 가지를 다 했습니다|You did all three|三つともできました
+이 판을 이어서|Carry on this battle|この戦闘を続ける
+처음 화면으로|To title screen|最初の画面へ
+수동 시험|manual test|手動試験
+통보|Notice|通報
+기한 명령|Timed order|期限命令
+지원|Support|支援
+실제로 있었던 일|it really happened|実際にあったこと
+있었던 일|What happened|実際の出来事
+게임에서는|In the game|ゲームでは
+금지 구역 — @|Closed area — @1|禁止区域・@1
+금지 구역 —|Closed area —|禁止区域・
+(@ 부근 반경 #해리)|(around @1, radius @2 nm)|（@1付近、半径@2海里）
+@ 부근 반경 #해리|around @1, radius @2 nm|@1付近、半径@2海里
+@ 포격|bombard @1|@1砲撃
+격자 @ 에서 #시간 대기|wait @2 h at grid @1|格子@1で@2時間待機
+@ 에서 #척 격침|sink @2 on @1|@1で@2隻撃沈
+임무 —|Task —|任務・
+임무 — @|Task — @1|任務・@1
+기한 #개월 · 달성 명성 +# · 미달 −#|@1 months · success fame +@2 · failure −@3|期限@1か月・達成で名声+@2・未達で−@3
+아직 전역이 없습니다.|No campaign yet.|まだ戦役がありません。
+#회 초계|@1 patrols|哨戒@1回
+#개월|@1 months|@1か月
+아직 한 척도 잡지 못했습니다. 격침한 배는 이름과 톤수와 잡은 자리가 여기에 남습니다.|No kills yet. Ships you sink are listed here with name, tonnage and position.|まだ一隻も仕留めていません。沈めた船は名前・トン数・場所がここに残ります。
+@ #척|@1 @2|@1 @2隻
+#척|@1 ships|@1隻
+#톤|@1 t|@1トン
+합계|Total|合計
+가장 큰 배 — @ #톤|Largest — @1, @2 t|最大の船・@1 @2トン
+배|Ship|船
+톤수|Tons|トン数
+때|When|時
+#초계|patrol @1|哨戒@1
+#일차|day @1|@1日目
+#일|@1 days|@1日
+끝|End|終了
+포격 @|bombarded @1|砲撃@1
+초계 경력|Patrol record|哨戒歴
+명성 #|Fame @1|名声@1
+지원 우선권 #|support priority @1|支援優先権@1
+지원 우선권 +#|support priority +@1|支援優先権+@1
+명성 +#|Fame +@1|名声+@1
+특수초계 #/#회 완수|special patrols completed @1/@2|特殊哨戒@1/@2回完遂
+표창 — @|Commendations — @1|表彰・@1
+표창 @|commended: @1|表彰：@1
+표창 없음|no commendations|表彰なし
+#대|No. @1|第@1代
+#대 @|No. @1 @2|第@1代 @2
+함과 승조원을 잃어도|Even if boat and crew are lost,|艦と乗員を失っても
+부대의 누적 전과와 전역 진척은 남습니다.|the unit's total score and campaign progress remain.|部隊の累積戦果と戦役の進捗は残ります。
+새 함장과 새 승조원이 이어받으며, 잃은 함의 승조원 경력은 새 편성의 초임 수준에서 다시 시작합니다.|A new captain and crew take over, and crew experience starts again from the rookie level.|新しい艦長と乗員が引き継ぎ、乗員の経歴は新編成の新人水準から再び始まります。
+SILENT SEAS — 최종 전역보고|SILENT SEAS — final campaign report|SILENT SEAS・最終戦役報告
+전구: @|Theater: @1|戦域：@1
+기간: @ ~ @|Period: @1 – @2|期間：@1〜@2
+상태: @|Status: @1|状態：@1
+초계: #회 · 전황 #개월|Patrols: @1 · @2 months of war|哨戒：@1回・戦況@2か月
+전역 목표: @ # / #|Campaign goal: @1 @2 / @3|戦役目標：@1 @2 / @3
+전역 목표: @ # / #@|Campaign goal: @1 @2 / @3 @4|戦役目標：@1 @2 / @3@4
+전역 목표 — @|Campaign goal — @1|戦役目標・@1
+── 최종 전과 ──|── Final score ──|── 最終戦果 ──
+격침 #척 · #톤|Sunk @1 · @2 t|撃沈@1隻・@2トン
+유조선 #척 · #톤|Tankers @1 · @2 t|油槽船@1隻・@2トン
+통상차단 # · 교란 #|Interdiction @1 · disruption @2|通商遮断@1・攪乱@2
+최대 격침: @ #톤|Largest kill: @1, @2 t|最大撃沈：@1 @2トン
+명성 # · 남은 지원 우선권 #|Fame @1 · support priority left @2|名声@1・残り支援優先権@2
+표창: @|Commendations: @1|表彰：@1
+연안작전 목표 #곳 완료|Coastal objectives completed: @1|沿岸作戦目標@1か所完了
+── 함장 명부 ──|── Captains ──|── 艦長名簿 ──
+제#대 @ · 초계 #회 · #톤 · @|No. @1 @2 · @3 patrols · @4 t · @5|第@1代 @2・哨戒@3回・@4トン・@5
+── 초계 이력 ──|── Patrols ──|── 哨戒履歴 ──
+미귀환|lost|未帰還
+명령: @ · @|Orders: @1 · @2|命令：@1・@2
+부가목표: @|Side goal: @1|付加目標：@1
+부가목표: @ · @|Side goal: @1 · @2|付加目標：@1・@2
+종료: @|Ended: @1|終了：@1
+── 격침 기록부 ──|── Kill list ──|── 撃沈記録簿 ──
+── 격침 기록 ──|── Kills ──|── 撃沈記録 ──
+기록 없음|no entries|記録なし
+초계 # · @ · #톤 · @|Patrol @1 · @2 · @3 t · @4|哨戒@1・@2・@3トン・@4
+── 전대 최종 전과 ──|── Flotilla final score ──|── 戦隊最終戦果 ──
+@ · #척 #톤 · @|@1 · @2 ships, @3 t · @4|@1・@2隻@3トン・@4
+초계 #회 · 경과 #개월 / #개월. 시간이 갈수록 호위가 능숙해지고 하늘이 두꺼워집니다.|@1 patrols · @2 of @3 months. As time passes the escorts grow skilled and the sky fills.|哨戒@1回・経過@2か月／@3か月。時とともに護衛は熟練し空は厚くなります。
+@ (#대)|@1 (No. @2)|@1（第@2代）
+훈장 — @|Medals — @1|勲章・@1
+아직 훈장이 없습니다.|No medals yet.|まだ勲章がありません。
+#차|No. @1|第@1次
+#차 초계|patrol @1|第@1次哨戒
+제#차 초계|patrol @1|第@1次哨戒
+명령 달성|orders fulfilled|命令達成
+— 돌아오지 못했다|— did not return|・帰らず
+— @ 접근 금지|— @1 closed|・@1 立入禁止
+@ 접근 금지|@1 closed|@1 立入禁止
+(남은 기한 #개월)|(@1 months left)|（残り@1か月）
+격자 @ 대기|wait at grid @1|格子@1で待機
+— 격자 @ 대기|— wait at grid @1|・格子@1で待機
+— @ 포격|— bombard @1|・@1砲撃
+— @ #척|— @1: @2 ships|・@1 @2隻
+@ @ — @ 접근 금지|@1 @2 — @3 closed|@1 @2・@3 立入禁止
+아직 나간 적이 없습니다.|No patrols yet.|まだ出撃していません。
+특별한 통보가 없습니다.|No special notices.|特別な通報はありません。
+전역 종료|Campaign over|戦役終了
+전략 초계 진입|entering strategic patrol|戦略哨戒に入る
+#월 #일|@1/@2|@1月@2日
+── #월 #일 ──|── @1/@2 ──|── @1月@2日 ──
+전쟁일지 — @ · @|War diary — @1 · @2|戦時日誌・@1・@2
+#월 #일 ~ #월 #일 (#일)|@1/@2 – @3/@4 (@5 days)|@1月@2日〜@3月@4日（@5日）
+지휘 @ (제#대) · 초계 #회 · 승조원 숙련 #%|Commander: @1 (No. @2) · @3 patrols · crew skill @4%|指揮 @1（第@2代）・哨戒@3回・乗員練度@4%
+지휘 함장 · 승조원 숙련 #%|Commander: captain · crew skill @1%|指揮 艦長・乗員練度@1%
+@ #톤 #일차 # @|@1, @2 t, day @3, @4 h, @5|@1 @2トン @3日目 @4 @5
+@ #톤 #일차 # @ (유조선)|@1, @2 t, day @3, @4 h, @5 (tanker)|@1 @2トン @3日目 @4 @5（油槽船）
+@ #톤 #일차 # @ (호위함)|@1, @2 t, day @3, @4 h, @5 (escort)|@1 @2トン @3日目 @4 @5（護衛艦）
+── 사건 처리 · 공식 전과 제외 ──|── Incidents · not counted officially ──|── 事件処理・公式戦果外 ──
+── 결산 ──|── Summary ──|── 決算 ──
+사건|incident|事件
+사건 처리 #건 · #톤 상당 (전역 전과 제외)|Incidents @1 · worth @2 t (not counted)|事件処理@1件・@2トン相当（戦役戦果外）
+접촉 #회 · 교전 #회 · 어뢰 #발|Contacts @1 · engagements @2 · torpedoes @3|接触@1回・交戦@2回・魚雷@3本
+연료 잔량 #% · 선체 #%|Fuel left @1% · hull @2%|燃料残量@1%・船体@2%
+귀항했다.|Returned to port.|帰投した。
+귀항했다. @|Returned to port. @1|帰投した。@1
+돌아오지 못했다.|Did not return.|帰らなかった。
+돌아오지 못했다. @|Did not return. @1|帰らなかった。@1
+확정 접촉 #초 · 접촉 절단 #회|Held @1 s · contact broken @2 times|確定接触@1秒・接触断ち@2回
+전구|Theater|戦域
+기간|Duration|期間
+#일 (예정 #일)|@1 days (@2 planned)|@1日（予定@2日）
+연안 포격|Shore bombardment|沿岸砲撃
+접촉 / 교전|Contacts / engagements|接触／交戦
+#회 / #회|@1 / @2|@1回／@2回
+어뢰 소모|Torpedoes used|魚雷消費
+남은 연료|Fuel left|残り燃料
+종료 사유|Reason for ending|終了理由
+사령부 명령|HQ orders|司令部命令
+미달성|not met|未達成
+사건 처리|Incidents|事件処理
+#건 · #톤 상당 (전역 전과 제외)|@1 · worth @2 t (not counted)|@1件・@2トン相当（戦役戦果外）
+부가목표|Side goal|付加目標
+확정 접촉|Held by enemy|確定接触
+#초 · 접촉 절단 #회|@1 s · broken @2 times|@1秒・断ち@2回
+전역 진척|Campaign progress|戦役の進捗
+# / # 톤|@1 / @2 tons|@1 / @2 トン
+# / # 척 값|@1 / @2 ship value|@1 / @2 隻換算
+# / # 점|@1 / @2 points|@1 / @2 点
+사령부로|To HQ|司令部へ
+전역 결산|Campaign summary|戦役の決算
+초계 보고서|Patrol report|哨戒報告書
+없음|none|なし
+이름 없는 배|unnamed ship|無名の船
+제6함대|Sixth Fleet|第六艦隊
+출항. 초계 해역 @로 향함.|Sailed. Bound for patrol area @1.|出港。哨戒海域@1へ向かう。
+@ 도착. 초계 개시.|Arrived at @1. Patrol begun.|@1到着。哨戒開始。
+공격 후 폭뢰 공격 받음. 이탈, 수리 중.|Attacked, then depth-charged. Withdrew, repairing.|攻撃後に爆雷攻撃を受く。離脱、修理中。
+접촉 상실. 초계 복귀.|Contact lost. Resuming patrol.|接触喪失。哨戒に復帰。
+선단 발견 @ · 침로 @ · 추적 중.|Convoy sighted @1 · course @2 · shadowing.|船団発見@1・針路@2・追跡中。
+연료 부족. 귀항함.|Low on fuel. Returning.|燃料不足。帰投する。
+@: @ — 호출에 응답 없음.|@1: @2 — no answer to calls.|@1：@2・呼び出しに応答なし。
+#. @|@1. @2|@1. @2
+/ # 톤|/ @1 tons|/ @1 トン
+/ # 척 값|/ @1 ship value|/ @1 隻換算
+/ # 점|/ @1 points|/ @1 点
+@ #/#톤|@1 @2/@3 t|@1 @2/@3トン
+@ #/#척 값|@1 @2/@3 ship value|@1 @2/@3 隻換算
+@ #/#점|@1 @2/@3 points|@1 @2/@3点
+@ 초임 #%|@1 rookie @2%|@1 新人@2%
+@ 견습 #%|@1 trainee @2%|@1 見習@2%
+@ 숙련 #%|@1 seasoned @2%|@1 熟練@2%
+@ 정예 #%|@1 elite @2%|@1 精鋭@2%
+@ 베테랑 #%|@1 veteran @2%|@1 古参@2%
+@ 에이스 #%|@1 ace @2%|@1 エース@2%
+격침 기록부 (擊沈簿)|Kill list|撃沈記録簿
+회|patrols|回
+대|No.|代
+전과|Score|戦果
+Gato급|Gato class|ガトー級
+I-15형 (B1형)|I-15 type (B1)|伊十五型（巡潜乙型）
+추가 전과|extra tonnage|追加戦果
+어뢰 절약|save torpedoes|魚雷節約
+온전한 귀환|home in one piece|無傷の帰還
+조용한 초계|quiet patrol|静かな哨戒
+앞자리|ahead of them|前方位置
+연료 관리|fuel discipline|燃料管理
+접촉 절단|shake them off|接触断ち
+기뢰 부설|Minelaying|機雷敷設
+기상관측|Weather observation|気象観測
+라이프가드|Lifeguard duty|ライフガード
+요원 상륙|Agent landing|要員上陸
+함재기 정찰|Air reconnaissance|搭載機偵察
+항만 감시|Harbour watch|港湾監視
+구조 당번|Lifeguard duty|救難待機
+두더지 수송|Mole transport|モグラ輸送
+@ (@)|@1 (@2)|@1（@2）
+Order deadline passed — @.|Order deadline passed — @1.|命令期限超過・@1。
+命令期限超過 — @。|Order deadline passed — @1.|命令期限超過・@1。
+집결 — @ 선단.|Rendezvous — convoy @1.|集結・@1船団。
+전대에 새로 부임|newly posted to the flotilla|戦隊に着任
+전과표에 바로 잡히지 않아도 항만 통항을 묶는 임무다.|The effect is traffic denial, not an immediate tonnage claim.|戦果表にすぐ載らなくても港の通航を縛る任務だ。
+함대와 항공작전은 먼 바다의 실제 날씨 보고를 필요로 한다.|Fleet and air operations need observations from the open sea.|艦隊と航空作戦は外洋の実際の気象報告を必要とする。
+격추된 아군 승무원을 적 해역에서 먼저 건져내는 임무다.|Recover downed friendly aircrew before enemy forces reach them.|撃墜された友軍搭乗員を敵海域で先に救い出す任務だ。
+포탄 대신 사람과 정보를 적 해안에 내려놓는 임무다. 19~05시에만 진행된다.|This patrol delivers people and intelligence, not torpedoes. Progress only between 19:00 and 05:00.|砲弾の代わりに人と情報を敵岸に届ける任務だ。19〜05時のみ進む。
+이 임무는 이 함이 가진 수상정찰기를 써야만 끝난다.|The mission is complete only after the boat launches its aircraft.|この任務は本艦の水上偵察機を使わねば終わらない。
+격침보다 정보가 우선이다. 부상하면 감시 시간이 쌓이지 않는다.|Intelligence comes before sinkings; time on the surface does not count.|撃沈より情報が優先だ。浮上すると監視時間が貯まらない。
+#척 #톤|@1 ships, @2 t|@1隻@2トン
+특수초계|Special patrol|特殊哨戒
+손상으로 도크 수리|damaged, in dock|損傷でドック修理
+예정 귀항일 경과|overdue|帰投予定日経過
+통신 없음|no signal|通信なし
+통신 두절 뒤 귀항|home after radio silence|通信途絶の後に帰投
+수리 입항|in for repair|修理入港
+손실 확정|loss confirmed|喪失確定
+수리 완료|repaired|修理完了
+다음 초계 준비|readying for the next patrol|次の哨戒準備
+다음 @|next @1|次は@1
+소리 쪽으로 다가가 잠망경으로 보았고, 두 번 보고 쏘았고, [격침]시킨 뒤 약층 아래로 조용히 빠졌습니다. 나머지는 이 세 가지의 변주입니다 — 호위가 있으면 더 천천히, 더 깊이.|You closed on the sound, looked through the periscope, looked twice before firing, [sank her], and slipped away below the layer. The rest is variation on these three — with escorts about, slower and deeper.|音の方へ近づいて潜望鏡で見て、二度見て撃ち、[撃沈]した後に躍層の下へ静かに抜けました。残りはこの三つの変奏です。護衛がいれば、もっとゆっくり、もっと深く。
+@ / @|@1 / @2|@1 / @2
+초계 종료 — @|Patrol over — @1|哨戒終了・@1
+@ · #년 #월|@1 · @3/@2|@1・@2年@3月
+경보기 —|Receiver —|逆探 —
+약층 아래 #m 명령.|Ordered below the layer, @1 m.|躍層の下@1mを命令。
+스콜|squall|スコール
+소리 ●|Sound ●|音 ●
+소리 ○|Sound ○|音 ○
+음악 ●|Music ●|音楽 ●
+음악 ○|Music ○|音楽 ○
+CREATOR / 제작자|CREATOR|制作者
+제작자|Creator|制作者
+제작자 Byanka|Creator: Byanka|制作者 Byanka
+이메일|Email|メール
+승조원 음성(선택):|Crew voices (optional):|乗員音声（任意）：
+· AI 합성 음성 · 모델 OpenRAIL-M · 엔진 코드 MIT|· AI-synthesised speech · model OpenRAIL-M · engine code MIT|・AI合成音声・モデル OpenRAIL-M・エンジンコード MIT
+배경 사진 · 독일 잠수함 UB-110 발령실, 1918 · Tyne & Wear Archives & Museums|Background photo · control room of the German submarine UB-110, 1918 · Tyne & Wear Archives & Museums|背景写真・独潜水艦UB-110発令所、1918年・Tyne & Wear Archives & Museums
+빠른 전투 — @|Quick battle — @1|クイック戦闘・@1
 `;
   const TX = new Map(), TR = [];
-  for (const line of TPL.split('\n')) {
+  for (const line of TPL.split('\n').flatMap(z => z.indexOf('**') >= 0 ? [z, z.replace(/\*\*/g, '')] : [z])) {      /* v7.16 — 굵은 글씨 표시(**)를 뗀 꼴로 쓰는 자리도 있다 */
     const q = line.split('|'); if (q.length !== 3) continue;
     if (!/[#@]/.test(q[0])) { if (!TX.has(q[0])) TX.set(q[0], { en: q[1], ja: q[2] }); continue; }
     TR.push({ re: new RegExp('^' + q[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '([-\\d.,]+)').replace(/@/g, '(.+?)') + '$'), en: q[1], ja: q[2],
@@ -33112,8 +33780,9 @@ Order deadline passed — @|Order deadline passed — @1|命令期限超過・@1
     const k = String(src == null ? '' : src).trim().replace(/\s+/g, ' ');
     if (!k) return src;
     if (EXACT[lang] && EXACT[lang][k] != null) return EXACT[lang][k];
-    const mk = k.match(/^(→|⚠|■|⌁) (.+)$/);
-    if (mk) { const body = one(mk[2], lang); return HANGUL.test(body) ? src : mk[1] + ' ' + body; }
+    { const x0 = TX.get(k); if (x0) return x0[lang]; }
+    const mk = k.match(/^(→|⚠|■|⌁|·|—|–) (.+)$/);
+    if (mk) { const body = one(mk[2], lang); if (!HANGUL.test(body)) return mk[1] + ' ' + body; }
     const p0 = k.match(/^(부장|항해사|청음수|관측원|어뢰사관|기관장|손상통제): (.+)$/);
     if (!p0) { const y = tpl(k, lang); if (y != null) return y; }
     for (const q of RULES) {
@@ -33154,6 +33823,12 @@ Order deadline passed — @|Order deadline passed — @1|命令期限超過・@1
   return { text: text, exact: EXACT };
 })();
 window.LR = function (s) { return window.LiveLang.text(s); };
+/* v7.16 — <b> 가 섞인 안내문을 통째로 옮긴다(사전에는 [ ] 로 적는다). 여러 줄 보고서는 줄마다 */
+window.LRB = function (h) { if (!window.Lang || Lang.get() === 'ko') return h;
+  return String(h).split('<br>').map(z => { const k = z.replace(/<b>(.*?)<\/b>/g, '[$1]'), y = Lang.t(k); return y === k ? z : y.replace(/\[(.*?)\]/g, '<b>$1</b>'); }).join('<br>'); };
+window.LRL = function (t) { if (!window.Lang || Lang.get() === 'ko') return t;
+  return String(t).split('\n').map(z => { const m = /^(\s*(?:\d{4}  )?)(.*)$/.exec(z); return m[2] ? m[1] + Lang.t(m[2]) : z; }).join('\n'); };
+for (const k of ['confirm', 'alert']) { const f = window[k]; if (f) window[k] = function (s) { return f.call(window, window.Lang ? Lang.t(String(s)) : s); }; }
 /* v7.15 — 캔버스에 바로 그리는 글자도 같은 사전으로 옮긴다(해도 · 추적 그림). 한국어일 때는 아무 일도 하지 않는다 */
 (function () {
   const P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype; if (!P) return;
@@ -39741,13 +40416,14 @@ window.EPSpeech = (function(){
     }
   }
 
-  const md = t => String(t).replace(/\*\*(.+?)\*\*/g, '<b style="color:var(--ink)">$1</b>');
+  const md = t => String(window.Lang ? Lang.t(String(t)) : t).replace(/\*\*(.+?)\*\*/g, '<b style="color:var(--ink)">$1</b>');      /* 굵은 글씨로 쪼개지기 전에 통째로 옮긴다 */
   function orderLocale(o,key) {
     if (!o) return '';
     const lang=window.Lang&&Lang.get?Lang.get():'ko';
-    if (lang==='en' && o[key+'En']) return o[key+'En'];
-    if (lang==='ja' && o[key+'Ja']) return o[key+'Ja'];
-    return o[key]||'';
+    const pn = t => String(t).replace(/[가-힣](?:[가-힣 ·]*[가-힣])?/g, z => Lang.t(z));      /* 영어·일본어 명령문 안에 끼운 항구 이름 */
+    if (lang==='en' && o[key+'En']) return pn(o[key+'En']);
+    if (lang==='ja' && o[key+'Ja']) return pn(o[key+'Ja']);
+    return lang === 'ko' ? o[key]||'' : Lang.t(o[key]||'');
   }
 
   /* ── 사령부 통보 ──
@@ -39945,7 +40621,7 @@ window.EPSpeech = (function(){
       L2.push('');L2.push('── 전대 최종 전과 ──');
       for(const q of r.rivals)L2.push((q.player?'당신':(q.shortName||q.name||'?'))+' · '+(q.sunkCount||0)+'척 '+Math.round(q.tonnage||0).toLocaleString()+'톤 · '+(q.status||''));
     }
-    return L2.join('\n');
+    return LRL(L2.join('\n'));
   }
   function archiveCardHtmlV622(a){
     const th=TH.THEATERS[a.theater]||{}, won=a.status==='WON';
@@ -42177,7 +42853,7 @@ window.EPSpeech = (function(){
       const d = at(e.h || 0);
       const day = Math.floor((e.h || 0) / 24);
       if (day !== lastDay) { L2.push(''); L2.push('── ' + dstr(d) + ' ──'); lastDay = day; }
-      L2.push('  ' + hh(d) + '  ' + String(e.text || '').replace(/\s+/g, ' ').trim());
+      L2.push('  ' + hh(d) + '  ' + String((e.variants && window.Lang && e.variants[Lang.get()]) || e.text || '').replace(/\s+/g, ' ').trim());      /* 승조원 말은 이미 세 언어로 적혀 있다 */
     }
     if (rep.kills && rep.kills.length) {
       L2.push(''); L2.push('── 격침 기록 ──');
@@ -42201,7 +42877,7 @@ window.EPSpeech = (function(){
     L2.push('  ' + (rep.survived ? '귀항했다.' : '돌아오지 못했다.') + '  ' + (rep.reason || ''));
     if (rep.sideObjective) L2.push('  부가목표: ' + String(rep.sideObjective.text||'').replace(/\*\*/g,''));
     L2.push('  확정 접촉 ' + Math.round(rep.detectedSec||0) + '초 · 접촉 절단 ' + (rep.lostContactTimes||0) + '회');
-    return L2.join('\n');
+    return LRL(L2.join('\n'));
   }
 
   function showPatrolReport() {
@@ -47190,9 +47866,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       h+='<details class="cc-patrol" '+(e===hist[0]?'open':'')+'><summary><b>'+esc(tr('제','Patrol ','第'))+(lang()==='ko'?fmt(e.no)+'차 초계':lang()==='ja'?fmt(e.no)+'次哨戒':fmt(e.no))+'</b><span>'+fmt(e.days||0)+' '+esc(tr('일','days','日'))+' · '+fmt(e.sunkCount||0)+' '+esc(tr('척','ships','隻'))+' · '+fmt(e.tonnage||0)+' t · '+esc(status)+'</span></summary>';
       h+='<p class="cc-after">'+esc(patrolAfterword(e))+'</p>';
       const bits=[];
-      if (e.orders) bits.push(tr('명령: ','Orders: ','命令: ')+String(e.orders).replace(/\*\*/g,'')+(e.ordersDone?tr(' · 달성',' · completed',' · 達成'):tr(' · 미달',' · incomplete',' · 未達')));
-      if (e.sideObjective) bits.push(tr('부가목표: ','Secondary: ','副目標: ')+(e.sideObjective.title||e.sideObjective.id||'')+(e.sideDone?tr(' · 달성',' · completed',' · 達成'):''));
-      if (e.specialPatrol) bits.push(tr('특수초계: ','Special patrol: ','特殊哨戒: ')+(e.specialPatrol.title||e.specialPatrol.code||'')+(e.specialPatrol.done?tr(' · 완수',' · completed',' · 完遂'):tr(' · 미완',' · incomplete',' · 未完')));
+      if (e.orders) bits.push(tr('명령: ','Orders: ','命令: ')+Lang.t(String(e.orders).replace(/\*\*/g,''))+(e.ordersDone?tr(' · 달성',' · completed',' · 達成'):tr(' · 미달',' · incomplete',' · 未達')));
+      if (e.sideObjective) bits.push(tr('부가목표: ','Secondary: ','副目標: ')+Lang.t(e.sideObjective.title||e.sideObjective.id||'')+(e.sideDone?tr(' · 달성',' · completed',' · 達成'):''));
+      if (e.specialPatrol) bits.push(tr('특수초계: ','Special patrol: ','特殊哨戒: ')+Lang.t(e.specialPatrol.title||e.specialPatrol.code||'')+(e.specialPatrol.done?tr(' · 완수',' · completed',' · 完遂'):tr(' · 미완',' · incomplete',' · 未完')));
       if (num(e.detectedSec)>0) bits.push(tr('피탐 누적 ','Detected ','被探知累計 ')+Math.round(num(e.detectedSec)/60*10)/10+tr('분',' min','分'));
       if (num(e.lostContactTimes)>0) bits.push(tr('접촉 상실 ','Contacts lost ','接触喪失 ')+fmt(e.lostContactTimes)+tr('회',' times','回'));
       if (num(e.fameGain)>0) bits.push(tr('명성 +','Fame +','名声 +')+fmt(e.fameGain));
@@ -49226,7 +49902,7 @@ body.epTutOn .lrn-hl{ outline:none !important; }
     else { spot.className = ('none' + soft); spot.style.left = '-20px'; spot.style.top = '-20px'; spot.style.width = '0px'; spot.style.height = '0px'; }
     const pct = Math.round(idx / STEPS.length * 100);
     card.className = '';
-    card.innerHTML = '<div class="ch">' + CH[st.ch] + '<span>' + (idx + 1) + ' / ' + STEPS.length + '</span></div><h4>' + st.t + '</h4><p>' + (g ? st.text(g) : '') + '</p>' +
+    card.innerHTML = '<div class="ch">' + CH[st.ch] + '<span>' + (idx + 1) + ' / ' + STEPS.length + '</span></div><h4>' + st.t + '</h4><p>' + (g ? LRB(st.text(g)) : '') + '</p>' +
       '<div class="foot"><div class="bar"><i style="width:' + pct + '%"></i></div><button type="button" data-act="quit">그만두기</button>' +
       (st.next ? '<button type="button" class="go" data-act="next">다음 ›</button>' : '') + '</div>';
     /* 카드는 목표와 「보여야 할 곳」(해도 등)을 덜 가리는 쪽에 — 위 또는 아래 */
@@ -59576,7 +60252,7 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
     else { spot.className = 'none soft'; Object.assign(spot.style, { left: '-20px', top: '-20px', width: '0px', height: '0px' }); }
     const pct = Math.round(idx / STEPS.length * 100);
     card.className = '';
-    card.innerHTML = '<div class="ch">훈련 출항 · ' + CH[st.ch] + '<span>' + (idx + 1) + ' / ' + STEPS.length + '</span></div><h4>' + st.t + '</h4>' + (st.say && g ? (function () { const q = st.say(g); return q ? '<div class="say"><span>' + q[0] + '</span>' + q[1] + '</div>' : ''; })() : '') + '<p>' + (g ? st.text(g) : '') + '</p>' +
+    card.innerHTML = '<div class="ch">훈련 출항 · ' + CH[st.ch] + '<span>' + (idx + 1) + ' / ' + STEPS.length + '</span></div><h4>' + st.t + '</h4>' + (st.say && g ? (function () { const q = st.say(g); return q ? '<div class="say"><span>' + q[0] + '</span>' + q[1] + '</div>' : ''; })() : '') + '<p>' + (g ? LRB(st.text(g)) : '') + '</p>' +
       '<div class="foot"><div class="bar"><i style="width:' + pct + '%"></i></div>' + (st.next ? '<button type="button" class="go" data-act="next">다음</button>' : '') + '<button type="button" data-act="quit">그만두기</button></div>';
     const ch = card.offsetHeight || 120, topY = 58, botY = innerHeight - 64 - ch;
     const cost = y => r ? Math.max(0, Math.min(y + ch, r.bottom) - Math.max(y, r.top)) : 0;
@@ -59665,8 +60341,8 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
     ensureUI(); spot.className = 'none'; spot.style.width = '0px';
     card.className = 'done'; card.style.top = 'auto'; card.style.bottom = '66px';
     card.innerHTML = '<div class="ch">훈련 출항 끝</div><h4>전투는 이 다섯 가지로 시작합니다</h4>' +
-      '<p><b>청음</b>으로 다가가 · <b>잠망경</b>으로 보고 · <b>두 번 관측</b>해 해법을 세우고 · 발사를 <b>길게 눌러</b> 쏘고 · 잠망경을 내리고 <b>약층 아래</b>로 빠진다.<br>' +
-      '실전은 이 위에 호위가 얹힙니다. 더 자세한 것은 교범(훈련·전술실험)에 있습니다.</p>' +
+      '<p>' + LRB('<b>청음</b>으로 다가가 · <b>잠망경</b>으로 보고 · <b>두 번 관측</b>해 해법을 세우고 · 발사를 <b>길게 눌러</b> 쏘고 · 잠망경을 내리고 <b>약층 아래</b>로 빠진다.<br>' +
+      '실전은 이 위에 호위가 얹힙니다. 더 자세한 것은 교범(훈련·전술실험)에 있습니다.') + '</p>' +
       '<div class="foot"><button type="button" class="go" data-act="war">전역 시작</button><button type="button" data-act="home">처음 화면</button></div>';
   }
 
