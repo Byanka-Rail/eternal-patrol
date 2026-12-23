@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.10.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.10.1';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.10.2 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.10.2';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -12637,7 +12637,10 @@ window.UBOAT = (function () {
     const v = coastV(C, x, y), s = coastS(C, x, y);
     if (v > C.top + 6000) return v - C.top;
     const f = coastF(C, s), g = (coastF(C, s + 40) - coastF(C, s - 40)) / 80;
-    return (v - f) / Math.sqrt(1 + g * g);
+    const h = v - f, near = h / Math.sqrt(1 + g * g); if (h < 150) return near;
+    /* v7.10.2 — 물가에서 떨어지면 바로 아래 비탈 하나로는 거리를 못 잰다(곶 옆이 실제보다 얕게 나왔다). 둘레의 물가 가운데 가장 가까운 곳을 찾는다 */
+    let m = h * h; for (let k = 1; k <= 8; k++) { const o = h * k / 8; for (const q of [s - o, s + o]) { const z = v - coastF(C, q); if (z < 0) { m = Math.min(m, o * o); continue; } m = Math.min(m, z * z + o * o); } }
+    m = Math.sqrt(m); return h < 400 ? near + (m - near) * (h - 150) / 250 : m;
   }
   function coastMax(C, s, w) { let m = -1e9; for (let k = -5; k <= 5; k++) m = Math.max(m, coastF(C, s + k * w / 5)); return m; }
   /* 물가까지의 거리 — 뭍이면 음수. 섬이 없으면 아주 멀다 */
@@ -36891,7 +36894,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     const S = Math.min((W - pad * 2) / Math.max(400, x1 - x0), (H - pad * 2) / Math.max(400, y1 - y0));
     return { W: W, H: H, S: S,
              px: (x, y) => [pad + (x - x0) * S + (W - pad * 2 - (x1 - x0) * S) / 2,
-                            pad + (y - y0) * S + (H - pad * 2 - (y1 - y0) * S) / 2] };
+                            pad + (y1 - y) * S + (H - pad * 2 - (y1 - y0) * S) / 2] };      /* v7.10.2 — 북쪽이 위. 예전에는 남북이 뒤집혀 해도와 거꾸로였다 */
   }
 
   const ST_COL = { CONTACT: 'rgba(255,106,90,.9)', SEARCH: 'rgba(255,176,32,.7)',
@@ -43231,36 +43234,99 @@ window.EPSpeech = (function(){
       '안쪽 색이 탁해질수록 함내 공기가 나쁘다는 뜻입니다.';
   }
 
-  /* v7.8 해안 — 우리 배 앞뒤 26km 를 그린다 */
-  function paintCoasts(c, px, land, labels) {
-    const b = U.state().boat; c.save(); c.lineWidth = 1;
-    const at = (C, s, v) => px(C.x + C.t[0] * s + C.n[0] * v, C.y + C.t[1] * s + C.n[1] * v);
-    for (const [off, fill, z] of [[1600, 'rgba(70,120,140,.07)', 155], [1000, 'rgba(70,130,150,.09)', 88], [300, 'rgba(120,150,130,.16)', 22], [0, '#2c3029', 0]]) for (const C of land.coasts) {
-      const s0 = Math.round(U.coastS(C, b.x, b.y) / 200) * 200, edge = [];
-      for (let s = s0 - 26000; s <= s0 + 26000; s += 200) edge.push(at(C, s, U.coastF(C, s) + off));
-      const a = at(C, s0 + 26000, -30000), d = at(C, s0 - 26000, -30000);
-      c.beginPath(); edge.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.lineTo(a[0], a[1]); c.lineTo(d[0], d[1]); c.closePath(); c.fillStyle = fill; c.fill();
-      c.beginPath(); edge.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.setLineDash(z === 22 ? [4, 3] : []);
-      c.strokeStyle = !z ? '#7d8468' : z < 30 ? 'rgba(255,176,32,.45)' : 'rgba(110,150,165,.30)'; c.lineWidth = z ? 1 : 1.4; c.stroke(); c.setLineDash([]);
-      if (labels && z) { const q = at(C, s0 + 900, U.coastF(C, s0 + 900) + off); c.fillStyle = z < 30 ? 'rgba(255,176,32,.8)' : 'rgba(130,165,180,.7)'; c.font = '9px system-ui'; c.textAlign = 'center'; c.fillText(z + 'm', q[0], q[1] + 3); }
+  /* ══════════ 해도의 지형 (v7.10.2 에서 새로 그림) ══════════
+     예전에는 섬마다 등심선 셋을 따로 그려, 섬이 둘이면 선이 서로 엇갈려 어디가 깊은지 읽을 수 없었다.
+     이제 뭍을 모두 합친 바다 하나로 본다 — 깊이 띠를 바깥부터 불투명하게 칠하고, 다른 뭍의 더 얕은 띠 안에 든 선은 긋지 않는다.
+     밝을수록 얕다. 그 바다의 바닥보다 깊은 선은 그리지 않는다. */
+  const DEPTH_BANDS = [[1600, 155, '#0a1a22', 'rgba(110,160,178,.34)'], [1000, 88, '#0f2933', 'rgba(120,175,190,.40)'], [300, 22, '#1f4a4c', 'rgba(255,176,32,.75)'], [0, 0, '#3b3d2e', '#9aa07c']];
+  /* ── 뭍의 높이 ── 잠망경에 보이는 산과 같은 값을 쓴다: 해안은 물가 언덕(260m 안쪽)과 뒤 산줄기(1500m 안쪽)의 높이를 그대로 잇고,
+     섬은 봉우리 I.h 에서 물가로 내려온다. 그 안쪽의 굴곡만 완만한 물결로 채운다. */
+  function coastH(C, x, y) {
+    const s = U.coastS(C, x, y), d = U.coastF(C, s) - U.coastV(C, x, y); if (d <= 0) return 0;
+    const q = s / 1000 + C.hp, h1 = 26 + 13 * Math.sin(q * 1.3 + 2) + 7 * Math.sin(q * 4.1) + 3 * Math.sin(q * 13), h2 = 120 + 55 * Math.sin(q * 0.55) + 26 * Math.sin(q * 1.7 + 1) + 9 * Math.sin(q * 5.3);
+    if (d < 260) return h1 * d / 260; if (d < 1500) return h1 + (h2 - h1) * (d - 260) / 1240;
+    const e = (d - 1500) / 1000, k = Math.min(1, e / 1.5);
+    return Math.max(12, h2 + k * (62 * Math.sin(e * 0.9 + q * 0.6 + C.hp) + 44 * Math.sin(e * 1.45 - q * 0.95 + C.hp * 2) + 22 * Math.sin(e * 2.6 + q * 1.9)));
+  }
+  function isleH(I, x, y) {
+    const dx = x - I.x, dy = y - I.y, a = Math.atan2(dx, dy), u = Math.hypot(dx, dy) / U.isleR(I, a); if (u >= 1) return 0;
+    return I.h * Math.pow(1 - u * u, 0.8) * (1 - 0.30 * u * (0.5 + 0.5 * Math.sin(3 * a + I.hp)) - 0.14 * u * (0.5 + 0.5 * Math.sin(7 * a + I.hp * 2)));
+  }
+  const LAND_LEVELS = [50, 100, 150, 200, 250];
+  function contourSegs(f, x0, y0, n, st) {        /* 네모 칸마다 높이가 지나는 자리를 잇는다(marching squares) */
+    const h = [], out = LAND_LEVELS.map(() => []); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) h.push(f(x0 + i * st, y0 + j * st));
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const a = h[j * (n + 1) + i], b = h[j * (n + 1) + i + 1], d = h[(j + 1) * (n + 1) + i], e = h[(j + 1) * (n + 1) + i + 1], hi = Math.max(a, b, d, e), lo = Math.min(a, b, d, e);
+      LAND_LEVELS.forEach((L, k) => { if (L <= lo || L > hi) return; const p = [], X = x0 + i * st, Y = y0 + j * st;
+        if ((a < L) !== (b < L)) p.push(X + st * (L - a) / (b - a), Y); if ((b < L) !== (e < L)) p.push(X + st, Y + st * (L - b) / (e - b));
+        if ((d < L) !== (e < L)) p.push(X + st * (L - d) / (e - d), Y + st); if ((a < L) !== (d < L)) p.push(X, Y + st * (L - a) / (d - a));
+        for (let m = 0; m + 3 < p.length; m += 4) out[k].push(p[m], p[m + 1], p[m + 2], p[m + 3]); });
     }
+    return out;
+  }
+  const reliefMemo = new WeakMap(), TILE = 4000;
+  function paintRelief(c, px, land, W, H) {
+    let M = reliefMemo.get(land); if (!M) reliefMemo.set(land, M = new Map());
+    const o = px(0, 0), sx = (px(1000, 0)[0] - o[0]) / 1000, sy = (px(0, 1000)[1] - o[1]) / 1000; if (Math.abs(sx) < 0.012) return;
+    const sets = [], see = (x, y, r) => { const q = px(x, y), k = r * Math.abs(sx); return q[0] > -k && q[0] < W + k && q[1] > -k && q[1] < H + k; };
+    land.isles.forEach((I, i) => { if (!see(I.x, I.y, I.rMax)) return; if (!M.has(i)) M.set(i, contourSegs((x, y) => isleH(I, x, y), I.x - I.rMax, I.y - I.rMax, 40, I.rMax / 20)); sets.push(M.get(i)); });
+    if (land.coasts && land.coasts.length) {
+      const xs = [(0 - o[0]) / sx, (W - o[0]) / sx].sort((a, b) => a - b), ys = [(0 - o[1]) / sy, (H - o[1]) / sy].sort((a, b) => a - b);
+      const f = (x, y) => { let h = 0; for (const C of land.coasts) h = Math.max(h, coastH(C, x, y)); return h; };
+      for (let i = Math.floor(xs[0] / TILE); i * TILE < xs[1]; i++) for (let j = Math.floor(ys[0] / TILE); j * TILE < ys[1]; j++) { const k = i + ',' + j; if (!M.has(k)) M.set(k, contourSegs(f, i * TILE, j * TILE, 32, TILE / 32)); sets.push(M.get(k)); }
+    }
+    LAND_LEVELS.forEach((L, k) => { c.beginPath(); for (const S of sets) { const a = S[k]; for (let i = 0; i < a.length; i += 4) { c.moveTo(o[0] + a[i] * sx, o[1] + a[i + 1] * sy); c.lineTo(o[0] + a[i + 2] * sx, o[1] + a[i + 3] * sy); } }
+      c.strokeStyle = L % 100 ? 'rgba(178,170,122,.30)' : 'rgba(196,186,132,.52)'; c.lineWidth = L % 100 ? 0.8 : 1.1; c.stroke(); });
+  }
+  function landLabel(c, t, x, y, col, big) {      /* 글씨 비켜 쓰기(EP_V646)에 밀리지 않게 제자리에 쓴다 */
+    c.__epFix = true; c.font = (big ? '600 11px' : '10px') + ' system-ui'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,11,14,.85)'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); c.__epFix = false;
+  }
+  const edgeMemo = new WeakMap();
+  function coastEdge(C, s, off) {                 /* 물가에서 off 만큼 떨어진 선 — 움직이지 않으니 한 번만 센다 */
+    let M = edgeMemo.get(C); if (!M) edgeMemo.set(C, M = new Map()); const key = off + ':' + s; let v = M.get(key);
+    if (v == null) { v = -1e9; for (let k = -24; k <= 24; k++) { const o = off * k / 24; v = Math.max(v, U.coastF(C, s + o) + Math.sqrt(off * off - o * o)); } M.set(key, v); }
+    return v;
+  }
+  function paintLand(c, px, land, labels, avoid) {
+    if (!land) return;
+    const b = U.state().boat, shapes = [];
+    for (const I of land.isles) shapes.push({ at: (off, k) => { const a = k / 120 * Math.PI * 2, r = U.isleR(I, a) + off; return [I.x + Math.sin(a) * r, I.y + Math.cos(a) * r]; }, n: 120 });
+    for (const C of land.coasts || []) { const s0 = Math.round(U.coastS(C, b.x, b.y) / 200) * 200;
+      const w = (q, v) => [C.x + C.t[0] * q + C.n[0] * v, C.y + C.t[1] * q + C.n[1] * v];
+      shapes.push({ at: (off, k) => { const q = s0 - 26000 + k * 200; return w(q, coastEdge(C, q, off)); }, n: 260, back: [w(s0 + 26000, -30000), w(s0 - 26000, -30000)] }); }
+    const bands = DEPTH_BANDS.filter(z => !z[1] || z[1] < land.base), W = labels && c.canvas.clientWidth || c.canvas.width, H = labels && c.canvas.clientHeight || c.canvas.height;
+    c.save(); c.lineJoin = 'round';
+    const lab = [];
+    for (const [off, z, fill, line] of bands) {
+      const P = shapes.map(S => { const w = []; for (let k = 0; k <= S.n; k++) w.push(S.at(off, k)); return w; });
+      P.forEach((w, n) => { c.beginPath(); w.concat(shapes[n].back || []).forEach((q, k) => { const t = px(q[0], q[1]); k ? c.lineTo(t[0], t[1]) : c.moveTo(t[0], t[1]); }); c.closePath(); c.fillStyle = fill; c.fill(); });
+      c.strokeStyle = line; c.lineWidth = z ? 1 : 1.5; c.setLineDash(z === 22 ? [4, 3] : []);
+      P.forEach(w => { let on = false, best = null; c.beginPath();
+        for (const q of w) {
+          if (z && U.shoreDist(q[0], q[1]) < off * 0.97 - 8) { on = false; continue; }      /* 다른 뭍의 띠 안 — 합쳐진 바다의 윤곽이 아니다 */
+          const t = px(q[0], q[1]); on ? c.lineTo(t[0], t[1]) : c.moveTo(t[0], t[1]); on = true;
+          if (labels && z && t[0] > 34 && t[0] < W - 34 && t[1] > 24 && t[1] < H - 44) {
+            const far = Math.min(...(avoid || []).map(a => Math.hypot((a[0] - t[0]) * 0.6, a[1] - t[1])), 90), near = Math.min(90, ...lab.map(a => Math.hypot(a[0] - t[0], (a[1] - t[1]) * 2)));
+            const sc = Math.min(far, near) - Math.abs(t[0] - W / 2) * 0.02 - t[1] * 0.01; if (!best || sc > best[2]) best = [t[0], t[1], sc]; }
+        }
+        c.stroke(); if (best && best[2] > 24) lab.push([best[0], best[1], z]); });
+      c.setLineDash([]);
+    }
+    paintRelief(c, px, land, W, H);
+    for (const q of lab) landLabel(c, q[2] + 'm', q[0], q[1] + 3, q[2] < 30 ? '#ffc04d' : '#9cc3d0');
+    if (labels) for (const I of land.isles) { const q = px(I.x, I.y); landLabel(c, '▲' + Math.round(I.h) + 'm', q[0], q[1] + 4, '#d3d6b4', true); }
     if (land.port) { const q = px(land.port.x, land.port.y); c.fillStyle = '#d8c58a'; c.beginPath(); c.arc(q[0], q[1], 3.4, 0, 7); c.fill(); c.font = '10px system-ui'; c.textAlign = 'left'; c.fillText(land.name ? L(land.name) : LL('항구', 'Harbour', '港'), q[0] + 7, q[1] + 3); }
     if (land.fort) { const q = px(land.fort.x, land.fort.y); c.strokeStyle = '#ff7a5c'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(q[0] - 4, q[1] + 4); c.lineTo(q[0], q[1] - 5); c.lineTo(q[0] + 4, q[1] + 4); c.closePath(); c.stroke(); c.fillStyle = '#ff7a5c'; c.font = '10px system-ui'; c.textAlign = 'left'; c.fillText(LL('해안 포대', 'Shore battery', '海岸砲台'), q[0] + 8, q[1] + 3); }
     c.restore();
   }
-  /* v7.2 — 섬과 수심선. 해도·복기가 같은 그림을 쓴다. 뭍은 한 색으로만 칠한다(지어낸 땅무늬를 넣지 않는다) */
-  function paintLand(c, px, land, labels) {
-    if (!land) return;
-    if (land.coasts) paintCoasts(c, px, land, labels);
-    const ring = (I, off) => { c.beginPath(); for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2, r = U.isleR(I, a) + off, q = px(I.x + Math.sin(a) * r, I.y + Math.cos(a) * r); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath(); };
-    c.save(); c.lineWidth = 1;
-    for (const I of land.isles) {
-      for (const z of [[1600, 'rgba(70,120,140,.07)', 155], [1000, 'rgba(70,130,150,.09)', 88], [300, 'rgba(120,150,130,.16)', 22]]) {
-        ring(I, z[0]); c.fillStyle = z[1]; c.fill(); c.strokeStyle = z[2] < 30 ? 'rgba(255,176,32,.45)' : 'rgba(110,150,165,.30)'; c.setLineDash(z[2] < 30 ? [4, 3] : []); c.stroke(); c.setLineDash([]);
-        if (labels) { const a = -0.6, r = U.isleR(I, a) + z[0], q = px(I.x + Math.sin(a) * r, I.y + Math.cos(a) * r); c.fillStyle = z[2] < 30 ? 'rgba(255,176,32,.8)' : 'rgba(130,165,180,.7)'; c.font = '9px system-ui'; c.textAlign = 'center'; c.fillText(z[2] + 'm', q[0], q[1] + 3); }
-      }
-      ring(I, 0); c.fillStyle = '#2c3029'; c.fill(); c.strokeStyle = '#7d8468'; c.lineWidth = 1.4; c.stroke();
-    }
+  /* 깊이 띠의 뜻 — 왼쪽 아래 한 줄 */
+  function landLegend(c, land, H) {
+    if (!land) return; c.save(); let x = 8; const y = H - 22;
+    const put = (t, col) => { c.__epFix = true; c.font = '10px system-ui'; c.textAlign = 'left'; c.fillStyle = col; c.fillText(t, x, y); c.__epFix = false; x += c.measureText(t).width + 5; };
+    c.fillStyle = 'rgba(6,11,14,.78)'; c.fillRect(4, y - 12, LL(262, 290, 262), 17);
+    put(LL('수심', 'Depth', '水深'), '#8fa3ae');
+    for (const [, z, fill, line] of DEPTH_BANDS.slice(0, 3).reverse()) if (z < land.base) { c.fillStyle = fill; c.fillRect(x, y - 8, 10, 10); c.strokeStyle = line; c.lineWidth = 1; c.strokeRect(x, y - 8, 10, 10); x += 14; put('~' + z + 'm', z < 30 ? '#ffc04d' : '#8fa3ae'); x += 3; }
+    put(LL('육지 등고선 50m', 'Land contours 50 m', '陸の等高線 50m'), '#c4ba84');
     c.restore();
   }
   function drawChart() {
@@ -43287,12 +43353,13 @@ window.EPSpeech = (function(){
     const px = (x, y) => [cx + (x - ctr.x) * Z, cy - (y - ctr.y) * Z];
     /* 격자 */
     c.strokeStyle = PAL.chartGrid || '#131e24'; c.lineWidth = 1;
+    if (g.land) { const q = px(b.x, b.y), av = [[q[0] + 45, q[1] + 8], q]; if (g.land.post && !g.land.postDone) { const w = px(g.land.post.x, g.land.post.y); av.push(w, [w[0] + 80, w[1]]); } paintLand(c, px, g.land, ui.zoom > 0.02, av); }
     const gridSpan = Math.ceil(Math.max(W, H) / (1000 * Z)) + 1;
     for (let k = -gridSpan; k <= gridSpan; k++) {
       const [gx] = px(ctr.x + k * 1000, 0), [, gy] = px(0, ctr.y + k * 1000);
       c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke();
     }
-    paintLand(c, px, g.land, ui.zoom > 0.02);
+    landLegend(c, g.land, H);
     if (g.land && g.land.post && !g.land.postDone && !g.stats.torpFired) {
       const q = px(g.land.post.x, g.land.post.y); c.strokeStyle = 'rgba(143,208,255,.8)'; c.lineWidth = 1.3;
       c.beginPath(); c.arc(q[0], q[1], 7, 0, 7); c.stroke(); c.beginPath(); c.arc(q[0], q[1], 2.5, 0, 7); c.stroke();
@@ -43705,12 +43772,13 @@ window.EPSpeech = (function(){
       c.font = '9.5px system-ui'; c.textAlign = 'left'; c.textBaseline = 'middle';
       let wMax = 0; for (const t of lines) wMax = Math.max(wMax, c.measureText(t).width);
       const bxp = p[0] + 10, byp = p[1] + 10;
-      c.fillStyle = 'rgba(6,11,14,.72)';
+      c.fillStyle = 'rgba(6,11,14,.90)';
       c.fillRect(bxp - 3, byp - 9, wMax + 8, 24);
       c.strokeStyle = 'rgba(61,255,160,.35)'; c.lineWidth = 1;
       c.strokeRect(bxp - 3, byp - 9, wMax + 8, 24);
+      c.__epFix = true;
       c.fillStyle = '#3dffa0'; c.fillText(lines[0], bxp, byp - 1);
-      c.fillStyle = b.battery < 0.2 ? '#ff6a5a' : '#7d8d9a'; c.fillText(lines[1], bxp, byp + 10);
+      c.fillStyle = b.battery < 0.2 ? '#ff6a5a' : '#7d8d9a'; c.fillText(lines[1], bxp, byp + 10); c.__epFix = false;
       c.textBaseline = 'alphabetic';
     }
     /* 축척·수온약층 — 11.3 을 위해 글자로도 알린다 */
@@ -51121,6 +51189,7 @@ html[data-lamp="sepia"]{ --epBtn:#2d251c; --epBtnHi:#372d22; }
     function place(text, x, y) {
       const now = performance.now(); if (now - st.last > 12) reset(); st.last = now;
       const s = String(text); if (s.length < 3) return 0;
+      const fix = !!ctx.__epFix;      /* 상자 안 글씨·수심 숫자처럼 자리가 정해진 것은 옮기지 않는다. 다른 글씨가 비켜 간다 */
       const T = ctx.getTransform(); if (Math.abs(T.b) > 1e-6 || Math.abs(T.c) > 1e-6) return 0;
       const key = s + '|' + Math.round(x) + '|' + Math.round(y) + '|' + ctx.font;
       if (st.memo.has(key)) return st.memo.get(key);
@@ -51131,7 +51200,7 @@ html[data-lamp="sepia"]{ --epBtn:#2d251c; --epBtnHi:#372d22; }
       const box = dy => ({ x0: T.a * left + T.e - 1, x1: T.a * (left + w) + T.e + 1, y0: T.d * (y + dy - asc) + T.f - 1, y1: T.d * (y + dy + desc) + T.f + 1 });
       const hit = b => st.boxes.some(o => !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1));
       let dy = 0;
-      for (const d of [0, lh, -lh, 2 * lh, -2 * lh]) { if (!hit(box(d))) { dy = d; break; } }
+      if (!fix) for (const d of [0, lh, -lh, 2 * lh, -2 * lh]) { if (!hit(box(d))) { dy = d; break; } }
       st.boxes.push(box(dy)); st.memo.set(key, dy);
       return dy;
     }
