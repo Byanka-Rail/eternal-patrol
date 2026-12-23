@@ -1,0 +1,20 @@
+/* 번역 빠짐 찾기(정적) — 코드 속 한국어 문장을 틀(@)로 뽑아 실제 번역기에 넣어 본다 */
+const ac=require('acorn'),wk=require('acorn-walk'),fs=require('fs');const {chromium}=require('playwright');
+const F='/home/claude/eternal-patrol/ETERNAL_PATROL.html',SRC=process.argv[3]||'/home/claude/eternal-patrol/src/ETERNAL_PATROL.src.html';
+const H=/[가-힣]/,h=fs.readFileSync(SRC,'utf8'),out=[];const re=/<script([^>]*)>([\s\S]*?)<\/script>/g;let m,ix=0;
+while(m=re.exec(h)){ix++;const id=(m[1].match(/id="([^"]+)"/)||[,'#'+ix+'@'+h.slice(0,m.index).split('\n').length])[1];if(/i18n|lang|json/.test(m[1])||!H.test(m[2]))continue;let a;try{a=ac.parse(m[2],{ecmaVersion:2022,locations:true})}catch(e){console.log('parse',id,e.message);continue}
+ const used=new Set();
+ const flat=n=>{if(n.type==='Literal')return typeof n.value==='string'?(used.add(n),n.value):'\u0001';if(n.type==='TemplateLiteral'){used.add(n);let s='';n.quasis.forEach((q,i)=>{s+=q.value.cooked;if(i<n.expressions.length)s+='\u0001'});return s}if(n.type==='BinaryExpression'&&n.operator==='+'){used.add(n);return flat(n.left)+flat(n.right)}return '\u0001'};
+ wk.fullAncestor(a,(n,_,anc)=>{});
+ const skip=new Set();wk.full(a,n=>{{const A=n.type==='CallExpression'?n.arguments:n.type==='ArrayExpression'?n.elements:null;if(A)for(let i=0;i+2<A.length;i++){const t=[0,1,2].map(k=>{let q='';if(A[i+k])wk.full(A[i+k],z=>{if(z.type==='Literal'&&typeof z.value==='string')q+=z.value;if(z.type==='TemplateElement')q+=z.value.cooked});return q});if(H.test(t[0])&&!H.test(t[1])&&/[A-Za-z]{2}/.test(t[1])&&!H.test(t[2])&&/[ぁ-ヿ一-龥]/.test(t[2]))wk.full(A[i],z=>skip.add(z))}}if(n.type==='CallExpression'){const c=n.callee,nm=c.name||(c.property&&c.property.name);if(/^(LL|T|L3|TT|tr3|L)$/.test(nm)&&n.arguments.length>=3&&n.arguments.slice(0,3).every(z=>/Literal|Binary/.test(z.type)))wk.full(n,z=>skip.add(z));if(/^(add|log|warn|error|test|match|indexOf|includes|replace|split)$/.test(nm))n.arguments.forEach(z=>{if(nm!=='log'||(c.object&&c.object.name==='console'))wk.full(z,y=>skip.add(y))})}
+  if(n.type==='ObjectExpression'){const ks=n.properties.map(p=>p.key&&(p.key.name||p.key.value));if(ks.includes('ko')&&ks.includes('en')||(ks.includes('en')&&ks.includes('ja')))wk.full(n,z=>skip.add(z))}
+  if(n.type==='BinaryExpression'&&/===|!==|==/.test(n.operator))[n.left,n.right].forEach(z=>skip.add(z));if(n.type==='Property'&&n.key.type==='Literal')skip.add(n.key)});
+ const vis=n=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(vis);return}if(!n.type)return;if(skip.has(n))return;
+  if(n.type==='Literal'||n.type==='TemplateLiteral'||(n.type==='BinaryExpression'&&n.operator==='+')){const s=flat(n);if(H.test(s))out.push({id,l:n.loc.start.line,s});const deep=z=>{if(z.type==='BinaryExpression'&&z.operator==='+'){deep(z.left);deep(z.right)}else if(z.type==='TemplateLiteral')z.expressions.forEach(vis);else if(z.type!=='Literal')vis(z)};deep(n);return}
+  for(const k in n)if(k!=='loc'&&k!=='type')vis(n[k])};vis(a.body)}
+/* HTML 조각은 태그 사이 글만 */
+const seen=new Map();out.forEach(o=>o.s=o.s.replace(/^[a-z]\d?\|/,''));for(const o of out){const ps=/<[a-z\/]/i.test(o.s)?o.s.replace(/<[^>]*>/g,'\u0002').split('\u0002'):[o.s];for(let p of ps)for(let q of p.split('\n')){q=q.replace(/^[^<]*>/,'').trim().replace(/\s+/g,' ');if(H.test(q)&&!seen.has(q))seen.set(q,o)}}
+(async()=>{const b=await chromium.launch(),p=await b.newPage();await p.goto('file://'+F);await p.waitForTimeout(1200);const L=[...seen.keys()];
+const miss=await p.evaluate(L=>{const H=/[가-힣]/;const o={};for(const l of['en','ja']){Lang.set(l);o[l]=L.map(s=>[s.replace(/\u0001/g,'7'),s.replace(/\u0001/g,'Xx')].some(z=>!H.test(Lang.t(z))))}return o},L);
+const by={},r=[];L.forEach((s,i)=>{if(miss.en[i]&&miss.ja[i])return;const o=seen.get(s);by[o.id]=(by[o.id]||0)+1;r.push([o.id,o.l,s.replace(/\u0001/g,'@')])});
+fs.writeFileSync(process.argv[2]||'tx.json',JSON.stringify(r));console.log(L.length,'문장, 빠짐',r.length,'글자',r.reduce((a,x)=>a+x[2].length,0));console.log(Object.entries(by).sort((a,b)=>b[1]-a[1]).map(x=>x.join(' ')).join('\n'));await b.close()})();

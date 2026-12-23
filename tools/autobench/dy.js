@@ -1,0 +1,16 @@
+/* 번역 빠짐 찾기(움직이는 화면) — 네 전구 초계를 영어로 돌리며 화면과 캔버스에 남은 한국어를 모은다. node dy.js en out.json */
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const L=process.argv[2]||'en';const b=await chromium.launch();const T={},errs=new Set();let shot=0;
+for(const [th,sd,wm] of [['ATLANTIC',77,0],['ATLANTIC',5,14],['PACIFIC',9,8],['MEDITERRANEAN',12,3],['EASTPAC',31,2]]){const x=await b.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true});const p=await x.newPage();p.on('pageerror',e=>errs.add(e.message));
+await p.addInitScript(()=>{window.__cv={};const f=CanvasRenderingContext2D.prototype.fillText;window.__ft=f;CanvasRenderingContext2D.prototype.fillText=function(t){if(!this.__x&&/[가-힣]/.test(t))window.__cv['cv|'+t]=1;return f.apply(this,arguments)};window.alert=()=>{};window.confirm=()=>true;});
+await p.goto('file:///home/claude/eternal-patrol/ETERNAL_PATROL.html');await p.waitForTimeout(1100);
+await p.evaluate(([L,th,sd,wm])=>{Lang.set(L);Campaign.newPatrol({theater:th,seed:sd});const C=Campaign.state();C.warMonths=wm;const o=document.getElementById('ovStart');o&&o.classList.remove('on');WorldView.show(true);},[L,th,sd,wm]);await p.waitForTimeout(600);
+const grab=async tag=>{const r=await p.evaluate(()=>{const H=/[가-힣]/,o={};const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const e=n.parentElement;if(!e||!H.test(n.data)||/SCRIPT|STYLE|TEMPLATE/.test(e.tagName))continue;const r=e.getBoundingClientRect();o[(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden'?'V':'h')+'|'+n.data.trim().replace(/\s+/g,' ')]=1}Object.assign(o,window.__cv);window.__cv={};return Object.keys(o)});for(const k of r){const t=k.slice(k.indexOf('|')+1),v=k[0]!=='h';(T[t]=T[t]||{n:0,v:0,w:th+' '+tag}).n++;if(v)T[t].v=1}};
+await grab('port');if(L==='en'&&shot<5)await p.screenshot({path:'d'+(shot++)+'.png'});
+for(let k=0;k<26;k++){await p.evaluate(k=>{const C=Campaign.state();if(!C)return;try{const t=THEATERS.THEATERS[C.theater],r=t.routes[k%t.routes.length],q=r.pts[(k*7)%r.pts.length];if(k%4===0&&!THEATERS.isLand(C.theater,q[0],q[1])){C.x=q[0];C.y=q[1]}
+ if(k%3===0&&EVENTS.PATROL_EVENTS)Campaign.openEvent&&0;for(let i=0;i<30&&!C.pendingEncounter&&!C.pendingEvent;i++)Campaign.advance(1);}catch(e){window.__e=e.message}
+ for(const s of ['#wLog','#wMissions','#wOrders','#wCrew','#wBoat','#wInfo'])try{const e=document.querySelector(s);e&&e.click()}catch(e){}},k);await p.waitForTimeout(260);await grab('sea'+k);
+ await p.evaluate(k=>{const C=Campaign.state();if(!C)return;if(C.pendingEncounter&&k%5===2){try{EP_V648_TRACK.begin()}catch(e){}}else if(C.pendingEncounter){const s=document.getElementById('encSkip');s&&s.click()}
+ const ov=[...document.querySelectorAll('.ov.on')].filter(e=>e.getBoundingClientRect().width);for(const o of ov){const bs=[...o.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width&&!/삭제|초기화|delete|Erase/i.test(e.textContent));if(bs.length)bs[(k)%bs.length].click()}},k);await p.waitForTimeout(260);await grab('ov'+k);
+ await p.evaluate(()=>{try{if(EP_V648_TRACK.state()){EP_V648_TRACK.finish('QUIT')}}catch(e){}});}
+await p.close();}
+fs.writeFileSync(process.argv[3]||'dy.json',JSON.stringify(T));const A=Object.entries(T);console.log(L,'빠짐',A.length,'보이는 것',A.filter(z=>z[1].v).length,[...errs].slice(0,4));await b.close()})();
