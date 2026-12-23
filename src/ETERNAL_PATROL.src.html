@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.10.2 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.10.2';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.10.3 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.10.3';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -2144,7 +2144,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button id="btnPeri" style="flex:2 1 100%">잠망경 올림</button>
 </div>
 <div class="row" style="margin-top:6px">
-<button class="mini" id="btnPeriMag" style="flex:1 1 100%;min-height:44px">배율 광각 1.5×</button>
+<button class="mini" id="btnPeriMag" style="flex:1 1 100%;min-height:44px">잠망경 넓게 보기 (1.5배)</button>
 </div>
 <div class="row" style="margin-top:6px">
 <button class="mini" id="btnPl">◀◀</button>
@@ -9663,21 +9663,24 @@ window.AutoMission = (function () {
                   escapeSeconds: 200,
                   surfaceKn: 10, surfaceSafe: 15000, surfaceRisk: 0.12, diveBack: 7000,
                   repositionAt: 0.34, fireScoreMin: 0.56,
-                  diveWindowSec: 720, diveEscortRange: 8000, runBudget: 2400, maxAttacks: 2 },
+                  diveWindowSec: 720, diveEscortRange: 8000, runBudget: 2400, maxAttacks: 1, againWait: 240 },
     BALANCED:   { label: '균형', shadowRange: 5500, approachRange: 2800, observeRange: 2200,
                   fireRange: 2600, minConfidence: 0.48, maxExposure: 0.55,
                   escortAbortStrength: 0.70, transitKn: 6.4, approachKn: 3.0, evadeKn: 5.0,
                   escapeSeconds: 160,
                   surfaceKn: 13, surfaceSafe: 12500, surfaceRisk: 0.22, diveBack: 5500,
                   repositionAt: 0.46, fireScoreMin: 0.46,
-                  diveWindowSec: 600, diveEscortRange: 7000, runBudget: 2400, maxAttacks: 3 },
-    AGGRESSIVE: { label: '공격적', shadowRange: 4500, approachRange: 2400, observeRange: 1800,
+                  diveWindowSec: 600, diveEscortRange: 7000, runBudget: 2400, maxAttacks: 2, againWait: 150 },
+    /* v7.10.3 — shadowRange 는 「이 거리 안이면 공격 준비로 넘어간다」이다. 4500 이라 균형(5500)보다 오래 앉아 기다리다
+       선단을 그냥 보냈다 — 공격 방침이 가장 덜 쏘고 있었다(선단전 15판 평균 0.6발, 균형 2.3발). 먼저 움직이게 한다.
+       followUp — 쏜 자리에서 아직 들키지 않았고 발사관이 남았으면 곧바로 다음 배를 노린다. */
+    AGGRESSIVE: { label: '공격적', shadowRange: 6200, approachRange: 2400, observeRange: 1800,
                   fireRange: 3000, minConfidence: 0.40, maxExposure: 0.75,
-                  escortAbortStrength: 0.90, transitKn: 7.4, approachKn: 3.8, evadeKn: 6.5,
+                  escortAbortStrength: 0.90, transitKn: 7.4, approachKn: 3.8, evadeKn: 5.0,      /* v7.10.3 — 6.5 로 달아나다 48분쯤 전지가 바닥나 떠올랐다(어려움 침몰의 절반) */
                   escapeSeconds: 130,
                   surfaceKn: 16, surfaceSafe: 10000, surfaceRisk: 0.34, diveBack: 4500,
                   repositionAt: 0.60, fireScoreMin: 0.36,
-                  diveWindowSec: 480, diveEscortRange: 5500, runBudget: 2400, maxAttacks: 4 },
+                  diveWindowSec: 480, diveEscortRange: 5500, runBudget: 2400, maxAttacks: 4, againWait: 60, followUp: true },
     /* 이탈 — 쏘지 않는다. 붙지도 않는다. 떼어내고 빠져나오는 것만 한다.
        함장이 「오늘은 아니다」라고 정했을 때 쓰는 방침이다. */
     EVADE:      { label: '이탈', shadowRange: 9000, approachRange: 0, observeRange: 0,
@@ -10037,6 +10040,8 @@ window.AutoMission = (function () {
     return clamp(q, 0, 1);
   }
 
+  const FOLLOW_SEC = 75;      /* 쏜 자리에 더 머무는 한도(초). 어뢰가 닿으면 호위가 쏜 자리를 짚어 온다 */
+  function justShot(inp, c) { const m = inp.memory && inp.memory.shotAt; return !!(m && m[c.id] != null && inp.time - m[c.id] < 150); }
   function targetScore(inp, doc, c, currentId, preferredId) {
     if (!c || age(c, inp.time) > 120) return null;
     const pos = estimatePos(inp, c);
@@ -10072,6 +10077,7 @@ window.AutoMission = (function () {
     if (c.id === preferredId) score += 0.035;      /* 함장의 처음 선택은 동점 우선권 */
     if (c.id === currentId) score += 0.050;        /* 접근 중에도 사소한 점수 출렁임으로 표적을 갈아타지 않는다 */
     if (confirmedWarship(c)) score -= 0.62;
+    if (justShot(inp, c)) score -= 0.30;           /* v7.10.3 — 어뢰가 아직 달려가는 배에 또 쏘지 않는다. 다음 배를 본다 */
 
     const reasons = [];
     const kt = knownType(c);
@@ -10652,6 +10658,14 @@ window.AutoMission = (function () {
       }
     }
 
+    /* v7.10.3 — 선단은 같은 침로·속력으로 간다. 방금 쏜 배에서 잰 침로·속력을 옆 배에 빌려 쓴다 — 거리만 눈으로 재면 쏠 수 있다.
+       플레이어가 아는 값만 쓰며, 빌린 해법은 믿음을 낮춰 잡는다(여러 배를 한꺼번에 쏠 때와 같은 규칙) */
+    const fm = mem.follow, following = !!(target && fm && inp.time - fm.at < 240 && target.id !== fm.id);
+    if (target && fm && inp.time - fm.at < 300 && target.id !== fm.id && !escortish(target) && target.rangeEstimate != null &&
+        visualAge(target, inp.time) <= 90 && (target.courseEstimate == null || target.speedEstimate == null || (target.solutionConfidence || 0) < fm.conf)) {
+      target = Object.assign({}, target, { courseEstimate: fm.course, speedEstimate: fm.speed, solutionConfidence: fm.conf, speedFrom: 'formation',
+        angleOnBow: angleDiff(fm.course, norm360(target.bearing + 180)) });
+    }
     const pos = estimatePos(inp, target);
     const rangeEst = target && target.rangeEstimate != null && pos
       ? Math.hypot(pos.x - inp.own.x, pos.y - inp.own.y) : null;
@@ -11244,8 +11258,8 @@ window.AutoMission = (function () {
         const nTube0 = Math.min(Math.max(1, (inp.loadedTubes || []).length),
                                 inp.doctrine === 'AGGRESSIVE' ? 3 : 2);
         const tSpd0 = (inp.limits && inp.limits.torpedoSpeed) || 15.4;
-        const plan0 = rangeEst != null
-          ? fanPlan(target, Math.max(10, rangeEst / tSpd0), inp.time, nTube0) : null;
+        const plan0 = rangeEst != null       /* 빌린 해법은 부채가 안 덮이면 한 발만 쏜다 */
+          ? fanPlan(target, Math.max(10, rangeEst / tSpd0), inp.time, target.speedFrom === 'formation' ? 1 : nTube0) : null;
         const coverOk = !plan0 || plan0.ok;
         const needLook = rangeEst == null || visOld > staleLimit(target) ||
                          target.courseEstimate == null ||
@@ -11281,6 +11295,9 @@ window.AutoMission = (function () {
            밖에서 잠망경을 올려 봐야 위험만 사고 얻는 것이 없다 — 거기서는
            그냥 붙는다. 그 안쪽에서는 모르는 것을 먼저 채운다. */
         let mode;
+        /* v7.10.3 — 옆 배를 노리는 동안은 쫓아가지 않는다. 멀면 그만두고 물러난다 */
+        if (following && rangeEst != null && rangeEst > doc.fireRange * 1.08) { go('POST_ATTACK', '다음 배가 멀다 — 물러난다'); break; }
+        if (following && inp.time - fm.at > FOLLOW_SEC) { go('POST_ATTACK', '첫 어뢰가 곧 닿는다 — 물러난다'); break; }
         /* **관측이 값을 하는 거리는 사거리보다 훨씬 멀다.** 잠망경은 마스트
            각으로 재므로 5~7km 에서도 거리와 침로가 나온다. 이 문턱을 사거리의
            1.9배(4.9km)로 잡아 두었더니, 5km 에서 시작한 판이 관측을 한 번도
@@ -11289,6 +11306,7 @@ window.AutoMission = (function () {
         if (rangeEst != null && rangeEst > 7000) mode = 'CLOSE';
         else if (badGeom) mode = 'FLANK';
         else if (needLook) mode = 'OBSERVE';
+        else if (following) mode = 'TRACK';
         else if (wideCPA || (rangeEst != null && rangeEst > doc.observeRange * 1.15)) mode = 'CLOSE';
         else mode = 'TRACK';
         out.push({ type: 'mode', value: mode });
@@ -11314,7 +11332,7 @@ window.AutoMission = (function () {
         const window = Math.max(8, Math.min(60, Math.round(room / Math.max(1e-4, rate))));
         const rest = Math.round((safeLook ? 25 : 45) * (0.5 + 0.5 * seaCover));
         const exposureOk = inp.own.periscopeExposure < doc.maxExposure * (safeLook ? 1 : 0.55);
-        const restOk = mem.periDownAt == null || inp.time - mem.periDownAt > rest;
+        const restOk = following || mem.periDownAt == null ||      /* 옆 배를 재는 2~3분은 쉬지 않는다 — 곧 어뢰가 닿는다 */ inp.time - mem.periDownAt > rest;
         const upSince = mem.periUpAt == null ? 0 : inp.time - mem.periUpAt;
         /* 호위가 눈에 잡히는 거리 안이면 올리지 않는다 — 그 거리는 밝기와 시정이 정한다.
            다만 이미 사거리 안이면 그 위험은 감수한다(위험 관측). */
@@ -11391,7 +11409,7 @@ window.AutoMission = (function () {
         } else if (mode === 'OBSERVE') {
           order('speed', looking ? 1.6 : 2.2);
           out.push({ type: 'silent', value: !looking });
-          order('depth', (looking || wantLook) ? inp.presets.PERISCOPE
+          order('depth', (looking || wantLook || following) ? inp.presets.PERISCOPE
                        : Math.min(inp.presets.PERISCOPE + 16, inp.presets.LAYER_ABOVE));
           /* **보지 않는 동안에도 멈추지 않는다.** 예전에는 여기서 자리를 지키다가
              다른 상태가 도로 내보내 맴돌았다. 이제는 그냥 계속 붙는다. */
@@ -11572,6 +11590,10 @@ window.AutoMission = (function () {
         if (sel.wake && rangeEst > 700 && sel.pool > sel.tubes.length &&
             wakeAim(inp.own, pos, target, sel, inp.env))
           sel = pickTubes(inp, inp.loadedTubes, 4, cs2.side);
+        if (target.speedFrom === 'formation') while (sel.tubes.length > 1) {      /* 부채가 오차를 못 덮으면 발을 줄인다 */
+          const pf = fanPlan(target, Math.max(10, rangeEst / (sel.speed || 15.4)), inp.time, sel.tubes.length); if (pf && pf.ok) break;
+          sel = Object.assign({}, sel, { tubes: sel.tubes.slice(0, -1) });
+        }
         const nTube = sel.tubes.length;
         /* 어뢰 주행시간 — 산개 폭은 이 시간 동안 벌어지는 오차가 정한다 */
         const tSpeed = sel.speed || (inp.limits && inp.limits.torpedoSpeed) || 15.4;
@@ -11652,7 +11674,10 @@ window.AutoMission = (function () {
               tubes: multiPlan ? multiPlan.salvos.reduce((a, z) => a.concat(z.tubes), [])
                                : sel.tubes,
               runDepth: runDepthFor(inp, target, sel),
-              salvos: multiPlan ? multiPlan.salvos : null,
+              salvos: multiPlan ? multiPlan.salvos : target.speedFrom !== 'formation' ? null : [{
+                contactId: target.id, tubes: sel.tubes, runDepth: runDepthFor(inp, target, sel),
+                formation: { courseEstimate: target.courseEstimate, speedEstimate: target.speedEstimate, solutionConfidence: conf },
+                fan: { offsets: wakeFan(plan, wakeAim(inp.own, pos, target, sel, inp.env), target, tof, inp.time), width: plan ? Math.round(plan.width) : 0, ok: plan ? plan.ok : true } }],
               salvoSummary: multiPlan ? multiPlan.summary : null,
               /* **발사기가 다시 계산하지 않게 한다.** 같은 상황에서 두 답이
                  나오면 자동임무가 쏘라고 한 발을 발사기가 거부해 맴돈다
@@ -11746,6 +11771,25 @@ window.AutoMission = (function () {
       case 'POST_ATTACK': {
         out.push({ type: 'periscope', value: false });
         out.push({ type: 'memo', key: 'attacked', value: 1 });
+        /* v7.10.3 — 공격 방침은 물러나기 전에 한 번 더 본다. 어뢰가 닿기 전 1~2분은 호위가 우리를 모르는 때다.
+           그동안은 깊이 내려가지 않는다(내려가기 시작하면 다시 쏠 수 없다) */
+        const nextShip = doc.followUp && dur < 30 && !(fm && inp.time - fm.at > FOLLOW_SEC - 10 && inp.time - fm.at < 300) && !realDanger(inp) && (mem.attackCount || 1) < (doc.maxAttacks || 1) &&
+            (inp.loadedTubes || []).length > 0 && (inp.own.hp == null || inp.own.hp >= 70)
+          ? rankTargets(inp, doc, null, null).find(z => !justShot(inp, z.contact) && !escortish(z.contact) && !confirmedWarship(z.contact) &&
+              z.contact.propeller !== 'fast' && (z.contact.rangeEstimate == null || z.contact.rangeEstimate < doc.fireRange * 1.08)) : null;
+        if (nextShip) {
+          order('depth', inp.presets.PERISCOPE); order('speed', 1.5); out.push({ type: 'silent', value: true });
+          teach('다음 배를 노립니다', '아직 들키지 않았고 발사관에 어뢰가 남았습니다', '어뢰가 닿기 전에 옆 배의 거리와 침로를 잽니다', null);
+          if (dur > 4) {
+            const sa = mem.shotAt || {}, led = inp.contacts.filter(c => sa[c.id] != null && c.courseEstimate != null && c.speedEstimate != null).sort((a, z) => sa[z.id] - sa[a.id])[0];
+            if (led && !(mem.follow && inp.time - mem.follow.at < 300)) out.push({ type: 'memo', key: 'follow', value: { id: led.id, course: led.courseEstimate, speed: led.speedEstimate, conf: Math.min(0.72, (led.solutionConfidence || 0) * 0.80), at: inp.time } });
+            out.push({ type: 'target', contactId: nextShip.contact.id }); out.push({ type: 'memo', key: 'targetEvalAt', value: inp.time });
+            out.push({ type: 'memo', key: 'commitAt', value: null });
+            out.push({ type: 'report', priority: 'P1', who: 'exec', text: '아직 들키지 않았습니다 — 다음 표적 ' + nextShip.contact.id + '.' });
+            go('ATTACK_SETUP', '아직 들키지 않았다 — ' + ((mem.attackCount || 1) + 1) + '번째 공격');
+          }
+          break;
+        }
 
         order('depth', hideDepth);
         /* v6.85 — 어뢰가 닿는 순간 호위는 **쏜 자리**를 안다(항적·폭발음을 거꾸로 짚는다). 그들이 오기 전
@@ -12077,7 +12121,7 @@ window.AutoMission = (function () {
            그러지 않으면 한 판이 몇 시간짜리 추격전이 되어 버린다. */
         /* v6.43.4 — 「한 판에 한 번」을 풀었다. 한 번 쏘고(빗나가도) 어뢰를 안은 채 전장을 떠나던 것이
            「자동전투가 혼자 이탈한다」는 인상의 주인이었다. 이리떼 함장들은 떨어졌다 다시 붙었다.
-           대신 교리마다 공격 횟수에 한도를 둔다(신중 2 · 균형 3 · 공격적 4), 크게 상한 배(55% 아래)는 다시 붙지 않는다. */
+           대신 교리마다 공격 횟수에 한도를 둔다(신중 1 · 균형 2 · 공격적 4 — v7.10.3), 크게 상한 배(55% 아래)는 다시 붙지 않는다. */
         const mayRetry = inp.simMode === 'PATROL_SIM' || !attacked || (attacksDone < budget && (inp.own.hp == null || inp.own.hp >= 55));
         /* 발사관이 비었어도 예비 어뢰가 있으면 떠나지 않고 재장전을 기다린다 */
         if (mayRetry && !haveTorp && reserve > 0 && !realDanger(inp)) {
@@ -12086,7 +12130,7 @@ window.AutoMission = (function () {
         }
         /* **추정 위협으로 얼어붙지 않는다.** 실제로 쫓기고 있지 않고 어뢰가 남아
            있으면 다시 붙는다. 조용히 숨어 있는 것과 임무를 접은 것은 다르다. */
-        if (mayRetry && tries < 4 && haveTorp && dur > (inp.loneAlone ? 20 : 150) && !realDanger(inp) &&      /* 호위가 없으면 숨 고를 까닭이 없다 */
+        if (mayRetry && tries < 4 && haveTorp && dur > (inp.loneAlone ? 20 : (doc.againWait || 150)) && !realDanger(inp) &&      /* 호위가 없으면 숨 고를 까닭이 없다 */
             (inp.escapeSeconds == null || inp.escapeSeconds > 60)) {
           out.push({ type: 'memo', key: 'retry', value: tries + 1 });
           out.push({ type: 'memo', key: 'commitAt', value: null });
@@ -18149,8 +18193,9 @@ window.UBOAT = (function () {
       const finalHeading = norm360(solT.bearingToLead + spread + gauss(0.35));
       const tubeHeading = norm360(b.heading + (useAft ? 180 : 0));
       const rel = rollTorpedoReliability(ty, fz, runDepth);
-      { const mm = G.autoMission && G.autoMission._mem; if (mm) {                 /* v6.43.4 — 실제 일제사격 횟수(60초 넘게 떨어지면 새 공격) */
-          if (mm.lastSalvoAt == null || G.time - mm.lastSalvoAt > 60) mm.attackCount = (mm.attackCount || 0) + 1; mm.lastSalvoAt = G.time; } }
+      { const mm = G.autoMission && G.autoMission._mem; if (mm) {                 /* v6.43.4 — 실제 일제사격 횟수(5초 넘게 떨어지면 새 공격) */
+          if (mm.lastSalvoAt == null || G.time - mm.lastSalvoAt > 5) mm.attackCount = (mm.attackCount || 0) + 1; mm.lastSalvoAt = G.time;
+          (mm.shotAt || (mm.shotAt = {}))[contactId] = G.time; } }
       G.torpedoes.push({
         x: b.x, y: b.y, heading: tubeHeading,
         targetHeading: finalHeading, aimX: aimX, aimY: aimY,
@@ -27165,7 +27210,7 @@ window.UBOAT_LEARNING = (function () {
         { text: '유보트 교리도 「접촉 보고 → 선단 앞 선점 → 야간 수상 접근」이라는 기본형이 있었고, 함장의 재량은 그 틀 안에서 발휘됐다.', src: ['S25', 'S15'] },
         { text: '전쟁 후반으로 갈수록 기본형 자체가 무너졌다. 항공 초계와 레이더가 야간 수상 접근을 자살행위로 만들었기 때문이다.', src: ['S11', 'S18'] },
       ],
-      game: '**1. 목표부터 읽어라.** 모든 접촉이 공격 대상은 아니다. 격침이 답이 아닌 판도 있다. 대잠 초계대에서는 싸우지 않는 것이 정답이고, 희귀 전투함은 정확히 식별한 뒤 물러나는 것만으로도 성과가 된다.\n\n**2. 처음에는 보조를 적극적으로 써라.** 첫 판은 **하 난이도 · 관대 보조 · 신중 교리 · 자동무장 OFF** 를 권한다. 자동임무가 접근과 이탈을 돕더라도 **발사 결정만은 직접** 확인한다.\n\n**3. 물속에서 선단을 뒤쫓지 마라.** 이 시대 잠수함은 물속에서 상선보다 느리다. 초기전의 밤이나 안개라면 수상에서 진로 앞을 선점하고, 잠항은 마지막 접근과 회피에만 쓴다. 레이더가 퍼진 중기 이후에는 수상 앞지르기를 고집하지 말고 **잠항 매복**을 택한다.\n\n**4. 잠망경 관측은 짧게 끊어라.** 배율을 공격 6× 로 올려 굴뚝 수와 함교 위치를 세고, 20초 이상 간격으로 두 번 관측해 침로와 속력을 얻는다. 필요한 것을 얻었으면 판단을 저장하고 **내린다.** 더 오래 보는 것이 더 좋은 관측은 아니다.\n\n**5. 해법이 굳기 전에 쏘지 마라.** 수동 공격에서는 먼저 가치 있는 주표적 하나의 해법을 확실히 세운다. 자동임무는 그 공격창에 함께 들어온 다른 상선도 **각자 독립된 해법이 있을 때만** 일제사격에 포함한다. 단지 가까이 모여 있다는 이유로 장님 사격을 하지는 않는다. 빗나간 어뢰는 탄약뿐 아니라 점수와 이탈 기회까지 함께 잃게 한다. 그리고 **해법은 시간이 지나면 낡는다** — 1분이 지나면 흐려지기 시작하고 4분이면 없는 것과 같다. 다시 믿으려면 다시 봐야 한다.\n\n**6. 성과 하나를 얻었으면 물러나라.** 격침·임무 상실·정보 중 하나를 얻었다면 추가 공격보다 생환을 먼저 셈한다. 잠망경을 내리고 수온약층 아래로 내려가 정숙 저속으로 단서를 끊는다. 고속은 **급한 방향 전환에만 짧게** 쓴다.\n\n**7. 끝난 판을 복기하라.** 종료 화면에서 피탐 시간·어뢰 효율·선체와 전지·식별 품질을 본다. 복기 화면에서는 적이 어떤 단서를 썼는지, 얼마나 오래 4노트 이상으로 달렸는지, 수온약층 위에 얼마나 머물렀는지를 본다.',
+      game: '**1. 목표부터 읽어라.** 모든 접촉이 공격 대상은 아니다. 격침이 답이 아닌 판도 있다. 대잠 초계대에서는 싸우지 않는 것이 정답이고, 희귀 전투함은 정확히 식별한 뒤 물러나는 것만으로도 성과가 된다.\n\n**2. 처음에는 보조를 적극적으로 써라.** 첫 판은 **하 난이도 · 관대 보조 · 신중 교리 · 자동무장 OFF** 를 권한다. 자동임무가 접근과 이탈을 돕더라도 **발사 결정만은 직접** 확인한다.\n\n**3. 물속에서 선단을 뒤쫓지 마라.** 이 시대 잠수함은 물속에서 상선보다 느리다. 초기전의 밤이나 안개라면 수상에서 진로 앞을 선점하고, 잠항은 마지막 접근과 회피에만 쓴다. 레이더가 퍼진 중기 이후에는 수상 앞지르기를 고집하지 말고 **잠항 매복**을 택한다.\n\n**4. 잠망경 관측은 짧게 끊어라.** 배율을 잠망경을 6배로 확대해 굴뚝 수와 함교 위치를 세고, 20초 이상 간격으로 두 번 관측해 침로와 속력을 얻는다. 필요한 것을 얻었으면 판단을 저장하고 **내린다.** 더 오래 보는 것이 더 좋은 관측은 아니다.\n\n**5. 해법이 굳기 전에 쏘지 마라.** 수동 공격에서는 먼저 가치 있는 주표적 하나의 해법을 확실히 세운다. 자동임무는 그 공격창에 함께 들어온 다른 상선도 **각자 독립된 해법이 있을 때만** 일제사격에 포함한다. 단지 가까이 모여 있다는 이유로 장님 사격을 하지는 않는다. 빗나간 어뢰는 탄약뿐 아니라 점수와 이탈 기회까지 함께 잃게 한다. 그리고 **해법은 시간이 지나면 낡는다** — 1분이 지나면 흐려지기 시작하고 4분이면 없는 것과 같다. 다시 믿으려면 다시 봐야 한다.\n\n**6. 성과 하나를 얻었으면 물러나라.** 격침·임무 상실·정보 중 하나를 얻었다면 추가 공격보다 생환을 먼저 셈한다. 잠망경을 내리고 수온약층 아래로 내려가 정숙 저속으로 단서를 끊는다. 고속은 **급한 방향 전환에만 짧게** 쓴다.\n\n**7. 끝난 판을 복기하라.** 종료 화면에서 피탐 시간·어뢰 효율·선체와 전지·식별 품질을 본다. 복기 화면에서는 적이 어떤 단서를 썼는지, 얼마나 오래 4노트 이상으로 달렸는지, 수온약층 위에 얼마나 머물렀는지를 본다.',
       simplified: [
         '실제 함장에게는 이런 목록이 없었다. 사령부 명령과 그날의 바다, 그리고 승조원의 상태가 결심을 갈랐다.',
         '「성과 하나면 물러난다」는 게임의 제한시간과 점수 구조에 맞춘 조언이다. 실제 초계는 몇 주씩 이어졌고, 한 번의 공격으로 끝나지 않았다.',
@@ -30148,7 +30193,7 @@ window.Lang.add('en', {
 /* ══════════ 12층 — 잠망경 배율 ══════════ */
 window.Lang.add('en', {
   '배율': 'Magnification',
-  '광각 1.5×': 'Wide 1.5×',
+  '광각 1.5×': 'Wide 1.5×', '잠망경 넓게 보기 (1.5배)': 'Periscope: wide view (1.5×)', '잠망경 확대해 보기 (6배)': 'Periscope: zoomed in (6×)',
   '공격 6×': 'Attack 6×',
 });
 </script>
@@ -30593,7 +30638,7 @@ window.Lang.add('ja', {
 /* ══════════ 12層 — 潜望鏡の倍率 ══════════ */
 window.Lang.add('ja', {
   '배율': '倍率',
-  '광각 1.5×': '広角 1.5×',
+  '광각 1.5×': '広角 1.5×', '잠망경 넓게 보기 (1.5배)': '潜望鏡 広く見る（1.5倍）', '잠망경 확대해 보기 (6배)': '潜望鏡 拡大して見る（6倍）',
   '공격 6×': '攻撃 6×',
 });
 
@@ -31614,6 +31659,7 @@ SD 레이더 — 항공기 접근, 거리 #km! 잠항!|SD radar — aircraft clo
 물렸습니다 — 깊이, 전속으로 그 자리를 벗어납니다|They have us — going deep and clearing that spot at full speed|捕まりました。深く、全速でその場を離れます
 발사 가치를 잽니다|Weighing the shot|発射価値を量っています
 사격 자세를 잡습니다|Lining up the shot|発射態勢を取ります
+아직 들키지 않았습니다 — 다음 표적 @.|Still undetected — next target @.|まだ気づかれていません — 次の目標 @。
 발사 불가 — @: 너무 깊습니다. 잠망경 심도로 올라와야 합니다. 자세를 다시 잡겠습니다.|Can't fire — @1: too deep. We must come to periscope depth. Lining up again.|発射不可・@1：深すぎます。潜望鏡深度へ上がる必要があります。態勢を取り直します。
 발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @ — 자리를 바꿔도 나아지지 않습니다|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4 — a new position won't help|発射点数@1%／基準@2%・必要散開幅@3・不足は@4・位置を変えても改善しません
 발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4|発射点数@1%／基準@2%・必要散開幅@3・不足は@4
@@ -32081,8 +32127,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
      대가는 시야다. 공격 배율에서는 한 번에 5°씩만 보이므로, 굴뚝을 세는
      동안 다른 방향에서 무엇이 오는지 모른다. */
   const PERI_MAG = [
-    { id: 'WIDE',   ko: '광각 1.5×', half: 20, step: 10, fine: 2 },
-    { id: 'ATTACK', ko: '공격 6×',   half: 5,  step: 3,  fine: 1 },
+    { id: 'WIDE',   ko: '잠망경 넓게 보기 (1.5배)', half: 20, step: 10, fine: 2 },
+    { id: 'ATTACK', ko: '잠망경 확대해 보기 (6배)', half: 5,  step: 3,  fine: 1 },
   ];
   ui.periMag = 0;
   const IDENT_MODE_KEY = 'uboat.identmode.v1';
@@ -33589,7 +33635,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
      ±5° 시야에서 10°씩 뛰면 표적이 화면을 건너뛰어 사라진다. */
   function syncPeriMag() {
     const m = periMag();
-    $('btnPeriMag').textContent = L('배율') + ' ' + L(m.ko);
+    $('btnPeriMag').textContent = L(m.ko);
     $('btnPeriMag').classList.toggle('on', m.id === 'ATTACK');
   }
   $('btnPeriMag').addEventListener('click', () => {
@@ -39247,12 +39293,14 @@ window.EPSpeech = (function(){
 
   /* ══════════ 실제 경위선 + 동적 축척 ══════════ */
   function niceGeoStep(z) { return z >= 12 ? .5 : z >= 8 ? 1 : z >= 4 ? 2 : z >= 2 ? 5 : 10; }
+  /* v7.10.3 — 반 도 간격의 선을 반올림해 43°가 두 번 나오던 것. 분까지 적는다 */
+  function degMin(a) { const m = Math.round(a * 60), r = m % 60; return Math.floor(m / 60) + '°' + (r ? String(r).padStart(2, '0') + '′' : ''); }
   function lonLabel(v) {
     let q = ((v + 180) % 360 + 360) % 360 - 180;
-    const a = Math.abs(q), s = a < .01 ? '0°' : a.toFixed(a < 10 ? 1 : 0) + '°' + (q < 0 ? 'W' : 'E');
+    const a = Math.abs(q), s = a < .01 ? '0°' : degMin(a) + (q < 0 ? 'W' : 'E');
     return s;
   }
-  function latLabel(v) { const a=Math.abs(v); return a.toFixed(a<10?1:0)+'°'+(v<0?'S':'N'); }
+  function latLabel(v) { const a=Math.abs(v); return a<.01?'0°':degMin(a)+(v<0?'S':'N'); }
   function drawGeoGraticule(c, sc, t, W, H) {
     const geo = window.COASTLINES && window.COASTLINES.geo && window.COASTLINES.geo[t.id];
     const from = window.COASTLINES && window.COASTLINES.fromGeo;
@@ -39267,7 +39315,8 @@ window.EPSpeech = (function(){
       const q=from(t.id,inLon,(geo.lat0+geo.lat1)*.5); if(!q) continue;
       const x=sc.ox+q.x*sc.k; if(x<0||x>W) continue;
       c.beginPath(); c.moveTo(x,Math.max(0,sc.oy)); c.lineTo(x,Math.min(H,sc.oy+t.grid.h*sc.k)); c.stroke();
-      if(H>260){ c.textAlign='center'; c.fillText(lonLabel(lon),x,Math.max(11,sc.oy+11)); }
+      const x1=(from(t.id,inLon-step*(inLon>0?1:-1),(geo.lat0+geo.lat1)*.5)||q).x*sc.k+sc.ox, tight=Math.abs(x1-x)<56&&Math.abs(lon-Math.round(lon))>.01;
+      if(H>260&&!tight){ c.textAlign='center'; c.fillText(lonLabel(lon),x,Math.max(11,sc.oy+11)); }
     }
     for (let lat=Math.ceil(la0/step)*step; lat<=la1+.001; lat+=step) {
       const q=from(t.id,(geo.lon0+geo.lon1)*.5>180?((geo.lon0+geo.lon1)*.5-360):(geo.lon0+geo.lon1)*.5,lat); if(!q) continue;
@@ -39297,6 +39346,18 @@ window.EPSpeech = (function(){
     c.setLineDash([]); c.restore();
   }
 
+  /* v7.10.3 — 파도가 나아가는 쪽. 예전에는 이름 없는 화살표가 배 옆에 떠 있어 무엇인지 알 수 없었다.
+     날씨 줄 바로 위에 이름과 함께 두고, 물결 모양 자루로 그린다. 거칠수록 물결이 커진다 */
+  function drawWaveMark(c, xr, y) {
+    const S = Campaign.state(), sea = Campaign.sea ? Campaign.sea() : null, d = Math.round(S.waveDir || 0) % 360;
+    c.save(); c.font = '10px system-ui'; c.textAlign = 'right'; c.fillStyle = 'rgba(126,190,202,.85)';
+    const t2 = String(d).padStart(3, '0') + '°' + (sea && sea.waveAspect ? ' · ' + L(sea.waveAspect) : ''); c.fillText(t2, xr, y);
+    const ax = xr - c.measureText(t2).width - 14; c.fillText(LL('파도', 'Waves', '波'), ax - 14, y);
+    c.translate(ax, y - 3.5); c.rotate(d * Math.PI / 180); c.strokeStyle = 'rgba(126,190,202,.95)'; c.lineWidth = 1.4; c.lineCap = c.lineJoin = 'round';
+    const am = Math.min(2.2, 1.1 + (S.seaState || 0) * 0.25); c.beginPath();
+    for (let k = 0; k <= 16; k++) { const v = 9 - k, u = Math.sin(k / 16 * Math.PI * 4) * am; k ? c.lineTo(u, v) : c.moveTo(u, v); }
+    c.moveTo(-3.5, -5); c.lineTo(0, -9); c.lineTo(3.5, -5); c.stroke(); c.restore();
+  }
   function drawWorldScale(c, sc, t, H) {
     if(H<190) return;
     const pxPerNm=sc.k/t.grid.nmPerCell;
@@ -40154,45 +40215,39 @@ window.EPSpeech = (function(){
       frame(); c.restore(); c.strokeStyle = 'rgba(' + own + ',.45)'; c.lineWidth = 1; c.stroke();
       c.fillStyle = 'rgb(' + own + ')'; c.beginPath(); c.arc(b[0], b[1] + (C.surfaced ? 0 : R * 0.15), 2, 0, 7); c.fill(); }
     LBL.add({ x: b[0], y: b[1], lines: ['\u2003\u2003\u2003'], lh: 28, pri: 100, cands: [[-14, -14]], font: '10px system-ui', color: 'rgba(0,0,0,0)' });   /* 내 배 둘레는 글자가 덮지 않게 */
-    if (C.waveDir != null) {
-      const wa=(C.waveDir||0)*Math.PI/180, wl=10+Math.min(10,(C.seaState||1)*2.2);
-      const ox=b[0]-26, oy=b[1]+22;   /* v6.54.1 — 선체를 가리지 않게 옆으로 */
-      const sx=ox-Math.sin(wa)*wl*.55, sy=oy+Math.cos(wa)*wl*.55;
-      const ex=ox+Math.sin(wa)*wl*.55, ey=oy-Math.cos(wa)*wl*.55;
-      c.strokeStyle='rgba(126,190,202,.72)'; c.lineWidth=1.2; c.beginPath(); c.moveTo(sx,sy); c.lineTo(ex,ey); c.stroke();
-      c.beginPath(); c.moveTo(ex,ey); c.lineTo(ex-Math.sin(wa-.55)*4,ey+Math.cos(wa-.55)*4);
-      c.moveTo(ex,ey); c.lineTo(ex-Math.sin(wa+.55)*4,ey+Math.cos(wa+.55)*4); c.stroke();
-    }
     /* v6.41 — 모아 둔 글자를 마지막에 한꺼번에 놓는다 */
     LBL.draw(c, W, H); window.__WLBL = null;
     /* 안내 */
     c.fillStyle = '#4e5f6b'; c.font = '10px system-ui'; c.textAlign = 'left';
-    c.fillText('격자 1칸 = ' + t.grid.nmPerCell + '해리' +
-      (sc.z > 1.05 ? ' · ×' + sc.z.toFixed(1) + ' 확대' : ' · 전체'), 6, H - 6);
+    const gridTxt = LL('격자 1칸 = ' + t.grid.nmPerCell + '해리', '1 cell = ' + t.grid.nmPerCell + ' NM', '1マス = ' + t.grid.nmPerCell + '海里') +
+      (sc.z > 1.05 ? ' · ×' + sc.z.toFixed(1) : LL(' · 전체', ' · full', ' · 全体'));
     drawWorldScale(c, sc, t, H);
     /* 수심 범례 — 밝을수록 얕다 */
     if (depthGrid && depthGrid.id === t.id && H > 180) {
       const LG = [[40, '얕음'], [150, ''], [400, ''], [1000, ''], [2200, ''], [4000, '깊음']];
       let lx = 6;
-      c.fillStyle = '#3d4a54'; c.fillText('수심', lx, H - 20); lx += 24;
+      c.fillStyle = '#3d4a54'; c.fillText(LL('수심', 'Depth', '水深'), lx, H - 20); lx += LL(24, 32, 24);
       for (const [d, ko] of LG) {
         c.fillStyle = '#0a121a'; c.fillRect(lx, H - 28, 13, 9);
         c.fillStyle = depthColor(d); c.fillRect(lx, H - 28, 13, 9);
         lx += 14;
       }
-      c.fillStyle = '#4e5f6b'; c.fillText('얕음 → 깊음', lx + 4, H - 20);
+      c.fillStyle = '#4e5f6b'; c.fillText(LL('얕음 → 깊음', 'shallow → deep', '浅い → 深い'), lx + 4, H - 20);
     }
+    if (C.waveDir != null && H > 180) drawWaveMark(c, W - 6, H - 20);
     c.textAlign = 'right';
     const wInfo = TH.WEATHERS.find(x => x.id === C.weather);
     const tyFoot=C.typhoonBand ? ' · '+L(C.typhoonBand==='EYE'?'태풍의 눈':C.typhoonBand==='CORE'?'태풍 폭풍권':C.typhoonBand==='GALE'?'태풍 강풍권':'태풍') : ((Campaign.sea&&Campaign.sea().residualSwell)?' · '+L('잔류 너울'):'');
-    c.fillText(L(wInfo ? wInfo.ko : C.weather) + (C.weatherCellId ? ' · '+L('이동 기상대') : '') + tyFoot +
+    const seaTxt = L(wInfo ? wInfo.ko : C.weather) + (C.weatherCellId ? ' · '+L('이동 기상대') : '') + tyFoot +
       ' · '+L('해상')+' '+(C.seaState==null?'--':C.seaState.toFixed(1))+' · '+L(C.seaZone||'외해')+' · ' + L(C.surfaced ? '부상' : '잠항') +
-      (C.planeUp ? ' · '+L('함재기 수색 중') : ''), W - 6, H - 6);
+      (C.planeUp ? ' · '+L('함재기 수색 중') : '');
+    c.fillText(seaTxt, W - 6, H - 6);
+    if (c.measureText(gridTxt).width + c.measureText(seaTxt).width + 20 < W) { c.textAlign = 'left'; c.fillText(gridTxt, 6, H - 6); }      /* 날씨 글이 길면 겹치지 않게 뺀다 */
     /* 경계 수준 — 우리를 얼마나 찾고 있는가 */
     if (C.alert > 0.05) {
       c.textAlign = 'left';
       c.fillStyle = C.alert > 0.5 ? '#ff6a5a' : '#ffb020';
-      c.fillText('적 경계 ' + Math.round(C.alert * 100) + '%', 6, 14);
+      c.fillText(LL('적 경계 ', 'Enemy alert ', '敵の警戒 ') + Math.round(C.alert * 100) + '%', 6, 14);
     }
   }
 
@@ -42463,7 +42518,7 @@ window.EPSpeech = (function(){
     c.fillStyle = 'rgba(160,186,200,.85)'; c.font = '10px system-ui'; c.textAlign = 'right';
     c.fillText(surfaced
       ? LL('함교 시야 · 방위 ', 'Bridge view · bearing ', '艦橋視界・方位 ') + String(Math.round(viewBrg)).padStart(3,'0') + '° · ' + LL('해상 ', 'Sea ', '海況 ') + g.weather.sea
-      : L(mag.ko) + ' · ±' + half + '° · ' + LL('해상 ', 'Sea ', '海況 ') + g.weather.sea, W - 8, H - 8);
+      : (mag.id === 'ATTACK' ? LL('확대 6배', 'Zoom 6×', '拡大 6倍') : LL('넓게 1.5배', 'Wide 1.5×', '広角 1.5倍')) + ' · ±' + half + '° · ' + LL('해상 ', 'Sea ', '海況 ') + g.weather.sea, W - 8, H - 8);
   }
 
   /* ══════════ 해도 — 함장 지휘 화면 (7.1) ══════════
@@ -47788,7 +47843,7 @@ body[data-ep-pane="attack"] #sheet.on:not(.open){ display:none; }
     const cv = $('cvPeri'); if (!cv) return;
     cv.style.touchAction = 'pan-y';
     let drag = null;
-    const half = () => { const b = $('btnPeriMag'); return b && /6×|6x/.test(b.textContent) ? 5 : 20; };
+    const half = () => { const b = $('btnPeriMag'); return b && b.classList.contains('on') ? 5 : 20; };
     cv.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const g = U.state(); if (!g) return;
@@ -48280,7 +48335,7 @@ body.epTutOn .lrn-hl{ outline:none !important; }
     const g = U.state(); const b = g && g.boat;
     const surfaced = !!(b && b.depth <= 3);
     const magBtn = document.getElementById('btnPeriMag');
-    const half = surfaced ? 90 : (magBtn && /6×|6x/.test(magBtn.textContent) ? 5 : 20);
+    const half = surfaced ? 90 : (magBtn && magBtn.classList.contains('on') ? 5 : 20);
     return { g, surfaced, half, brg: b ? b.periscopeBearing : 0, ppd: (W / 2 - 10) / half, eye: surfaced ? 6 : 2.5 };
   }
   /* ── 날씨 팔레트 ── */
@@ -49689,7 +49744,7 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
   /* ── 그리기 — ObservationVisuals.paintForeground 앞에 끼운다(배 그림 뒤, 안개 앞) ── */
   function view(g, W) {
     const b = g.boat, surfaced = b.depth <= 3, mb = document.getElementById('btnPeriMag');
-    const half = surfaced ? 90 : (mb && /6×|6x/.test(mb.textContent) ? 5 : 20);
+    const half = surfaced ? 90 : (mb && mb.classList.contains('on') ? 5 : 20);
     return { brg: b.periscopeBearing, half, ppd: (W / 2 - 10) / half, bx: b.x, by: b.y };
   }
   /* v6.68 — 가라앉는 배도 살아 있던 때와 같은 도장으로, 그을려서 */
@@ -51383,7 +51438,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
   function view(g, W) {
     const b = g.boat; if (!b) return null;
     const surfaced = b.depth <= 3, mb = document.getElementById('btnPeriMag');
-    const half = surfaced ? 90 : (mb && /6×|6x/.test(mb.textContent) ? 5 : 20);
+    const half = surfaced ? 90 : (mb && mb.classList.contains('on') ? 5 : 20);
     return { brg: b.periscopeBearing, half, ppd: (W / 2 - 10) / half, bx: b.x, by: b.y };
   }
   function projector(v, W, baseY, vis) {
