@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.7.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.7.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.8.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.8.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -9868,6 +9868,7 @@ window.AutoMission = (function () {
     if (d.activeContact || d.pingedClose) return '능동 음탐에 물렸다';
     if (d.depthCharging) return '폭뢰 공격 중';
     if (d.airThreat) return '초계기가 근처에 있다';
+    if (d.fort) return '해안 포대가 보고 있다';
     if (inp.own.hp < 62) return '선체 손상';
     if (inp.own.damage && (inp.own.damage.engine > 0.5 || inp.own.damage.depthCtrl > 0.5))
       return '기관·심도 손상';
@@ -12614,10 +12615,36 @@ window.UBOAT = (function () {
     return I;
   }
   function isleR(I, ang) { let k = 1; for (let i = 0; i < LAND_LOBE.length; i++) k += I.a[i] * Math.sin(LAND_LOBE[i] * ang + I.p[i]); return I.r * k; }
+  /* ══════ v7.8 해안선 ══════
+     섬과 달리 끝없이 이어지는 뭍이다. 기준선(점 x,y · 바다 쪽 법선 n · 해안 방향 t)에 굴곡과 곶·만을 얹는다.
+     s = 해안을 따라 잰 자리, v = 기준선에서 바다 쪽으로 잰 거리, 물가는 v = coastF(s). */
+  function makeCoast(seed, x, y, nb, caps) {
+    const u = k => readNoise((seed | 0) + k * 59, 83003 + k * 19), a = d2r(nb);
+    const L = [2700, 1150, 520, 230], A = [150, 85, 42, 18];
+    const C = { x: x, y: y, nb: norm360(nb), n: [Math.sin(a), Math.cos(a)], t: [Math.cos(a), -Math.sin(a)], caps: caps || [],
+                L: L.map((l, i) => l * (0.85 + 0.3 * u(i + 1))), A: A.map((q, i) => q * (0.6 + 0.4 * u(i + 6))), p: L.map((_, i) => u(i + 11) * Math.PI * 2), hp: u(20) * Math.PI * 2 };
+    C.top = C.A.reduce((q, w) => q + w, 0) + C.caps.reduce((q, w) => Math.max(q, w.h), 0);
+    return C;
+  }
+  function coastF(C, s) {
+    let f = 0; for (let i = 0; i < 4; i++) f += C.A[i] * Math.sin(s / C.L[i] + C.p[i]);
+    for (const q of C.caps) { const z = (s - q.s) / q.w; if (z > -4 && z < 4) f += q.h * Math.exp(-z * z); }
+    return f;
+  }
+  function coastS(C, x, y) { return (x - C.x) * C.t[0] + (y - C.y) * C.t[1]; }
+  function coastV(C, x, y) { return (x - C.x) * C.n[0] + (y - C.y) * C.n[1]; }
+  function coastD(C, x, y) {
+    const v = coastV(C, x, y), s = coastS(C, x, y);
+    if (v > C.top + 6000) return v - C.top;
+    const f = coastF(C, s), g = (coastF(C, s + 40) - coastF(C, s - 40)) / 80;
+    return (v - f) / Math.sqrt(1 + g * g);
+  }
+  function coastMax(C, s, w) { let m = -1e9; for (let k = -5; k <= 5; k++) m = Math.max(m, coastF(C, s + k * w / 5)); return m; }
   /* 물가까지의 거리 — 뭍이면 음수. 섬이 없으면 아주 멀다 */
   function shoreDist(x, y) {
     let best = 1e9; if (!G || !G.land) return best;
     for (const I of G.land.isles) { const d = Math.hypot(x - I.x, y - I.y) - isleR(I, Math.atan2(x - I.x, y - I.y)); if (d < best) best = d; }
+    if (G.land.coasts) for (const C of G.land.coasts) { const d = coastD(C, x, y); if (d < best) best = d; }
     return best;
   }
   function depthOfShore(d, base) {
@@ -12633,6 +12660,11 @@ window.UBOAT = (function () {
   function landBlocks(ax, ay, bx, by) {
     if (!G || !G.land) return false;
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; if (L2 < 1) return false;
+    if (G.land.coasts) for (const C of G.land.coasts) {
+      if (Math.min(coastV(C, ax, ay), coastV(C, bx, by)) > C.top) continue;      /* 둘 다 곶보다 바깥이면 가릴 것이 없다 */
+      const n = Math.min(40, Math.max(6, Math.ceil(Math.sqrt(L2) / 160)));
+      for (let k = 1; k < n; k++) { const x = ax + dx * k / n, y = ay + dy * k / n; if (coastV(C, x, y) < coastF(C, coastS(C, x, y)) - 25) return true; }
+    }
     for (const I of G.land.isles) {
       const t0 = ((I.x - ax) * dx + (I.y - ay) * dy) / L2, L = Math.sqrt(L2);
       if (Math.hypot(ax + dx * clamp(t0, 0, 1) - I.x, ay + dy * clamp(t0, 0, 1) - I.y) > I.rMax) continue;
@@ -12648,6 +12680,16 @@ window.UBOAT = (function () {
   function steerClear(u, want, margin, look) {
     if (!G || !G.land) return want;
     /* 섬이 여럿이면 어느 쪽으로 돌지를 섬마다 따로 기억한다 — 하나로 쓰면 옆 섬이 매번 지워 버린다 */
+    if (G.land.coasts) for (let n = 0; n < G.land.coasts.length; n++) {
+      const C = G.land.coasts[n], s0 = coastS(C, u.x, u.y), v = coastV(C, u.x, u.y); if (v > C.top + margin + look) continue;
+      /* 앞뒤 1.5km 의 곶까지 물가로 친다 — 곶을 만나서야 꺾으면 늦다 */
+      const d = v - coastMax(C, s0, 1500), off = angleDiff(C.nb, want);
+      const lim = d >= margin + look ? 180 : d >= margin ? 90 + 80 * Math.pow((d - margin) / look, 1.5) : 90 - 75 * clamp((margin - d) / Math.max(200, margin), 0, 1);
+      const cs = u._coastSide || (u._coastSide = {});
+      if (Math.abs(off) <= lim) { cs[n] = 0; continue; }
+      if (!cs[n]) cs[n] = (Math.abs(off) < 165 ? off : angleDiff(C.nb, u.heading)) >= 0 ? 1 : -1;      /* 정면으로 뭍을 향하면 지금 뱃머리가 기운 쪽으로 */
+      want = norm360(C.nb + cs[n] * lim);
+    }
     const side = u._landSide && u._landSide.length ? u._landSide : (u._landSide = G.land.isles.map(() => 0));
     for (let n = 0; n < G.land.isles.length; n++) {
       const I = G.land.isles[n];
@@ -12668,6 +12710,9 @@ window.UBOAT = (function () {
   function keepAfloat(u, minD) {
     if (!G.land) return;
     const d = shoreDist(u.x, u.y); if (d >= minD) return;
+    if (G.land.coasts) for (const C of G.land.coasts) if (coastD(C, u.x, u.y) < minD) {
+      u.x += C.n[0] * (minD - d); u.y += C.n[1] * (minD - d); G.land.shoved = (G.land.shoved || 0) + 1; return;
+    }
     let I = G.land.isles[0]; for (const q of G.land.isles) if (Math.hypot(q.x - u.x, q.y - u.y) < Math.hypot(I.x - u.x, I.y - u.y)) I = q;
     const a = Math.atan2(u.x - I.x, u.y - I.y);
     u.x += Math.sin(a) * (minD - d); u.y += Math.cos(a) * (minD - d);
@@ -13261,7 +13306,7 @@ window.UBOAT = (function () {
     /* ── v6.97 시작 상황은 시드에서 따로 낸다 — 난수 흐름을 건드리지 않아야 같은 시드의 다른 판이 그대로다.
        자세한 설명은 아래 「시작 상황」 블록. 자리(선단 앞 거리)를 정하기 전에 알아야 하므로 여기서 고른다. */
     const OPN0 = (function () {
-      if (opts.opener === false || opts.isle) return null;      /* 섬이 있는 판은 자리를 다시 옮기지 않는다 */
+      if (opts.opener === false || opts.isle || opts.coast) return null;      /* 섬이 있는 판은 자리를 다시 옮기지 않는다 */
       if (opts.opener) return opts.opener;
       if (!((opts.mode === 'QUICK' && opts.scenario) || opts.encounterKind)) return null;
       let h = (((opts.seed != null ? opts.seed : _seed) >>> 0) ^ 0x51ed2701) >>> 0;
@@ -13270,7 +13315,7 @@ window.UBOAT = (function () {
       const om = (opts.surfaced ? 2 : 1) * (opts.openerMul != null ? opts.openerMul : 1);
       const kind = opts.scenario || opts.encounterKind;
       if (kind === 'PATROL') return u < 0.28 * om ? 'NIGHT_CHARGE' : null;
-      if (kind === 'LONE' || kind === 'STRAGGLER' || kind === 'WARSHIP' || kind === 'ISLE') return null;
+      if (kind === 'LONE' || kind === 'STRAGGLER' || kind === 'WARSHIP' || kind === 'ISLE' || kind === 'STRAIT') return null;
       if (opts.ships != null && opts.ships < 2) return null;
       return u < 0.20 * om ? 'AIR_APPROACH' : null;
     })();
@@ -13861,6 +13906,37 @@ window.UBOAT = (function () {
     /* v7.4 섬이 여럿인 바다 — 첫 섬 곁에 한둘을 더 놓는다. 섬 사이는 배가 드나들 만큼(물가에서 물가까지 1.8km 이상) 띄운다.
        선단의 물길 건너편에 놓이면 그 물길이 곧 해협이 된다. 자리가 없으면 적은 대로 연다 */
     const isles = ISLE ? [ISLE.isle] : [];
+    /* v7.8 해안·해협·항구 앞 — 배치가 끝난 뒤 배들이 지나갈 물길을 재고 그 바깥에 뭍을 세운다.
+       COAST  한쪽이 해안이다. 곶이 하나둘 나와 있어 그 뒤로 숨을 수 있다. 대신 그쪽으로는 못 빠진다.
+       STRAIT 양쪽이 해안이다(물가에서 물가까지 7~10km). 선단은 물길을 벗어날 수 없고 우리도 옆으로는 못 빠진다.
+       HARBOR 선단이 막 항구를 나왔다. 뒤가 뭍이고 해안 포대가 있다 — 물 위로 올라가면 얻어맞는다. */
+    let COAST = null;
+    if (opts.coast && !ISLE) {
+      const sd = opts.seed != null ? opts.seed : _seed, u = k => readNoise((sd | 0) + k * 43, 99013 + k * 13), cr = d2r(course);
+      const kind = opts.coast === 'VARY' ? (u(1) < 0.45 ? 'STRAIT' : u(1) < 0.72 ? 'HARBOR' : 'COAST') : opts.coast;
+      const rt = [Math.cos(cr), -Math.sin(cr)], fw = [Math.sin(cr), Math.cos(cr)], half = Math.max(820, laneHalf);
+      const all = [[startPos[0], startPos[1], 1450]].concat(escorts.map(e => [e.x, e.y, 1300]), ships.map(m => [m.x, m.y, 1500]));
+      const list = [];
+      const alongside = (sg, k) => {                 /* sg +1 오른쪽 해안, -1 왼쪽 해안 */
+        const caps = [{ s: 0, h: 650 + u(k) * 450, w: 520 + u(k + 1) * 260 }, { s: 0, h: 450 + u(k + 2) * 450, w: 480 + u(k + 3) * 300 }];
+        const C = makeCoast((sd | 0) + k * 733, 0, 0, course - sg * 90, caps);
+        const dir = C.t[0] * fw[0] + C.t[1] * fw[1] > 0 ? 1 : -1;      /* 해안을 따라 재는 쪽이 선단 진행 쪽인가 */
+        caps[0].s = dir * (2600 + u(k + 4) * 3200); caps[1].s = dir * (-3500 - u(k + 5) * 4000 + (u(k + 6) < 0.4 ? 14000 : 0));
+        let D = half + (kind === 'STRAIT' ? 2300 : 1800) + C.top;
+        for (const q of all) D = Math.max(D, sg * (q[0] * rt[0] + q[1] * rt[1]) + q[2] + coastMax(C, coastS(C, q[0], q[1]), 1500));
+        D += u(k + 7) * 500; C.x = rt[0] * sg * D; C.y = rt[1] * sg * D; list.push(C);
+      };
+      const sg = opts.coastSide || (u(2) < 0.5 ? -1 : 1);
+      let fort = null, port = null;
+      if (kind === 'HARBOR') {
+        const C = makeCoast((sd | 0) + 5099, 0, 0, course, [{ s: 0, h: -650, w: 900 }, { s: 1900 + u(20) * 700, h: 420, w: 520 }, { s: -1900 - u(21) * 700, h: 420, w: 520 }]);
+        let B = -1e9; for (const q of all) B = Math.max(B, q[2] + coastMax(C, coastS(C, q[0], q[1]), 1500) - (q[0] * fw[0] + q[1] * fw[1]));
+        B += 300 + u(22) * 500; C.x = -fw[0] * B; C.y = -fw[1] * B; list.push(C);
+        const at = (s, off) => { const v = coastF(C, s) + off; return { x: C.x + C.t[0] * s + C.n[0] * v, y: C.y + C.t[1] * s + C.n[1] * v }; };
+        port = at(0, 0); fort = at(C.caps[1].s, -120);
+      } else { alongside(sg, 30); if (kind === 'STRAIT') alongside(-sg, 50); }
+      COAST = { kind: kind, coasts: list, fort: fort, port: port, name: opts.coastName || null };
+    }
     if (ISLE && opts.isles) {
       const sd = opts.seed != null ? opts.seed : _seed, u = k => readNoise((sd | 0) + k * 41, 97003 + k * 13), cr = d2r(course);
       const want = opts.isles === 'VARY' ? 1 + Math.floor(u(1) * 2.999) : opts.isles;
@@ -13988,7 +14064,8 @@ window.UBOAT = (function () {
          일반 호송전의 빈 판과 구분한다. */
       scenario: opts.scenario || opts.encounterKind || null,
       lone: LONE,
-      land: ISLE ? { isles: isles, base: opts.scenario === 'ISLE' ? 400 : Math.max(28, seabed), post: ISLE.post } : null,
+      land: ISLE ? { isles: isles, base: opts.scenario === 'ISLE' ? 400 : Math.max(28, seabed), post: ISLE.post }
+          : COAST ? { isles: [], coasts: COAST.coasts, kind: COAST.kind, name: COAST.name, fort: COAST.fort, port: COAST.port, base: opts.mode === 'QUICK' ? 160 : Math.max(28, seabed), post: null } : null,
       timedSalvo: null,
       spec: { id: UB.id, name: UB.name, navy: UB.navy },
       boat: (rememberNames(ships.map(m => m.name)), boat),
@@ -14144,7 +14221,21 @@ window.UBOAT = (function () {
       }
     }
     logMsg('초계 위치 도달. 잠항 심도 30m, 정숙 항해.', 'exec');
-    if (G.land && !G.land.post) {
+    /* 물가의 얕은 바다에서 「40m 로」 열면 시작하자마자 바닥을 긁는다 — 수심에 맞춰 띄운다 */
+    if (G.land) {
+      const b = G.boat, lim = Math.max(UB.periscopeDepth, Math.round(waterDepthAt(b.x, b.y) - 14));
+      if (b.depth > lim) b.depth = lim;
+      if (b.targetDepth > lim) b.targetDepth = lim;
+      if (typeof G.orders.depth.value === 'number' && G.orders.depth.value > lim) G.orders.depth.value = lim;
+    }
+    if (G.land && G.land.coasts) {
+      const b = G.boat, L = G.land; G.seabed = Math.max(4, waterDepthAt(b.x, b.y));
+      const w = C => String(Math.round(norm360(C.nb + 180))).padStart(3, '0'), km = (shoreDist(b.x, b.y) / 1000).toFixed(1);
+      if (L.kind === 'STRAIT') report('P1', 'nav', (L.name ? L.name + ' — ' : '해협이다. ') + '방위 ' + w(L.coasts[0]) + ' 와 ' + w(L.coasts[1]) + ' 양쪽이 뭍이고 폭은 ' +
+        ((coastV(L.coasts[0], b.x, b.y) + coastV(L.coasts[1], b.x, b.y)) / 1000).toFixed(0) + 'km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.');
+      else if (L.kind === 'HARBOR') report('P1', 'nav', (L.name ? L.name + ' 앞바다다. ' : '항구 앞이다. ') + '선단이 막 나왔다. 방위 ' + w(L.coasts[0]) + ' 쪽이 뭍이고 해안 포대가 있다 — 물 위로 올라가지 마라.');
+      else report('P1', 'nav', '해안을 끼고 있다. 방위 ' + w(L.coasts[0]) + ' 쪽이 뭍, 물가까지 ' + km + 'km. 그쪽은 얕고 막혔다. 곶 뒤로 돌면 적의 눈과 탐신음을 끊을 수 있다.');
+    } else if (G.land && !G.land.post) {
       const b = G.boat, I = G.land.isles.reduce((p, q) => dist(q.x, q.y, b.x, b.y) - q.rMax < dist(p.x, p.y, b.x, b.y) - p.rMax ? q : p), n = G.land.isles.length; G.seabed = Math.max(4, waterDepthAt(b.x, b.y));
       report('P1', 'nav', '방위 ' + String(Math.round(bearing(b.x, b.y, I.x, I.y))).padStart(3, '0') + ', ' + (Math.max(0, shoreDist(b.x, b.y)) / 1000).toFixed(1) +
         'km 에 섬이 있다. ' + (n > 1 ? '둘레에 섬이 모두 ' + (n > 2 ? '셋' : '둘') + '이다 — 섬 뒤나 사이 물길로 들면 적의 눈과 탐신음을 끊을 수 있다. 물가는 얕다.' : '그 뒤로 돌면 적의 눈과 탐신음을 끊을 수 있다. 물가는 얕다.'));
@@ -15364,6 +15455,7 @@ window.UBOAT = (function () {
       loneAlone: !!G.lone && !G.escorts.some(e => !e.sunk),
       danger: { depthCharging: G.charges.length > 0,
                 /* v6.97 — 초계기가 근처에 있다(4분 안에 경보·목격, 또는 우리를 노리는 중) */
+                fort: !!(G.land && G.land.fort) && dist(G.boat.x, G.boat.y, G.land.fort.x, G.land.fort.y) < fortSee() * 1.1,
                 airThreat: !!(G.air && !G.air.gone && (G.time - G.air.warned < 240 || G.air.mode === 'ATTACK' || G.time < G.air.seenUntil + 90)),
                 /* 실제로 잡혔는가 — 추정 위협과 섞지 않는다.
                    방위 하나 냄새 맡은 것(수동)은 「잡혔다」가 아니다.
@@ -15701,6 +15793,7 @@ window.UBOAT = (function () {
       loneAlone: !!G.lone && !G.escorts.some(e => !e.sunk),
       danger: { depthCharging: G.charges.length > 0,
                 /* v6.97 — 초계기가 근처에 있다(4분 안에 경보·목격, 또는 우리를 노리는 중) */
+                fort: !!(G.land && G.land.fort) && dist(G.boat.x, G.boat.y, G.land.fort.x, G.land.fort.y) < fortSee() * 1.1,
                 airThreat: !!(G.air && !G.air.gone && (G.time - G.air.warned < 240 || G.air.mode === 'ATTACK' || G.time < G.air.seenUntil + 90)),
                 /* 실제로 잡혔는가 — 추정 위협과 섞지 않는다.
                    방위 하나 냄새 맡은 것(수동)은 「잡혔다」가 아니다.
@@ -16235,6 +16328,29 @@ window.UBOAT = (function () {
     const L = G.lone;
     if (!L || !L.sos || L.sosAt != null) return;
     L.sosAt = G.time + (L.hard ? 20 : 35) + rnd() * 25; L.sosWhy = why;
+  }
+  /* v7.8 해안 포대 — 항구 앞에서 물 위에 떠 있으면 쏜다. 보고 나서 재고, 세 발째부터 맞기 시작한다 */
+  function fortSee() { return 9000 * (0.30 + 0.70 * G.weather.vis) * (0.20 + 0.80 * (1 - (G.night || 0))); }
+  function updateFort(dt) {
+    const L = G.land, F = L && L.fort, b = G.boat; if (!F || G.outcome) return;
+    const r = dist(b.x, b.y, F.x, F.y), see = fortSee();
+    if (!isSurfaced(b) || r > see * 1.15) { if (F.on && G.time - F.lost > 45) F.on = null; if (F.on && F.lost == null) F.lost = G.time; return; }
+    F.lost = null;
+    if (!F.on) {
+      if (r > see || rnd() > (1 - r / see) * dt * 0.06) return;
+      F.on = G.time; F.n = 0; F.at = G.time + 25;
+      report('P0', 'exec', '해안 포대가 우리를 보았다 — 포구가 번쩍인다! 잠항해라!');
+      for (const e of G.escorts) if (!e.sunk) addClue(e, b.x, b.y, 'SHARED', 0.5, null);
+      eventBrake({ mode: 'HARD', eventId: 'fort', reason: '해안 포대가 쏘기 시작했습니다' });
+      if (G.autoMission && G.autoMission.enabled) crashDive();
+      return;
+    }
+    if (G.time < F.at) return;
+    F.at = G.time + 13; F.n++;
+    const p = gunHitChance(r, 11000, UB.hullLen || 67, G.night || 0, G.weather.sea, 0.35) * [0, 0, 0.3, 0.5, 0.7][Math.min(4, F.n - 1)], miss = (1 - p) * 80 + 18;
+    for (let i = 0; i < 2; i++) G.splashes.push({ x: b.x + gauss(miss), y: b.y + gauss(miss), t: G.time, from: 'FORT' });
+    if (rnd() < p) surfaceShellHit(120, 1, { id: '해안 포대', x: F.x, y: F.y }, '해안 포대');
+    else if (F.n === 1 || rnd() < 0.2) report('P0', 'exec', '해안 포대의 포탄 — 물기둥이 다가온다! 잠항하거나 멀리 벗어나야 한다.');
   }
   function updateLone(dt) {
     const L = G.lone; if (!L || G.outcome) return;
@@ -17688,7 +17804,7 @@ window.UBOAT = (function () {
       return { ok: false, err: '수중표적의 잠망경·스노클이 보이지 않습니다. 청음으로 계속 추적하십시오.' };
     const r = dist(b.x, b.y, u.x, u.y);
     const visMax = uzo ? bridgeVisualMax() : 8000 * G.weather.vis;
-    if (landBlocks(b.x, b.y, u.x, u.y)) return { ok: false, err: '섬에 가려 보이지 않습니다. 돌아 나가야 합니다.' };
+    if (landBlocks(b.x, b.y, u.x, u.y)) return { ok: false, err: '뭍에 가려 보이지 않습니다. 돌아 나가야 합니다.' };
     if (r > visMax) return { ok: false, err: '시야 밖입니다. 더 접근해야 합니다.' };
 
     /* 마스트 각도로 거리를 잰다 — 각도 측정 오차가 곧 거리 오차.
@@ -18166,7 +18282,7 @@ window.UBOAT = (function () {
       if (G.land && !t.dead && shoreDist(t.x, t.y) < 40) {
         t.dead = true; t.landHit = true;
         G.booms.push({ x: t.x, y: t.y, t: G.time, big: false }); boomClue(t.x, t.y, false);
-        report('P1', 'weap', '어뢰가 섬에 부딪혔습니다 — 사선에 뭍이 있었습니다.');
+        report('P1', 'weap', '어뢰가 뭍에 부딪혔습니다 — 사선에 뭍이 있었습니다.');
       }
       /* 항적은 **발사관에서 지금까지 전부** 남긴다.
          예전에는 0.25초마다 찍고 48개에서 잘라, 어뢰가 1분쯤 달리면 뒤쪽
@@ -20875,7 +20991,7 @@ window.UBOAT = (function () {
     updateNav(dt);
     updateBoat(dt);
     updateBoatThermoState();             /* 이동 뒤 센서·표시는 새 심도를 읽는다 */
-    updateConvoy(dt); updateLone(dt);
+    updateConvoy(dt); updateLone(dt); if (G.land && G.land.fort) updateFort(dt);
     updatePassive(dt);
     updateOwnRadar(dt);
     updateTimedSalvo();
@@ -21097,7 +21213,7 @@ window.UBOAT = (function () {
     setTimeControlMode: setTimeControlMode,
     /* 전장 이탈 · 제한시간 */
     canDisengage: canDisengage, disengage: disengage,
-    landOf: function () { return G && G.land; }, isleR: isleR, waterDepthAt: waterDepthAt, shoreDist: shoreDist, landBlocks: landBlocks,
+    landOf: function () { return G && G.land; }, isleR: isleR, coastF: coastF, coastS: coastS, coastV: coastV, waterDepthAt: waterDepthAt, shoreDist: shoreDist, landBlocks: landBlocks,
     _spawnAir: function (era) { if (!G) return null; if (era) G.era = era; spawnAircraft(); return G.air; },
     hullStatus: function () { if (!G || !G.boat) return null; const b = G.boat; return { depth: b.depth, safe: safeDepthNow(b), crush: crushDepthNow(b), risk: crushRisk(b), hp: b.hp, life: hullLifeSec(b), zone: depthZone(b), cap: G.timeControl ? G.timeControl.cap : 64, outcome: G.outcome, pitch: b.pitch || 0, faults: G.faults ? { planes: G.faults.planes ? Object.assign({}, G.faults.planes) : null, floodEnd: G.faults.floodEnd || 0, flood: b.flood || 0, lights: G.faults.lights ? G.faults.lights.left : 0, battery: G.faults.battery ? Object.assign({}, G.faults.battery) : null, periscope: G.faults.periscope ? G.faults.periscope.fix : null, airLeak: G.faults.airLeak ? G.faults.airLeak.left : 0, air: b.air } : null }; },
     /* 실측용 — 어뢰 한 발마다 「왜 빗나갔는가」. 판단에는 쓰이지 않는다. */
@@ -23320,12 +23436,54 @@ window.Campaign = (function () {
             twistBudget:budget};
   }
 
+  /* v7.8 — 선단 침로 양옆으로 지도의 뭍을 찾는다. 양쪽 다 가까우면 해협, 한쪽만 바짝 붙어 있으면 해안,
+     항로의 끝(항구) 둘레면 항구 앞이다. 셋 다 아니면 섬이 있을지를 본다(아래). */
+  /* 이름난 해협과 항구 [위도, 경도, 이름] — 지도 한 칸이 5~15해리라 좁은 해협은 뭉개져 보이지 않는다(지브롤터가 그랬다).
+     그래서 자리를 적어 두고 가까우면 그곳으로 친다. 항구는 이 전구에서 상대편이 쓰던 곳만 적는다 */
+  const NAMED_STRAIT = { ATLANTIC: [[35.95, -5.9, '지브롤터 해협'], [55.3, -6.2, '북해협'], [51.9, -6.0, '세인트조지 해협'], [51.6, -56.0, '벨아일 해협'], [47.3, -59.8, '캐벗 해협']],
+    MEDITERRANEAN: [[35.95, -5.4, '지브롤터 해협'], [38.1, 15.6, '메시나 해협'], [37.2, 11.4, '시칠리아 해협'], [41.3, 9.2, '보니파시오 해협'], [40.2, 18.9, '오트란토 해협']],
+    PACIFIC: [[20.6, 121.4, '루손 해협'], [24.4, 119.6, '타이완 해협'], [34.4, 129.8, '쓰시마 해협'], [32.8, 132.1, '분고 수도'], [33.6, 134.9, '기이 수도'], [41.4, 140.6, '쓰가루 해협'], [12.6, 124.3, '산베르나르디노 해협'], [10.1, 125.5, '수리가오 해협'], [-8.7, 115.8, '롬복 해협'], [-6.0, 105.7, '순다 해협'], [-0.8, 118.4, '마카사르 해협'], [2.8, 101.0, '말라카 해협']],
+    EASTPAC: [[48.4, -124.8, '후안데푸카 해협'], [34.2, -119.7, '산타바바라 해협']] };
+  const NAMED_PORT = { ATLANTIC: [[44.6, -63.5, '핼리팩스'], [47.6, -52.6, '세인트존스'], [53.5, -3.4, '리버풀'], [55.8, -5.0, '클라이드'], [64.1, -22.3, '레이캬비크'], [46.1, -60.1, '시드니']],
+    MEDITERRANEAN: [[35.9, 14.6, '몰타'], [31.2, 29.8, '알렉산드리아'], [32.1, 24.0, '토브루크'], [32.1, 20.0, '벵가지'], [37.4, 9.9, '비제르트'], [36.8, 3.1, '알제'], [35.8, -0.7, '오랑'], [31.4, 32.4, '포트사이드'], [32.9, 34.9, '하이파']],
+    PACIFIC: [[35.0, 139.7, '도쿄 만'], [14.5, 120.5, '마닐라'], [1.2, 104.0, '싱가포르'], [7.4, 151.8, '트루크'], [-4.2, 152.3, '라바울'], [15.2, 145.6, '사이판'], [7.4, 134.4, '팔라우'], [6.8, 125.7, '다바오'], [10.2, 123.9, '세부'], [-1.3, 117.0, '발릭파판'], [3.3, 117.8, '타라칸'], [5.1, 115.0, '브루나이'], [-7.1, 112.9, '수라바야'], [10.2, 107.2, '사이공'], [18.1, 109.5, '유린'], [22.5, 120.2, '가오슝'], [25.2, 121.9, '지룽'], [26.2, 127.5, '나하'], [33.0, 129.5, '사세보'], [41.6, 140.9, '하코다테'], [-3.8, 128.2, '암본']],
+    EASTPAC: [[48.2, -124.6, '시애틀'], [46.2, -124.2, '컬럼비아강 어귀'], [37.7, -122.7, '샌프란시스코'], [33.6, -118.3, '로스앤젤레스'], [32.6, -117.3, '샌디에이고']] };
+  /* 위경도 → 전략 지도 칸. 지도는 등장방형이고, 아래 넷은 지도에 찍힌 항구들로 되찾은 값이다(해안선 위에 찍어 맞는 것을 확인했다) */
+  const MAP_LL = { ATLANTIC: [19.9271, 0.2648, 29.8984, 0.4198], MEDITERRANEAN: [5.3016, 0.6468, 28.5909, 0.6060], PACIFIC: [-22.7984, 0.2538, 12.3299, 0.2222], EASTPAC: [60.6883, 0.3777, 28.4518, 0.4894] };
+  function namedNear(table, x, y, per, lim) {
+    const g = MAP_LL[C.theater]; if (!g) return null;
+    let best = null, bd = lim; const see = (px, py, n) => { const d = Math.hypot(px - x, py - y) * per; if (d < bd) { bd = d; best = n; } };
+    const ports = T().THEATERS[C.theater].ports || [];
+    if (table === NAMED_PORT) for (const q of ports) if (q.role === 'ENEMY') see(q.x, q.y, q.name);      /* 표식이 실제 자리에서 조금 벗어난 항구가 있어 둘 다 본다 */
+    for (const q of table[C.theater] || []) see(g[0] + g[1] * q[1], g[2] - g[3] * q[0], q[2]);
+    return best;
+  }
+  function coastLine(enc) {
+    const th = T().THEATERS[C.theater], per = th.grid.nmPerCell, cr = (enc.course || 0) * Math.PI / 180;
+    const nm = T().coastDist(C.theater, enc.x, enc.y, 60 / per) * per;
+    const strait = namedNear(NAMED_STRAIT, enc.x, enc.y, per, 55), harbor = namedNear(NAMED_PORT, enc.x, enc.y, per, 50);
+    if (!(nm <= 30) && !strait && !harbor) return null;      /* 사이판·팔라우처럼 지도에 뭍이 안 그려진 작은 섬도 있다 */
+    /* 지도의 y 는 아래(남)로 자란다 */
+    const reach = a => { for (let d = 4; d <= 44; d += 4) if (T().isLand(C.theater, enc.x + Math.sin(a) * d / per, enc.y - Math.cos(a) * d / per)) return d; return 99; };
+    const R = Math.min(reach(cr + Math.PI / 2), reach(cr + Math.PI * 0.36), reach(cr + Math.PI * 0.64)), Lf = Math.min(reach(cr - Math.PI / 2), reach(cr - Math.PI * 0.36), reach(cr - Math.PI * 0.64));
+    let h = ((C.seed | 0) ^ Math.imul((C.encounters | 0) + 29, 0x85ebca6b)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x9E3779B1) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    const u = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    const ships = enc.kind === 'CONVOY' || enc.kind === 'LONE' || enc.kind === 'STRAGGLER' || enc.kind === 'WARSHIP';
+    let kind = null;
+    let name = null;
+    if (strait && u < 0.75) { kind = 'STRAIT'; name = strait; }
+    else if (harbor && ships && u < 0.60) { kind = 'HARBOR'; name = harbor; }
+    else if (R <= 44 && Lf <= 44 && u < 0.50) kind = 'STRAIT';
+    else if (Math.min(R, Lf) <= 16 && u < 0.45) kind = 'COAST';
+    return kind ? { nm: Math.max(1, Math.round(nm)), mode: kind, coast: kind, name: name, side: R <= Lf ? 1 : -1 } : null;
+  }
   /* v7.3 연안 조우 — 전략 지도의 실제 해안선에서 얼마나 가까운가로 전장에 섬이 있을지 정한다.
      육지 판정 한 칸이 5~15해리라 「근처에 섬이 있다」까지만 지도를 따르고, 섬의 모양과 자리는 전투가 만든다.
      물 위로 가다 만나면 섬은 곁에 있을 뿐이고(NEAR), 잠항해 기다리다 만나면 섬 그늘에서 연다(AMBUSH).
      난수열을 건드리지 않는다 — 시드와 조우 번호만으로 정한다. */
   function coastIsle(enc) {
     if (!C || !T().coastDist) return null;
+    const cl = coastLine(enc); if (cl) return cl;
     const th = T().THEATERS[C.theater], per = th.grid.nmPerCell;
     const nm = T().coastDist(C.theater, enc.x, enc.y, 40 / per) * per; if (!(nm <= 30)) return null;      /* 못 찾으면 찾은 한계(40)를 돌려준다 */
     /* 사방에 뭍과 물이 번갈아 있으면 섬이 많은 바다다 */
@@ -23445,7 +23603,8 @@ window.Campaign = (function () {
        지시서1 §5.10 · 지시서2 §13.3 — 조우 전에 정확한 수와 침로를 주면
        전술 화면의 청음·관측·식별이 시작 전부터 무력화된다.
        그래서 **범위와 정보 나이**로만 말한다. */
-    if (enc.isle) say('해안까지 약 ' + enc.isle.nm + '해리 — ' + (enc.isle.mode === 'AMBUSH' ? (enc.isle.many ? '섬이 많은 바다, 그 그늘에 잠항해 기다리던 참이다.' : '섬 그늘에 잠항해 기다리던 참이다.') : enc.isle.many ? '섬이 많은 바다다.' : '가까이 섬이 있다.'), 'nav');
+    if (enc.isle && enc.isle.coast) say({ STRAIT: enc.isle.name ? enc.isle.name + ' — 양쪽이 뭍이다. 물길이 좁다.' : '해협에 들어와 있다 — 양쪽이 뭍이다.', HARBOR: enc.isle.name ? enc.isle.name + ' 앞바다 — 해안 포대를 조심해라.' : '항구가 가깝다 — 해안 포대를 조심해라.', COAST: '해안을 끼고 있다 — 물가까지 가깝다.' }[enc.isle.coast], 'nav');
+    else if (enc.isle) say('해안까지 약 ' + enc.isle.nm + '해리 — ' + (enc.isle.mode === 'AMBUSH' ? (enc.isle.many ? '섬이 많은 바다, 그 그늘에 잠항해 기다리던 참이다.' : '섬 그늘에 잠항해 기다리던 참이다.') : enc.isle.many ? '섬이 많은 바다다.' : '가까이 섬이 있다.'), 'nav');
     say('접촉! ' + enc.grid + ' — ' + enc.kindKo + ' · ' + enc.from + '. ' + vagueSize(enc), 'hydro', 'encounter');
     return enc;
   }
@@ -24166,7 +24325,8 @@ window.Campaign = (function () {
                   : (e.route && /유조선/.test(e.route) ? 0.75 : 0.22),
       encounterKind: e.kind,
       coastNm: e.kind === 'LONE' && T().coastDist ? Math.round(T().coastDist(C.theater, e.x, e.y, 600 / th.grid.nmPerCell) * th.grid.nmPerCell) : null,      /* v7.6 — 비행기가 닿는 바다인가 */
-      isle: e.isle ? e.isle.mode : null, isles: e.isle ? e.isle.n || 1 : 0,          /* v7.3 — 연안에서 만났으면 근처에 섬이 있다 */
+      coast: e.isle ? e.isle.coast || null : null, coastSide: e.isle && e.isle.coast ? e.isle.side : 0, coastName: e.isle && e.isle.coast ? e.isle.name || null : null,
+      isle: e.isle && !e.isle.coast ? e.isle.mode : null, isles: e.isle && !e.isle.coast ? e.isle.n || 1 : 0,          /* v7.3 — 연안에서 만났으면 근처에 섬이 있다 */
       huntCause: e.hunt || null,
       surfaced: !!C.surfaced,          /* v6.97 — 물 위에서 만났으면 물 위에서 여는 판이 잦다 */
       /* 희귀 전투함 — 시뮬레이션에는 실제 함종을 넘기지만 화면은 이것을 읽지 않는다 */
@@ -30825,6 +30985,89 @@ window.LiveLang = (function () {
      한 줄에 「한국어|영어|일본어」. 한국어의 # 은 숫자, @ 는 아무 말(다시 옮긴다), 옮긴 글의 @1 @2 … 가 그 자리다.
      새 보고를 쓰면 여기에 한 줄을 보탠다. 빠진 것은 tools/autobench/tr.js 가 여러 판을 돌려 찾아 준다. */
   const TPL = `
+지브롤터|Gibraltar|ジブラルタル
+@ — 방위 # 와 # 양쪽이 뭍이고 폭은 #km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.|@1 — land on both sides, bearing @2 and @3, about @4 km across. The convoy can't leave the channel, but we can't slip out sideways either — after firing, get out ahead or astern.|@1・方位@2と@3の両側が陸で、幅は約@4km。船団は水路を外れられないが、我々も横へは抜けられない。撃った後は前か後ろへ抜けろ。
+@ 앞바다다. 선단이 막 나왔다. 방위 # 쪽이 뭍이고 해안 포대가 있다 — 물 위로 올라가지 마라.|Off @1. The convoy has just come out. Land bears @2, with a shore battery — do not surface.|@1の沖だ。船団が出てきたばかりだ。方位@2が陸で海岸砲台がある。浮上するな。
+@ — 양쪽이 뭍이다. 물길이 좁다.|@1 — land on both sides. The channel is narrow.|@1・両側が陸だ。水路が狭い。
+@ 앞바다 — 해안 포대를 조심해라.|Off @1 — beware the shore battery.|@1沖・海岸砲台に注意しろ。
+지브롤터 해협|Strait of Gibraltar|ジブラルタル海峡
+북해협|North Channel|ノース海峡
+세인트조지 해협|St George's Channel|セントジョージ海峡
+벨아일 해협|Strait of Belle Isle|ベルアイル海峡
+캐벗 해협|Cabot Strait|カボット海峡
+메시나 해협|Strait of Messina|メッシーナ海峡
+시칠리아 해협|Strait of Sicily|シチリア海峡
+보니파시오 해협|Strait of Bonifacio|ボニファシオ海峡
+오트란토 해협|Strait of Otranto|オトラント海峡
+루손 해협|Luzon Strait|ルソン海峡
+타이완 해협|Taiwan Strait|台湾海峡
+쓰시마 해협|Tsushima Strait|対馬海峡
+분고 수도|Bungo Channel|豊後水道
+기이 수도|Kii Channel|紀伊水道
+쓰가루 해협|Tsugaru Strait|津軽海峡
+산베르나르디노 해협|San Bernardino Strait|サンベルナルジノ海峡
+수리가오 해협|Surigao Strait|スリガオ海峡
+롬복 해협|Lombok Strait|ロンボク海峡
+순다 해협|Sunda Strait|スンダ海峡
+마카사르 해협|Makassar Strait|マカッサル海峡
+말라카 해협|Strait of Malacca|マラッカ海峡
+후안데푸카 해협|Strait of Juan de Fuca|ファンデフカ海峡
+산타바바라 해협|Santa Barbara Channel|サンタバーバラ海峡
+핼리팩스|Halifax|ハリファックス
+세인트존스|St John's|セントジョンズ
+리버풀|Liverpool|リヴァプール
+클라이드|the Clyde|クライド
+레이캬비크|Reykjavik|レイキャビク
+시드니|Sydney (Cape Breton)|シドニー
+몰타|Malta|マルタ
+알렉산드리아|Alexandria|アレクサンドリア
+토브루크|Tobruk|トブルク
+벵가지|Benghazi|ベンガジ
+비제르트|Bizerte|ビゼルト
+알제|Algiers|アルジェ
+오랑|Oran|オラン
+포트사이드|Port Said|ポートサイド
+하이파|Haifa|ハイファ
+도쿄 만|Tokyo Bay|東京湾
+마닐라|Manila|マニラ
+싱가포르|Singapore|シンガポール
+트루크|Truk|トラック
+라바울|Rabaul|ラバウル
+사이판|Saipan|サイパン
+팔라우|Palau|パラオ
+다바오|Davao|ダバオ
+세부|Cebu|セブ
+발릭파판|Balikpapan|バリクパパン
+타라칸|Tarakan|タラカン
+브루나이|Brunei|ブルネイ
+수라바야|Surabaya|スラバヤ
+사이공|Saigon|サイゴン
+유린|Yulin|楡林
+가오슝|Takao|高雄
+지룽|Keelung|基隆
+나하|Naha|那覇
+사세보|Sasebo|佐世保
+하코다테|Hakodate|函館
+암본|Ambon|アンボン
+시애틀|Seattle|シアトル
+컬럼비아강 어귀|the Columbia River mouth|コロンビア川河口
+샌프란시스코|San Francisco|サンフランシスコ
+로스앤젤레스|Los Angeles|ロサンゼルス
+샌디에이고|San Diego|サンディエゴ
+해협·항구 앞|Strait or harbour approach|海峡・港の前
+막힌 물길에서 치고 빠진다|Strike and slip out of confined waters|狭い水路で撃って抜ける
+선단이 해협을 지나거나, 해안을 끼고 가거나, 막 항구를 나왔습니다. 갈 길이 뻔해 노리기는 쉽지만 빠질 바다가 좁습니다. 항구 앞에는 해안 포대가 있어 물 위로 올라가면 얻어맞습니다.|The convoy is passing a strait, hugging a coast, or has just left harbour. Its path is predictable, so it is easy to ambush — but there is little sea to escape into. Off a harbour, a shore battery will fire if you surface.|船団は海峡を通るか、海岸沿いを進むか、港を出たばかりです。進路が読めるので狙いやすい反面、逃げる海が狭くなります。港の前には海岸砲台があり、浮上すれば撃たれます。
+해협이다. 방위 # 와 # 양쪽이 뭍이고 폭은 #km 남짓. 선단은 물길을 벗어날 수 없지만 우리도 옆으로는 못 빠진다 — 쏘고 나면 앞뒤로 빠져라.|A strait. Land on both sides, bearing @1 and @2, about @3 km across. The convoy can't leave the channel, but we can't slip out sideways either — after firing, get out ahead or astern.|海峡だ。方位@1と@2の両側が陸で、幅は約@3km。船団は水路を外れられないが、我々も横へは抜けられない。撃った後は前か後ろへ抜けろ。
+항구 앞이다. 선단이 막 나왔다. 방위 # 쪽이 뭍이고 해안 포대가 있다 — 물 위로 올라가지 마라.|Off the harbour. The convoy has just come out. Land bears @1, with a shore battery — do not surface.|港の前だ。船団が出てきたばかりだ。方位@1が陸で海岸砲台がある。浮上するな。
+해안을 끼고 있다. 방위 # 쪽이 뭍, 물가까지 #km. 그쪽은 얕고 막혔다. 곶 뒤로 돌면 적의 눈과 탐신음을 끊을 수 있다.|We are close to a coast. Land bears @1, @2 km to the shore. That side is shallow and closed. Get behind a headland and we break their sight and their pings.|海岸沿いだ。方位@1が陸、岸まで@2km。そちらは浅く塞がっている。岬の裏へ回れば敵の目と探信音を断てる。
+해협에 들어와 있다 — 양쪽이 뭍이다.|We are in a strait — land on both sides.|海峡に入っている。両側が陸だ。
+항구가 가깝다 — 해안 포대를 조심해라.|A harbour is close — beware the shore battery.|港が近い。海岸砲台に注意しろ。
+해안을 끼고 있다 — 물가까지 가깝다.|We are hugging the coast — the shore is close.|海岸沿いだ。岸が近い。
+해안 포대가 우리를 보았다 — 포구가 번쩍인다! 잠항해라!|The shore battery has seen us — muzzle flashes! Dive!|海岸砲台に見つかった。砲口が光った！潜航！
+해안 포대가 쏘기 시작했습니다|The shore battery has opened fire|海岸砲台が撃ち始めました
+해안 포대의 포탄 — 물기둥이 다가온다! 잠항하거나 멀리 벗어나야 한다.|Shells from the shore battery — splashes walking closer! Dive or get well clear.|海岸砲台の砲弾、水柱が近づく！潜るか遠くへ離れろ。
+해안 포대|shore battery|海岸砲台
+해안 포대가 보고 있다|the shore battery is watching|海岸砲台が見ている
 침로|Course|針路
 #발 / #발 명중|@1 fired / @2 hit|@1本／@2本命中
 @ · #t|@1 · @2 t|@1・@2t
@@ -31205,8 +31448,8 @@ SD 레이더 — 항공기 접근, 거리 #km! 잠항!|SD radar — aircraft clo
 섬 그늘을 따라 매복 자리로 옮깁니다|Moving to the ambush spot along the island's lee|島陰に沿って待ち伏せ位置へ移ります
 섬이 우리를 가려 줍니다. 선단은 섬 옆 물길로 나옵니다|The island hides us. The convoy will emerge in the channel beside it|島が我々を隠します。船団は島の脇の水道に出てきます
 선단이 나오면 옆구리를 노립니다|When the convoy appears, we go for its flank|船団が出たら側面を狙います
-섬에 가려 보이지 않습니다. 돌아 나가야 합니다.|The island is in the way. We must work around it.|島に隠れて見えません。回り込む必要があります。
-어뢰가 섬에 부딪혔습니다 — 사선에 뭍이 있었습니다.|The torpedo struck the island — there was land in the line of fire.|魚雷が島に当たりました。射線上に陸がありました。
+뭍에 가려 보이지 않습니다. 돌아 나가야 합니다.|Land is in the way. We must work around it.|陸に隠れて見えません。回り込む必要があります。
+어뢰가 뭍에 부딪혔습니다 — 사선에 뭍이 있었습니다.|The torpedo struck the shore — there was land in the line of fire.|魚雷が陸に当たりました。射線上に陸がありました。
 바닥을 긁었다! 수심 #m — 떠오르거나 깊은 쪽으로 돌려라.|Scraped the bottom! Water depth @1 m — come up or turn toward deep water.|海底に接触！水深@1m。浮くか深い方へ向けろ。
 앞에 여울 — #m 앞 수심 #m. 심도를 줄이거나 침로를 틀어야 한다.|Shoal ahead — @2 m of water @1 m ahead. Come shallower or alter course.|前方に浅瀬・@1m先の水深@2m。浅くするか変針せよ。
 앞에 여울 — #m 앞 수심 #m. 이대로면 얹힌다!|Shoal ahead — @2 m of water @1 m ahead. We'll run aground!|前方に浅瀬・@1m先の水深@2m。このままでは座礁する！
@@ -32085,6 +32328,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       ships: 5, escorts: 3, note: '상선 여러 척과 호위망. 무엇을 쏠지, 언제 빠질지가 전부입니다.' },
     { id: 'ISLE', ko: '섬 그늘 매복', task: '지형으로 숨고 물길을 노린다',
       ships: 3, escorts: 2, isle: true, note: '섬 뒤에서 선단을 기다립니다. 섬은 눈과 탐신음을 막아 주지만 우리 귀도 막습니다. 물가로 갈수록 얕아져 얹힐 수 있습니다.' },
+    { id: 'STRAIT', ko: '해협·항구 앞', task: '막힌 물길에서 치고 빠진다',
+      ships: 4, escorts: 2, coast: true, note: '선단이 해협을 지나거나, 해안을 끼고 가거나, 막 항구를 나왔습니다. 갈 길이 뻔해 노리기는 쉽지만 빠질 바다가 좁습니다. 항구 앞에는 해안 포대가 있어 물 위로 올라가면 얻어맞습니다.' },
     { id: 'PATROL', ko: '대잠 초계대 회피', task: '싸우지 않고 접촉 끊기',
       ships: 0, escorts: 3, note: '상선이 없습니다. 항공기가 우리를 보고 갔고, 초계대가 **우리가 있는 것을 알고** 훑으러 옵니다. 뿌리치고 빠져나가는 것이 목표입니다.' },
     { id: 'STRAGGLER', ko: '낙오선 추격', task: '짧은 기회와 위험 판단',
@@ -32353,6 +32598,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       opts.periBrake = true;
     } else if (wx) opts.weather = wx;
     /* opts.seed는 빈 입력에서도 이미 확정되어 결과창과 재현에 남는다. */
+    if (sc.coast) { opts.coast = 'VARY'; opts.opener = false; opts.seabedMaterial = { id:'SAND', ko:'모래', activeMul:0.36, passiveFloor:0.018, blastMul:1.00, bottomable:true, scrapeRisk:0 }; }
     if (sc.isle) { opts.isle = true; opts.isles = 'VARY'; opts.opener = false; opts.seabed = 400; opts.seabedMaterial = { id:'SAND', ko:'모래', activeMul:0.36, passiveFloor:0.018, blastMul:1.00, bottomable:true, scrapeRisk:0 }; }
     if (sc.straggler) { opts.tankerChance = 0.45; opts.convoySpeedKn = 5; }
     if (sc.rare) {
@@ -35959,6 +36205,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       case 'STRAGGLER':
         return { ko: '낙오선 격침 또는 무력화', done: back && kill };
       case 'ISLE':
+      case 'STRAIT':
       case 'CONVOY':
         return { ko: '가치 표적 격침 또는 무력화', done: back && kill };
       case 'VENTURER':
@@ -35980,6 +36227,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     LONE:      ['목표 달성', '어뢰 효율', '갑판포 효율', '생환', '함종 식별', '피탐 감점'],
     STRAGGLER: ['목표 달성', '어뢰 효율', '갑판포 효율', '생환', '피탐 감점'],
     CONVOY:    ['목표 달성', '격침 · 손상 가치', '갑판포 효율', '생환', '피탐 감점'],
+    STRAIT:    ['목표 달성', '격침 · 손상 가치', '생환', '피탐 감점'],
     ISLE:      ['목표 달성', '격침 · 손상 가치', '생환', '피탐 감점'],
     VENTURER:  ['목표 달성', '어뢰 효율', '생환', '피탐 감점'],
   };
@@ -41948,6 +42196,20 @@ window.EPSpeech = (function(){
   function paintIsleView(c, W, H, g, env, viewBrg, half, pxPerDeg) {
     if (!g.land) return;
     const b = g.boat, base = env.baseY, visR = 14000 * g.weather.vis;
+    if (g.land.coasts) for (const layer of [1, 0]) for (const C of g.land.coasts) {      /* 뒤 산줄기 먼저, 그 앞에 물가 언덕 */
+      const v0 = U.coastV(C, b.x, b.y), s0 = U.coastS(C, b.x, b.y), dim = 1 - 0.84 * Math.min(1, Math.max(0, (g.night || 0) * 1.15));
+      for (let x = 0; x <= W; x += 2) {
+        const a = (viewBrg + (x - W / 2) / pxPerDeg) * Math.PI / 180, dn = Math.sin(a) * C.n[0] + Math.cos(a) * C.n[1], ds = Math.sin(a) * C.t[0] + Math.cos(a) * C.t[1];
+        if (dn > -0.015) continue;
+        let R = Math.max(100, (v0 - C.top * 0.5) / -dn); for (let k = 0; k < 4; k++) R = Math.max(80, (v0 - U.coastF(C, s0 + ds * R)) / -dn);
+        if (R > visR * 1.3) continue;
+        const s = s0 + ds * R, back = R + (layer ? 1500 : 260), q = s / 1000 + C.hp;
+        const h = layer ? 120 + 55 * Math.sin(q * 0.55) + 26 * Math.sin(q * 1.7 + 1) + 9 * Math.sin(q * 5.3) : 26 + 13 * Math.sin(q * 1.3 + 2) + 7 * Math.sin(q * 4.1) + 3 * Math.sin(q * 13);
+        const fog = Math.min(0.92, 0.16 + back / visR * 0.72 + (layer ? 0.08 : 0)), col = [[34, 104], [46, 122], [44, 130]].map(z => Math.round((z[0] + (z[1] - z[0]) * fog) * dim));
+        const y = Math.min(H * 0.34, Math.atan(Math.max(6, h) / back) * 180 / Math.PI * pxPerDeg);
+        c.fillStyle = 'rgb(' + col.join(',') + ')'; c.fillRect(x, base - y, 2.2, y + 2);
+      }
+    }
     const far = I => Math.hypot(I.x - g.boat.x, I.y - g.boat.y);
     for (const I of g.land.isles.slice().sort((p, q) => far(q) - far(p))) {      /* 먼 섬부터 — 가까운 섬이 가린다 */
       const dx = I.x - b.x, dy = I.y - b.y, D = Math.hypot(dx, dy); if (D - I.rMax > visR || D < I.r * 0.6) continue;
@@ -42882,9 +43144,27 @@ window.EPSpeech = (function(){
       '안쪽 색이 탁해질수록 함내 공기가 나쁘다는 뜻입니다.';
   }
 
+  /* v7.8 해안 — 우리 배 앞뒤 26km 를 그린다 */
+  function paintCoasts(c, px, land, labels) {
+    const b = U.state().boat; c.save(); c.lineWidth = 1;
+    const at = (C, s, v) => px(C.x + C.t[0] * s + C.n[0] * v, C.y + C.t[1] * s + C.n[1] * v);
+    for (const [off, fill, z] of [[1600, 'rgba(70,120,140,.07)', 155], [1000, 'rgba(70,130,150,.09)', 88], [300, 'rgba(120,150,130,.16)', 22], [0, '#2c3029', 0]]) for (const C of land.coasts) {
+      const s0 = Math.round(U.coastS(C, b.x, b.y) / 200) * 200, edge = [];
+      for (let s = s0 - 26000; s <= s0 + 26000; s += 200) edge.push(at(C, s, U.coastF(C, s) + off));
+      const a = at(C, s0 + 26000, -30000), d = at(C, s0 - 26000, -30000);
+      c.beginPath(); edge.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.lineTo(a[0], a[1]); c.lineTo(d[0], d[1]); c.closePath(); c.fillStyle = fill; c.fill();
+      c.beginPath(); edge.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.setLineDash(z === 22 ? [4, 3] : []);
+      c.strokeStyle = !z ? '#7d8468' : z < 30 ? 'rgba(255,176,32,.45)' : 'rgba(110,150,165,.30)'; c.lineWidth = z ? 1 : 1.4; c.stroke(); c.setLineDash([]);
+      if (labels && z) { const q = at(C, s0 + 900, U.coastF(C, s0 + 900) + off); c.fillStyle = z < 30 ? 'rgba(255,176,32,.8)' : 'rgba(130,165,180,.7)'; c.font = '9px system-ui'; c.textAlign = 'center'; c.fillText(z + 'm', q[0], q[1] + 3); }
+    }
+    if (land.port) { const q = px(land.port.x, land.port.y); c.fillStyle = '#d8c58a'; c.beginPath(); c.arc(q[0], q[1], 3.4, 0, 7); c.fill(); c.font = '10px system-ui'; c.textAlign = 'left'; c.fillText(land.name ? L(land.name) : LL('항구', 'Harbour', '港'), q[0] + 7, q[1] + 3); }
+    if (land.fort) { const q = px(land.fort.x, land.fort.y); c.strokeStyle = '#ff7a5c'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(q[0] - 4, q[1] + 4); c.lineTo(q[0], q[1] - 5); c.lineTo(q[0] + 4, q[1] + 4); c.closePath(); c.stroke(); c.fillStyle = '#ff7a5c'; c.font = '10px system-ui'; c.textAlign = 'left'; c.fillText(LL('해안 포대', 'Shore battery', '海岸砲台'), q[0] + 8, q[1] + 3); }
+    c.restore();
+  }
   /* v7.2 — 섬과 수심선. 해도·복기가 같은 그림을 쓴다. 뭍은 한 색으로만 칠한다(지어낸 땅무늬를 넣지 않는다) */
   function paintLand(c, px, land, labels) {
     if (!land) return;
+    if (land.coasts) paintCoasts(c, px, land, labels);
     const ring = (I, off) => { c.beginPath(); for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2, r = U.isleR(I, a) + off, q = px(I.x + Math.sin(a) * r, I.y + Math.cos(a) * r); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath(); };
     c.save(); c.lineWidth = 1;
     for (const I of land.isles) {
@@ -58467,6 +58747,14 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     const trk = V.trkAll.slice(0, hi); trk.push([B.x, B.y, -B.d * ZX]);
     /* v7.2 섬 — 바닥 등심선부터 산마루까지 아래에서 위로 쌓는다 */
     const EL = window.UBOAT.landOf && window.UBOAT.landOf();
+    if (EL && EL.coasts) { const UE = window.UBOAT; for (const [off, z, fill, edge] of [[1600, -155, 'rgba(40,70,80,.10)', .16], [1000, -88, 'rgba(50,80,85,.14)', .22], [300, -22, 'rgba(80,100,84,.24)', .36], [0, 0, 'rgba(58,64,52,.95)', .9], [-500, 40, 'rgba(66,74,58,.95)', .4], [-1300, 95, 'rgba(78,86,68,.95)', .4]])
+      for (const C of EL.coasts) { const s0 = Math.round(UE.coastS(C, V.tx, V.ty) / 500) * 500, pt = (s, v) => P(C.x + C.t[0] * s + C.n[0] * v, C.y + C.t[1] * s + C.n[1] * v, z < 0 ? z * ZX : z);
+        for (let s = s0 - 11000; s < s0 + 11000; s += 500) {
+          const f0 = UE.coastF(C, s) + off, f1 = UE.coastF(C, s + 500) + off, q = [pt(s, f0), pt(s + 500, f1), pt(s + 500, Math.min(f1 - 400, -3200)), pt(s, Math.min(f0 - 400, -3200))];
+          if (q.some(w => !w)) continue;
+          c.fillStyle = fill; c.beginPath(); q.forEach((w, i) => i ? c.lineTo(w[0], w[1]) : c.moveTo(w[0], w[1])); c.closePath(); c.fill();
+          c.strokeStyle = 'rgba(150,160,125,' + edge + ')'; c.lineWidth = DPR; c.beginPath(); c.moveTo(q[0][0], q[0][1]); c.lineTo(q[1][0], q[1][1]); c.stroke();
+        } } }
     if (EL) for (const I of EL.isles) for (const [off, z, fill, edge] of [[1600, -155, 'rgba(40,70,80,.10)', .16], [1000, -88, 'rgba(50,80,85,.14)', .22], [600, -45, 'rgba(60,88,84,.18)', .28], [300, -22, 'rgba(80,100,84,.24)', .36],
         [0, 0, 'rgba(58,64,52,.95)', .9], [-0.34, I.h * 0.45, 'rgba(66,74,58,.95)', .5], [-0.66, I.h * 0.85, 'rgba(78,86,68,.95)', .5]]) {
       const pts = []; for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, r0 = window.UBOAT.isleR(I, a), r = off < 0 ? r0 * (1 + off) : r0 + off, q = P(I.x + Math.sin(a) * r, I.y + Math.cos(a) * r, z < 0 ? z * ZX : z); if (!q) break; pts.push(q); }
