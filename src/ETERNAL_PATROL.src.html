@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.16.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.16.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.17.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.17.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -30037,7 +30037,7 @@ window.Lang.add('en', {
 
   /* ── 빠른 전투 ── */
   '빠른 전투': 'Quick battle', '지도도 전역도 없이': 'No map, no campaign —',
-  '한 판': 'one action', '만 싸웁니다.': 'only.',
+  '한 판': 'one action', '만 싸웁니다.': ' only.',
   '난이도는': 'Difficulty', '체력이나 피해를 몰래 만지지 않습니다': 'never quietly adjusts hit points or damage',
   '— 정보·승조원·적의 운용 능력·시작 조건만 바뀝니다.':
     ' — only information, crew, how well the enemy uses what it has, and the starting conditions.',
@@ -33735,8 +33735,521 @@ CREATOR / 제작자|CREATOR|制作者
 이메일|Email|メール
 승조원 음성(선택):|Crew voices (optional):|乗員音声（任意）：
 · AI 합성 음성 · 모델 OpenRAIL-M · 엔진 코드 MIT|· AI-synthesised speech · model OpenRAIL-M · engine code MIT|・AI合成音声・モデル OpenRAIL-M・エンジンコード MIT
-배경 사진 · 독일 잠수함 UB-110 발령실, 1918 · Tyne & Wear Archives & Museums|Background photo · control room of the German submarine UB-110, 1918 · Tyne & Wear Archives & Museums|背景写真・独潜水艦UB-110発令所、1918年・Tyne & Wear Archives & Museums
+배경 사진 · 독일 잠수함 UB-110 발령실, 1918 · Tyne & Wear Archives & Museums|Photo: UB-110 control room, 1918 · Tyne & Wear Archives & Museums|写真：独UB-110発令所 1918・Tyne & Wear Archives & Museums
 빠른 전투 — @|Quick battle — @1|クイック戦闘・@1
+정숙 항주 — 호위함이 머리 위를 지나간다|Silent running — an escort passes overhead|静粛航走・護衛艦が頭上を通る
+어뢰 발사 — 초시계가 돈다|Torpedoes away — the stopwatch runs|魚雷発射・秒時計が回る
+수상 항주|On the surface|水上航走
+수상 항주 — 해 질 녘|On the surface — dusk|水上航走・夕暮れ
+수상 항주 — 짙은 안개|On the surface — thick fog|水上航走・濃霧
+쏠 자리는 줍니다 — 표적 진로 앞에서 가까이 시작합니다. 어려운 것은 그 다음입니다. 적은 더 많이 아는 것이 아니라, 얻은 정보를 더 잘 씁니다. 한 척을 따돌려도 다른 척이 단서를 이어받고, 도주 예상선을 앞질러 갑니다. 정보는 빨리 낡고 지원은 적습니다. 그래도 올바르게 회피하면 접촉은 끊깁니다.|You get a firing position: you start close, ahead of the target's track. What comes after is the hard part. The enemy doesn't know more; he uses what he learns better. Shake one ship and another picks up the trail and cuts across your likely escape. Information ages fast and support is thin. Evade correctly, though, and contact will still break.|撃つ位置は与えられます。目標の針路前方、近くから始まります。難しいのはその後です。敵は多くを知るのではなく、得た情報をうまく使います。一隻を振り切っても別の艦が手がかりを引き継ぎ、逃走予想線に先回りします。情報はすぐ古くなり支援は少ない。それでも正しく回避すれば接触は切れます。
+상선이 없습니다. 항공기가 우리를 보고 갔고, 초계대가 **우리가 있는 것을 알고** 훑으러 옵니다. 뿌리치고 빠져나가는 것이 목표입니다.|No merchants. An aircraft has seen us, and the hunters **know we are here** and are coming to sweep the area. The goal is to shake them off and get out.|商船はいません。航空機に見つかり、哨戒隊が**我々の存在を知って**捜索に来ます。振り切って抜け出すのが目標です。
+시나리오 선택 — @|Scenario — @1|シナリオ選択・@1
+완전 무작위|Fully random|完全ランダム
+단독선 사냥|Lone ship hunt|単独船狩り
+호송선단 공격|Convoy attack|船団攻撃
+섬 그늘 매복|Ambush in an island's lee|島陰の待ち伏せ
+대잠 초계대 회피|Evade the hunters|対潜哨戒隊の回避
+낙오선 추격|Straggler chase|落伍船の追撃
+희귀 전투함 요격|Rare warship intercept|希少戦闘艦の迎撃
+특별미션 · 작전 카이사르 차단|Special mission · Operation Caesar|特別任務・カエサル作戦迎撃
+무작위 시나리오 — @|Random scenario — @1|ランダムシナリオ・@1
+대해전의 승패를 혼자 결정하지 않습니다.|You don't decide the great battles alone. You play only|大海戦の勝敗を一隻で決めはしません。
+잠수함이 실제로 맡을 법한 역할|the part a submarine might really have had|潜水艦が実際に担いそうな役割
+만 수행합니다.|.|だけを果たします。
+미검증|not yet verified|未検証
+검증 통과|verified|検証済み
+재검증|verify again|再検証
+실험 골격|experimental|実験的
+U보트|U-boat|Uボート
+독일 U보트|German U-boat|独Uボート
+추축 잠수함|Axis submarine|枢軸潜水艦
+미 잠수함|US submarine|米潜水艦
+일본 잠수함|Japanese submarine|日本潜水艦
+U보트 전초선|U-boat patrol line|Uボート哨戒線
+I-25 계열|I-25 type|伊25系
+대형 호송선단 접촉 유지와 제한 공격|hold contact with a large convoy, limited attack|大船団との接触維持と限定攻撃
+강한 호위망 속 추적과 생존|pursuit and survival against a strong screen|強力な護衛網の中の追跡と生存
+강화된 연합 대잠망 속 제한 공격|limited attack against a stronger Allied defence|強化された連合軍対潜網の中の限定攻撃
+북극 호송선 위치·침로 보고|report Arctic convoy position and course|北極船団の位置・針路報告
+북극 호송선 추적 유지|keep shadowing an Arctic convoy|北極船団の追跡維持
+상륙선단 정찰과 극한 생존|scout the landing fleet and survive|上陸船団の偵察と極限の生存
+몰타 보급선단 탐지·차단|find and block a Malta convoy|マルタ補給船団の探知・遮断
+이동하는 목표 우선순위 판단|choose priorities among moving targets|動く目標の優先順位判断
+전략적 보급선단 고가치 표적 선택|pick high-value targets in a vital convoy|戦略的補給船団の高価値目標選択
+상륙함대 접근 확인·보고·제한 공격|confirm and report the landing fleet, limited attack|上陸艦隊の接近確認・報告・限定攻撃
+시칠리아 상륙선단 감시·기회공격|watch the Sicily landing convoys, attack if able|シチリア上陸船団の監視・機会攻撃
+살레르노 상륙해역 감시·기회공격|watch the Salerno landing area, attack if able|サレルノ上陸海域の監視・機会攻撃
+분산된 일본 함대집단 식별·보고|identify and report scattered Japanese groups|分散した日本艦隊集団の識別・報告
+기동부대 접촉·보고·기회공격|find and report the carrier force, attack if able|機動部隊の接触・報告・機会攻撃
+철수 중 일본 순양함대 퇴로 매복|ambush withdrawing Japanese cruisers|撤退中の日本巡洋艦隊の退路待ち伏せ
+항모부대와 증원부대 사이 우선순위 판단|choose between carriers and reinforcements|空母部隊と増援部隊の優先順位判断
+야간 접근함대 조기 탐지|early detection of a fleet closing by night|夜間接近艦隊の早期探知
+손상·이탈 함정 추적|hunt damaged stragglers|損傷・離脱艦の追跡
+포격·증원세력 지속 감시와 차단|keep watch on bombardment and reinforcement forces|砲撃・増援部隊の継続監視と遮断
+고속 구축함 보급부대 짧은 공격창|brief chance at fast supply destroyers|高速駆逐艦補給隊への短い攻撃機会
+항모군 접촉과 한 번의 고가치 공격기회|contact the carriers, one high-value chance|空母群との接触と一度の高価値攻撃機会
+중앙함대 발견·긴급보고·대함대 매복|find the Center Force, report, ambush|中央艦隊の発見・緊急報告・大艦隊待ち伏せ
+예상 밖 적 주력의 긴급 접촉보고|urgent report of an unexpected main force|予想外の敵主力の緊急接触報告
+미 서해안 연안 접근·임무 후 이탈|approach the US West Coast, then withdraw|米西岸への接近・任務後の離脱
+연안 접근과 경계 회피|coastal approach, avoid patrols|沿岸接近と警戒回避
+장거리 항공작전 지원 위치 확보|take station to support a long-range air operation|長距離航空作戦の支援位置確保
+탑재 수상기 작전 지원|support the floatplane operation|搭載水上機作戦の支援
+장기 독립초계와 선별 공격|long independent patrol, selective attack|長期独立哨戒と選別攻撃
+JW 55B / 북곶|JW 55B / North Cape|JW 55B／北岬
+노르망디 상륙해역|Normandy landing area|ノルマンディー上陸海域
+산호해 해전|Battle of the Coral Sea|珊瑚海海戦
+미드웨이 해전|Battle of Midway|ミッドウェー海戦
+사보섬 해전 후속|After Savo Island|サボ島沖海戦の後
+동부 솔로몬 해전|Battle of the Eastern Solomons|第二次ソロモン海戦
+에스페란스곶 해전|Battle of Cape Esperance|サボ島沖海戦（エスペランス岬）
+산타크루즈 해전|Battle of Santa Cruz|南太平洋海戦
+과달카날 해전|Naval Battle of Guadalcanal|第三次ソロモン海戦
+타사파롱가|Tassafaronga|ルンガ沖夜戦
+필리핀해 해전|Battle of the Philippine Sea|マリアナ沖海戦
+레이테 · 팔라완 수로|Leyte · Palawan Passage|レイテ・パラワン水道
+레이테 · 시부얀해 접근|Leyte · Sibuyan Sea approach|レイテ・シブヤン海接近
+레이테 · 사마르 주변|Leyte · off Samar|レイテ・サマール沖
+엘우드|Ellwood|エルウッド
+Lookout 공습 지원|Support for the Lookout air raid|ルックアウト空襲支援
+미 서해안 초계 1942|US West Coast patrol 1942|米西岸哨戒 1942
+주목표: @|Main goals: @1|主目標：@1
+보너스: @|Bonus: @1|ボーナス：@1
+평가축 I/I/D/ST/SV: @|Scoring I/I/D/ST/SV: @1|評価軸 I/I/D/ST/SV: @1
+접촉 확립|make contact|接触確立
+함종/세력 분류|classify ships or force|艦種・勢力の分類
+사격해법 확보|get a firing solution|射撃諸元の確保
+접촉 보고 송신|send contact report|接触報告の発信
+공격 실시|attack|攻撃実施
+유효 명중|effective hit|有効命中
+지정 시간 접촉/작전 유지|hold contact/station for the set time|指定時間の接触・作戦維持
+안전 이탈|withdraw safely|安全離脱
+역사전 전용 규칙|Rules for historical battles|歴史戦専用ルール
+전황 · 임무 · 평가|Situation · task · scoring|戦況・任務・評価
+실제 날짜·작전 맥락과 잠수함 역할은 고정합니다. 세부 접촉 위치와 전술 기하는 소폭 변할 수 있습니다. 대규모 함대전은 배경 전황으로 진행하며 플레이어에게 함대 전멸을 요구하지 않습니다. 평가는 INTEL · INTERDICTION · DAMAGE · STEALTH · SURVIVAL 다섯 축으로 시나리오마다 다르게 계산합니다.|Real dates, context and the submarine's role are fixed. Exact contact positions and geometry may vary a little. The fleet battles run in the background, and you are never asked to destroy a fleet. Scoring uses five axes, INTEL · INTERDICTION · DAMAGE · STEALTH · SURVIVAL, weighted differently in each scenario.|実際の日付・作戦の文脈と潜水艦の役割は固定です。接触位置や戦術的な位置関係は少し変わることがあります。大規模な艦隊戦は背景として進み、艦隊の全滅は求められません。評価は INTEL・INTERDICTION・DAMAGE・STEALTH・SURVIVAL の五軸で、シナリオごとに配分が異なります。
+대규모 호송전의 한 척으로 참가한다. 다른 U보트의 전과는 배경 전황으로 처리하고, 플레이어는 접촉·보고·자기 공격·생환에 집중한다.|You are one boat in a great convoy battle. What the other U-boats achieve happens in the background; concentrate on contact, reports, your own attack and getting home.|大規模な船団戦の一隻として参加する。他のUボートの戦果は背景で処理され、接触・報告・自分の攻撃・生還に集中する。
+좁은 접근로에서 호송선단의 위치를 보고하고, 호위망 틈이 생기면 보급선에 제한 공격한다.|Report the convoy's position in the narrow approaches, and strike a supply ship if a gap opens in the screen.|狭い接近路で船団の位置を報告し、護衛網に隙ができれば補給船に限定攻撃する。
+항모 결전을 대신 치르지 않는다. 중요한 함대집단을 찾아 분류하고 침로를 보고하는 정찰전이다.|You don't fight the carrier battle. This is scouting: find the important groups, classify them, report their course.|空母決戦を代わりに戦うのではない。重要な艦隊集団を見つけて分類し、針路を報告する偵察戦だ。
+대함대전이 아니라 연안 특수작전이다. 이 버전의 독립 역사전은 접근과 경계 회피·생환을 검증하고, 해안사건 자체는 기존 H 비함대 연출을 존중한다.|A coastal special operation, not a fleet battle. This scenario covers the approach, avoiding patrols and getting home; the event ashore stays as it was.|艦隊戦ではなく沿岸特殊作戦だ。このシナリオは接近・警戒回避・生還を扱い、海岸での出来事自体は従来の演出に従う。
+연안 접근·은밀성·이탈을 중심으로 검증한다. 해안 포격 자체는 임의 함대전으로 바꾸지 않는다.|Centres on coastal approach, stealth and withdrawal. The shore bombardment is not turned into an invented fleet battle.|沿岸接近・隠密性・離脱が中心。海岸砲撃自体を架空の艦隊戦には変えない。
+전투보다 정시 지원이 핵심인 비함대 역사작전의 검증 골격이다. 함재/지원 항공 시스템이 별도 완성되기 전에는 전술 접촉과 생존만 시험한다.|A trial version of an operation where being on time matters more than fighting. Until the air-support systems are built, only contact and survival are tested.|戦闘より定時の支援が要となる作戦の試験版。航空支援の仕組みが完成するまでは接触と生存だけを試す。
+향후 탑재기 발진·회수 시스템을 위한 검증 골격이다. 현재는 연안 접근·시간 유지·생환만 시험하며 가짜 함대전을 만들지 않는다.|A trial version for a future aircraft launch and recovery system. For now it tests coastal approach, holding station and getting home, with no invented fleet battle.|将来の搭載機発進・回収のための試験版。現在は沿岸接近・時間維持・生還だけを試し、架空の艦隊戦は作らない。
+여러 실제 상선 사건을 하나의 장기초계 감각으로 묶은 시나리오다. 아무 표적이나 쏘는 대신 접촉을 분류하고 공격기회를 고른다.|Several real merchant actions joined into one long patrol. Instead of firing at anything, classify contacts and choose your chances.|複数の実際の商船事件を一つの長期哨戒としてまとめた。何でも撃つのではなく、接触を分類し攻撃機会を選ぶ。
+역사 전황 — @|Situation — @1|歴史戦況・@1
+다른 U보트들의 접촉보고가 오가며 호송대의 대형이 흔들리고 있다.|Contact reports pass between the U-boats, and the convoy's formation is wavering.|他のUボートの接触報告が飛び交い、船団の隊形が揺らいでいる。
+호위대가 공격축을 좁혀 오고 있다. 더 머물지, 끊고 빠질지 판단해야 한다.|The escorts are closing off your line of attack. Stay, or break off and leave?|護衛隊が攻撃軸を狭めてくる。留まるか、切り上げて抜けるか判断せよ。
+전과 욕심보다 접촉 유지와 생환이 중요하다. 시간이 갈수록 호위와 항공대잠 압력이 커지는 역사전이다.|Holding contact and getting home matter more than kills. Pressure from escorts and aircraft grows with time.|戦果より接触維持と生還が重要だ。時とともに護衛と航空対潜の圧力が増す。
+호위대의 수색이 조직적으로 바뀌고 있다. 공격보다 위치 보존이 더 어려워진다.|The escorts' search is getting organised. Keeping your position is becoming harder than attacking.|護衛隊の捜索が組織的になっている。攻撃より位置の保持が難しくなる。
+대잠 압력이 최고조에 접근한다. 접촉을 유지했다면 이탈이 곧 임무다.|Anti-submarine pressure is near its peak. If you've held contact, getting away is now the task.|対潜圧力が最高潮に近づく。接触を維持したなら、離脱こそが任務だ。
+호송대는 찾을 수 있지만 오래 머물수록 위험하다. 보고 후 공격창이 생길 때만 들어가는 시나리오다.|You can find the convoy, but the longer you stay the greater the danger. Report first; go in only when a chance opens.|船団は見つけられるが、長居するほど危険だ。報告し、攻撃機会が開いたときだけ入るシナリオだ。
+호위함들이 접촉 정보를 공유하며 수색선을 재편한다.|The escorts share contact information and re-form their search line.|護衛艦が接触情報を共有し、捜索線を組み直す。
+공격창이 닫히고 있다. 성과가 있더라도 오래 붙는 것은 손해다.|The window is closing. Even with results in hand, staying close costs more than it gains.|攻撃機会が閉じつつある。成果があっても長く張り付くのは損だ。
+전함 결전을 대신 치르는 임무가 아니다. 북극 호송대를 찾아 분류하고 정확히 보고하는 정보전이다.|You're not here to fight the battleships' duel. Find the Arctic convoy, classify it and report it accurately.|戦艦の決戦を代わりに戦う任務ではない。北極船団を見つけ、分類し、正確に報告する情報戦だ。
+북극해의 다른 수상전력은 플레이어와 무관하게 작전을 계속한다.|Other surface forces in the Arctic carry on their operations without you.|北極海の他の水上戦力は独自に作戦を続ける。
+주력함대의 전투는 배경에서 진행된다. 잠수함의 몫은 끝까지 정보선을 유지하는 것이다.|The main fleets fight in the background. The submarine's share is to keep the reports coming to the end.|主力艦隊の戦闘は背景で進む。潜水艦の役目は最後まで情報の線を保つことだ。
+악천후와 강한 호위망 속에서 접촉을 끊지 않고 보고하는 것이 중심이다. 공격은 기회가 있을 때만 한다.|The heart of it is to keep contact and keep reporting through foul weather and a strong screen. Attack only if a chance comes.|悪天候と強い護衛網の中で接触を切らさず報告することが中心だ。攻撃は機会があるときだけ。
+호위항공과 수상호위가 수색 간격을 좁힌다.|Air and surface escorts tighten their search.|護衛航空機と水上護衛が捜索間隔を詰める。
+장시간 접촉을 유지했다면 임무 가치는 이미 충분하다. 무리한 접근은 선택사항이다.|If you've held contact this long, the mission has already paid. A risky approach is optional.|長く接触を維持したなら任務の価値は十分だ。無理な接近は任意である。
+상륙작전을 뒤집는 임무가 아니다. 함정이 빽빽한 해역에서 접촉보고를 남기고 살아서 빠져나오는 것이 주목표다.|You can't undo the landings. The goal is to send a contact report from waters thick with ships, and come out alive.|上陸作戦を覆す任務ではない。艦艇が密集する海域で接触報告を残し、生きて抜け出すのが主目標だ。
+상륙해역의 함정 밀도가 계속 높아진다. 공격보다 들키지 않는 항로가 중요하다.|The landing area keeps filling with ships. An unseen route matters more than an attack.|上陸海域の艦艇密度が上がり続ける。攻撃より見つからない航路が重要だ。
+연합 대잠초계가 집중된다. 이 시점부터 생환 자체가 큰 성과다.|Allied anti-submarine patrols are massing. From now on, coming home is itself a great success.|連合軍の対潜哨戒が集中する。ここからは生還自体が大きな成果だ。
+해상과 공중의 다른 전투는 배경에서 계속된다. 플레이어는 자기 공격축만 책임진다.|Other fighting at sea and in the air goes on in the background. You answer only for your own line of attack.|海上と空の他の戦闘は背景で続く。自分の攻撃軸だけに責任を持つ。
+호송대가 접근로를 벗어나기 시작한다. 마지막 공격창과 이탈시점이 겹친다.|The convoy is leaving the approaches. The last chance to attack and the time to leave come together.|船団が接近路を抜け始める。最後の攻撃機会と離脱の時機が重なる。
+다수의 함정과 호위가 얽힌다. 먼저 무엇을 보고할지, 무엇을 추적할지 선택하는 역사전이다.|Many ships and escorts are tangled together. Decide what to report first and what to follow.|多数の艦艇と護衛が入り乱れる。何を先に報告し、何を追うかを選ぶ。
+전황 변화로 호송대의 진로와 우선순위가 계속 바뀐다.|As the situation shifts, the convoy's route and your priorities keep changing.|戦況の変化で船団の進路と優先順位が変わり続ける。
+중요 표적을 끝까지 붙들었는지가 단순 격침수보다 더 큰 평가를 받는다.|Holding on to the important target counts for more than the number sunk.|重要な目標を最後まで捉え続けたかが、単なる撃沈数より高く評価される。
+모든 배를 공격하는 전투가 아니다. 몰타 보급에 중요한 표적을 골라 접근하고, 공격 후 이탈한다.|Don't attack everything. Pick a target that matters to Malta's supply, close, strike and leave.|すべての船を攻撃する戦いではない。マルタ補給に重要な目標を選んで近づき、攻撃後に離脱する。
+호송대의 방공·호위 대형이 변화하며 표적 가치와 접근 위험이 엇갈린다.|As the screen shifts, the best targets are not the safest to approach.|船団の防空・護衛隊形が変わり、目標の価値と接近の危険が食い違う。
+공격 기회가 줄어든다. 한 번의 좋은 공격 뒤 살아 나오는 편이 더 큰 성과다.|Chances are running out. One good attack and a safe return is the better result.|攻撃機会が減っていく。一度の良い攻撃の後に生きて帰る方が大きな成果だ。
+북아프리카 상륙함대 전체를 막는 임무가 아니다. 접근 세력을 찾아 분류·보고하고, 공격창이 생길 때만 제한 공격한다.|You can't stop the whole North African landing fleet. Find, classify and report the approaching force, and attack only if a chance opens.|北アフリカ上陸艦隊全体を止める任務ではない。接近勢力を見つけて分類・報告し、機会が開いたときだけ限定攻撃する。
+상륙함대와 호위대는 작전시간표대로 계속 움직인다. 잠수함은 자기 접촉축만 책임진다.|The landing fleet and escorts keep to their timetable. You answer only for your own contact.|上陸艦隊と護衛隊は作戦予定どおり動き続ける。潜水艦は自分の接触だけに責任を持つ。
+상륙해역의 대잠경계가 강화된다. 정보와 전과를 얻었다면 생환이 다음 임무다.|Defences around the landing area are tightening. With your information and results in hand, the next task is to get home.|上陸海域の対潜警戒が強まる。情報と戦果を得たなら、次の任務は生還だ。
+상륙을 혼자 저지하지 않는다. 접근 선단을 찾아 보고하고, 호위망 틈에 들어올 수 있을 때만 공격한다.|You won't stop the landings alone. Find and report the approaching convoys, and attack only if you can slip through the screen.|上陸を一隻で阻止はしない。接近する船団を見つけて報告し、護衛網の隙に入れるときだけ攻撃する。
+상륙선단이 여러 축으로 접근한다. 잠수함 한 척이 모든 축을 막을 수는 없다.|The landing convoys come in on several lines. One submarine can't block them all.|上陸船団が複数の軸で接近する。潜水艦一隻ですべては防げない。
+대잠초계가 촘촘해진다. 접촉보고를 남겼다면 추가 전과보다 이탈이 중요해진다.|Patrols are getting denser. With your report sent, leaving matters more than another kill.|対潜哨戒が密になる。接触報告を残したなら、追加の戦果より離脱が重要になる。
+상륙작전의 흐름은 배경에서 계속된다. 플레이어는 접촉보고와 제한 공격, 이후 생환에 집중한다.|The landings go on in the background. Concentrate on your report, a limited attack, and getting home.|上陸作戦の流れは背景で続く。接触報告と限定攻撃、その後の生還に集中する。
+상륙함대가 해안으로 들어가며 호위와 초계 밀도가 높아진다.|As the landing fleet moves inshore, escorts and patrols thicken.|上陸艦隊が海岸へ入り、護衛と哨戒の密度が高まる。
+상륙작전이 본격화됐다. 잠수함은 남은 공격기회보다 이탈로를 먼저 계산해야 한다.|The landings are in full swing. Work out your way out before your next chance to attack.|上陸作戦が本格化した。残る攻撃機会より先に離脱路を計算せよ。
+항모 항공전은 멀리서 독립적으로 진행된다. 잠수함은 자기 접촉을 유지한다.|The carrier air battle runs its own course far off. Keep your own contact.|空母の航空戦は遠くで独自に進む。潜水艦は自分の接触を維持する。
+주력 함대들의 진로가 바뀐다. 마지막으로 확인한 위치와 침로가 가장 중요한 정보가 된다.|The main fleets are changing course. Your last confirmed position and course are now the most valuable information.|主力艦隊の進路が変わる。最後に確認した位置と針路が最も重要な情報になる。
+일본 항모 4척 격침 같은 목표는 없다. 적 기동부대를 찾아 보고하고, 호위망을 넘을 수 있을 때만 한 번의 공격기회를 노린다.|No one asks you to sink four carriers. Find and report the enemy carrier force, and take one shot only if you can get past the screen.|日本空母四隻撃沈のような目標はない。敵機動部隊を見つけて報告し、護衛網を越えられるときだけ一度の攻撃機会を狙う。
+정찰기와 항모 항공대의 전투는 플레이어와 별개로 진행된다.|The scouts and carrier air groups fight without you.|偵察機と空母航空隊の戦闘は独自に進む。
+주력함 일부가 재편·철수 단계로 들어간다. 잠수함은 남은 접촉을 이용할지 이탈할지 결정한다.|Some of the main force is regrouping or withdrawing. Use the contact you still have, or leave?|主力艦の一部が再編・撤退に入る。残った接触を使うか離脱するか決めよ。
+본 해전은 이미 끝났다. 철수로에 먼저 자리 잡아 고속 군함을 찾고 짧은 공격창을 활용한다.|The battle is already over. Get onto the line of withdrawal first, find the fast warships and use a brief chance.|本海戦は既に終わった。撤退路に先回りし、高速の軍艦を見つけ短い攻撃機会を活かす。
+해전에서 빠져나온 함정들이 분산된 채 귀항로로 접어든다.|Ships leaving the battle are scattered and turning for home.|海戦を抜けた艦艇が分散したまま帰路につく。
+고속 표적은 곧 공격권 밖으로 벗어난다. 해법이 없다면 무리한 추격보다 생환이 낫다.|The fast targets will soon be out of reach. Without a solution, getting home beats a hopeless chase.|高速目標はすぐ攻撃圏外へ出る。諸元がなければ無理な追撃より生還がよい。
+가장 화려한 표적을 쫓는 대신, 자신이 확보한 접촉 중 작전상 중요한 목표를 끝까지 추적·보고한다.|Don't chase the most glamorous target. Of the contacts you hold, follow and report the one that matters.|最も派手な目標を追う代わりに、得た接触のうち作戦上重要な目標を最後まで追跡・報告する。
+항모전과 증원작전이 동시에 움직인다. 한 잠수함이 두 전장을 모두 잡을 수는 없다.|The carrier battle and the reinforcement run move at once. One submarine can't cover both.|空母戦と増援作戦が同時に動く。一隻の潜水艦で両方は押さえられない。
+선택한 접촉을 끝까지 유지했는지가 중요하다. 다른 전황은 배경 보고로만 들어온다.|What counts is holding the contact you chose. Everything else reaches you only as background reports.|選んだ接触を最後まで維持したかが重要だ。他の戦況は背景の報告としてのみ入る。
+시계가 나쁜 밤, 청음과 해법으로 접근 세력을 먼저 찾아 보고하는 것이 핵심이다.|On a night of poor visibility, the point is to find the approaching force first, by ear and solution, and report it.|視界の悪い夜、聴音と諸元で接近勢力を先に見つけて報告することが核心だ。
+야간 수상전대가 서로 접근한다. 잠수함에게는 완벽한 식별보다 조기 경보가 먼저다.|The surface forces close on each other in the dark. For you, early warning comes before perfect identification.|夜間の水上戦隊が互いに接近する。潜水艦には完璧な識別より早期警報が先だ。
+수상전이 가까워진다. 접촉보고를 마쳤다면 불필요한 혼전 진입을 피하는 것이 합리적이다.|The gun battle is near. With your report sent, it makes sense to stay out of the melee.|水上戦が近づく。接触報告を終えたなら、不要な混戦を避けるのが賢明だ。
+항모전의 승패를 직접 결정하지 않는다. 전투 후 대형 편대에서 떨어져 나온 고가치 접촉을 추적한다.|You don't decide the carrier battle. Follow valuable ships that drop out of formation afterwards.|空母戦の勝敗を直接決めはしない。戦闘後に隊形から外れた高価値の接触を追う。
+항공전 피해로 일부 함정이 편대에서 떨어진다. 잠수함의 공격기회는 이 틈에서 생긴다.|Air damage is making ships fall out of formation. Your chance comes in that gap.|航空戦の被害で一部の艦が隊形から外れる。潜水艦の攻撃機会はこの隙に生まれる。
+호위대가 손상함 주변으로 모인다. 공격했다면 오래 남지 않는 편이 좋다.|Escorts are gathering round the damaged ship. If you've attacked, don't linger.|護衛隊が損傷艦の周りに集まる。攻撃したなら長居しない方がよい。
+한 번의 결전이 아니라 여러 차례 접근하는 세력을 계속 찾아 보고하고, 기회가 생기면 수송·전투함을 차단한다.|Not one decisive battle but repeated approaches. Keep finding and reporting them, and strike transports or warships when you can.|一度の決戦ではなく、何度も接近する勢力を見つけて報告し続け、機会があれば輸送船や戦闘艦を遮断する。
+밤에는 수상함이, 낮에는 항공위협이 전장을 지배한다. 잠수함은 접촉축을 바꿔야 한다.|Surface ships rule the night, aircraft the day. You must shift your line of contact.|夜は水上艦が、昼は航空脅威が戦場を支配する。潜水艦は接触軸を変えねばならない。
+증원·포격 작전이 끝물로 들어간다. 누적 보고와 차단 성과를 보존한 채 이탈한다.|The operation is winding down. Withdraw with your reports and results intact.|増援・砲撃作戦が終盤に入る。報告と遮断の成果を保ったまま離脱する。
+빠른 표적을 오래 추격하는 임무가 아니다. 먼저 자리를 잡고 짧은 시간 안에 해법과 공격 여부를 결정한다.|This is no long chase after fast targets. Get into position first, then settle the solution and the attack within a short time.|速い目標を長く追う任務ではない。先に位置につき、短時間で諸元と攻撃の可否を決める。
+고속 보급대가 공격구역을 빠르게 통과한다. 해법이 늦으면 기회는 사라진다.|The fast supply force is racing through. Be slow with the solution and the chance is gone.|高速補給隊が攻撃区域を素早く通過する。諸元が遅れれば機会は消える。
+표적군이 이탈 단계로 들어간다. 더 따라붙기보다 반격을 피하는 것이 중요해진다.|The targets are leaving. Avoiding a counter-attack now matters more than keeping up.|目標群が離脱に入る。追い続けるより反撃を避けることが重要になる。
+실제 잠수함 전과는 역사적 기회일 뿐 의무 목표가 아니다. 항모군을 찾아 보고하고, 가능한 경우에만 고가치 표적을 공격한다.|What submarines achieved here is a historical possibility, not a required goal. Find and report the carriers, and attack a high-value target only if you can.|実際の潜水艦の戦果は歴史的な可能性であって必須目標ではない。空母群を見つけて報告し、可能なときだけ高価値目標を攻撃する。
+대규모 항공전은 독립적으로 진행된다. 잠수함은 호위망 바깥에서 접촉을 유지한다.|The great air battle runs its own course. Hold contact from outside the screen.|大規模な航空戦は独自に進む。潜水艦は護衛網の外で接触を維持する。
+항모군의 대형이 흐트러진다. 얻은 기회가 있다면 단 한 번의 제대로 된 공격이면 충분하다.|The carriers' formation is loosening. If you have your chance, one proper attack is enough.|空母群の隊形が乱れる。機会を得たなら、一度のまともな攻撃で十分だ。
+좁은 수로에서 대형 함대를 먼저 찾아 보고한 뒤, 호위망 사이에서 가능한 표적을 공격한다.|Find and report the great fleet in the narrow passage first, then attack what you can reach between the escorts.|狭い水道で大艦隊を先に見つけて報告し、護衛網の間から可能な目標を攻撃する。
+중앙함대가 좁은 통로를 통과한다. 보고가 늦으면 정보 가치가 급격히 떨어진다.|The Center Force is passing through the narrows. A late report is worth far less.|中央艦隊が狭い水路を通過する。報告が遅れると情報の価値は急落する。
+함대가 통로를 벗어나며 호위대가 공격축을 압박한다. 공격 후 이탈이 핵심이다.|As the fleet clears the passage, the escorts press your line of attack. Strike, then get away.|艦隊が水路を抜け、護衛隊が攻撃軸を圧迫する。攻撃後の離脱が要だ。
+대함대 전체를 상대하지 않는다. 공습과 전투에서 떨어져 나온 접촉을 추적해 기회공격한다.|You don't take on the whole fleet. Follow ships separated by air attack and battle, and strike if you can.|大艦隊全体は相手にしない。空襲と戦闘で外れた接触を追い、機会があれば攻撃する。
+전황 변화로 일부 함정이 주력대형에서 이탈한다. 잠수함은 그 틈을 노린다.|Some ships are leaving the main formation. Look for that gap.|戦況の変化で一部の艦が主力隊形から外れる。潜水艦はその隙を狙う。
+호위가 재편되고 있다. 손상함을 따라가더라도 자기 이탈로를 잃어서는 안 된다.|The escorts are regrouping. Follow the damaged ship if you like, but don't lose your way out.|護衛が再編中だ。損傷艦を追うにしても自分の離脱路を失ってはならない。
+격침보다 보고 시간이 중요하다. 예상하지 못한 방향의 주력 접촉을 확보해 즉시 알리고 생환한다.|The time of your report matters more than a sinking. Contact the main force where no one expects it, report at once, and get home.|撃沈より報告の時刻が重要だ。予想外の方向の主力を捉え、すぐ知らせて生還する。
+전황이 급변한다. 완벽한 분류를 기다리기보다 존재와 침로를 먼저 알릴 가치가 크다.|Things are moving fast. Better to report their presence and course now than to wait for a perfect classification.|戦況が急変する。完璧な分類を待つより、存在と針路を先に知らせる価値が大きい。
+접촉보고가 전달됐다면 임무의 핵심은 달성됐다. 추가 공격은 위험을 감수한 선택이다.|If your report got through, the core of the mission is done. A further attack is a risk you choose.|接触報告が届いたなら任務の核心は達成された。追加攻撃は危険を承知の選択だ。
+연안 경계가 서서히 강화된다. 불필요한 교전은 임무와 맞지 않는다.|Coastal defences are slowly tightening. Needless fighting doesn't fit the mission.|沿岸の警戒が徐々に強まる。不要な交戦は任務に合わない。
+지정 임무시간이 지나간다. 흔적을 남기지 않고 외해로 빠지는 단계다.|The set time is passing. Now slip out to sea without leaving a trace.|指定の任務時間が過ぎる。痕跡を残さず外海へ抜ける段階だ。
+해안 초계가 접근축을 훑는다. 수상에서 오래 머물수록 위험이 커진다.|Coastal patrols are sweeping your approach. The longer you stay surfaced, the greater the danger.|沿岸哨戒が接近軸を捜索する。水上に長くいるほど危険が増す。
+연안 임무 단계가 종료된다. 외해로 이탈해 추적을 끊어야 한다.|The coastal phase is over. Head out to sea and shake off pursuit.|沿岸任務の段階が終わる。外海へ離脱し追跡を断て。
+지원 작전의 시간창이 열려 있다. 위치를 유지하는 것이 공격보다 중요하다.|The support window is open. Holding station matters more than attacking.|支援作戦の時間枠が開いている。攻撃より位置の維持が重要だ。
+지원 시간창이 닫힌다. 임무가 끝났다면 즉시 안전한 이탈로 전환한다.|The support window is closing. If your task is done, withdraw safely at once.|支援の時間枠が閉じる。任務が終わったなら直ちに安全な離脱へ移れ。
+기상과 연안 경계 사이에서 지원 시간창을 유지한다.|Hold the support window between the weather and the coastal patrols.|気象と沿岸警戒の間で支援の時間枠を保つ。
+항공지원 단계가 종료된다. 회수 이후 외해로 이탈하는 상황을 가정한다.|The air-support phase ends. Assume the aircraft is recovered and head out to sea.|航空支援の段階が終わる。回収後に外海へ離脱する状況を想定する。
+연안 교통이 흩어져 있어 접촉 하나의 가치가 크다. 분류 뒤 공격 여부를 결정한다.|Coastal traffic is sparse, so each contact counts. Classify it, then decide whether to attack.|沿岸の交通はまばらで、一つの接触の価値が大きい。分類してから攻撃するか決める。
+초계 시간이 길어질수록 연료·위치 노출의 부담이 커진다. 성과가 있다면 귀환 판단이 필요하다.|The longer the patrol, the heavier the cost in fuel and exposure. With results in hand, consider going home.|哨戒が長引くほど燃料と位置露見の負担が増す。成果があるなら帰還の判断が必要だ。
+역사전|Historical battle|歴史戦
+역사전 검증 모드|Historical battle test mode|歴史戦検証モード
+역사전 주임무 미완료 — @|Main goals not completed — @1|歴史戦の主任務未完了・@1
+무전 송신 중입니다 — 송신을 끝내거나 취소한 뒤 이탈하십시오.|Transmitting — finish or cancel before withdrawing.|無電発信中です。終えるか取り消してから離脱してください。
+무전 송신 중단|Transmission broken off|無電発信中断
+접촉보고 송신 완료 · @ · 장시간 송신은 방향탐지 위험을 남깁니다.|Contact report sent · @1 · long transmissions risk DF.|接触報告発信完了・@1・長時間の発信は方位探知の危険を残します。
+접촉보고는 이미 송신했습니다.|The contact report has already been sent.|接触報告は既に発信しました。
+무전 송신을 취소했습니다. 이미 나간 전파는 방향탐지에 잡힐 수 있습니다.|Transmission cancelled. What already went out may be picked up by DF.|無電発信を取り消しました。既に出た電波は方位探知に捉えられることがあります。
+보고할 접촉이 없습니다. 먼저 접촉을 확립하십시오.|No contact to report. Make contact first.|報告する接触がありません。まず接触を確立してください。
+무전 송신 불가 — 안테나를 쓰려면 부상해야 합니다.|Can't transmit — the antenna needs us surfaced.|無電発信不可・アンテナを使うには浮上が必要です。
+무전 송신 시작 · #초 · 송신 중에는 방향탐지 위험이 있습니다.|Transmitting · @1 s · DF risk while sending.|無電発信開始・@1秒・発信中は方位探知の危険があります。
+보고완료|reported|報告済
+무전 송신 중단 — 잠항하여 안테나가 물에 잠겼습니다.|Transmission broken off — we dived and the antenna went under.|無電発信中断・潜航でアンテナが水没しました。
+메인 화면 환경음, 클릭 삑, 출항·입항 전환음, 전략항해 추진음, 상태·무전·승조원 생활 효과음을 작게 냅니다.|Quiet ambience on the main screen, click beeps, sailing and homecoming sounds, engine noise on the chart, and small sounds of radio and crew life.|メイン画面の環境音、クリック音、出入港の音、航海中の機関音、無電や乗員の生活音を小さく鳴らします。
+연출 / Effects|Effects|演出
+화면 스킨 / Skin|Skin|画面スキン
+한국어|한국어 (Korean)|한국어（韓国語）
+화면·단추·설정이 한국어로 나옵니다.|Screens, buttons and settings in Korean.|画面・ボタン・設定が韓国語で表示されます。
+자동임무가 접근 방법을 정하기 전에 함장에게 묻습니다. 답할 동안 시계가 섭니다.|Auto mission asks the captain before choosing how to approach. The clock stops while you answer.|自動任務が接近方法を決める前に艦長へ尋ねます。答える間は時計が止まります。
+자동임무가 스스로 정합니다. 예전과 같습니다.|Auto mission decides by itself, as before.|自動任務が自分で決めます。従来と同じです。
+구름·해·별·파도가 방위에 붙어 돌고, 배율을 올리면 같이 커집니다. 거친 바다에선 잠망경이 물을 뒤집어씁니다. 느린 기기에선 「기본」.|Clouds, sun, stars and waves turn with the bearing and grow with magnification. In rough seas the periscope is washed over. On slow devices use “Standard”.|雲・太陽・星・波が方位に合わせて回り、倍率を上げると一緒に大きくなります。荒れた海では潜望鏡が水をかぶります。遅い端末では「標準」を。
+3D 그림이 있는 함종만 바뀝니다. 느린 기기에선 「저사양」.|Only ships with 3D models change. On slow devices use “Low spec”.|3D画像のある艦種だけ変わります。遅い端末では「低スペック」を。
+지금까지 — #시간 #분 작전 · 출격 #회(생환 #) · 격침 #척 #톤|So far — @1 h @2 min of operations · @3 sorties (@4 returned) · @5 sunk, @6 t|これまで・@1時間@2分の作戦・出撃@3回（生還@4）・撃沈@5隻@6トン
+결과 한 장 이미지의 마지막 칸에 들어갑니다. 사진은 이 기기에만 저장됩니다.|Appears in the last panel of the result image. The photo is stored only on this device.|結果画像の最後の枠に入ります。写真はこの端末にのみ保存されます。
+채색 — 도장·명암·물결|Painted — camouflage, shading, waves|彩色・塗装・陰影・波
+나라와 바다에 맞는 그 시절 도장으로 칠합니다. 멀수록 수평선 빛에 녹고, 밤에는 검은 실루엣이 됩니다.|Painted in the schemes of the time for each navy and sea. Farther ships melt into the horizon light; at night they become black silhouettes.|国と海に合った当時の塗装で塗ります。遠いほど水平線の光に溶け、夜は黒いシルエットになります。
+승조원 음성을 사용하지 않습니다.|Crew voices are off.|乗員音声を使用しません。
+자리 소리|Station sound|持ち場の音
+맨 목소리|Plain voice|素の声
+부장·항해사는 발령소 안 육성, 청음수·어뢰실·기관실·손상통제는 함내 전화로 들립니다.|The exec and navigator speak in the control room; hydrophone, torpedo room, engine room and damage control come over the boat's telephone.|副長・航海士は発令所の肉声、聴音員・魚雷室・機関室・応急は艦内電話で聞こえます。
+모든 승조원이 효과 없는 맨 목소리로 말합니다.|All crew speak without effects.|全乗員が効果なしの素の声で話します。
+웹판 또는 TTS 브리지가 없는 APK입니다. 게임은 텍스트 전용으로 정상 작동합니다.|This is the web version or an APK without the speech bridge. The game works normally with text only.|ウェブ版またはTTSブリッジのないAPKです。ゲームはテキストのみで正常に動作します。
+상황 발화는 표시된 보고의 중요도와 자함 상태만 보고 자동 선택합니다. 목소리 자체는 유지하고 발화 속도·음량·문장 뒤 휴지를 조절합니다.|Delivery is chosen from the importance of the report and the state of the boat. The voice stays the same; speed, volume and pauses change.|話し方は報告の重要度と自艦の状態だけで自動選択します。声はそのままで、速さ・音量・文末の間を調整します。
+평시 시험|Test: calm|平時テスト
+경계 시험|Test: alert|警戒テスト
+긴급 시험|Test: urgent|緊急テスト
+피로·손상 시험|Test: tired, damaged|疲労・損傷テスト
+음성 직접 조율|Tune the voices|音声の調整
+역할별 목소리 · 속도 · 음높이 · 분위기|voice, speed, pitch and mood by role|役割別の声・速さ・高さ・雰囲気
+보고·지휘|reports, command|報告・指揮
+침로·심도|course, depth|針路・深度
+기관·전지|engines, battery|機関・電池
+침수·화재|flooding, fire|浸水・火災
+모든 승조원|All crew|全乗員
+상황 연기|Expression|状況に応じた演技
+문장 쉼|Pauses|文の間
+▶ 로 들어 봅니다. 목소리를 바꾸면 바로 한 번 읽습니다.|Press ▶ to listen. Changing a voice plays it once.|▶で試聴します。声を変えるとすぐ一度読みます。
+설정은 저장됩니다. 들어 보기는 음성팩이 준비된 APK 에서만 됩니다.|Settings are saved. Listening works only in an APK with the voice pack ready.|設定は保存されます。試聴は音声パックが準備されたAPKでのみ可能です。
+설정은 저장됩니다. 들어 보기는 음성팩이 준비된 APK 에서만 됩니다. 음높이는 새 APK(v6.30.1 이후)가 필요합니다.|Settings are saved. Listening works only in an APK with the voice pack ready. Pitch needs a newer APK (v6.30.1 or later).|設定は保存されます。試聴は音声パックが準備されたAPKでのみ可能です。高さの調整には新しいAPK（v6.30.1以降）が必要です。
+음높이는 새 APK(v6.30.1 이후)가 필요합니다.|Pitch needs a newer APK (v6.30.1 or later).|高さの調整には新しいAPK（v6.30.1以降）が必要です。
+AI 합성 음성 고지|Notice on AI speech|AI合成音声のお知らせ
+이 기능의 승조원 음성은 기기에서 인공지능 음성합성으로 생성됩니다. 실제 사람의 녹음이 아닙니다.|These crew voices are generated on the device by AI speech synthesis. They are not recordings of real people.|この機能の乗員音声は端末上のAI音声合成で生成されます。実在の人の録音ではありません。
+제목 화면 배경 사진|Title screen photo|タイトル画面の背景写真
+독일 잠수함 UB-110 발령실, 1918 (Swan Hunter 소장 앨범, Frank & Sons 촬영). 출처: Tyne & Wear Archives & Museums (Flickr The Commons · 알려진 저작권 제한 없음). 잘라내기·흑백·대비 조정 후 게임에서 붉게 비춘다.|Control room of the German submarine UB-110, 1918 (album held by Swan Hunter, photographed by Frank & Sons). Source: Tyne & Wear Archives & Museums (Flickr The Commons · no known copyright restrictions). Cropped, turned black-and-white, contrast adjusted, and lit red in the game.|独潜水艦UB-110発令所、1918年（Swan Hunter所蔵アルバム、Frank & Sons撮影）。出典：Tyne & Wear Archives & Museums（Flickr The Commons・既知の著作権制限なし）。切り抜き・白黒化・コントラスト調整の後、ゲーム内で赤く照らしています。
+원 모델: Supertone Inc. ·|Original model: Supertone Inc. ·|原モデル：Supertone Inc. ・
+모델 가중치: BigScience OpenRAIL-M · 엔진/예제 코드: MIT License.|Model weights: BigScience OpenRAIL-M · engine/example code: MIT License.|モデルの重み：BigScience OpenRAIL-M・エンジン／サンプルコード：MIT License。
+이 음성 기능을 쓰는 사람은 OpenRAIL-M 의 이용 제한(부속서 A)을 따릅니다 — 예: 동의 없는 사칭, 기계 생성임을 숨기는 사용, 괴롭힘·명예훼손 금지.|Anyone using this voice feature must follow the OpenRAIL-M use restrictions (Attachment A): for example, no impersonation without consent, no hiding that speech is machine-generated, no harassment or defamation.|この音声機能の利用者はOpenRAIL-Mの利用制限（付属書A）に従います。例：同意のないなりすまし、機械生成であることを隠す使用、嫌がらせ・名誉毀損の禁止。
+게임은 기본 목소리(M1~M5) 중 고르기, 합성 속도·음량·쉼, 합성 뒤 재표본화로 음높이만 바꿉니다. 모델 가중치는 바꾸거나 학습시키지 않습니다.|The game only selects among the built-in voices (M1–M5), sets speed, volume and pauses, and changes pitch by resampling afterwards. The model weights are neither changed nor trained.|ゲームは基本の声（M1〜M5）の選択、合成速度・音量・間、合成後のリサンプリングによる高さの変更のみを行います。モデルの重みは変更も学習もしません。
+Android CPU 호환 FP32 음성팩|FP32 voice pack for Android CPUs|Android CPU対応FP32音声パック
+런타임 배포:|Runtime from:|ランタイム配布：
+모델 배포: Supertone 공식|Model from: Supertone official|モデル配布：Supertone公式
+고정 revision의 FP32 ONNX를 ETERNAL PATROL GitHub Actions가 검증한 뒤 그대로 자체 Release에 미러링합니다. 모델 변환은 하지 않으며 원 OpenRAIL-M 조건을 그대로 유지합니다.|ETERNAL PATROL's GitHub Actions verifies a fixed revision of the FP32 ONNX model and mirrors it unchanged in its own Release. The model is not converted, and the original OpenRAIL-M terms still apply.|固定リビジョンのFP32 ONNXをETERNAL PATROLのGitHub Actionsが検証し、そのまま自身のReleaseにミラーします。モデルは変換せず、元のOpenRAIL-Mの条件をそのまま維持します。
+게임 사용자는 제3자 저장소에 직접 연결하지 않고 ETERNAL PATROL의 Release에서 고정된 음성팩을 받습니다. 음성팩 ZIP은 설치 전에 SHA-256으로 검증합니다. 모델 자체는 APK/HTML에 내장하지 않습니다. 원본·파생 출처와 라이선스 전문은 음성팩과 Android 패키지의 THIRD_PARTY_NOTICES에 함께 제공합니다.|Players download the fixed voice pack from ETERNAL PATROL's Release, not from third-party stores. The ZIP is checked by SHA-256 before installation. The model itself is not embedded in the APK or HTML. Sources and full licences are in THIRD_PARTY_NOTICES in the voice pack and the Android package.|利用者は第三者の保管先に直接接続せず、ETERNAL PATROLのReleaseから固定された音声パックを受け取ります。音声パックのZIPはインストール前にSHA-256で検証します。モデル自体はAPK／HTMLに内蔵しません。原典・派生元とライセンス全文は音声パックとAndroidパッケージのTHIRD_PARTY_NOTICESに含まれます。
+Supertonic 코드 · MIT License|Supertonic code · MIT License|Supertonicコード・MIT License
+MIT 전문 보기|View the MIT licence|MIT全文を見る
+Microsoft Corporation · MIT License · Supertonic ONNX 모델을 휴대폰에서 실행하는 추론 런타임입니다.|Microsoft Corporation · MIT License · the runtime that runs the Supertonic ONNX model on the phone.|Microsoft Corporation・MIT License・Supertonic ONNXモデルを携帯端末で実行する推論ランタイムです。
+Microsoft MIT 전문 보기|View the Microsoft MIT licence|Microsoft MIT全文を見る
+ONNX Runtime의 공식|ONNX Runtime's official|ONNX Runtimeの公式
+는 APK 빌드 시 Microsoft의 v1.29.0 소스에서 받아| is taken from Microsoft's v1.29.0 source when the APK is built and placed in|はAPKビルド時にMicrosoftのv1.29.0ソースから取得し
+에 함께 포함합니다.|.|に同梱します。
+이 기능은 기본 제공 M1~M5 음색만 사용하며 실제 인물의 목소리를 복제하지 않습니다.|This feature uses only the built-in M1–M5 voices and does not clone any real person's voice.|この機能は標準のM1〜M5の声のみを使用し、実在の人物の声を複製しません。
+소리 확인 — 두 번의 신호음이 들리면 정상입니다.|Sound check — if you hear two beeps, it works.|音の確認・信号音が二回聞こえれば正常です。
+폭발·연기만 — 렌즈의 물·오로라·지도 불빛·격침 표시를 끕니다. 폰이 뜨거울 때.|Explosions and smoke only — no water on the lens, aurora, map lights or sinking marks. For when the phone runs hot.|爆発・煙のみ・レンズの水・オーロラ・地図の灯・撃沈表示を切ります。端末が熱いときに。
+입자를 더 많이 — 파편·연기·조명탄이 늘어납니다. 최신 폰 권장.|More particles — more debris, smoke and star shells. For recent phones.|粒子を増やす・破片・煙・照明弾が増えます。新しい端末向け。
+P0·P1 중요 전술 보고만 음성으로 읽습니다.|Reads aloud only important tactical reports (P0, P1).|重要な戦術報告（P0・P1）だけを音声で読みます。
+역할이 있는 P0·P1·P2 전술 보고를 모두 읽습니다.|Reads aloud all tactical reports with a speaker (P0, P1, P2).|役割のある戦術報告（P0・P1・P2）をすべて読みます。
+잠망경 시야에 표적이 들어오면 시계를 ×1 로 세우고 확인을 청합니다. 확인하면 고르던 배율로 돌아갑니다.|When a target enters the periscope view the clock drops to ×1 and asks you to look. Confirm, and it returns to your speed.|目標が潜望鏡の視野に入ると時計を×1にして確認を求めます。確認すると元の倍率に戻ります。
+세우지 않습니다. 높은 배속에서는 관측 기회를 놓칠 수 있습니다.|The clock won't drop. At high speed you may miss a chance to observe.|止めません。高倍速では観測機会を逃すことがあります。
+마지막 자동저장 · @|Last autosave · @1|最後の自動保存・@1
+자동저장 대기|autosave waiting|自動保存待機
+주기|interval|周期
+30초 주기|every 30 s|30秒周期
+화면 숨김|screen hidden|画面非表示
+앱 종료|app closed|アプリ終了
+종료 직전|just before closing|終了直前
+승조원 음성 오류 · @|Crew voice error · @1|乗員音声エラー・@1
+ETERNAL PATROL 음성팩 목록 확인 중…|Checking the voice pack list…|音声パック一覧を確認中…
+ETERNAL PATROL 음성팩 SHA-256 검증 중…|Verifying the voice pack (SHA-256)…|音声パックをSHA-256で検証中…
+ETERNAL PATROL 음성팩 설치 중…|Installing the voice pack…|音声パックをインストール中…
+ETERNAL PATROL 음성팩 다운로드 중 · #%|Downloading the voice pack · @1%|音声パックをダウンロード中・@1%
+음성 엔진 초기화 중… 첫 실행은 모델을 메모리에 올리느라 시간이 걸릴 수 있습니다.|Starting the speech engine… the first run may take a while to load the model.|音声エンジンを初期化中…初回はモデルの読み込みに時間がかかることがあります。
+승조원 음성 대기 중…|Crew voice waiting…|乗員音声 待機中…
+승조원 음성 합성 중…|Generating crew voice…|乗員音声 合成中…
+승조원 음성 재생 중…|Playing crew voice…|乗員音声 再生中…
+Supertonic 3 FP32 음성팩 준비됨 · @|Supertonic 3 FP32 voice pack ready · @1|Supertonic 3 FP32音声パック準備完了・@1
+ETERNAL PATROL Release 배포|from ETERNAL PATROL Release|ETERNAL PATROL Release配布
+Android CPU 온디바이스 합성|on-device synthesis, Android CPU|Android CPUで端末内合成
+최근 @|last: @1|最近 @1
+최근 합성 #초|last synthesis @1 s|最近の合成@1秒
+선택 음성팩 미설치 · 약 #MB 추가 저장공간이 필요합니다.|Optional voice pack not installed · needs about @1 MB more storage.|任意の音声パックは未インストール・約@1MBの空き容量が必要です。
+엔진 로드 중…|loading engine…|エンジン読込中…
+합성 중…|generating…|合成中…
+재생 중…|playing…|再生中…
+업데이트를 확인하는 중…|Checking for updates…|更新を確認中…
+지금이 최신입니다 — v@|You have the latest — v@1|最新です・v@1
+새 버전|A new version|新しいバージョン
+새로 불러오기|Reload|再読み込み
+확인하지 못했습니다 — 인터넷 연결을 확인해 주세요.|Couldn't check — please check your internet connection.|確認できませんでした。インターネット接続をご確認ください。
+저장된 전역이 없습니다.|No saved campaign.|保存された戦役がありません。
+접근 명령 접수 — 물 위로 앞지릅니다.|Approach order received — overtaking on the surface.|接近命令了解・水上で先回りします。
+접근 명령 접수 — 잠항 매복으로 붙습니다.|Approach order received — closing submerged for an ambush.|接近命令了解・潜航待ち伏せで詰めます。
+접근 명령 접수 — 수상 돌입을 준비합니다.|Approach order received — preparing a surface charge.|接近命令了解・水上突入を準備します。
+접근 명령 접수 — 이 접촉을 보냅니다.|Approach order received — letting this contact go.|接近命令了解・この接触を見送ります。
+접근 명령을 접수했습니다.|Approach order received.|接近命令を了解しました。
+자동무장 @|auto-arm @1|自動武装 @1
+교리 @|doctrine @1|教理 @1
+표적 @|target @1|目標 @1
+자동무장이 켜져 있습니다 — 해법이 서면 승인 없이 발사합니다.|Auto-arm is on — we fire without asking once the solution is ready.|自動武装が有効です。諸元が立てば承認なしで発射します。
+@ · 방위 #° · @ — 어떻게 붙겠습니까?|@1 · bearing @2° · @3 — how shall we close?|@1・方位@2°・@3 どう接近しますか？
+수상 #노트로 진로를 앞지른다 — 빠르지만 눈과 레이더에 드러난다|Get ahead on the surface at @1 kn — fast, but open to eyes and radar|水上@1ノットで先回り・速いが目とレーダーに晒される
+지금은 호위가 가까워 바로 못 올라간다 — 먼저 벌린 뒤 수상 #노트로 앞지른다|Escorts too close to surface now — open first, then overtake at @1 kn|今は護衛が近く浮上できない・離れてから水上@1ノットで先回り
+잠항 #노트로 붙는다 — 안전하지만 선단이 멀리 지나갈 수 있다|Close submerged at @1 kn — safe, but the convoy may pass far off|潜航@1ノットで詰める・安全だが船団が遠くを過ぎることがある
+수상 #노트로 호위망 안까지 들어간다 — 함교에서 사방이 보이고 해법이 빨리 선다. 대신 포탄 한 발이면 잠항을 못 한다. 어둠 #%.|Go inside the screen surfaced at @1 kn — you see all round from the bridge and get a solution fast. But a single shell can stop us diving. Darkness @2%.|水上@1ノットで護衛網の中まで入る・艦橋から四方が見え諸元が早く立つ。だが砲弾一発で潜航できなくなる。暗さ@2%。
+일제사격 계획 · @ · 총 #문 — 공격을 승인하시겠습니까?|Salvo plan · @1 · @2 tubes — approve the attack?|斉射計画・@1・計@2門 攻撃を承認しますか？
+@ · 해법 #% · 거리 #m · #문 — 공격을 승인하시겠습니까?|@1 · solution @2% · range @3 m · @4 tubes — approve the attack?|@1・諸元@2%・距離@3m・@4門 攻撃を承認しますか？
+관전 모드 켬 — 해도에 진짜 위치가 겹쳐 보입니다|Spectator mode on — true positions overlaid on the chart|観戦モード入・海図に実際の位置が重なります
+관전 모드 끔|Spectator mode off|観戦モード切
+잠망경 수동 인계 — 관측원 AUTO를 해제했습니다.|You have the periscope — observer AUTO is off.|潜望鏡を手動へ・観測員AUTOを解除しました。
+이 배로는 그 깊이까지 갈 수 없습니다.|This boat can't go that deep.|この艦ではその深さまで行けません。
+포수가 갑판에 있습니다 — 먼저 함내로 불러들이십시오.|The gun crew is on deck — call them below first.|砲員が甲板にいます。先に艦内へ戻してください。
+현재 상위 명령이 심도 변경을 막고 있습니다.|A higher order is blocking the depth change.|上位の命令が深度変更を止めています。
+목표 심도|Ordered depth|目標深度
+@ #m 명령.|@1 @2 m ordered.|@1 @2mを命令。
+자동임무 중지 · @|Auto mission stopped · @1|自動任務停止・@1
+긴급명령 취소 · @|Emergency order cancelled · @1|緊急命令取消・@1
+잠망경 심도로 상승 — 관측 뒤 #m로 돌아갈 수 있습니다.|Coming to periscope depth — we can return to @1 m after a look.|潜望鏡深度へ上昇・観測後@1mへ戻れます。
+관측 후 잠항|Dive after a look|観測後に潜航
+현재 상태에서는 잠항 명령을 실행할 수 없습니다.|We can't dive in our present state.|現在の状態では潜航できません。
+잠항 명령 — #m.|Dive ordered — @1 m.|潜航命令・@1m。
+현 침로 #° · 심도 #m 유지.|Holding course @1° · depth @2 m.|現針路@1°・深度@2m維持。
+@ 명령을 실행할 수 없습니다.|Can't carry out: @1.|@1の命令を実行できません。
+@ 실행.|@1: done.|@1を実行。
+표적에 발사관을 먼저 배정하십시오.|Assign tubes to targets first.|先に目標へ発射管を割り当ててください。
+일제사격 — @|Salvo — @1|斉射・@1
+표적 접촉을 먼저 고르십시오.|Choose a target contact first.|先に目標の接触を選んでください。
+발사관을 고르십시오.|Choose a tube.|発射管を選んでください。
+#발 발사|@1 fired|@1本発射
+@ 계열|@1 type|@1系
+리버티선·일반 화물선|Liberty ship, general cargo|リバティ船・一般貨物船
+2 마스트 · 중앙 상부구조 · 화물 붐|two masts · superstructure amidships · cargo booms|2本マスト・中央上部構造・荷役ブーム
+긴 갑판 · 적은 상부구조 · 선미 쪽 함교|long deck · little superstructure · bridge aft|長い甲板・少ない上部構造・船尾寄りの船橋
+짧은 선체 · 단일 굴뚝 · 후방 폭뢰 공간|short hull · single funnel · depth charges aft|短い船体・単煙突・後部に爆雷
+길고 낮은 선체 · 2 연돌 · 함수·함미 포|long low hull · two funnels · guns fore and aft|長く低い船体・2本煙突・艦首艦尾に砲
+구축함보다 큰 선체 · 중형 포탑 · 정찰기 설비 가능|larger than a destroyer · medium turrets · may carry scout planes|駆逐艦より大きい船体・中型砲塔・偵察機設備の可能性
+큰 함교 · 무거운 포탑 · 정찰기/사출장치 가능|large bridge · heavy turrets · may have aircraft or catapult|大きな艦橋・重い砲塔・偵察機／射出機の可能性
+거대한 선체 · 탑형 함교 · 대구경 포탑|huge hull · tower bridge · large-calibre turrets|巨大な船体・塔型艦橋・大口径砲塔
+전장 비행갑판 · 우현 섬 구조물|full-length flight deck · island to starboard|全通飛行甲板・右舷に島型艦橋
+후미 작업갑판 · 크레인 · 사출기|working deck aft · crane · catapult|後部作業甲板・クレーン・射出機
+상선형 선체|merchant hull|商船型船体
+상부구조 여러 덩어리|superstructure in several blocks|上部構造が複数の塊
+갑판 배관|deck piping|甲板配管
+전장 비행갑판|full-length flight deck|全通飛行甲板
+함미 크레인|stern crane|艦尾クレーン
+사출기|catapult|射出機
+어뢰발사관|torpedo tubes|魚雷発射管
+접촉을 고르면 추정 함종의 실루엣과 대표 비교표가 나타납니다.|Choose a contact to see the silhouette of the estimated type and a comparison.|接触を選ぶと推定艦種のシルエットと比較表が出ます。
+위 카드에는 실제로 본 형태가, 아래에는 현재 판단한 후보 함형이 나타납니다.|The upper card shows what you actually saw; the lower one the type you now suspect.|上のカードは実際に見た形、下は現在判断している候補艦型です。
+아직 실루엣 판단을 내릴 만큼 근거가 없습니다. 청음을 더 쌓거나 잠망경으로 다시 보십시오.|Not enough evidence yet to judge the silhouette. Listen longer or look again through the periscope.|まだシルエットを判断する根拠が足りません。聴音を重ねるか潜望鏡で見直してください。
+굴뚝 수, 상부구조 위치, 비행갑판/크레인 여부 같은 항목이 하나씩 쌓이면 실루엣이 의미를 갖습니다.|The silhouette gains meaning as items add up: funnels, superstructure, flight deck or crane.|煙突の数、上部構造の位置、飛行甲板・クレーンの有無などが積み重なるとシルエットが意味を持ちます。
+대표 특징 — @|Typical features — @1|代表的特徴・@1
+참고 함형 — @|Reference types — @1|参考艦型・@1
+저장된 판단 — @|Saved judgement — @1|保存した判断・@1
+저장된 판단 —|Saved judgement —|保存した判断・
+대표 함형을 바탕으로 단순화한 클래스 실루엣|simplified class silhouette based on a typical ship|代表艦型をもとに簡略化したシルエット
+마지막 #초 전|last @1 s ago|最後は@1秒前
+청음+잠망경|sound + periscope|聴音＋潜望鏡
+오래된 정보|old information|古い情報
+새 증거가 이를 뒤집습니다|new evidence overturns it|新しい証拠がこれを覆します
+대분류 — @ 계열 #%|Broad class — @1 type @2%|大分類・@1系@2%
+군함|warship|軍艦
+근거가 없습니다. 청음을 계속하거나 잠망경으로 보십시오.|No evidence. Keep listening or use the periscope.|根拠がありません。聴音を続けるか潜望鏡で見てください。
+판단 경고|Caution|判断の警告
+가능한 원인 — @|Possible causes — @1|考えられる原因・@1
+권고: @|Advice: @1|勧告：@1
+(#초 전)|(@1 s ago)|（@1秒前）
+#초 전|@1 s ago|@1秒前
+#분 전|@1 min ago|@1分前
+축 회전수 #rpm — @ 프로펠러로 치면 약 #노트|Shaft @1 rpm — about @3 kn for a @2 propeller|軸回転@1rpm・@2の推進器なら約@3ノット
+추정 속력 약 #노트|estimated speed about @1 kn|推定速力 約@1ノット
+추정 속력 약 #노트 (소리로 잰 값)|estimated speed about @1 kn (by sound)|推定速力 約@1ノット（音で測定）
+(소리로 잰 값)|(by sound)|（音で測定）
+측면으로 보임|seen from the side|側面に見える
+거의 정면|almost head-on|ほぼ正面
+비스듬히 보임|seen at an angle|斜めに見える
+아직 아무것도 없습니다.|Nothing yet.|まだ何もありません。
+근거 — @|Evidence — @1|根拠・@1
+반대 근거 — @|Against — @1|反対の根拠・@1
+근거가 모이면 후보가 뜹니다.|Candidates appear as evidence builds.|根拠が集まると候補が出ます。
+가치|Value|価値
+예상 필요 어뢰 @ — @|torpedoes likely needed @1 — @2|必要魚雷の見込み @1・@2
+오인 가능성 #%. 확신이 낮아도 공격은 막지 않습니다.|Chance of error @1%. Low confidence won't stop you attacking.|誤認の可能性@1%。確信が低くても攻撃は止めません。
+정확한 함명은 이 자리에서 알 수 없습니다.|Her exact name can't be known from here.|正確な艦名はここではわかりません。
+잠겨 있습니다 —|Locked —|ロック中・
+근거리에서 측면|See her side at close range|近距離で側面
+으로 보고, 함종 확신이 높아야 열립니다.|with high confidence in the type to unlock.|を見て、艦種の確信が高いと開きます。
+판단 수정|Revised|判断を修正
+새 증거|new evidence|新しい証拠
+아직 저장한 판단이 없습니다.|No saved judgement yet.|まだ保存した判断がありません。
+이 항목은 불명|unknown|この項目は不明
+#개 선택|@1 chosen|@1個選択
+측면|side|側面
+정면/선수사선|head-on / bow angle|正面／艦首斜め
+정면·선수사선|head-on · bow angle|正面・艦首斜め
+사선|oblique|斜め
+접촉을 먼저 고르십시오.|Choose a contact first.|先に接触を選んでください。
+접촉을 먼저 고르십시오|choose a contact first|先に接触を選択
+판단 저장 — @|Judgement saved — @1|判断を保存・@1
+저장할 판단이 없습니다.|No judgement to save.|保存する判断がありません。
+잠망경으로 한 번 더 관측하십시오.|Take another look through the periscope.|潜望鏡でもう一度観測してください。
+교전 회피 — 침로 #°, 심도 #m 를 권합니다.|Avoid action — I suggest course @1°, depth @2 m.|交戦回避・針路@1°、深度@2mを勧めます。
+완벽한 지휘|Perfect command|完璧な指揮
+훈련 종료|Training over|訓練終了
+종료|End|終了
+@ — @ / 실제 @|@1 — @2 / actually @3|@1・@2／実際は@3
+판단 없음|no judgement|判断なし
+맞음|correct|正解
+오인|mistaken|誤認
+목표|Goal|目標
+배운 내용|What you learned|学んだこと
+결과|Result|結果
+접촉을 끊고 생환|broke contact and survived|接触を断って生還
+이탈 미완료|withdrawal not completed|離脱未完了
+목표 미달|goal not met|目標未達
+@ · 점수 배율 ×#|@1 · score multiplier ×@2|@1・得点倍率×@2
+실루엣 대조|Silhouette matching|シルエット照合
+잠망경에서 본 형태에 가장 닮은 것을 대십시오|match what you saw to the closest shape|潜望鏡で見た形に最も近いものを当ててください
+접촉을 고르면 여기에 본 형태와 후보가 나타납니다.|Choose a contact to see the observed shape and candidates here.|接触を選ぶとここに見た形と候補が出ます。
+아직 잠망경으로 본 형태가 없습니다. 형태 없이는 대조할 것이 없습니다.|Nothing seen through the periscope yet, so there is nothing to match.|まだ潜望鏡で見た形がありません。形がなければ照合できません。
+잠망경 관측으로|To the periscope|潜望鏡観測へ
+이번 관측에서 본 형태|Shape seen this time|今回の観測で見た形
+세부 #/5|detail @1/5|細部@1/5
+세부 @/5|detail @1/5|細部@1/5
+덩치와 선체 윤곽만 보입니다. 함교·굴뚝은 아직 없습니다. 좁히려면 접근하거나 배율을 올리십시오.|Only bulk and hull outline show; no bridge or funnels yet. Close in or raise the magnification.|大きさと船体の輪郭だけ見えます。艦橋・煙突はまだ不明。近づくか倍率を上げてください。
+함교 위치와 갑판 윤곽까지 보입니다. 굴뚝은 아직 갈리지 않습니다.|Bridge position and deck outline show. Funnels can't be told apart yet.|艦橋の位置と甲板の輪郭まで見えます。煙突はまだ分かれません。
+굴뚝과 마스트가 갈립니다. 포탑은 더 가까이 옆에서 봐야 합니다.|Funnels and masts are distinct. For turrets, get closer and to the side.|煙突とマストが分かれます。砲塔はもっと近く横から見る必要があります。
+포탑·갑판 구조물까지 보입니다.|Turrets and deck fittings show.|砲塔・甲板構造物まで見えます。
+크레인·사출기까지, 거의 확정 관측입니다.|Down to cranes and catapults: a near-certain observation.|クレーン・射出機まで見え、ほぼ確定の観測です。
+(관측 전이라 후보는 윤곽만 그렸습니다.)|(Not observed yet, so candidates are outlines only.)|（観測前のため候補は輪郭のみです。）
+이 거리에선 구분 불가|can't be told apart at this range|この距離では区別不可
+윤곽만|outline only|輪郭のみ
+뒤집힐 만큼 바뀌었습니다|changed enough to overturn it|覆るほど変わりました
+고른 형태가 청음·움직임 증거와 합쳐져 판단이 됩니다.|The shape you choose is combined with sound and movement into a judgement.|選んだ形が聴音・動きの証拠と合わさって判断になります。
+근거가 아직 없습니다.|No evidence yet.|まだ根拠がありません。
+후보를 대면 그 형태의 보이는 특징이 증거로 들어갑니다.|Matching a candidate enters its visible features as evidence.|候補を当てると、その形の見える特徴が証拠に入ります。
+대조 초기화|Reset matching|照合をリセット
+심도 명령|Depth order|深度命令
+기관 명령|Engine order|機関命令
+선택 접촉 쪽으로|Toward selected contact|選択接触の方へ
+반대로 돈다|Turn away|反対へ回る
+침로·심도 유지|Hold course and depth|針路・深度維持
+침로 칸을 좌우로 끌어도 돕니다.|You can also drag the course box left or right.|針路欄を左右に動かしても回ります。
+경로|Route|航路
+#해리|@1 nm|@1海里
+#노트로|at @1 kn|@1ノットで
+도착|arrive|到着
+(밤)|(night)|（夜）
+연료 약|fuel about|燃料 約
+소모 → 도착 때|used → on arrival|消費→到着時
+돌아갈 연료가 빠듯합니다|fuel for the return is tight|帰りの燃料がぎりぎりです
+아주 강함 — 곧 잡힌다|very strong — about to be caught|非常に強い・まもなく捕まる
+강해지고 있다|growing stronger|強くなっている
+강해지는 중|growing|増大中
+아주 강함|very strong|非常に強い
+레이더파 #°|radar @1°|レーダー波@1°
+잠항 중|submerged|潜航中
+레이더 없음|no radar|レーダーなし
+송신 중|transmitting|発信中
+SJ 레이더 정지|SJ radar off|SJレーダー停止
+측면 잡기|getting abeam|側面につく
+진로 유지|holding course|針路維持
+폭뢰 공격 중|under depth charges|爆雷攻撃中
+선체 손상|hull damage|船体損傷
+기관·심도 손상|engine or depth-control damage|機関・深度操縦の損傷
+교전을 놓아줍니다|letting the engagement go|交戦を見送ります
+접촉을 보고하고 초계로 돌아갑니다|reporting the contact and resuming patrol|接触を報告し哨戒に戻ります
+앞지를 수 없는 선단과는 싸우지 않습니다|we don't fight a convoy we can't get ahead of|先回りできない船団とは戦いません
+다음 배가 멀다 — 물러난다|the next ship is far — withdrawing|次の船が遠い・退く
+첫 어뢰가 곧 닿는다 — 물러난다|first torpedo is about to hit — withdrawing|最初の魚雷がまもなく届く・退く
+아직 눈으로 못 봤습니다|not sighted yet|まだ目視していません
+마지막 시각 관측 #초 전|last sighted @1 s ago|最後の目視は@1秒前
+필요한 산개폭 #m|spread needed @1 m|必要な散開幅@1m
+해법 신뢰도 @|solution confidence @1|諸元の信頼度@1
+@ (한계 #m)|@1 (limit @2 m)|@1（限度@2m）
+해법 @ 이상이고 산개가 오차를 덮으면 승인 단계로 갑니다|with a solution of @1 or better and a spread that covers the error, we ask for approval|諸元@1以上で散開が誤差を覆えば承認に進みます
+잠망경 노출도 @ — 곧 내려야 합니다|periscope exposure @1 — must lower it soon|潜望鏡露出度@1・まもなく下げねば
+추정거리 @|estimated range @1|推定距離@1
+— 추정거리 @|— estimated range @1|・推定距離@1
+자이로각 #°|gyro angle @1°|射角@1°
+해법 @|solution @1|諸元@1
+해법 품질|solution quality|諸元の質
+산개가 오차를 덮는 정도|how well the spread covers the error|散開が誤差を覆う度合い
+표적 가치|target value|目標の価値
+표적 측면각|angle on the bow|目標の側面角
+탈출 경로|escape route|脱出路
+호위 근접|escort nearby|護衛接近
+노출 위험|risk of exposure|露見の危険
+쏠 수 있는 발 수|torpedoes available|撃てる本数
+발사 점수 # / 문턱 #|firing score @1 / threshold @2|発射点数@1／基準@2
+쏠 만한 발입니다|worth the shot|撃つ価値があります
+@ · 모자란 것은 @|@1 · lacking: @2|@1・不足は@2
+@ · 모자란 것은 @ — 자리를 바꿔도 나아지지 않습니다|@1 · lacking: @2 — moving won't help|@1・不足は@2・位置を変えても良くなりません
+아직 쏠 만하지 않습니다 — @|not worth firing yet — @1|まだ撃つ価値がありません・@1
+해법이 흐립니다.|The solution is poor.|諸元が曖昧です。
+잠시 더 봅니다.|Watching a little longer.|もう少し見ます。
+다음 배를 노립니다|going for the next ship|次の船を狙います
+아직 들키지 않았고 발사관에 어뢰가 남았습니다|still undetected, with torpedoes in the tubes|まだ見つかっておらず発射管に魚雷が残っています
+어뢰가 닿기 전에 옆 배의 거리와 침로를 잽니다|measuring the next ship before the torpedoes arrive|魚雷が届く前に隣の船の距離と針路を測ります
+아직 들키지 않았다 — @|still undetected — @1|まだ見つかっていない・@1
+#번째 공격|attack no. @1|@1回目の攻撃
+자동임무 — @ 바닥을 이용해 착저 은폐를 시도합니다.|Auto mission — trying to hide on the @1 bottom.|自動任務・@1の海底に着底して隠れます。
+마지막으로 잡힌 자리에서 거리를 벌고 있습니다|opening from where we were last held|最後に捕まった位置から離れています
+@ 바닥에 착저해 숨습니다|hiding on the @1 bottom|@1の海底に着底して隠れます
+수온약층 아래에서 소리를 죽이고 있습니다|keeping silent below the layer|水温躍層の下で音を殺しています
+끊겼는지 확인하고 있습니다|checking whether they've lost us|振り切ったか確認中です
+어뢰를 다 썼습니다|torpedoes gone|魚雷を使い切りました
+배가 크게 상했습니다|the boat is badly damaged|艦が大きく損傷しました
+공격 #번 — 교리(@)의 한도입니다|@1 attacks — the limit of our doctrine (@2)|攻撃@1回・教理（@2）の限度です
+네 번 붙어 보았지만 자리가 나지 않습니다|four approaches and still no position|四回詰めましたが位置が取れません
+더 칠 것이 없습니다|nothing left to attack|もう狙うものがありません
+여러 척|several ships|複数隻
+다수|many ships|多数
+@ 여러 척|@1 several ships|@1 複数隻
+@ 다수|@1 many ships|@1 多数
+#m ↓약층|@1m ↓layer|@1m ↓躍層
+#m ↑약층|@1m ↑layer|@1m ↑躍層
 `;
   const TX = new Map(), TR = [];
   for (const line of TPL.split('\n').flatMap(z => z.indexOf('**') >= 0 ? [z, z.replace(/\*\*/g, '')] : [z])) {      /* v7.16 — 굵은 글씨 표시(**)를 뗀 꼴로 쓰는 자리도 있다 */
