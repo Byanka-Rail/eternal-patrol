@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.6.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.6.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.7.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.7.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -29343,6 +29343,7 @@ window.Lang = (function () {
     for (const k in table) if (table[k]) PACK[id][k] = table[k];
   }
 
+  let busyLive = false;
   function t(s) {
     if (cur === 'ko' || s == null) return s;
     /* 열쇠는 **공백을 고른 뒤**의 문장이다. 마크업 안의 줄바꿈과 들여쓰기까지
@@ -29354,6 +29355,8 @@ window.Lang = (function () {
     const a = String(s).match(/^\s*/)[0], b = String(s).match(/\s*$/)[0];
     if (v != null) return a + v + b;
     /* 숫자·접촉번호가 붙은 동적 UI는 긴 구절 부분치환으로 한 번 더 시도한다. */
+    const sh = k.match(/^(\d+)발 \/ (\d+)발 명중$/);
+    if (sh) return a + (cur === 'en' ? sh[1] + ' fired / ' + sh[2] + ' hit' : sh[1] + '本発射／' + sh[2] + '本命中') + b;
     let out = k;
     const list = FRAG[cur] || [];
     for (const pair of list) if (out.indexOf(pair[0]) >= 0) out = out.split(pair[0]).join(pair[1]);
@@ -29372,7 +29375,10 @@ window.Lang = (function () {
     }
     /* 일부 단어만 바뀌고 한국어가 남으면 원문 전체를 유지한다.
        `Focused listening 집중` 같은 혼합문이 생기는 것을 막는다. */
-    return out !== k && !HANGUL.test(out) ? a + out + b : s;
+    if (out !== k && !HANGUL.test(out)) return a + out + b;
+    /* v7.7 — 화면에 바로 적히는 전투 문장(교관 설명·끝난 까닭·정지 까닭·복기)도 보고와 같은 표로 옮긴다 */
+    if (window.LiveLang && !busyLive) { busyLive = true; try { const y = window.LiveLang.text(k); if (y !== k && !HANGUL.test(y)) return a + y + b; } finally { busyLive = false; } }
+    return s;
   }
 
   /* ── 훑기 ──
@@ -29390,15 +29396,15 @@ window.Lang = (function () {
     for (let n = w.nextNode(); n; n = w.nextNode()) list.push(n);
     for (const n of list) {
       const raw = n.nodeValue;
-      const src = n.__ko != null ? n.__ko : ((cur === 'ko' || HANGUL.test(raw || '')) ? raw : null);
+      const src = HANGUL.test(raw || '') ? raw : n.__ko != null ? n.__ko : cur === 'ko' ? raw : null;
       if (!src || !src.trim()) continue;
       const out = t(src);
       if (out !== n.nodeValue) { n.__ko = src; n.nodeValue = out; }
       else if (n.__ko == null && HANGUL.test(src)) n.__ko = src;
     }
     /* 속성 — 자리표시자와 설명 */
-    const ATTR = ['placeholder', 'title', 'aria-label'];
-    const els = r.querySelectorAll('[placeholder],[title],[aria-label]');
+    const ATTR = ['placeholder', 'title', 'aria-label', 'data-lab'];
+    const els = r.querySelectorAll('[placeholder],[title],[aria-label],[data-lab]');
     for (const el of els) for (const a of ATTR) {
       if (!el.hasAttribute(a)) continue;
       const mark = '__ko_' + a;
@@ -29427,11 +29433,11 @@ window.Lang = (function () {
       if (n.nodeType === 3) {
         if (n.parentNode && SKIP[n.parentNode.nodeName]) continue;
         const raw = n.nodeValue;
-        const src = n.__ko != null ? n.__ko : ((cur === 'ko' || HANGUL.test(raw || '')) ? raw : null);
+        const src = HANGUL.test(raw || '') ? raw : n.__ko != null ? n.__ko : cur === 'ko' ? raw : null;      /* 새로 적힌 한국어가 옛 원문보다 먼저다 */
         if (!src || !src.trim()) continue;
         const out = t(src);
         if (out !== raw) { n.__ko = src; n.nodeValue = out; }
-        else if (n.__ko == null && HANGUL.test(src)) n.__ko = src;
+        else if (HANGUL.test(src)) n.__ko = src;
       } else if (n.nodeType === 1) sweep(n);
     }
   }
@@ -29443,7 +29449,9 @@ window.Lang = (function () {
         if (r.type === 'characterData') queued.push(r.target);
         else for (const n of r.addedNodes) queued.push(n);
       }
-      if (!pend && queued.length) pend = requestAnimationFrame(flush);
+      /* v7.7 — 다음 프레임까지 미루지 않는다. 매 프레임 다시 적는 단추는 미루는 사이 도로 한국어로 덮여
+         번역이 있어도 늘 한국어로 보였다. 이 자리는 그리기 전이므로 바로 바꾸면 된다 */
+      if (queued.length) flush();
     });
     mo.observe(root || document.body, { childList: true, subtree: true, characterData: true });
   }
@@ -30813,10 +30821,869 @@ window.LiveLang = (function () {
     };
     return (table[lang] && table[lang][s]) || s;
   }
+  /* ══════════ v7.7 문장 틀 ══════════
+     한 줄에 「한국어|영어|일본어」. 한국어의 # 은 숫자, @ 는 아무 말(다시 옮긴다), 옮긴 글의 @1 @2 … 가 그 자리다.
+     새 보고를 쓰면 여기에 한 줄을 보탠다. 빠진 것은 tools/autobench/tr.js 가 여러 판을 돌려 찾아 준다. */
+  const TPL = `
+침로|Course|針路
+#발 / #발 명중|@1 fired / @2 hit|@1本／@2本命中
+@ · #t|@1 · @2 t|@1・@2t
+#% 상실 · 셀 떼어내기 #분 #초|@1% lost · cutting out cells @2 min @3 s|@1%喪失・電池切り離し@2分@3秒
+공기 계통 누설|Air line leak|空気系統の漏れ
+고속 함대유조선|fast fleet oiler|高速艦隊油槽船
+소형 연안 유조선|small coastal tanker|小型沿岸油槽船
+섬형 함교|island superstructure|アイランド型艦橋
+수리 #초|repair @1 s|修理@1秒
+수리 #분 #초|repair @1 min @2 s|修理@1分@2秒
+우수|Excellent|優秀
+탁월|Outstanding|卓越
+보통|Fair|普通
+@ — 속력이 떨어져 전열에서 이탈했다|@1 — lost speed and fell out of line|@1・速力が落ち戦列から離れた
+@ — 비행갑판이 망가져 항공작전을 중단했다|@1 — flight deck wrecked, air operations stopped|@1・飛行甲板が壊れ航空作戦を中止した
+@ — 수상기 운용 설비를 잃었다|@1 — seaplane gear wrecked|@1・水上機運用設備を失った
+@ — 침수로 회항을 시작했다|@1 — flooding forced her to turn back|@1・浸水で引き返し始めた
+미#|S@1|尾@1
+잠망경 내림|Lower periscope|潜望鏡 下げ
+후부 침수|After flooding|後部浸水
+전부 침수|Forward flooding|前部浸水
+고물이 무거움 #° · 물 #%|Heavy aft @1° · water @2%|艦尾が重い @1°・水@2%
+이물이 무거움 #° · 물 #%|Heavy forward @1° · water @2%|艦首が重い @1°・水@2%
+공격 포기하고 정비|Give up the attack and repair|攻撃を諦めて整備
+기관 우선|Engines first|機関優先
+조타 우선|Helm first|操舵優先
+방향은 살아난다. 대신|We can steer again, but|舵は戻る。ただし
+속력은 그대로다.|the speed stays low.|速力はそのままだ。
+속력을 되찾는다. 대신|We regain speed, but|速力を取り戻す。ただし
+심도조종 수리가 멈춘다.|depth-control repairs stop.|深度操縦の修理が止まる。
+싸움을 접고 고친다. 수리가 가장 빠르다.|Break off and repair. The fastest way to fix things.|戦闘をやめて直す。修理が最も早い。
+송신|transmit|発信
+전장형 비행갑판|full-length flight deck|全通飛行甲板
+소형 속사포 다수|many small quick-firing guns|小型速射砲多数
+아주 크다|very large|非常に大きい
+#% 상실|@1% lost|@1%喪失
+#cm 보다 굵고 멀리 간다. 대신 느리게 쏜다.|Heavier and longer-ranged than the @1 cm, but slower to fire.|@1cmより大きく遠くへ届くが、発射は遅い。
+#건 판단|@1 identified|@1件判定
+#발 발사 / #발 명중|@1 fired / @2 hit|@1本発射／@2本命中
+#점|@1 pts|@1点
+#척 · #톤|@1 ships · @2 tons|@1隻・@2トン
+1척 · #톤|1 ship · @1 tons|1隻・@1トン
+#회 근접|@1 close|至近@1回
+(플레이 품질 — 난이도와 무관)|(quality of play — regardless of difficulty)|（プレイの質・難易度とは無関係）
+= # × 난이도 #|= @1 × difficulty @2|= @1 × 難易度 @2
+@ 등급까지 #점|@2 pts to grade @1|@1ランクまで@2点
+@ · 이미 진로 앞 약 #m — 여기서 기다릴 수 있습니다.|@1 · already about @2 m ahead of her track — we can wait here.|@1・既に針路前方約@2m。ここで待てます。
+@ — 판단 없음 / 실제 @|@1 — not identified / actually @2|@1・判定なし／実際は@2
+@ — 판단 @ / 실제 @|@1 — judged @2 / actually @3|@1・判定 @2／実際は@3
+구축함|destroyer|駆逐艦
+유조선|tanker|油槽船
+전함|battleship|戦艦
+항공모함|aircraft carrier|航空母艦
+호위함 · 초계정|escort / patrol craft|護衛艦・哨戒艇
+호위함|escort|護衛艦
+순양함|cruiser|巡洋艦
+@ 관측됨 · 미판단|@1 observed · not classified|@1 観測済み・未判定
+FuMB 1 메톡스|FuMB 1 Metox|FuMB 1 メトックス
+Liberty형 화물선|Liberty-type freighter|リバティ型貨物船
+@형 유조선|@1-type tanker|@1型油槽船
+@형 화물선|@1-type freighter|@1型貨物船
+고속 @형 화물선|fast @1-type freighter|高速@1型貨物船
+냉동운반선|refrigerated ship|冷凍運搬船
+범용 트램프 화물선|general tramp freighter|不定期貨物船
+연안 소형 화물선|small coastal freighter|沿岸小型貨物船
+@ · # t|@1 · @2 t|@1・@2 t
+· @|· @1|・@1
+海防艦 (해방함)|Kaibokan escort|海防艦
+駆潜艇 (구잠정)|submarine chaser|駆潜艇
+SJ 레이더 · 대기|SJ radar · standby|SJレーダー・待機
+SJ 레이더 · 잠항 중|SJ radar · submerged|SJレーダー・潜航中
+SJ 레이더 송신|SJ radar transmitting|SJレーダー発信
+Mixed layer #m · Main thermocline #–#m · 뚜렷함|Mixed layer @1 m · Main thermocline @2–@3 m · distinct|混合層@1m・主躍層@2–@3m・明瞭
+뚜렷함|distinct|明瞭
+고속 회피는 전지를 태웁니다. 정숙 저속으로 벌리십시오|High-speed evasion burns the battery. Open the range slow and silent|高速回避は電池を消耗します。静粛低速で離れてください
+이번 판의 목표를 먼저 읽으십시오 — 격침이 답이 아닌 판도 있습니다|Read the objective first — sinking isn't always the answer|まず目標を読んでください。撃沈が答えではない戦闘もあります
+잠망경 배율을 올려 굴뚝과 함교를 세고 판단을 저장하십시오|Raise the scope magnification, count funnels and bridges, and save your identification|潜望鏡の倍率を上げ、煙突と艦橋を数えて判定を保存してください
+적에게 붙잡힌 시간이 깎습니다 — 층 아래로, 정숙 저속으로|Time held by the enemy costs points — go below the layer, slow and silent|敵に捕まった時間が減点になります。層の下へ、静粛低速で
+큰 배 하나가 작은 배 셋보다 낫습니다|One big ship beats three small ones|大きな船一隻は小さな船三隻に勝ります
+해법이 서기 전에 쏘지 마십시오 — 빗나간 한 발이 #점입니다|Don't fire before the solution is ready — each miss is @1 pts|諸元が決まる前に撃たないでください。外した一本が@1点です
+정지 제한|limited to stop|停止に制限
+정지|stop|停止
+염소가스|Chlorine gas|塩素ガス
+전지 셀 파손|Battery cells broken|電池破損
+공기 #% · 전지 셀 파손 — #% 상실|Air @1% · battery cells broken — @2% lost|空気@1%・電池破損・@2%喪失
+가능|possible|可能
+불가|not possible|不可
+가치 표적 격침 또는 무력화|Sink or cripple a valuable target|価値の高い目標を撃沈または無力化
+표적 격침 또는 무력화|Sink or cripple the target|目標を撃沈または無力化
+낙오선 격침 또는 무력화|Sink or cripple the straggler|落伍船を撃沈または無力化
+식별 보고 또는 무력화|Report an identification or cripple the target|識別報告または無力化
+초계선 통과 · 접촉 단절|Pass the patrol line · break contact|哨戒線通過・接触断絶
+@ —|@1 —|@1・
+@ ·|@1 ·|@1・
+거리는 잘 벌어지지 않는다.|the range hardly opens.|距離はあまり開かない。
+계속 가라앉는다.|we keep sinking.|沈み続ける。
+소리가 커진다.|we get louder.|音が大きくなる。
+속력이 늦게 붙는다.|speed builds slowly.|速力の上がりが遅い。
+눈에 띄기 쉬워진다.|we're easier to spot.|見つかりやすくなる。
+전지가 훨씬 빨리 준다.|the battery drains much faster.|電池の減りがずっと速い。
+기관실 사람을 뺀다. 수리는 빨라지지만|Pull men from the engine room. Repairs go faster, but|機関室の人員を回す。修理は早まるが
+펌프를 끈다. 조용해지지만|Stop the pumps. Quieter, but|ポンプを止める。静かになるが
+펌프를 돌린다. 심도는 빨리 잡히지만|Run the pumps. Depth recovers sooner, but|ポンプを回す。深度は早く戻るが
+오래 버틴다. 대신|We last longer, but|長くもつ。ただし
+지금 벌린다. 대신|We open the range now, but|今離れる。ただし
+충전할 수 있다. 대신|We can recharge, but|充電できる。ただし
+기관 인원까지 전용|Use engine-room hands too|機関員も動員
+침수 차단 최우선|Stop the flooding first|浸水阻止を最優先
+정숙 유지|Stay silent|静粛を維持
+잠깐 더 고속|A little longer at speed|もう少し高速で
+저속 정숙으로 버틴다|Hold on, slow and silent|低速静粛で耐える
+얕은 심도로 올라가 충전 기회를 본다|Come shallow and look for a chance to charge|浅い深度へ上がり充電の機会を探る
+고속으로 달아났다 → 전지가 바닥에 가깝다 → 오래 잠항할 수 없다|We ran at high speed → the battery is nearly flat → we can't stay down long|高速で逃げた → 電池が底に近い → 長く潜れない
+속력이 준다 → 조타 반응이 늦는다 → 수리 인원이 옮겨 간다|Speed falls → the helm turns sluggish → repair hands are pulled away|速力が落ちる → 舵の効きが鈍る → 修理要員が移る
+함이 서서히 가라앉는다 → 펌프를 돌리면 소리가 커진다 → 적이 다시 붙는다|The boat is slowly sinking → pumps make noise → the enemy closes again|艦が徐々に沈む → ポンプを回せば音が出る → 敵が再び迫る
+격 침|SUNK|撃 沈
+격침|Sunk|撃沈
+격침 · 손상 가치|Sinking and damage value|撃沈・損傷の価値
+경과|Elapsed|経過
+경보기 대기|Warning receiver ready|警報機待機
+공격 이후가 전체의 #%|@1% of the action came after the attack|攻撃後が全体の@1%
+공기|Air|空気
+귀환|Return|帰還
+기록 점수|Recorded score|記録点数
+길게 누름|Hold|長押し
+꺼짐|Off|オフ
+내림|Lower|下げ
+올림|Raise|上げ
+유지|Hold|保持
+심도로|depth|深度へ
+잠망경|Periscope|潜望鏡
+누르면 제원 전환 · 부채 = 자이로각 ±#°/±#°|Tap to switch data · fan = gyro angle ±@1°/±@2°|押すと諸元切替・扇 = 射角 ±@1°/±@2°
+단순하고 확실하다. 이 전쟁에서 가장 믿을 만한 신관이었다.|Simple and sure. The most dependable pistol of the war.|単純で確実。この戦争で最も信頼できる信管だった。
+달성|Achieved|達成
+미달|Not met|未達
+대륙사면|continental slope|大陸斜面
+이오니아 해분|Ionian Basin|イオニア海盆
+듣는 중|Listening|聴音中
+레이더·경보기 없음|No radar or warning receiver|レーダー・警報機なし
+맑음|Clear|晴れ
+흐림|Overcast|曇り
+안개|Fog|霧
+비|Rain|雨
+폭풍|Storm|嵐
+목표 달성|Objective|目標達成
+배터리 잔량|Battery left|電池残量
+뱃머리 ↑|Bow ↑|艦首 ↑
+보낸다|Let it go|見送る
+불완전한 성공|Partial success|不完全な成功
+성공|Success|成功
+성과 부족|Poor result|成果不足
+실패|Failure|失敗
+사냥 #초 · 혼란 #초 · 생환 #초|Hunt @1 s · Chaos @2 s · Survival @3 s|狩り@1秒・混乱@2秒・生還@3秒
+상 · 점수 배율 ×#|Hard · score ×@1|難・点数倍率×@1
+중 · 점수 배율 ×#|Normal · score ×@1|中・点数倍率×@1
+하 · 점수 배율 ×#|Easy · score ×@1|易・点数倍率×@1
+선체 · 전지 잔량|Hull and battery left|船体・電池の残量
+세 막|Three acts|三幕
+시간압축 제한 — @|Time compression limited — @1|時間圧縮制限・@1
+어뢰 효율|Torpedo efficiency|魚雷効率
+어뢰를 아끼는 무기다. 상선 한 척에 스무 발쯤 든다.|It saves torpedoes. A merchant ship takes about twenty rounds.|魚雷を節約する武器だ。商船一隻に二十発ほどかかる。
+우 #°|@1° R|右@1°
+좌 #°|@1° L|左@1°
+이 접촉은 놓아주고 다음을 기다린다|Let this contact go and wait for the next|この接触は見送り次を待つ
+이미 표적 진로 앞입니다. 침로를 뒤집지 않고 현재 자리에서 정숙 매복합니다.|Already ahead of the target's track. We ambush silently here without reversing course.|既に目標の針路前方です。針路を反転せず現位置で静粛に待ち伏せます。
+이번 목표|Objective|今回の目標
+이탈 성공|Escaped|離脱成功
+자함 상실|Boat lost|自艦喪失
+전과 없음|No result|戦果なし
+자기신관 — #년 #월, 니미츠 제독이 태평양 함대 잠수함의 자기신관 사용을 금지했다. 조기폭발이 너무 잦았기 때문이다.|Magnetic pistol — in @1 (month @2) Admiral Nimitz ordered Pacific Fleet submarines to stop using it. Prematures were far too common.|磁気信管 — @1年@2月、ニミッツ提督は太平洋艦隊潜水艦の磁気信管使用を禁じた。早爆が多すぎたためだ。
+자기신관 — 일본 해군은 잠수함용 자기신관을 실용화하지 못했다. 산소어뢰는 접촉신관으로만 썼다.|Magnetic pistol — the Japanese Navy never fielded one for submarines. Its oxygen torpedoes used contact pistols only.|磁気信管 — 日本海軍は潜水艦用の磁気信管を実用化できなかった。酸素魚雷は接触信管のみで使われた。
+자이로|Gyro|ジャイロ
+잠항 매복 위치 조정|Adjust the submerged ambush position|潜航待ち伏せ位置の調整
+잠항 상태로 횡거리를 줄여 더 좋은 사격 위치를 잡습니다.|Close the lateral distance submerged for a better firing position.|潜航したまま横距離を詰め、より良い射撃位置を取ります。
+적함 무력화|Mission kill|敵艦無力化
+적함 무력화 포함|including a mission kill|敵艦無力化を含む
+전자 장비|Electronics|電子装備
+전파 경보기|Radar warning receiver|電波警報機
+전파 경보기 없음|No radar warning receiver|電波警報機なし
+직각으로 맞으면 격침침이 눌려 안 터지는 일이 잦았다. 비스듬히 맞히는 편이 낫다.|Square hits often crushed the firing pin and failed to explode. A glancing hit is better.|直角に当たると撃針が潰れて不発になることが多かった。斜めに当てる方がよい。
+추정 / 실제|Estimated / actual|推定／実際
+톤|tons|トン
+폭뢰 피격|Depth charges taken|爆雷被害
+표적판|Target board|目標盤
+피탐 감점|Detection penalty|被探知減点
+피탐 시간|Time detected|被探知時間
+함장 결심 — 잠항으로 붙는다.|Captain's decision — close submerged.|艦長判断・潜航で詰める。
+함종 식별|Ship identification|艦種識別
+현 위치에서 기다린다|Wait here|現位置で待つ
+구획 물 다 뺐습니다 — 수평 돌아옵니다.|Compartment pumped dry — the boat is levelling out.|区画の排水完了。水平に戻ります。
+@ 붙어 보았지만 자리가 나지 않습니다 — 전장을 떠납니다.|We closed @1 but found no position — leaving the area.|@1詰めましたが位置が取れません。戦場を離れます。
+네 번|four times|四度
+@ — 전장을 떠납니다.|@1 — leaving the area.|@1・戦場を離れます。
+호위함 @|escort @1|護衛艦@1
+선체가 버틸 시간이 얼마 남지 않았다|The hull won't hold much longer|船体が持つ時間は残りわずか
+손상을 안고 떨어냈습니다.|Shaken off, with damage.|損傷を負いつつ振り切りました。
+심각한 손상 — 겨우 떨어냈습니다.|Heavy damage — only just shaken off.|深刻な損傷・かろうじて振り切りました。
+심도조종 불능|Depth control lost|深度操縦不能
+어뢰 조기폭발|Torpedo prematured|魚雷早爆
+어뢰가 표적에 닿았습니다|A torpedo has reached the target|魚雷が目標に達しました
+@ 바닥 마찰 — 선체가 긁히고 있습니다. 오래 버티면 위험합니다.|@1 bottom — the hull is scraping. Dangerous to stay long.|@1底との摩擦・船体が擦れています。長くいるのは危険です。
+@ 초계망을 빠져나왔다|Slipped the patrol with @1|@1、哨戒網を抜けた
+초계망을 빠져나왔다 — 들키지 않고 지나갔다|Slipped the patrol — passed undetected|哨戒網を抜けた・気づかれず通過した
+미식별 실루엣|unidentified silhouette|未識別の艦影
+미식별 실루엣.|Unidentified silhouette.|未識別の艦影。
+#분째 요격해가 없습니다 — 지속 잠항속력으로는 만날 수 없는 자세입니다|@1 min without an intercept solution — we can't meet her at sustained submerged speed|@1分間迎撃解がありません・持続潜航速力では会合できない態勢です
+긴급 부상 취소.|Emergency surfacing cancelled.|緊急浮上取消。
+긴급 잠항 취소.|Crash dive cancelled.|急速潜航取消。
+@ 격침 (갑판포)|@1 sunk (deck gun)|@1 撃沈（甲板砲）
+@ 밑을 지났지만 터지지 않았습니다 — 불발.|Passed under @1 but failed to explode — dud.|@1の下を通過しましたが爆発せず。不発です。
+@ 사격 준비 완료 — 포탄 #발.|@1 ready to fire — @2 rounds.|@1 射撃準備完了・砲弾@2発。
+@ 탄약 소진 — 사격 중지.|@1 out of ammunition — cease fire.|@1 弾薬切れ・射撃中止。
+갑판포 명중 — @ (#/#발 값)|Deck gun hit — @1 (@2/@3)|甲板砲命中・@1（@2/@3発相当）
+갑판포 사격 전 함교 관측 — @ 거리 갱신.|Bridge observation before gunfire — range to @1 updated.|甲板砲射撃前の艦橋観測・@1の距離を更新。
+갑판포로 @ (@톤) 침몰.|@1 (@2 tons) sunk by the deck gun.|甲板砲で@1（@2トン）沈没。
+교전 회피 결심 — @ 를 흘려보냅니다. 침로 #°, 수온약층 아래로.|Decided to avoid action — letting @1 pass. Course @2°, below the layer.|交戦回避を決心・@1をやり過ごします。針路@2°、水温躍層の下へ。
+근접 폭발|Close explosion|至近爆発
+기관 손상|Engine damage|機関損傷
+청음기 손상|Hydrophone damage|聴音機損傷
+돌아온 유도어뢰가 부딪혔지만 터지지 않았습니다 — 불발.|A circling homing torpedo struck us but failed to explode — dud.|戻ってきた誘導魚雷が当たりましたが爆発せず。不発です。
+되돌렸습니다 — @ 지점. 여기서 다시 합니다.|Rewound to @1. We resume from here.|@1まで巻き戻しました。ここからやり直します。
+따라잡을 수 없다 — 접촉을 놓아주고 초계로 돌아간다|Can't catch her — letting the contact go and resuming patrol|追いつけない・接触を見送り哨戒に戻る
+레이더 — 새 반사 @ 방위 #° 거리 #km|Radar — new return @1, bearing @2°, range @3 km|レーダー・新たな反射@1 方位@2° 距離@3km
+명중 여부를 볼 틈이 없습니다 — 다음 표적으로.|No time to watch for hits — next target.|命中を確かめる暇はありません。次の目標へ。
+명중! @ (@톤) 침몰 — 용골하 폭발.|Hit! @1 (@2 tons) going down — burst under the keel.|命中！@1（@2トン）沈没・竜骨下爆発。
+명중! @ (유조선, @톤) 침몰 — 용골하 폭발.|Hit! @1 (tanker, @2 tons) going down — burst under the keel.|命中！@1（油槽船、@2トン）沈没・竜骨下爆発。
+명중! @ — 아직 떠 있다.|Hit! @1 — still afloat.|命中！@1・まだ浮いている。
+배속은 함장이 직접 맡습니다 — 「자동 배속」을 누르면 부장이 다시 맡습니다.|The captain controls time speed — press "Auto speed" to hand it back to the exec.|時間倍率は艦長が操作します。「自動倍率」を押せば副長に戻ります。
+산소병 엽니다 — 청정제 깝니다. 이걸로 버팁니다, 한 번뿐입니다.|Opening oxygen bottles and spreading absorbent. This has to last — we can only do it once.|酸素瓶を開け、清浄剤を撒きます。これでしのぎます。一度きりです。
+수중 폭발! U-864 격침 — 작전 카이사르 차단 성공.|Underwater explosion! U-864 sunk — Operation Caesar intercepted.|水中爆発！U-864撃沈。カエサル作戦の阻止に成功。
+시간차 사격을 시작했습니다|Timed salvo started|時間差斉射を始めました
+어뢰 주행 중|Torpedoes running|魚雷航走中
+어뢰가 @ 밑을 지나갔습니다 — 주행심도가 흘수보다 깊습니다.|The torpedo passed under @1 — running depth is below her draft.|魚雷が@1の下を通過しました。走行深度が喫水より深いです。
+어뢰가 @ 밑을 한참 지나갔습니다 — 자기신관이 반응할 거리가 아닙니다.|The torpedo passed far under @1 — out of reach for the magnetic pistol.|魚雷が@1のはるか下を通過しました。磁気信管が反応する距離ではありません。
+우현 #도.|@1° to starboard.|右舷@1度。
+좌현 #도.|@1° to port.|左舷@1度。
+우현 전타.|Hard to starboard.|面舵一杯。
+좌현 전타.|Hard to port.|取舵一杯。
+웨이포인트 @ 도착.|Waypoint @1 reached.|ウェイポイント@1到着。
+자기신관 어뢰가 @ 옆구리에 부딪혔습니다 — 배 밑을 지나야 제대로 터집니다.|A magnetic torpedo struck @1's side — it must pass under the keel to work properly.|磁気信管の魚雷が@1の側面に当たりました。船底を通らないと正しく爆発しません。
+자동항해 해제 — @.|Auto navigation off — @1.|自動航行解除・@1。
+잠망경 올라가 있음|Periscope is up|潜望鏡が上がっている
+잠망경은 부서졌다 — 올릴 수 없다. 청음으로 쏘거나 물 위로.|The periscope is wrecked — it can't be raised. Fire by hydrophone or surface.|潜望鏡は壊れて上げられない。聴音で撃つか浮上せよ。
+잠항 — 레이더 정지.|Diving — radar off.|潜航・レーダー停止。
+재장전은 @ 부터 — 남은 것 가운데 가장 믿을 만합니다.|Reloading with @1 first — the most reliable we have left.|再装填は@1から。残りの中で最も信頼できます。
+적이 우리 레이더 전파를 듣고 있을 수 있습니다 — 오래 켜 두지 마십시오.|The enemy may be listening to our radar — don't leave it on long.|敵が我々のレーダー波を聴いているかもしれません。長く点けないでください。
+전부 구획 침수 — 고물이 무겁습니다! 펌프 가동.|Forward compartment flooding — heavy by the stern! Pumps running.|前部区画浸水・艦尾が重い！ポンプ始動。
+후부 구획 침수 — 이물이 무겁습니다! 펌프 가동.|After compartment flooding — heavy by the bow! Pumps running.|後部区画浸水・艦首が重い！ポンプ始動。
+전술적 문제 — @|Tactical problem — @1|戦術上の課題・@1
+정보부가 지정한 페제 해역에서 U-864의 추진기음을 기다린다.|Waiting off Fedje, where intelligence sent us, for the sound of U-864's screws.|情報部が指定したフェイエ沖でU-864の推進器音を待つ。
+주 밸러스트 취출 — 긴급 부상. 수면 위에서는 숨을 곳이 없다.|Blowing main ballast — emergency surface. There is nowhere to hide up there.|メインタンクブロー・緊急浮上。水面には隠れる場所がない。
+착저 — @ 바닥에 앉았습니다. 기관을 멈춥니다. 소리는 거의 나지 않지만, 이제 움직일 수 없습니다.|Bottomed — resting on @1. Engines stopped. We make almost no noise, but we can't move now.|着底・@1の海底に座りました。機関停止。音はほとんど出ませんが、もう動けません。
+해저|the seabed|海底
+모래|sand|砂
+펄|mud|泥
+암반|rock|岩盤
+자갈|gravel|礫
+판단 기록 — @ 는 @ 으로 봅니다. (확신 @)|Assessment recorded — @1 looks like @2. (confidence @3)|判断記録・@1は@2と見ます。（確信@3）
+포수 갑판으로 — #초. 올라가 있는 동안에는 급속 잠항을 할 수 없습니다.|Gun crew topside — @1 s. No crash dive while they're up there.|砲員は甲板へ・@1秒。上にいる間は急速潜航できません。
+포수 갑판으로 — #초. 올라가 있는 동안에는 급속 잠항을 할 수 없습니다. 높은 파도로 배치와 사격이 느려집니다.|Gun crew topside — @1 s. No crash dive while they're up there. High seas slow manning and firing.|砲員は甲板へ・@1秒。上にいる間は急速潜航できません。高波で配置と射撃が遅れます。
+포수가 아직 갑판에 있습니다 — 먼저 함내로 불러들여야 #m보다 깊게 잠항할 수 있습니다.|The gun crew is still topside — call them below before diving deeper than @1 m.|砲員がまだ甲板にいます。艦内へ呼び戻さないと@1mより深く潜れません。
+폭뢰가 가라앉고 있다|Depth charges sinking|爆雷が沈んでいる
+함장 결심 — @.|Captain's decision — @1.|艦長判断・@1。
+함장 수동 일제사격 완료 — @.|Captain's manual salvo complete — @1.|艦長手動斉射完了・@1。
+함장의 결심을 기다립니다|Awaiting the captain's decision|艦長の決心を待っています
+항로 개시 — 웨이포인트 #개.|Route started — @1 waypoints.|航路開始・ウェイポイント@1個。
+항로 종료 — 마지막 웨이포인트까지 왔다.|Route complete — last waypoint reached.|航路終了・最後のウェイポイントに到達。
+해저 재질이 @이라 착저를 포기합니다. 선체 긁힘 위험이 큽니다.|The seabed is @1 — bottoming abandoned. Too great a risk of hull damage.|海底が@1のため着底を断念します。船体損傷の危険が大きいです。
+현 침로·심도 유지 — 침로 #도, 심도 #m 유지.|Holding course and depth — course @1°, depth @2 m.|現針路・深度を保持・針路@1°、深度@2m。
+호위가 접촉을 쥐고 있다|An escort is holding contact|護衛が接触を保っている
+호위함 선체에 부딪혔지만 터지지 않았습니다 — 불발.|Struck an escort's hull but failed to explode — dud.|護衛艦の船体に当たりましたが爆発せず。不発です。
+중요 사건 — @|Important event — @1|重要な出来事・@1
+중요 사건|Important event|重要な出来事
+이전 배율 @ 재개|Resume @1|前の倍率@1で再開
+@ 요청 → @ — @ 제한|@1 requested → @2 — limited to @3|@1を要求 → @2・@3に制限
+승조원이 일할 시간이 필요합니다|the crew needs time to work|乗員に作業時間が必要です
+잠망경을 올립니다|raising the periscope|潜望鏡を上げます
+비행갑판이 망가져 항공작전을 중단했다|her flight deck is wrecked and air operations have stopped|飛行甲板が壊れ航空作戦を中止した
+속력이 떨어져 전열에서 이탈했다|she has lost speed and fallen out of line|速力が落ち戦列から離れた
+굴뚝 1개|one funnel|煙突1本
+@km 를 벌리면 구축함은 빈 바다만 훑습니다|Open @1 km and the destroyer will sweep empty sea|@1km離せば駆逐艦は空の海を探るだけです
+@km 안으로 들어오면 쏩니다|We fire once inside @1 km|@1km以内に入れば撃ちます
+@ — @. 가라앉지는 않았지만 **적함은 더 싸울 수 없습니다.** 무력화 전과입니다.|@1 — @2. Not sunk, but **she is out of the fight.** Counted as a mission kill.|@1・@2。沈んではいませんが**敵艦はもう戦えません。** 任務遂行不能の戦果です。
+수상기 운용 설비를 잃었다|her seaplane gear is wrecked|水上機運用設備を失った
+침수로 회항을 시작했다|flooding has forced her to turn back|浸水で引き返し始めた
+@ 격침|@1 sunk|@1 撃沈
+@ 명중(비침몰)|@1 hit (still afloat)|@1 命中（沈没せず）
+@ 무력화|@1 mission-killed|@1 任務遂行不能
+@ 선체에 부딪혔지만 터지지 않았습니다 — 불발.|Struck @1 but failed to explode — dud.|@1の船体に当たりましたが爆発せず。不発です。
+@ 에 명중했지만 가라앉지 않습니다. 속력이 떨어졌습니다.|Hit on @1, but she isn't sinking. Her speed has dropped.|@1に命中しましたが沈みません。速力は落ちました。
+@ 이(가) 항적을 보고 침로를 틀기 시작했습니다.|@1 has seen the wake and is turning away.|@1が航跡を見て変針を始めました。
+긴급 잠항! 비번 인원 함수로 — 목표 심도 #m.|Crash dive! Off-watch hands forward — target depth @1 m.|急速潜航！非番の者は艦首へ。目標深度@1m。
+@ — 방위 #°, 거리는 어림으로 #m 쯤입니다. 확실하지 않습니다.|@1 — bearing @2°, range roughly @3 m. Not certain.|@1・方位@2°、距離はおよそ@3m。確かではありません。
+@ 집중 청음 개시 — 방위 #° ±#°.|@1 focused listening started — bearing @2° ±@3°.|@1 集中聴音開始・方位@2° ±@3°。
+@ 침로를 틀었습니다 — 또 지그재그입니다.|@1 has altered course — zigzagging again.|@1 が変針しました。またジグザグです。
+@ 침로를 틀었습니다 — 지그재그 항해입니다. 다시 재야 합니다.|@1 has altered course — she's zigzagging. We must measure again.|@1 が変針しました。ジグザグ航行です。測り直しが必要です。
+@ 해법 갱신 — 침로 #° 속력 #kn|@1 solution updated — course @2°, speed @3 kn|@1 諸元更新・針路@2° 速力@3kt
+@ 해법 신뢰도 #%, 침로 #도 #kn — 사격 준비됐습니다.|@1 solution @2%, course @3°, @4 kn — ready to fire.|@1 諸元信頼度@2%、針路@3°、@4kt。発射準備よし。
+@ 해법이 낡았습니다 — 다시 관측해야 합니다.|@1 solution is stale — we need another look.|@1 の諸元が古くなりました。再観測が必要です。
+@ 경계로 복귀 명령 (#m)|@1 ordered back to the screen (@2 m)|@1 警戒位置へ復帰命令（@2m）
+@ 새 ASDIC 반향 — 직접 접촉 재획득|@1 new ASDIC echo — direct contact regained|@1 新たなASDIC反響・直接接触を回復
+@ 지시 · @ 기어가기 공격 개시|@1 directing · @2 begins a creeping attack|@1 誘導・@2 忍び寄り攻撃を開始
+@ 포탄 명중 — 압력선체 손상|Shell hit from @1 — pressure hull damaged|@1の砲弾命中・耐圧船殻損傷
+상선|merchant ship|商船
+@ 폭뢰 #발 투하 · 접촉 상실 뒤 마지막 해법|@1 drops @2 depth charges · last solution after losing contact|@1 爆雷@2発投下・失探後の最終諸元
+@ 폭뢰 #발 투하 · 직접 접촉 해법|@1 drops @2 depth charges · direct-contact solution|@1 爆雷@2発投下・直接接触の諸元
+@ 폭뢰 패턴 종료 · 최근접 #m|@1 pattern complete · closest @2 m|@1 爆雷パターン終了・最接近@2m
+@ 폭뢰 패턴 종료 · 최근접 측정 없음|@1 pattern complete · closest not measured|@1 爆雷パターン終了・最接近は測定なし
+@ 함저 음영 진입 — 마지막 해법 고정|@1 enters the under-keel blind zone — last solution locked|@1 艦底死角へ進入・最終諸元を固定
+@ 헤지호그 발사|@1 fires Hedgehog|@1 ヘッジホッグ発射
+@ — 구조 신호를 듣고 온다|@1 — answering the distress call|@1・救難信号を聞いて来る
+@ 폭뢰 넷|@1 drops four depth charges|@1 爆雷4発
+@ 자기탐지 — 연막 부표|@1 magnetic detection — smoke float|@1 磁気探知・発煙標識
+PBY 카탈리나|PBY Catalina|PBYカタリナ
+카탈리나|Catalina|カタリナ
+일본 초계기|Japanese patrol plane|日本軍哨戒機
+적 초계기|enemy patrol plane|敵哨戒機
+Metox 경보 — 항공기 레이더가 우리를 훑는다! 십자가 안테나 걷고 잠항!|Metox alarm — aircraft radar sweeping us! Strike the cross aerial and dive!|メトックス警報！航空機レーダーに掃かれている。アンテナを収めて潜航！
+Naxos 경보 — 센티미터 레이더! 가깝다, 잠항!|Naxos alarm — centimetric radar! It's close, dive!|ナクソス警報！センチ波レーダー、近い、潜航！
+SD 레이더 — 항공기 접근, 거리 #km! 잠항!|SD radar — aircraft closing, range @1 km! Dive!|SDレーダー・航空機接近、距離@1km！潜航！
+견시 — 항공기 엔진 소리! 방위 # 쪽! 잠항!|Lookout — aircraft engines! Bearing about @1! Dive!|見張り・航空機のエンジン音！方位@1方向！潜航！
+견시 — 항공기! 방위 #, #km! 잠항!|Lookout — aircraft! Bearing @1, @2 km! Dive!|見張り・航空機！方位@1、@2km！潜航！
+잠망경 — 항공기! 방위 #, #km! 잠망경 내리고 깊이!|Periscope — aircraft! Bearing @1, @2 km! Down scope, go deep!|潜望鏡・航空機！方位@1、@2km！潜望鏡下げ、深く潜れ！
+머리 위로 항공기 — 폭뢰가 떨어진다!|Aircraft overhead — depth charges falling!|直上に航空機！爆雷が落ちてくる！
+항공 폭뢰가 바로 곁에서 터졌다! 선체 침수 — 당장 깊이 내려가라.|Aerial depth charge burst right alongside! Hull flooding — get deep now.|航空爆雷が至近で爆発！船体浸水。すぐ深く潜れ。
+항공기|Aircraft|航空機
+항공기 폭뢰|Aircraft depth charges|航空機の爆雷
+무전실 — 선단 엄호기 교신! 방위 # 쪽, #km 안팎. 아직 우릴 못 봤다.|Radio room — convoy air cover talking! Toward @1, about @2 km. They haven't seen us yet.|無線室・船団護衛機の交信！方位@1方向、約@2km。まだ気づかれていない。
+초계기가 근처에 있다|patrol plane nearby|哨戒機が近くにいる
+고속 스크류! 방위 # — 구축함이 신호를 듣고 달려온다.|High-speed screws! Bearing @1 — a destroyer is racing in on the distress call.|高速スクリュー！方位@1。駆逐艦が信号を聞いて急行してくる。
+구축함이 현장으로 달려옵니다|A destroyer is racing to the scene|駆逐艦が現場へ急行しています
+구축함이 올 때가 됐다 — 이 배는 보내고 빠진다.|The destroyer is due — let this ship go and clear out.|駆逐艦が来る頃だ。この船は見送って離脱する。
+표적은 잡았다. 초계기가 오기 전에 물 위로 전속, 이 자리를 벗어난다.|Target down. Flank speed on the surface — clear out before the patrol plane arrives.|目標は仕留めた。哨戒機が来る前に水上全速で離れる。
+표적은 잡았다. 구축함이 오기 전에 물 위로 전속, 이 자리를 벗어난다.|Target down. Flank speed on the surface — clear out before the destroyer arrives.|目標は仕留めた。駆逐艦が来る前に水上全速で離れる。
+표적은 잡았다. 초계기가 오기 전에 조용히 벗어난다.|Target down. Slip away quietly before the patrol plane arrives.|目標は仕留めた。哨戒機が来る前に静かに離れる。
+표적은 잡았다. 구축함이 오기 전에 조용히 벗어난다.|Target down. Slip away quietly before the destroyer arrives.|目標は仕留めた。駆逐艦が来る前に静かに離れる。
+무전실 — 상선이 @ SSS 를 친다! 위치까지 불렀다. #분쯤이면 구축함이 온다. 그 전에 끝내고 #km 는 벌려라 — 물 위로 달려야 닿는다.|Radio room — merchant @1 is sending SSS, with her position! A destroyer will be here in about @2 minutes. Finish it first and open @3 km — you'll only make it on the surface.|無線室・@1商船がSSSを打電、位置も送った！約@2分で駆逐艦が来る。その前に片づけて@3km離れろ。水上を走らねば届かない。
+무전실 — 상선이 @ SSS 를 친다! 위치까지 불렀다. 초계기가 먼저 온다, #분쯤 — 폭뢰를 달고 온다. 구축함도 뒤따를 것이다. 그 전에 끝내고, 비행기 소리가 나면 깊이 내려가라.|Radio room — merchant @1 is sending SSS, with her position! A patrol plane comes first, in about @2 minutes, carrying depth charges. A destroyer will follow. Finish it before then, and go deep when you hear engines.|無線室・@1商船がSSSを打電、位置も送った！まず哨戒機が約@2分で来る。爆雷を積んでいる。駆逐艦も続くだろう。その前に片づけ、機音がしたら深く潜れ。
+무전실 — 상선이 @ SSS 를 친다! 위치까지 불렀다. 초계기가 먼저 온다, #분쯤 — 폭뢰를 달고 온다. 그 전에 끝내고, 비행기 소리가 나면 깊이 내려가라.|Radio room — merchant @1 is sending SSS, with her position! A patrol plane is coming in about @2 minutes, carrying depth charges. Finish it before then, and go deep when you hear engines.|無線室・@1商船がSSSを打電、位置も送った！哨戒機が約@2分で来る。爆雷を積んでいる。その前に片づけ、機音がしたら深く潜れ。
+맞고|has been hit and|被弾した
+우리를 보고|has sighted us and|我々を発見した
+상선의 구조 신호 — 구축함이 오는 중|Distress call — destroyer on the way|商船の救難信号・駆逐艦が接近中
+상선의 구조 신호 — 초계기가 오는 중|Distress call — patrol plane on the way|商船の救難信号・哨戒機が接近中
+상선의 구조 신호를 듣고 구축함이 오고 있습니다|A destroyer is answering the distress call|商船の救難信号を聞いて駆逐艦が向かっています
+상선의 구조 신호를 듣고 구축함이 와 있습니다|A destroyer has answered the distress call and is here|商船の救難信号を聞いて駆逐艦が来ています
+상선의 구조 신호를 듣고 초계기가 오고 있습니다|A patrol plane is answering the distress call|商船の救難信号を聞いて哨戒機が向かっています
+상선의 구조 신호를 듣고 초계기가 와 있습니다|A patrol plane has answered the distress call and is overhead|商船の救難信号を聞いて哨戒機が来ています
+상선이 우리를 보았다 — 고물을 돌려 달아난다!|The merchant has seen us — turning her stern and running!|商船に見つかった。船尾を向けて逃げる！
+상선이 우리를 보았다 — 고물을 돌려 달아난다. 포에 사람이 붙는다!|The merchant has seen us — turning her stern and running. They're manning the gun!|商船に見つかった。船尾を向けて逃げる。砲に人がつく！
+상선이 포를 쏜다 — 물기둥! 잠항하거나 거리를 벌려야 한다.|The merchant is firing — shell splashes! Dive or open the range.|商船が撃ってきた。水柱だ！潜るか距離を取れ。
+저 배, 고물에 포가 있다 — 무장 상선이다. 물 위로 올라가면 얻어맞는다.|That ship has a gun on her stern — armed merchantman. Surface and we'll be shot at.|あの船は船尾に砲がある。武装商船だ。浮上すれば撃たれる。
+초계기는 빈 바다를 훑고 있다 — 우리를 놓쳤다.|The patrol plane is sweeping empty sea — she has lost us.|哨戒機は空の海を探っている。我々を見失った。
+충분히 벌렸다 — 구축함이 와도 빈 바다만 훑을 것이다.|Far enough — if the destroyer comes, she'll sweep empty sea.|十分に離れた。駆逐艦が来ても空の海を探るだけだ。
+상선이 무전을 치려 한다.|The merchant is about to transmit.|商船が打電しようとしている。
+초계기가 @ — 30m 아래로 내려가 있거나 #km 를 벌려야 한다.|A patrol plane is @1 — stay below 30 m or open @2 km.|哨戒機が@1。30mより深く潜るか@2km離れること。
+근처를 뒤지고 있다|searching nearby|付近を捜索中
+오고 있다|on its way|接近中
+구조 신호가 나갔다 — 그 자리에서 #km 는 벌려야 한다(지금 #km).|The distress call went out — open @1 km from that spot (now @2 km).|救難信号が出た。その地点から@1km離れること（現在@2km）。
+구축함이 신호가 나온 자리로 달려오는 중이다.|A destroyer is racing to where the call was sent.|駆逐艦が発信地点へ急行中だ。
+신호를 듣고 온 구축함이 아직 가까이 있다.|The destroyer that answered the call is still close.|信号で来た駆逐艦がまだ近くにいる。
+초계대가 아직 이 구역에 닿지도 않았다 — 놈들이 지나가거나 30분은 버텨야 빠져나온 것이다.|The patrol hasn't even reached this area — let them pass or hold out 30 minutes before it counts as an escape.|哨戒隊はまだこの海域に着いてもいない。やり過ごすか30分耐えてこそ離脱だ。
+물 위에서 포격을 받고 있습니다|Under gunfire on the surface|水上で砲撃を受けています
+물 위로 전속력으로 벌리고 있습니다|Opening the range at full speed on the surface|水上を全速で離れています
+깊이 내려가 조용히 벗어나고 있습니다|Going deep and slipping away quietly|深く潜って静かに離れています
+깊이 있으면 비행기는 찾지 못합니다|Aircraft can't find us while we're deep|深くいれば航空機には見つかりません
+더 다가오기를 기다립니다|Letting her come closer|さらに近づくのを待っています
+호위가 없습니다 — 추정거리 @, 저쪽이 다가오고 있습니다|No escort — estimated range @1, and she is closing|護衛なし・推定距離@1、向こうから近づいています
+방위 #, #km 에 섬이 있다. 그 뒤로 돌면 적의 눈과 탐신음을 끊을 수 있다. 물가는 얕다.|Island bearing @1, @2 km. Put it between us and we break their sight and their pings. It shoals near the shore.|方位@1、@2kmに島がある。裏へ回れば敵の目と探信音を断てる。岸は浅い。
+방위 #, #km 에 섬이 있다. 둘레에 섬이 모두 둘이다 — 섬 뒤나 사이 물길로 들면 적의 눈과 탐신음을 끊을 수 있다. 물가는 얕다.|Island bearing @1, @2 km — two islands in all. Get behind them or into the channel between and we break their sight and their pings. It shoals near the shore.|方位@1、@2kmに島がある。周囲に島は二つ。島陰や間の水道に入れば敵の目と探信音を断てる。岸は浅い。
+방위 #, #km 에 섬이 있다. 둘레에 섬이 모두 셋이다 — 섬 뒤나 사이 물길로 들면 적의 눈과 탐신음을 끊을 수 있다. 물가는 얕다.|Island bearing @1, @2 km — three islands in all. Get behind them or into the channels between and we break their sight and their pings. It shoals near the shore.|方位@1、@2kmに島がある。周囲に島は三つ。島陰や間の水道に入れば敵の目と探信音を断てる。岸は浅い。
+섬 그늘에 숨었다(섬은 방위 #). 선단은 섬 옆 물길로 지나간다. 섬이 우리를 가려 주지만 우리 귀도 막는다. 해도의 ◎ 이 매복하기 좋은 자리다.|Hidden in the lee of the island (bearing @1). The convoy will pass through the channel beside it. The island hides us but blocks our ears too. The ◎ on the chart is a good ambush spot.|島陰に隠れた（島は方位@1）。船団は島の脇の水道を通る。島は我々を隠すが、こちらの耳も塞ぐ。海図の◎が待ち伏せに良い位置だ。
+섬 그늘에 숨었다(섬은 방위 #). 선단은 섬 옆 물길로 지나간다. 섬이 우리를 가려 주지만 우리 귀도 막는다. 해도의 ◎ 이 매복하기 좋은 자리다. 섬이 모두 둘이니, 쏜 뒤에는 사이 물길로 빠질 수 있다.|Hidden in the lee of the island (bearing @1). The convoy will pass through the channel beside it. The island hides us but blocks our ears too. The ◎ on the chart is a good ambush spot. There are two islands — after firing we can slip out between them.|島陰に隠れた（島は方位@1）。船団は島の脇の水道を通る。島は我々を隠すが、こちらの耳も塞ぐ。海図の◎が待ち伏せに良い位置だ。島は二つ。撃った後は間の水道から抜けられる。
+섬 그늘에 숨었다(섬은 방위 #). 선단은 섬 옆 물길로 지나간다. 섬이 우리를 가려 주지만 우리 귀도 막는다. 해도의 ◎ 이 매복하기 좋은 자리다. 섬이 모두 셋이니, 쏜 뒤에는 사이 물길로 빠질 수 있다.|Hidden in the lee of the island (bearing @1). The convoy will pass through the channel beside it. The island hides us but blocks our ears too. The ◎ on the chart is a good ambush spot. There are three islands — after firing we can slip out between them.|島陰に隠れた（島は方位@1）。船団は島の脇の水道を通る。島は我々を隠すが、こちらの耳も塞ぐ。海図の◎が待ち伏せに良い位置だ。島は三つ。撃った後は間の水道から抜けられる。
+선단이 섬 옆으로 나왔다 — 공격 준비.|The convoy has cleared the island — prepare to attack.|船団が島の脇へ出た。攻撃準備。
+선단이 섬 옆으로 나왔다 — 붙는다|convoy has cleared the island — closing|船団が島の脇へ出た・接近する
+섬 모서리에서 기다린다|waiting at the corner of the island|島の角で待つ
+섬 모서리에서 기다립니다|Waiting at the corner of the island|島の角で待っています
+섬 그늘을 따라 매복 자리로 옮깁니다|Moving to the ambush spot along the island's lee|島陰に沿って待ち伏せ位置へ移ります
+섬이 우리를 가려 줍니다. 선단은 섬 옆 물길로 나옵니다|The island hides us. The convoy will emerge in the channel beside it|島が我々を隠します。船団は島の脇の水道に出てきます
+선단이 나오면 옆구리를 노립니다|When the convoy appears, we go for its flank|船団が出たら側面を狙います
+섬에 가려 보이지 않습니다. 돌아 나가야 합니다.|The island is in the way. We must work around it.|島に隠れて見えません。回り込む必要があります。
+어뢰가 섬에 부딪혔습니다 — 사선에 뭍이 있었습니다.|The torpedo struck the island — there was land in the line of fire.|魚雷が島に当たりました。射線上に陸がありました。
+바닥을 긁었다! 수심 #m — 떠오르거나 깊은 쪽으로 돌려라.|Scraped the bottom! Water depth @1 m — come up or turn toward deep water.|海底に接触！水深@1m。浮くか深い方へ向けろ。
+앞에 여울 — #m 앞 수심 #m. 심도를 줄이거나 침로를 틀어야 한다.|Shoal ahead — @2 m of water @1 m ahead. Come shallower or alter course.|前方に浅瀬・@1m先の水深@2m。浅くするか変針せよ。
+앞에 여울 — #m 앞 수심 #m. 이대로면 얹힌다!|Shoal ahead — @2 m of water @1 m ahead. We'll run aground!|前方に浅瀬・@1m先の水深@2m。このままでは座礁する！
+좌초! 여울에 얹혔다 — 선체 # 손상. 후진하거나 깊은 쪽으로 뱃머리를 돌려라.|Aground on a shoal! Hull damage @1. Back off or swing the bow toward deep water.|座礁！浅瀬に乗り上げた。船体損傷@1。後進するか深い方へ艦首を向けろ。
+여울에서 벗어났다.|Clear of the shoal.|浅瀬から離れた。
+여울에 부딪혀 선체가 깨졌다.|Hull broken on a shoal.|浅瀬に衝突し船体が破れた。
+바닥에 부딪혀 선체가 깨졌다.|Hull broken on the seabed.|海底に衝突し船体が破れた。
+해안까지 약 #해리 — 섬이 많은 바다, 그 그늘에 잠항해 기다리던 참이다.|About @1 nm from the coast — waters full of islands, and we lie submerged in their lee.|海岸まで約@1海里。島の多い海、その陰に潜って待っているところだ。
+해안까지 약 #해리 — 섬 그늘에 잠항해 기다리던 참이다.|About @1 nm from the coast — we lie submerged in the lee of an island.|海岸まで約@1海里。島陰に潜って待っているところだ。
+해안까지 약 #해리 — 섬이 많은 바다다.|About @1 nm from the coast — waters full of islands.|海岸まで約@1海里。島の多い海だ。
+해안까지 약 #해리 — 가까이 섬이 있다.|About @1 nm from the coast — there is an island nearby.|海岸まで約@1海里。近くに島がある。
+야간 충전 중 — 전지 #%, 분당 2%씩 찬다. 초계대는 수 km 밖을 넓게 훑고 있다. 오래 버틸수록 물속에서 길게 견딘다.|Charging at night — battery @1%, gaining 2% a minute. The patrol is sweeping wide, kilometres away. The longer we hold on, the longer we last submerged.|夜間充電中・電池@1%、毎分2%ずつ増える。哨戒隊は数km先を広く探っている。粘るほど水中で長くもつ。
+수상 항해 중 — 선단까지 #km. 진로 앞을 잡으러 달리는 중이다.|Running on the surface — @1 km to the convoy, racing to get ahead of its track.|水上航行中・船団まで@1km。針路前方へ回り込んでいる。
+항공기가 우리를 보고 갔다 — 초계대가 이 부근을 훑으러 온다. 뿌리치고 빠져나간다.|An aircraft saw us and left — a patrol is coming to sweep this area. Shake them and slip out.|航空機に見られた。哨戒隊がこの付近を探りに来る。振り切って抜け出す。
+접근 중에 무엇인가가 우리를 스쳤다 — 호위가 이쪽을 훑기 시작했다.|Something brushed us on the approach — the escorts have started sweeping this way.|接近中に何かが我々をかすめた。護衛がこちらを探り始めた。
+판이 열릴 때 이미 들켜 있었다 — 접근 중에 스쳤다|Already detected at the start — brushed during the approach|開始時点で既に発見されていた・接近中に探知
+거리 @ 안으로 들어오면 공격 준비로 넘어갑니다|We move to attack setup once inside @1|距離@1以内に入れば攻撃準備に移ります
+거리 @ 안이면 관측하고, @ 안이면 쏠 수 있습니다|Observe inside @1, fire inside @2|@1以内なら観測、@2以内なら発射できます
+거리를 몰라 자리를 가늠하기 어렵습니다|Range unknown — hard to judge our position|距離が不明で位置を測れません
+@ — 교리(@)의 한도입니다 — 전장을 떠납니다.|@1 — the limit for our doctrine (@2) — leaving the area.|@1・ドクトリン（@2）の上限です。戦場を離れます。
+공격 #번|Attack @1|攻撃@1回
+공격 승인을 기다립니다|Awaiting attack approval|攻撃承認を待っています
+공격 후 이탈 — 전과 없이 접촉을 끊었다|Attacked and withdrew — broke contact with nothing to show|攻撃後離脱・戦果なく接触を断った
+공격을 결심했습니다 — 이제부터는 붙습니다.|Attack decided — from here we close in.|攻撃を決心しました。ここからは詰めます。
+공격창 @ 뒤 · 거리가 @ 안으로 들어오면 공격 준비로 넘어갑니다|Attack window in @1 · we move to attack setup inside @2|攻撃機会まで@1・距離@2以内で攻撃準備に移ります
+공격창이 @ 앞으로 오면 잠항합니다 (지금 @)|We dive when the attack window is @1 away (now @2)|攻撃機会が@1後に迫れば潜航します（現在@2）
+약 #분|about @1 min|約@1分
+#초|@1 s|@1秒
+#분|@1 min|@1分
+불명|unknown|不明
+공기 계통 막았습니다.|Air line sealed.|空気系統を塞ぎました。
+공기 계통이 샙니다 — 함내 공기가 빨리 나빠집니다.|Air line leaking — the air is going bad fast.|空気系統が漏れています。艦内の空気が急速に悪化します。
+관측 기록 — @|Observation recorded — @1|観測記録・@1
+관측 기록. 침로 산출에는 #초 이상 간격이 필요합니다. 보이는 것 — @. 결심 탭에서 확인하십시오.|A course needs observations at least @1 s apart. Visible: @2. Check the Decide tab.|針路算出には@1秒以上の間隔が必要です。見えるもの：@2。決心タブで確認してください。
+관측 완료 — 거리 약 #m. 보이는 것 — @. 결심 탭에서 확인하십시오.|range about @1 m. Visible: @2. Check the Decide tab.|距離約@1m。見えるもの：@2。決心タブで確認してください。
+관측 완료 — 거리 약 #m. 실루엣은 아직 읽히지 않습니다.|range about @1 m. The silhouette can't be read yet.|距離約@1m。艦影はまだ判別できません。
+크다 (순양함 정도)|large (about cruiser size)|大きい（巡洋艦程度）
+작다 (호위함 정도)|small (about escort size)|小さい（護衛艦程度）
+중간 (구축·상선 정도)|medium (destroyer or merchant size)|中くらい（駆逐艦・商船程度）
+갑판 위 항공기|aircraft on deck|甲板上の航空機
+어뢰발사관으로 보이는 것|what look like torpedo tubes|魚雷発射管らしきもの
+길고 낮은 선체|long, low hull|長く低い船体
+함미에 작업 갑판|working deck aft|艦尾に作業甲板
+대형 탑형 함교|large tower bridge|大型の塔型艦橋
+함교가 중앙에|bridge amidships|艦橋は中央
+높고 육중한 선체|high, bulky hull|高く重厚な船体
+사출기 또는 수상기|catapult or seaplane|射出機または水上機
+상선형 높은 선체|high merchant-type hull|商船型の高い船体
+굴뚝 #개|@1 funnels|煙突@1本
+굴뚝 #개 이상|@1 or more funnels|煙突@1本以上
+함미 대형 크레인|large crane aft|艦尾に大型クレーン
+중형 포탑|medium turrets|中型砲塔
+대형 포탑|large turrets|大型砲塔
+상부 구조가 여러 덩어리|broken-up superstructure|上部構造物が複数の塊
+교전 중단 — 공격을 포기하고 접촉을 끊었다|Engagement broken off — gave up the attack and broke contact|交戦中止・攻撃を断念し接触を断った
+기관 고장|Engine failure|機関故障
+전지 급감|Battery draining fast|電池急減
+전지 부족|Battery low|電池不足
+침수 — 심도조종 손상|Flooding — depth control damaged|浸水・深度操縦損傷
+선체 침수 — 심도조종 손상|Hull flooding — depth control damaged|船体浸水・深度操縦損傷
+기관 고장 — 속력이 준다 → 조타 반응이 늦는다 → 수리 인원이 옮겨 간다. **무엇을 먼저 감수하시겠습니까?**|Engine failure — speed falls → the helm turns sluggish → repair hands are pulled away. **What will you accept first?**|機関故障・速力が落ちる → 舵の効きが鈍る → 修理要員が移る。**何を先に受け入れますか？**
+전지 급감 — 고속으로 달아났다 → 전지가 바닥에 가깝다 → 오래 잠항할 수 없다. **무엇을 먼저 감수하시겠습니까?**|Battery draining — we ran at high speed → the battery is nearly flat → we can't stay down long. **What will you accept first?**|電池急減・高速で逃げた → 電池が底に近い → 長く潜れない。**何を先に受け入れますか？**
+침수 — 심도조종 손상 — 함이 서서히 가라앉는다 → 펌프를 돌리면 소리가 커진다 → 적이 다시 붙는다. **무엇을 먼저 감수하시겠습니까?**|Flooding — depth control damaged — the boat is slowly sinking → pumps make noise → the enemy closes again. **What will you accept first?**|浸水・深度操縦損傷。艦が徐々に沈む → ポンプを回せば音が出る → 敵が再び迫る。**何を先に受け入れますか？**
+@ — 지시가 없어 상비 명령대로 처리했습니다.|@1 — no orders given, handled per standing orders.|@1・指示がないため常備命令どおり処置しました。
+기회가 지나갔다 — 아무 일도 일어나지 않았다|The chance passed — nothing happened|機会は過ぎた・何も起こらなかった
+깨진 셀 떼어냈습니다 — 가스는 더 안 납니다. 용량은 못 돌립니다.|Broken cells cut out — no more gas. The lost capacity is gone.|割れた電池を切り離しました。ガスは止まりますが容量は戻りません。
+전지 용기가 깨졌습니다 — 셀 #% 못 씁니다. 바닷물이 닿으면 염소가스가 납니다.|Battery cases cracked — @1% of cells lost. Sea water will make chlorine gas.|電池槽が割れました。電池@1%が使用不能。海水が触れると塩素ガスが出ます。
+전지칸에 물이 들었습니다 — 염소가스! 방독면!|Water in the battery compartment — chlorine gas! Masks on!|電池室に浸水、塩素ガス！防毒面！
+@ · 심도 #m · 마지막 단서에서 @|@1 · depth @2 m · @3 from their last clue|@1・深度@2m・最後の手掛かりから@3
+능동 음탐에 물렸다|held by active sonar|アクティブ探信に捕まった
+시각·레이더 탐지|visual or radar detection|目視・レーダー探知
+적이 우리를 잡고 있다|the enemy is holding us|敵に捕捉されている
+추정 위협|estimated threat|推定脅威
+폭뢰|depth charges|爆雷
+능동 탐신음이 반복됩니다. 접촉이 우리에게 고정되는 중입니다.|The pings keep coming. They are fixing on us.|探信音が繰り返されます。接触がこちらに固定されつつあります。
+단서 방향에서 벗어나는 중입니다|Moving off the line of their clue|手掛かりの方向から外れています
+뒤로 처지는 자세입니다 — 다시 앞질러야 할 수 있습니다|We're dropping astern — we may have to overtake again|後れを取る態勢です。再び先回りが必要かもしれません
+떨어져서 조용해지면, 어뢰와 공격 횟수가 남았는지 보고 다시 붙을지 정합니다|Once clear and quiet, we check torpedoes and attacks left and decide whether to close again|離れて静まれば、残りの魚雷と攻撃回数を見て再接近を決めます
+마지막 시각 관측 #초 전 · 해법 신뢰도 #%|last seen @1 s ago · solution @2%|最終目視@1秒前・諸元@2%
+마지막 시각 관측 #초 전 · 해법 신뢰도 #% · 필요한 산개폭 #m (한계 #m)|last seen @1 s ago · solution @2% · spread needed @3 m (limit @4 m)|最終目視@1秒前・諸元@2%・必要散開幅@3m（限界@4m）
+아직 눈으로 못 봤습니다 · 해법 신뢰도 #%|not yet seen · solution @1%|未目視・諸元@1%
+아직 눈으로 못 봤습니다 · 해법 신뢰도 #% · 필요한 산개폭 #m (한계 #m)|not yet seen · solution @1% · spread needed @2 m (limit @3 m)|未目視・諸元@1%・必要散開幅@2m（限界@3m）
+머리 위로 들어옵니다 — 크게 꺾습니다|They're coming overhead — turning hard|直上へ来ます。大きく転舵します
+명중! @ (유조선, @톤) 침몰.|Hit! @1 (tanker, @2 tons) going down.|命中！@1（油槽船、@2トン）沈没。
+명중! @ (@톤) 침몰.|Hit! @1 (@2 tons) going down.|命中！@1（@2トン）沈没。
+명중! @ — 아직 떠 있다. (#/#발)|Hit! @1 — still afloat. (@2/@3)|命中！@1・まだ浮いている。（@2/@3発）
+명중! @ — 아직 떠 있다. · 침수 #% · 구조 #%|Hit! @1 — still afloat. · flooding @2% · structure @3%|命中！@1・まだ浮いている。・浸水@2%・構造@3%
+몇 시간의 추적을 견디고 빠져나왔다|Endured hours of pursuit and got away|数時間の追跡に耐えて抜け出した
+몇 시간의 추적을 견디고 @ 안고 빠져나왔다|Endured hours of pursuit and got away with @1|数時間の追跡に耐え、@1を抱えて抜け出した
+전과를|a success to our name|戦果
+적함 무력화 전과를|a mission kill|敵艦無力化の戦果
+정보를|intelligence|情報
+몇 시간째 물려 있습니다 — 여기서부터는 견디는 수밖에 없습니다.|They've had us for hours — from here all we can do is endure.|何時間も捕まっています。ここからは耐えるしかありません。
+물 위에 올라갈 수 없어 물속으로 앞을 막습니다|Can't surface, so we cut her off submerged|浮上できないため水中で前を塞ぎます
+물 위에 올라갈 수 없어 물속으로 앞을 막습니다 — 추정거리 @|Can't surface, so we cut her off submerged — estimated range @1|浮上できないため水中で前を塞ぎます・推定距離@1
+물 위에서 #노트로 진로 앞을 선점합니다|Racing ahead of her track at @1 knots on the surface|水上@1ノットで針路前方を先取りします
+물 위에서 포격에 격침되었다.|Sunk by gunfire on the surface.|水上で砲撃を受け撃沈された。
+물렸습니다 — 깊이, 전속으로 그 자리를 벗어납니다|They have us — going deep and clearing that spot at full speed|捕まりました。深く、全速でその場を離れます
+발사 가치를 잽니다|Weighing the shot|発射価値を量っています
+사격 자세를 잡습니다|Lining up the shot|発射態勢を取ります
+발사 불가 — @: 너무 깊습니다. 잠망경 심도로 올라와야 합니다. 자세를 다시 잡겠습니다.|Can't fire — @1: too deep. We must come to periscope depth. Lining up again.|発射不可・@1：深すぎます。潜望鏡深度へ上がる必要があります。態勢を取り直します。
+발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @ — 자리를 바꿔도 나아지지 않습니다|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4 — a new position won't help|発射点数@1%／基準@2%・必要散開幅@3・不足は@4・位置を変えても改善しません
+발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4|発射点数@1%／基準@2%・必要散開幅@3・不足は@4
+발사 점수 #% / 문턱 #% · 필요한 산개폭 @ — 쏠 만한 발입니다|Shot score @1% / threshold @2% · spread needed @3 — a shot worth taking|発射点数@1%／基準@2%・必要散開幅@3・撃つ価値あり
+발사 점수 #% / 문턱 #% · 필요한 산개폭 @ — @|Shot score @1% / threshold @2% · spread needed @3 — @4|発射点数@1%／基準@2%・必要散開幅@3・@4
+해법 품질 #%|solution quality @1%|諸元品質@1%
+산개가 오차를 덮는 정도 #%|spread covering the error @1%|散開が誤差を覆う度合い@1%
+표적 가치 #%|target value @1%|目標価値@1%
+자이로각 #%|gyro angle @1%|射角@1%
+표적 측면각 #%|target aspect @1%|目標の側面角@1%
+탈출 경로 #%|escape route @1%|離脱経路@1%
+호위 근접 #%|escort proximity @1%|護衛の近さ@1%
+노출 위험 #%|exposure risk @1%|露出の危険@1%
+쏠 수 있는 발 수 #%|shots available @1%|撃てる本数@1%
+발사! 함미 #발 @ — 자이로각 #° 주행심도 #m|Fire! Stern, @1 × @2 — gyro @3°, running depth @4 m|発射！艦尾@1本 @2・射角@3° 走行深度@4m
+발사! 함수 #발 @ — 자이로각 #° 주행심도 #m|Fire! Bow, @1 × @2 — gyro @3°, running depth @4 m|発射！艦首@1本 @2・射角@3° 走行深度@4m
+@ · 접촉신관|@1 · contact pistol|@1・接触信管
+@ · 접촉신관 (@)|@1 · contact pistol (@2)|@1・接触信管（@2）
+@ · 자기신관|@1 · magnetic pistol|@1・磁気信管
+@ · 자기신관 (@)|@1 · magnetic pistol (@2)|@1・磁気信管（@2）
+함미 #발 발사 (@)|@1 fired from the stern (@2)|艦尾@1本発射（@2）
+함수 #발 발사 (@)|@1 fired from the bow (@2)|艦首@1本発射（@2）
+발사관이 비었습니다 — 예비 어뢰 #발|Tubes empty — @1 reserve torpedoes|発射管は空・予備魚雷@1本
+부상 앞지르기 — 선단 진로 앞으로 달립니다.|Surface overtake — running ahead of the convoy's track.|浮上先回り。船団の針路前方へ走ります。
+사거리 @ 안으로 들어오면 승인을 요청합니다|We ask for approval once inside @1|射程@1以内に入れば承認を求めます
+사거리 안으로 붙고 있습니다|Closing to firing range|射程内へ詰めています
+사격 자세를 잡았습니다|Lined up for the shot|発射態勢が整いました
+사격 자세를 잡았습니다 — 함미|Lined up for the shot — stern tubes|発射態勢が整いました・艦尾
+@ — 관측됨 · 미판단.|@1 — observed · not classified.|@1・観測済み・未判定。
+시야에 들어왔습니다 — 관측됨 · 미판단.|In sight — observed · not classified.|視界に入りました・観測済み・未判定。
+시야에 들어왔습니다 — 미식별 실루엣.|In sight — unidentified silhouette.|視界に入りました・未識別の艦影。
+선단 보조 관측 — @ 거리부터 재겠습니다.|Extra convoy observation — taking the range to @1 first.|船団補助観測・まず@1の距離を測ります。
+선단 예상 진로에서 대기 중이다.|Waiting on the convoy's expected track.|船団の予想針路で待機中だ。
+선단 진로 앞에 자리를 잡고 열었다 — 매복|Opened ahead of the convoy's track — ambush|船団の針路前方で開始・待ち伏せ
+선단 추정 @ / 지속 잠항속력 #kn — 물속으로는 못 잡습니다|Convoy est. @1 / sustained submerged speed @2 kn — can't catch it submerged|船団推定@1／持続潜航速力@2kt・水中では追いつけません
+선단이 우리보다 빠르다 — 자리를 잃으면 부상하지 않고는 되찾지 못한다.|The convoy is faster than us — lose position and we can't regain it without surfacing.|船団は我々より速い。位置を失えば浮上せずには取り戻せない。
+선단이 우리보다 빠르고 우리는 뒤쪽에 있다 — 물속에서는 따라붙지 못한다. 앞지르려면 부상해서 디젤을 돌려야 한다.|The convoy is faster and we are astern — we can't catch up submerged. To get ahead we must surface and run on diesels.|船団は我々より速く、我々は後方にいる。水中では追いつけない。先回りするには浮上してディーゼルで走るしかない。
+선체가 곧 무너진다|The hull is about to give way|船体がまもなく崩壊する
+압궤심도 초과|Below crush depth|圧壊深度を超過
+압궤 — 압력선체 붕괴|Crushed — pressure hull collapsed|圧壊・耐圧船殻崩壊
+수리 완료 — 이상 없습니다.|Repairs complete — all in order.|修理完了。異常ありません。
+심도조종 수리 시작합니다.|Starting repairs to depth control.|深度操縦の修理を始めます。
+기관 수리 시작합니다.|Starting engine repairs.|機関の修理を始めます。
+정숙운전 중이라 수리가 더딥니다. 정숙을 풀면 빨라지지만 소리가 납니다.|Repairs are slow while rigged for silent running. Releasing it is faster but noisier.|静粛航行中のため修理が遅れます。解除すれば早まりますが音が出ます。
+수평타 고착|Planes jammed|潜舵固着
+수평타 풀었습니다 — 조종 돌아왔습니다.|Planes freed — control is back.|舵の固着を直しました。操縦が戻りました。
+함미 수평타 고착 — 상승각 #도! 속력을 줄이십시오.|Stern planes jammed — @1° up angle! Reduce speed.|艦尾潜舵固着・上げ角@1°！速力を落としてください。
+함미 수평타 고착 — 하강각 #도! 속력을 줄이십시오.|Stern planes jammed — @1° down angle! Reduce speed.|艦尾潜舵固着・下げ角@1°！速力を落としてください。
+함수 수평타 고착 — 상승각 #도! 속력을 줄이십시오.|Bow planes jammed — @1° up angle! Reduce speed.|艦首潜舵固着・上げ角@1°！速力を落としてください。
+함수 수평타 고착 — 하강각 #도! 속력을 줄이십시오.|Bow planes jammed — @1° down angle! Reduce speed.|艦首潜舵固着・下げ角@1°！速力を落としてください。
+전부 구획 침수 — 이물이 무겁습니다! 펌프 가동.|Forward compartment flooding — heavy by the bow! Pumps running.|前部区画浸水・艦首が重い！ポンプ始動。
+후부 구획 침수 — 고물이 무겁습니다! 펌프 가동.|After compartment flooding — heavy by the stern! Pumps running.|後部区画浸水・艦尾が重い！ポンプ始動。
+주 조명 나갔습니다 — 비상등으로 버팁니다.|Main lighting out — running on emergency lamps.|主照明が消えました。非常灯でしのぎます。
+주 조명 복구.|Main lighting restored.|主照明復旧。
+잠망경 임시 수리 — 흐리지만 보인다.|Periscope patched up — cloudy, but usable.|潜望鏡を応急修理。曇っているが見える。
+잠망경이 부서졌습니다 — 창이 깨지고 관에 물이 찼다. 물 위에서 고쳐야 한다.|Periscope wrecked — lens broken, tube flooded. It must be fixed on the surface.|潜望鏡が壊れました。レンズが割れ筒に浸水。水上で直すしかない。
+승인을 요청합니다|Requesting approval|承認を求めます
+다중 표적 일제사격 승인을 요청합니다|Requesting approval for a multi-target salvo|複数目標斉射の承認を求めます
+쏘고 나서 빠지는 중입니다|Withdrawing after the shot|発射後、離脱中です
+아직 쏠 만하지 않습니다 — 해법이 흐립니다.|Not worth firing yet — the solution is poor.|まだ撃てません。諸元が曖昧です。
+아직 쏠 만하지 않습니다 — 잠시 더 봅니다.|Not worth firing yet — watching a little longer.|まだ撃てません。もう少し見ます。
+어뢰가 @ 밑을 지나갔습니다 — 설정보다 깊게 달렸습니다.|The torpedo passed under @1 — it ran deeper than set.|魚雷が@1の下を通過しました。設定より深く走りました。
+여기서부터는 물 위가 위험하거나 공격창이 가깝습니다|From here the surface is dangerous or the attack window is near|ここからは水上が危険か、攻撃機会が近いです
+옆구리를 보는 자리로 돌아가고 있습니다|Working round to a beam position|側面を見る位置へ回り込んでいます
+예상 최근접거리 @ — 가만히 있어도 사거리 안으로 들어옵니다|Closest approach @1 — she'll come into range if we just wait|予想最接近距離@1・待っていれば射程に入ります
+예상 최근접거리 @ — 사거리 @ 밖입니다|Closest approach @1 — outside our @2 range|予想最接近距離@1・射程@2の外です
+@ 접촉이 우리 쪽으로 고정되고 있습니다 — 잡혔습니다!|The contact to @1 is locking onto us — they have us!|@1の接触がこちらに固定されています。捕まりました！
+우현|starboard|右舷
+좌현|port|左舷
+정면|dead ahead|正面
+후방|astern|後方
+이 자세로는 따라잡을 수 없습니다 — 접촉을 놓아주고 초계로 돌아갑니다.|We can't catch her from here — letting the contact go and resuming patrol.|この態勢では追いつけません。接触を見送り哨戒に戻ります。
+이대로면 @ 밖으로 지나갑니다|She'll pass @1 out at this rate|このままでは@1の外を通過します
+이제 쏠 만한 발인지 값을 매깁니다|Now weighing whether the shot is worth taking|撃つ価値があるか見積もります
+자리를 지키며 값이 오르기를 기다립니다|Holding position while the odds improve|位置を保ち、条件が良くなるのを待ちます
+자이로각 #° · 해법 #% · 추정거리 @|gyro @1° · solution @2% · est. range @3|射角@1°・諸元@2%・推定距離@3
+자이로각 #° — 60° 를 넘으면 어뢰가 자리를 잡기 전에 지나칩니다|gyro @1° — beyond 60° the torpedo overshoots before it settles|射角@1°・60°を超えると魚雷が定針する前に行き過ぎます
+자이로각이 60° 안으로 들어오면 발사 판단으로 넘어갑니다|We weigh the shot once the gyro angle is inside 60°|射角が60°以内に入れば発射判断に移ります
+잠망경으로 다시 재고 있습니다|Measuring again by periscope|潜望鏡で測り直しています
+잠항하고 있습니다|Diving|潜航しています
+잠항한 채 요격침로로 붙고 있습니다|Closing submerged on an intercept course|潜航したまま迎撃針路で詰めています
+잠항합니다 — 여기서부터는 진로 위에서 기다립니다.|Diving — from here we wait on her track.|潜航します。ここからは針路上で待ちます。
+장전되면 다시 붙습니다|We close again once reloaded|装填できれば再び詰めます
+재장전 중지 — 지금은 버텨야 합니다.|Reloading stopped — right now we have to hold on.|再装填中止。今は耐えなければなりません。
+재장전을 기다립니다|Waiting for the reload|再装填を待っています
+적 추진음이 갈라집니다. 여러 척이 마지막 위치 주변을 훑는 듯합니다.|The screws are spreading out. Several ships seem to be sweeping our last position.|敵の推進音が分かれます。複数の艦が最終位置の周辺を探っているようです。
+적 추진음이 지나쳤습니다. 다시 돌아올 수 있으니 정숙을 유지해야 합니다.|The screws have passed. They may come back — stay silent.|敵の推進音が通り過ぎました。戻る可能性があるので静粛を保ちます。
+전과를 안고 물러났다 — 더 칠 것이 없다|Withdrew with a success to our name — nothing left to attack|戦果を抱えて退いた・もう狙うものはない
+@ 안고 접촉을 끊었다|Broke contact with @1|@1を抱えて接触を断った
+전장에서 빠져나가고 있습니다|Slipping out of the area|戦場から抜け出しています
+전지 고갈 직전|Battery almost flat|電池切れ寸前
+접촉들이 호송대 쪽으로 멀어집니다. 지금이 이탈할 기회입니다.|The contacts are drawing off toward the convoy. This is our chance to leave.|接触が船団の方へ離れていきます。今が離脱の機会です。
+제#막 · @ — @|Act @1 · @2 — @3|第@1幕・@2・@3
+사냥|The hunt|狩り
+생환|Survival|生還
+혼란|Chaos|混乱
+접근|The approach|接近
+선단이 다시 잡힌다|the convoy is regained|船団を再び捉える
+접촉을 끊었다 — 다시 붙을 수 있다|contact broken — we can close again|接触を断った・再び詰められる
+적이 수색을 시작했다|the enemy has begun searching|敵が捜索を始めた
+어뢰 발사|torpedoes away|魚雷発射
+적에게 잡혔다|the enemy has us|敵に捕まった
+제한시간 — @|Time limit — @1|制限時間・@1
+추가 교전시간 종료 — @|Extra time over — @1|追加交戦時間終了・@1
+선단은 지나갔다|the convoy has passed|船団は過ぎ去った
+선단은 지나갔다. @ 안고 물러난다|the convoy has passed. Withdrawing with @1|船団は過ぎ去った。@1を抱えて退く
+아직 쫓기는 채로 접촉이 끊겼다|contact broken while still hunted|追われたまま接触が切れた
+초계망을 벗어난 채로 버텼다|held out clear of the patrol|哨戒網の外で持ちこたえた
+조용한 채 #초를 채우면 교전이 끝납니다|The engagement ends after @1 s of quiet|静かなまま@1秒たてば交戦終了です
+조용한 채 #초를 채우면 교전이 끝납니다 (지금 #초)|The engagement ends after @1 s of quiet (now @2 s)|静かなまま@1秒たてば交戦終了です（現在@2秒）
+조용해지면 이탈로 넘어갑니다|Once it is quiet, we slip away|静かになれば離脱に移ります
+지금 자세로는 쏘기 어렵습니다 — 옆으로 돌아 옆구리를 잡겠습니다.|Hard to shoot from here — working round to her beam.|この態勢では撃ちにくいです。横へ回って側面を取ります。
+지금은 올릴 수 없습니다 — 잠망경 내립니다.|Can't keep it up now — lowering the periscope.|今は上げられません。潜望鏡を下げます。
+진로 위에 있습니다 — 자리를 지키고 기다립니다.|We're on her track — holding position and waiting.|針路上にいます。位置を保って待ちます。
+진로 위에 있습니다 — 자리를 지킵니다.|We're on her track — holding position.|針路上にいます。位置を保ちます。
+진로 위에서 거의 멈춰 기다립니다|Waiting on her track, almost stopped|針路上でほぼ停止して待っています
+진로 위에서 조용히 기다립니다|Waiting quietly on her track|針路上で静かに待っています
+진로에서 벗어나 자리를 고쳐 앉고 있습니다|Off her track — shifting position|針路から外れ、位置を直しています
+짧게 올립니다 — 몇 초만 봅니다.|Raising it briefly — a look of a few seconds.|短く上げます。数秒だけ見ます。
+파도가 높습니다 — 잠망경이 잘 안 보입니다. 올립니다.|High seas — the scope is hard to spot. Raising it.|波が高く潜望鏡は見つかりにくいです。上げます。
+청음 방위 #도 — 아직 눈에 걸리는 것이 없습니다.|Hydrophone bearing @1° — nothing in sight yet.|聴音方位@1°・まだ何も見えません。
+초계망을 빠져나왔다 — 접촉을 끊었다|Slipped the patrol — contact broken|哨戒網を抜けた・接触を断った
+최근접이 사거리 안으로 들어오면 자리를 지킵니다|We hold once the closest approach is inside range|最接近が射程内に入れば位置を保ちます
+추적이 끊겼습니다 — 조용히 층 아래로 벌립니다|Pursuit broken — opening quietly below the layer|追跡が切れました。静かに層の下で離れます
+추정거리 @ — 관측이 값을 하기엔 멉니다|Estimated range @1 — too far for a useful look|推定距離@1・観測するには遠すぎます
+측면각이 30° 넘게 열리면 그대로 붙습니다|We close straight in once the aspect opens past 30°|側面角が30°を超えればそのまま詰めます
+층 위 #m 에 닿으면 진로 위에서 기다립니다|At @1 m, above the layer, we wait on her track|層の上@1mに着けば針路上で待ちます
+탐신음은 멀리서 계속되는데 — 느린 스크류 하나가 머리 위로 다가옵니다.|The pinging stays distant — but one slow screw is creeping up overhead.|探信音は遠くで続いていますが、遅いスクリューが一つ頭上へ近づいてきます。
+폭뢰가 가까이서 터질 참이다|Depth charges about to burst close by|爆雷が至近で爆発する
+폭뢰가 멎으면 거리를 벌기 시작합니다|We start opening the range when the depth charges stop|爆雷がやめば距離を取り始めます
+폭뢰가 입수했습니다|Depth charges in the water|爆雷が着水しました
+폭뢰는 마지막으로 잡힌 자리에 떨어집니다 — 떨어질 때 거기 없으면 됩니다|Depth charges fall where they last had us — just don't be there|爆雷は最後に捕まった場所に落ちます。その時そこにいなければいいのです
+폭뢰에 격침되었다.|Sunk by depth charges.|爆雷で撃沈された。
+헤지호그에 격침되었다.|Sunk by Hedgehog.|ヘッジホッグで撃沈された。
+자함 어뢰에 격침|Sunk by our own torpedo|自艦の魚雷で沈没
+배터리 고갈 — 강제 부상|Battery exhausted — forced to surface|電池切れ・強制浮上
+몇 시간의 추적 끝에 격침되었다.|Sunk after hours of pursuit.|数時間の追跡の末に撃沈された。
+표적 측면각 @ — 뱃머리나 고물을 보고 쏘면 맞출 폭이 좁습니다|Target aspect @1 — a bow- or stern-on shot has little to hit|目標の側面角@1・艦首や艦尾を見て撃つと当たる幅が狭いです
+표적을 모두 잡고 물러났다|Sank every target and withdrew|目標をすべて仕留めて退いた
+표적을 잡고, 신호를 듣고 온 구축함도 떼어 냈다|Got the target and shook off the destroyer that answered the call|目標を仕留め、信号で来た駆逐艦も振り切った
+표적을 잡고, 신호를 듣고 온 초계기를 따돌렸다|Got the target and evaded the patrol plane that answered the call|目標を仕留め、信号で来た哨戒機をかわした
+표적을 잡고 구축함이 오기 전에 물러났다|Got the target and withdrew before the destroyer arrived|目標を仕留め、駆逐艦が来る前に退いた
+함미를 표적 쪽으로 돌리고 있습니다|Swinging the stern toward the target|艦尾を目標へ向けています
+함수를 표적 쪽으로 돌리고 있습니다|Swinging the bow toward the target|艦首を目標へ向けています
+함장 판단 — 싸우지 않고 전장을 떠났다|Captain's decision — left without fighting|艦長判断・戦わずに戦場を離れた
+함장 판단 — 쏘았으나 맞지 않았다. 전장을 떠난다|Captain's decision — fired and missed; leaving the area|艦長判断・撃ったが外れた。戦場を離れる
+함장 판단 — 맞히기는 했으나 가라앉히지 못하고 전장을 떠났다|Captain's decision — scored hits but no sinking, and left|艦長判断・命中させたが沈められず戦場を離れた
+함장 판단 — 초계선을 지나지 않고 돌아섰다|Captain's decision — turned back without passing the patrol line|艦長判断・哨戒線を越えずに引き返した
+함장 판단 — 초계망을 빠져나왔다|Captain's decision — slipped the patrol|艦長判断・哨戒網を抜けた
+함장 판단 — @ 안고 전장을 떠났다|Captain's decision — left with @1|艦長判断・@1を抱えて戦場を離れた
+선단을 놓쳤다 — 따라붙지 못했다|Lost the convoy — couldn't keep up|船団を逃した・追いつけなかった
+U-864 격침 — 작전 카이사르 차단 성공|U-864 sunk — Operation Caesar intercepted|U-864撃沈・カエサル作戦の阻止に成功
+훈련을 마쳤다.|Training complete.|訓練を終えた。
+함장이 승인하면 #개 표적에 총 #발을 쏩니다|On approval we fire @2 torpedoes, targets: @1|承認があれば@1目標に計@2本を撃ちます
+해법 #% 이상이고 산개가 오차를 덮으면 승인 단계로 갑니다|We go for approval at @1% solution with the spread covering the error|諸元@1%以上で散開が誤差を覆えば承認段階へ進みます
+해법 신뢰도 #% · 추정거리 @ · 필요한 산개폭 #m|solution @1% · est. range @2 · spread needed @3 m|諸元@1%・推定距離@2・必要散開幅@3m
+해법 신뢰도 #% · 추정거리 @|solution @1% · est. range @2|諸元@1%・推定距離@2
+해법이 흐립니다 — 20초 안에 나아지지 않으면 다시 잽니다|Solution is poor — if it doesn't improve in 20 s we measure again|諸元が曖昧です。20秒で改善しなければ測り直します
+#초 안에 점수가 문턱을 넘으면 승인을 요청합니다|We ask for approval if the score clears the threshold within @1 s|@1秒以内に点数が基準を超えれば承認を求めます
+헤지호그가 날았습니다|Hedgehog in the air|ヘッジホッグが飛びました
+호위가 @ 안으로 들어오면 잠항합니다|We dive if an escort comes inside @1|護衛が@1以内に入れば潜航します
+호위가 가까워 지금은 올릴 수 없습니다|An escort is too close to raise it now|護衛が近く、今は上げられません
+호위가 접근로를 막고 있습니다 — 옆으로 돌아 다시 붙겠습니다.|An escort is blocking the approach — going round to close again.|護衛が接近路を塞いでいます。横へ回って詰め直します。
+호위함 @ 가 유효 접촉을 얻었습니다|Escort @1 has gained firm contact|護衛艦@1が有効な接触を得ました
+호위함 @ 가 접촉을 되찾았습니다|Escort @1 has regained contact|護衛艦@1が接触を取り戻しました
+호위함이 무언가를 확인하러 갑니다 — 폭발 지점 쪽입니다.|An escort is going to investigate — toward the explosion.|護衛艦が何かを確認に向かいます。爆発地点の方です。
+호위 추정거리 @ — 곧 내려갑니다|Escort est. @1 — diving soon|護衛の推定距離@1・まもなく潜ります
+호위 추정거리 @ — 지금 부상하면 보입니다|Escort est. @1 — surface now and we'd be seen|護衛の推定距離@1・今浮上すれば見つかります
+맞았지만 가라앉지 않았습니다|Hit, but she didn't sink|命中しましたが沈みませんでした
+어뢰 #발이 들어갔는데 침몰음이 없습니다 — 아직 떠 있습니다|@1 torpedoes hit, but no breaking-up noises — still afloat|魚雷@1本が命中しましたが沈没音がありません。まだ浮いています
+확인사살로 한 번만 더 붙습니다. 낡은 해법으로는 쏘지 않습니다|Closing once more to finish her. We won't fire on a stale solution|とどめにもう一度だけ詰めます。古い諸元では撃ちません
+물 위인 채로 선단 안으로 들어가 있습니다|Inside the convoy, on the surface|浮上したまま船団の中にいます
+함교에서 사방을 봅니다 — 해법이 훨씬 빨리 서고, 수상 #노트로 표적을 옮겨 다닙니다|All-round view from the bridge — solutions come faster, and we shift targets at @1 knots|艦橋から全周を見ます。諸元が早く決まり、水上@1ノットで目標を移ります
+맞으면 곧바로 물러납니다 — 포탄 한 발이면 잠항을 못 합니다|One hit and we pull out — a single shell can stop us diving|被弾すればすぐ退きます。砲弾一発で潜航できなくなります
+들어온 지 @ — 라미지는 46분이었습니다|In for @1 — Ramage stayed 46 minutes|突入から@1・ラメージは46分でした
+마지막 위협에서 #초 — 45초 조용하면 빠져나갑니다|@1 s since the last threat — 45 s of quiet and we slip out|最後の脅威から@1秒・45秒静かなら抜け出します
+아직 쫓기고 있습니다|Still being hunted|まだ追われています
+이 접촉은 보냅니다|Letting this contact go|この接触は見送ります
+함장이 붙지 않기로 정했습니다|The captain chose not to close|艦長が接近しないと決めました
+다른 접촉을 기다립니다|Waiting for another contact|別の接触を待ちます
+이 표적은 접습니다|Dropping this target|この目標は諦めます
+빠져나간 뒤 다른 기회를 봅니다|We'll slip out and look for another chance|抜け出してから別の機会を探します
+어뢰를 아꼈습니다|Torpedoes saved|魚雷を温存しました
+잠망경 노출도 #% — 곧 내려야 합니다|Periscope exposure @1% — must come down soon|潜望鏡の露出@1%・まもなく下げます
+잠항한 채 호위망에서 벌리고 있습니다|Opening from the screen submerged|潜航したまま護衛網から離れています
+충분히 벌어지면 부상해서 앞지릅니다|Once far enough, we surface and overtake|十分離れたら浮上して先回りします
+5분 안에 자리를 못 찾으면 잠항으로 붙습니다|If there's no position in 5 minutes, we close submerged|5分以内に位置が取れなければ潜航で詰めます
+접근 방법은 부장이 정합니다|The exec is choosing the approach|接近方法は副長が決めます
+결심을 기다렸으나 답이 없어 교리대로 붙습니다|No decision came, so we close by doctrine|決心を待ちましたが返答がなく、ドクトリンどおり詰めます
+다음 판에서는 결심 카드가 뜨면 곧바로 고르십시오|Next time, choose as soon as the decision card appears|次は決心カードが出たらすぐ選んでください
+접근 방법을 기다립니다|Awaiting the approach decision|接近方法の決定を待っています
+물 위로 앞지를지, 잠항으로 붙을지는 함장이 정합니다|The captain decides: overtake on the surface or close submerged|浮上して先回りするか潜航で詰めるかは艦長が決めます
+고르면 곧바로 그 길로 갑니다|We act as soon as you choose|選べばすぐその方法で進みます
+이미 진로 앞입니다. 현 위치 매복 또는 위치 조정을 고르십시오|Already ahead of her track. Choose to ambush here or adjust position|既に針路の前方です。現位置での待ち伏せか位置調整を選んでください
+현 위치 매복을 유지합니다|Holding the ambush here|現位置での待ち伏せを続けます
+함장이 이미 진로 앞이라고 판단했습니다|The captain judged that we're already ahead of her track|艦長が既に針路前方と判断しました
+공격창이 열리거나 5분이 지나기 전에는 역방향 접근을 다시 시작하지 않습니다|We won't reverse the approach until a window opens or 5 minutes pass|攻撃機会が来るか5分たつまで逆方向の接近は再開しません
+회피 중입니다|Evading|回避中です
+1.6km 를 벌면 소리를 죽입니다|We go silent after opening 1.6 km|1.6km離れたら音を消します
+착저 후 90초를 버티면 끊겼는지 확인합니다|After 90 s on the bottom we check whether they've lost us|着底して90秒耐えたら振り切ったか確認します
+층 아래에서 90초를 버티면 끊겼는지 확인합니다|After 90 s below the layer we check whether they've lost us|層の下で90秒耐えたら振り切ったか確認します
+조용한 채 확인이 끝나면 이탈합니다|We leave once the quiet check is done|静かなまま確認が済めば離脱します
+아직 수온약층 위입니다|Still above the layer|まだ水温躍層の上です
+다시 재러 갑니다|Going to measure again|測り直しに行きます
+접근로를 바꿉니다|Changing the approach|接近路を変えます
+관측을 더 쌓아 산개가 오차를 덮게 만듭니다|More observations until the spread covers the error|観測を重ねて散開が誤差を覆うようにします
+옆으로 돌아 자세를 다시 잡습니다|Going round to line up again|横へ回って態勢を取り直します
+3분 안에 자세가 안 나오면 처음부터 다시 잡습니다|If we can't line up in 3 minutes, we start over|3分以内に態勢が取れなければ最初からやり直します
+노출도 한계 — 잠망경 내립니다.|Exposure limit — lowering the periscope.|露出限界。潜望鏡を下げます。
+들켰습니다 — 그러나 사거리 안입니다. 쏘고 빠집니다!|We're spotted — but in range. Fire and get out!|発見されました。しかし射程内です。撃って離脱！
+부상! 물 위로 올라갑니다 — 지금부터는 숨지 않습니다.|Surface! We're going up — no more hiding.|浮上！ここからは隠れません。
+이미 표적 진로 앞입니다 — 되돌아 앞지르지 않고 현 위치에서 매복합니다.|Already ahead of the target's track — no overtaking, we ambush here.|既に目標の針路前方です。先回りせず現位置で待ち伏せます。
+함장 명령대로 현 위치 매복을 유지합니다 — 해법이 흔들려도 되돌아 앞지르지 않습니다.|Holding the ambush as ordered — we won't turn back to overtake even if the solution wavers.|艦長命令どおり現位置の待ち伏せを続けます。諸元が揺れても先回りはしません。
+호위와 거리를 벌립니다 — 떨어지면 부상해서 앞지르겠습니다.|Opening from the escorts — once clear we'll surface and overtake.|護衛から距離を取ります。離れたら浮上して先回りします。
+자동임무 — @ (@).|Auto mission — @1 (@2).|自動任務・@1（@2）。
+자동임무 개시 — 교리 @ · @ 초기 선호.|Auto mission started — doctrine @1 · prefers @2 at first.|自動任務開始・ドクトリン@1・初期目標@2。
+대기|stand by|待機
+호위망 벗어나기|clearing the screen|護衛網から離れる
+수상 앞지르기|surface overtake|浮上先回り
+수상 돌입|surface charge|浮上突入
+잠항 전환|diving|潜航へ移行
+진로 위 매복|ambush on the track|針路上の待ち伏せ
+잠항 침투|submerged approach|潜航接近
+공격 준비|attack setup|攻撃準備
+공격 승인 대기|awaiting attack approval|攻撃承認待ち
+발사 판단|weighing the shot|発射判断
+공격|attack|攻撃
+접근로 재설정|new approach|接近路の再設定
+공격 후 처리|after the attack|攻撃後の処置
+회피|evasion|回避
+조용히 떨어지기|slipping away|静かに離れる
+장기 추적 결말|end of a long hunt|長時間追跡の決着
+접촉 상실|contact lost|接触喪失
+임무 종료|mission over|任務終了
+중단|abort|中断
+이탈|Withdraw|離脱
+46분 — 라미지도 그만두었다|46 minutes — even Ramage stopped|46分・ラメージもやめた
+거리 #m|range @1 m|距離@1m
+공격창 — 붙는다|attack window — closing|攻撃機会・詰める
+공격창이 다가온다 — 잠항|attack window near — diving|攻撃機会が近い・潜航
+다시 들린다|heard again|再び聞こえる
+다시 붙었다|they're on us again|再び捕まった
+더 나올 것이 없다 — 결말을 낸다|nothing more to gain — ending it|もう得るものがない・決着をつける
+더 칠 것이 없다 — 빠져나간다|nothing left to attack — slipping out|もう狙うものがない・抜け出す
+뒤에서는 못 잡고 물 위에도 못 간다|can't catch her from astern, can't surface|後方からは追いつけず浮上もできない
+뒤에서는 못 잡는다 — 다시 앞지른다|can't catch her from astern — overtaking again|後方からは追いつけない・再び先回り
+뒤에서는 잠항으로 못 잡는다|can't catch her submerged from astern|後方からは潜航で追いつけない
+맞았다 — 더 있으면 죽는다|we're hit — stay and we die|被弾・これ以上いれば死ぬ
+맞혔는데 가라앉지 않았다 — 확인사살로 한 번 더 붙는다|hit but not sunk — closing once more to finish her|命中したが沈まない・とどめにもう一度詰める
+물 위로 올라가 앞지른다|surfacing to overtake|浮上して先回り
+물 위에 있을 수 없다 — @|can't stay surfaced — @1|水上にいられない・@1
+벌리는 사이에 뒤로 처졌다|fell astern while opening|離れる間に後れた
+벌릴 자리를 못 찾았다 — 잠항해서 붙는다|no room to open — closing submerged|離れる余地がない・潜航で詰める
+벌어졌다 — 부상해서 앞지른다|far enough — surfacing to overtake|十分離れた・浮上して先回り
+사격 자세가 나오지 않는다 — 다시 잡는다|can't line up — trying again|発射態勢が取れない・やり直す
+소리가 가깝다 — 눈으로 확인한다|sound is close — taking a look|音が近い・目で確かめる
+소리가 가깝다 — 잠항|sound is close — diving|音が近い・潜航
+쏠 만한 발이 아니다 — 접는다|not worth the shot — dropping it|撃つ価値がない・諦める
+쏠 자리에 닿았다 — 잠항|in firing position — diving|発射位置に着いた・潜航
+압력선체가 뚫렸다 — 빠져나간다|pressure hull breached — getting out|耐圧船殻に破孔・離脱
+어뢰가 없다 — 빠져나간다|no torpedoes — slipping out|魚雷がない・離脱
+오래 달렸다 — 잠항해서 자리를 본다|long run — diving to check position|長く走った・潜って位置を見る
+오래 물렸다 — 결말을 낸다|held too long — ending it|長く捕まった・決着をつける
+자리가 됐다 — 물 위로 올라간다|in position — surfacing|位置についた・浮上
+자리를 못 잡았다 — 다시 앞지른다|no position — overtaking again|位置が取れない・再び先回り
+자리를 못 잡았다 — 잠항으로 붙어 본다|no position — trying submerged|位置が取れない・潜航で詰めてみる
+자세 확보 — 발사 가치를 잰다|lined up — weighing the shot|態勢確保・発射価値を量る
+잠항 완료|dive complete|潜航完了
+접근로가 열렸다|approach is open|接近路が開いた
+접촉 소실|contact lost|接触喪失
+접촉 소실 — 재탐색|contact lost — searching again|接触喪失・再捜索
+접촉을 끊었다|contact broken|接触を断った
+조용하다 — 빠져나간다|it's quiet — slipping out|静かだ・抜け出す
+지금 쏠 자리가 아니다|not in a firing position|今は撃つ位置ではない
+진로 위에 있다 — 기다린다|on her track — waiting|針路上にいる・待つ
+추적이 끊겼다 — 조용하고 깊고 벌었다|pursuit broken — quiet, deep and clear|追跡が切れた・静かで深く離れた
+충분히 달렸다 — 잠항|run far enough — diving|十分走った・潜航
+표적 소실|target lost|目標喪失
+피해가 크다 — 물러난다|heavy damage — withdrawing|損害が大きい・退く
+함장 결심 — 보낸다|captain's decision — let it go|艦長判断・見送る
+함장 방침 — 이탈|captain's policy — withdraw|艦長方針・離脱
+해법 #%|solution @1%|諸元@1%
+해법 재수립|rebuilding the solution|諸元の立て直し
+해법이 흐리다 — 다시 잰다|poor solution — measuring again|諸元が曖昧・測り直す
+호위가 가깝다 — 잠항|escort close — diving|護衛が近い・潜航
+호위가 가깝다 — 접근로를 바꾼다|escort close — changing approach|護衛が近い・接近路を変える
+호위망에서 먼저 벌린다 — 벌어지면 부상한다|opening from the screen first — then surfacing|まず護衛網から離れる・離れたら浮上
+진로 앞 확보 — 현 위치 매복|ahead of the track — ambush here|針路前方確保・現位置で待ち伏せ
+함장 결심 — 잠항 매복|captain's decision — submerged ambush|艦長判断・潜航待ち伏せ
+다시 붙는다 — #번째 공격|closing again — attack no. @1|再び詰める・@1回目の攻撃
+다시 붙는다 — #차 시도|closing again — attempt @1|再び詰める・@1回目の試み
+함장 결심 — 수상 앞지르기|captain's decision — surface overtake|艦長判断・浮上先回り
+이 자세로는 못 잡는다 — 다시 붙는 길을 찾는다|can't catch her from here — finding another way|この態勢では追いつけない・別の道を探す
+함장 결심 — 물 위로 돌입 (자리부터 잡는다)|captain's decision — surface charge (position first)|艦長判断・浮上突入（まず位置を取る）
+@ 로 접근|closing on @1|@1へ接近
+한동안 조용하다 — 떨어져서 다음을 본다|quiet for a while — opening to see what's next|しばらく静か・離れて次を見る
+판단을 다시 세운다 — 접근로부터|rethinking — starting with the approach|判断を立て直す・接近路から
+판단을 다시 세운다|rethinking|判断を立て直す
+@ — 물속에서 한 번 더 노린다|@1 — one more try submerged|@1・水中でもう一度狙う
+길이 열리지 않는다 — 이 표적은 접는다|no way through — dropping this target|道が開かない・この目標は諦める
+거리를 두고 다시 본다|backing off for another look|距離を置いて見直す
+@급 중순양함|@1-class heavy cruiser|@1級重巡洋艦
+@급 경순양함|@1-class light cruiser|@1級軽巡洋艦
+@급 순양전함|@1-class battlecruiser|@1級巡洋戦艦
+@급 호위구축함|@1-class escort destroyer|@1級護衛駆逐艦
+@급 구축함|@1-class destroyer|@1級駆逐艦
+@급(4연돌) 구축함|@1-class four-stack destroyer|@1級（四本煙突）駆逐艦
+@급 전함|@1-class battleship|@1級戦艦
+@급 호위항공모함|@1-class escort carrier|@1級護衛空母
+@급 경항공모함|@1-class light carrier|@1級軽空母
+@급 항공모함|@1-class aircraft carrier|@1級航空母艦
+@급 수상기모함|@1-class seaplane tender|@1級水上機母艦
+@급 수상기모함(AV)|@1-class seaplane tender (AV)|@1級水上機母艦（AV）
+@급 코르벳|@1-class corvette|@1級コルベット
+@급 프리깃|@1-class frigate|@1級フリゲート
+@급 슬루프|@1-class sloop|@1級スループ
+@급 잠수함추적정|@1-class submarine chaser|@1級駆潜艇
+秋津洲 수상기모함|seaplane tender Akitsushima|秋津洲 水上機母艦
+利根|Tone|利根
+千歳|Chitose|千歳
+吹雪|Fubuki|吹雪
+夕雲|Yugumo|夕雲
+大和|Yamato|大和
+妙高|Myoko|妙高
+瑞鳳|Zuiho|瑞鳳
+翔鶴|Shokaku|翔鶴
+金剛|Kongo|金剛
+阿賀野|Agano|阿賀野
+陽炎|Kagero|陽炎
+飛鷹|Hiyo|飛鷹
+`;
+  const TX = new Map(), TR = [];
+  for (const line of TPL.split('\n')) {
+    const q = line.split('|'); if (q.length !== 3) continue;
+    if (!/[#@]/.test(q[0])) { if (!TX.has(q[0])) TX.set(q[0], { en: q[1], ja: q[2] }); continue; }
+    TR.push({ re: new RegExp('^' + q[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '([-\\d.,]+)').replace(/@/g, '(.+?)') + '$'), en: q[1], ja: q[2],
+              any: q[0].split('@').length - 1, len: q[0].length });
+  }
+  /* 넓게 걸리는 틀은 뒤로 — 구체적인 문장이 먼저 잡는다 */
+  TR.sort((a, b) => a.any - b.any || b.len - a.len);
+  let deep = 0;
+  function part(s, lang) {
+    const x = TX.get(s); if (x) return x[lang];
+    if (!HANGUL.test(s)) return s;
+    if (deep > 5) return s;
+    deep++;
+    try {
+      const o = one(s, lang); if (!HANGUL.test(o)) return o;
+      if (s.indexOf(' · ') > 0) return s.split(' · ').map(z => part(z, lang)).join(lang === 'ja' ? '・' : ' · ');
+      return o;
+    } finally { deep--; }
+  }
+  function tpl(k, lang) {
+    const x = TX.get(k); if (x) return x[lang];
+    for (const q of TR) {
+      const m = k.match(q.re); if (!m) continue;
+      const v = m.slice(1).map(z => part(z, lang)); if (v.some(z => HANGUL.test(z))) continue;
+      return q[lang].replace(/@(\d)/g, (_, n) => v[n - 1]);
+    }
+    return null;
+  }
+  const MEMO = { en: new Map(), ja: new Map() };
   function one(src, lang) {
+    const M = MEMO[lang], hit = M && M.get(src); if (hit != null) return hit;
+    let out = one0(src, lang);
+    if (lang === 'en' && typeof out === 'string') out = out.replace(/(^|[^\d.,])1 torpedoes/g, (_, a) => a + '1 torpedo').replace(/^1 ships/, '1 ship');
+    if (M) { if (M.size > 4000) M.clear(); if (typeof src === 'string' && deep === 0) M.set(src, out); }
+    return out;
+  }
+  function one0(src, lang) {
     const k = String(src == null ? '' : src).trim().replace(/\s+/g, ' ');
     if (!k) return src;
     if (EXACT[lang] && EXACT[lang][k] != null) return EXACT[lang][k];
+    const mk = k.match(/^(→|⚠|■|⌁) (.+)$/);
+    if (mk) { const body = one(mk[2], lang); return HANGUL.test(body) ? src : mk[1] + ' ' + body; }
+    const p0 = k.match(/^(부장|항해사|청음수|관측원|어뢰사관|기관장|손상통제): (.+)$/);
+    if (!p0) { const y = tpl(k, lang); if (y != null) return y; }
     for (const q of RULES) {
       const m = k.match(q.re);
       if (m) {
