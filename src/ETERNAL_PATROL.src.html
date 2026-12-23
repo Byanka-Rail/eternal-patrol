@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.10.3 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.10.3';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.11.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.11.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -2022,6 +2022,9 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 #epTrackCard .st{ margin:6px 0 8px; } #epTrackCard .st b{ color:var(--ink); }
 #epTrackCard .sp{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px; } #epTrackCard .sp button{ min-height:36px; font-size:12px; }
 #epTrackCard .pl{ padding:6px 0; border-top:1px solid var(--steel); } #epTrackCard .pl small{ display:block; color:var(--dim); font-size:11px; } #epTrackCard .pl.bad{ color:var(--red); }
+#epTrackCard .ac.one{ grid-template-columns:1fr !important; }
+#epTrackCard .mt{ display:grid; grid-template-columns:auto 1fr; gap:2px 10px; align-items:center; margin:4px 0; color:var(--dim); font-size:12px; } #epTrackCard .mt input{ width:100%; height:30px; accent-color:var(--amber); touch-action:none; } #epTrackCard .mt em{ grid-column:1 / 3; font-style:normal; color:var(--amber); font-size:12px; }
+#epTrackCard .pl b{ color:var(--ink); } #epTrackCard .pl.bad b{ color:inherit; }
 #epTrackCard .ac{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; } #epTrackCard .ac button{ min-height:42px; }
 </style>
 </head>
@@ -2890,6 +2893,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" id="wSpeed">속력 · 순항</button>
 <button class="mini" id="wSnork">스노클</button>
 <button class="mini" id="wCharge">전지 충전</button>
+<button class="mini" id="wPlot" disabled>요격 침로</button>
 <button class="mini" id="wDock">기항</button>
 <button class="mini" id="wAuto">항해장</button>
 <button class="mini" id="wMeet">접선</button>
@@ -22862,7 +22866,7 @@ window.Campaign = (function () {
   /* ══════════ 항로 ══════════ */
   function setRoute(points) {
     if (!C) return false;
-    C.route = []; C.routeIndex = -1;
+    C.route = []; C.routeIndex = -1; C.chase = null;
     let ok = true;
     (points || []).forEach(p => { if (!addWaypoint(p.x, p.y)) ok = false; });
     C.routeIndex = C.route.length ? 0 : -1;
@@ -22901,7 +22905,7 @@ window.Campaign = (function () {
   }
   function clearRoute() {
     if (!C) return false;
-    C.route.length = 0; C.routeIndex = -1; C.navMode = 'MANUAL';
+    C.route.length = 0; C.routeIndex = -1; C.navMode = 'MANUAL'; C.chase = null;
     return true;
   }
   /* 항해 개시 — **이어서 간다.**
@@ -23150,10 +23154,11 @@ window.Campaign = (function () {
           r.x = k.tx + Math.cos(a) * e; r.y = k.ty + Math.sin(a) * e; r.course = Math.round(norm360(k.tc + gaussR() * Q.crs * 0.6));
           r.speedKn = Math.max(4, Math.round(k.ts + gaussR() * Q.spd * 0.6)); r.at = C.hours; k.err0 = Q.err; k.q = 'SIGHTING';
           r.grid = T().gridName(C.theater, r.x, r.y);
-          say('무전 — 촉접 보트가 선단 ' + r.id + ' 의 새 위치를 보냈다. ' + r.grid + ', 침로 ' + String(r.course).padStart(3, '0') + '도, 약 ' + r.speedKn + '노트.', 'radio', 'report'); }
+          say('무전 — 촉접 보트가 선단 ' + r.id + ' 의 새 위치를 보냈다. ' + r.grid + ', 침로 ' + String(r.course).padStart(3, '0') + '도, 약 ' + r.speedKn + '노트.', 'radio', 'report'); replotChase(r); }
       }
     }
     C.reports = C.reports.filter(r => r.strength > 0.05);
+    if (C.chase && !C.reports.some(r => r.id === C.chase.id)) C.chase = null;
   }
   /* 진짜 선단이 탐지 거리 안에 들어왔는가 */
   function trackDetect(th, events) {
@@ -23170,21 +23175,71 @@ window.Campaign = (function () {
     return false;
   }
   /* 요격 계산 — 플레이어가 아는 것(추정 위치·침로·속력)만으로. ahead 해리만큼 선단 앞을 노린다. */
+  /* v7.11 — 추정 항적은 직선이지만 **뭍에서 끊는다**. 예전에는 선단이 땅을 뚫고 간다고 보아 만날 자리가 육지가 되고, 단추를 눌러도 길을 못 찾았다.
+     우리 쪽 거리도 직선이 아니라 실제 바닷길로 잰다. */
+  function trackPoint(r, h) { const cell = T().THEATERS[C.theater].grid.nmPerCell, a = r.course * Math.PI / 180, d = r.speedKn * h / cell; return { x: r.x + Math.sin(a) * d, y: r.y - Math.cos(a) * d }; }
+  function trackSeaHours(r) {
+    const g = T().THEATERS[C.theater].grid;
+    for (let h = 1; h <= 72; h += 1) { const p = trackPoint(r, h); if (p.x < 0 || p.y < 0 || p.x > g.w || p.y > g.h || T().isLand(C.theater, p.x, p.y)) return h - 1; }
+    return 72;
+  }
+  function seaLeg(x, y) {
+    const cell = T().THEATERS[C.theater].grid.nmPerCell, mid = T().crossesLand(C.theater, C.x, C.y, x, y) ? T().seaPath(C.theater, C.x, C.y, x, y) : [];
+    if (!mid) return null;
+    const pts = mid.map(q => ({ x: q.x, y: q.y })).concat([{ x, y }]); let d = 0, px = C.x, py = C.y;
+    for (const q of pts) { d += Math.hypot(q.x - px, q.y - py); px = q.x; py = q.y; }
+    return { nm: d * cell, pts, course: Math.round(gridBearing(C.x, C.y, pts[0].x, pts[0].y)) % 360 };
+  }
+  /* 선단이 h 시간 뒤에 지나갈 자리로 kn 노트로 가면 — 누가 얼마나 먼저 닿는가 */
+  function plotPlan(id, kn, h) {
+    const r = C.reports.find(z => z.id === id); if (!r) return { ok: false, why: 'GONE' };
+    const maxH = trackSeaHours(r); h = clamp(h, 0, maxH);
+    const p = trackPoint(r, h), leg = seaLeg(p.x, p.y); if (!leg) return { ok: false, why: 'PATH', h, maxH, x: p.x, y: p.y };
+    const spec = T().BOATS[C.boatId], burn = (kn >= SURFACE_KN * 1.3 ? 2.3 : kn <= SURFACE_KN * 0.85 ? 0.7 : 1) / (spec.fuelDays * 24), mine = leg.nm / Math.max(0.1, kn);
+    return { ok: mine <= h, why: mine <= h ? null : 'LATE', h, maxH, x: p.x, y: p.y, hours: mine, margin: h - mine, needKn: h > 0 ? leg.nm / h : null, nm: Math.round(leg.nm), course: leg.course, pts: leg.pts,
+             fuel: Math.round(burn * mine * 1000) / 10, grid: T().gridName(C.theater, p.x, p.y), land: false, errNm: Math.round(trackErrNm(r) + 2.6 * h) };
+  }
+  const planMemo = new Map();
+  /* 가장 빨리 만나는 자리. aheadNm 만큼 선단보다 앞서 닿는다 */
   function interceptPlan(id, kn, aheadNm) {
     const r = C.reports.find(z => z.id === id); if (!r) return { ok: false, err: '보고가 없습니다.' };
-    const cell = T().THEATERS[C.theater].grid.nmPerCell, cr = r.course * Math.PI / 180, ux = Math.sin(cr), uy = -Math.cos(cr);
-    const ve = [ux * r.speedKn / cell, uy * r.speedKn / cell], vs = kn / cell, ah = (aheadNm || 0) / cell;
-    const D = [r.x + ux * ah - C.x, r.y + uy * ah - C.y];
-    const a = ve[0] * ve[0] + ve[1] * ve[1] - vs * vs, b = 2 * (D[0] * ve[0] + D[1] * ve[1]), c = D[0] * D[0] + D[1] * D[1];
-    let t = null;
-    if (Math.abs(a) < 1e-9) t = b < 0 ? -c / b : null;
-    else { const disc = b * b - 4 * a * c; if (disc >= 0) { const s = Math.sqrt(disc), t1 = (-b - s) / (2 * a), t2 = (-b + s) / (2 * a);
-      const ts = [t1, t2].filter(x => x > 0).sort((p, q) => p - q); t = ts.length ? ts[0] : null; } }
-    if (t == null || t > 96) return { ok: false, err: kn + '노트로는 따라잡을 수 없습니다.' };
-    const x = r.x + ve[0] * t + ux * ah, y = r.y + ve[1] * t + uy * ah;
-    const spec = T().BOATS[C.boatId], burn = (kn >= SURFACE_KN * 1.3 ? 2.3 : kn <= SURFACE_KN * 0.85 ? 0.7 : 1) / (spec.fuelDays * 24);
-    return { ok: true, hours: t, x, y, grid: T().gridName(C.theater, x, y), course: Math.round(gridBearing(C.x, C.y, x, y)),
-             nm: Math.round(Math.hypot(x - C.x, y - C.y) * cell), fuel: Math.round(burn * t * 1000) / 10, land: T().isLand(C.theater, x, y), errNm: Math.round(trackErrNm(r) + 2.6 * t) };
+    const key = id + '|' + kn.toFixed(1) + '|' + (aheadNm || 0), m = planMemo.get(key);
+    if (m && m.at === r.at && Math.abs(m.hrs - C.hours) < 0.4 && m.cx === Math.round(C.x * 20) && m.cy === Math.round(C.y * 20)) return m.v;
+    const cell = T().THEATERS[C.theater].grid.nmPerCell, lead = (aheadNm || 0) / r.speedKn, maxH = trackSeaHours(r);
+    const good = h => { const p = trackPoint(r, h); if (Math.hypot(p.x - C.x, p.y - C.y) * cell / kn + lead > h) return null; const q = plotPlan(id, kn, h); return q.ok && q.margin >= lead - 1e-6 ? q : null; };
+    let v = null, lo = 0;
+    for (let h = 0; h <= maxH + 1.99; h += 2) { const q = good(Math.min(h, maxH)); if (q) { v = q; break; } lo = Math.min(h, maxH); }
+    if (v) for (let k = 0, hi = v.h; k < 4 && hi - lo > 0.2; k++) { const mid = (lo + hi) / 2, q = good(mid); if (q) { v = q; hi = mid; } else lo = mid; }
+    if (!v) v = { ok: false, maxH, coast: maxH < 72, err: maxH < 72 ? '선단이 해안에 닿기 전에는 따라잡을 수 없습니다.' : Math.round(kn) + '노트로는 따라잡을 수 없습니다.' };
+    if (planMemo.size > 80) planMemo.clear();
+    planMemo.set(key, { at: r.at, hrs: C.hours, cx: Math.round(C.x * 20), cy: Math.round(C.y * 20), v });
+    return v;
+  }
+  /* 작도한 침로로 항로를 잡고, 그 선단을 쫓는다고 적어 둔다 */
+  function layChase(id, h) {
+    const pl = plotPlan(id, cruiseKn(), h); if (pl.why === 'PATH' || pl.why === 'GONE') return pl;
+    C.route = []; C.routeIndex = -1;
+    pl.pts.forEach((q, i) => C.route.push({ x: q.x, y: q.y, reached: false, detour: i < pl.pts.length - 1 })); C.routeIndex = 0;
+    C.chase = { id, at: C.hours + pl.h, x: pl.x, y: pl.y };
+    return pl;
+  }
+  /* 쫓던 선단의 새 보고 — 만날 시각을 지킬 수 있으면 지키고, 아니면 가장 빠른 자리로 다시 긋는다 */
+  function replotChase(r) {
+    const ch = C.chase; if (!ch || ch.id !== r.id) return;
+    const kn = cruiseKn(), sailing = C.navMode === 'ROUTE'; let pl = plotPlan(r.id, kn, Math.max(0, ch.at - C.hours));
+    if (!pl.ok) pl = interceptPlan(r.id, kn, 25); if (!pl.ok) pl = interceptPlan(r.id, kn, 0);
+    if (!pl.ok) {      /* 지금대로는 늦는다 — 떠오르거나 전속이면 되는지 차례로 본다. 되면 그 기준으로 그어 두고 함장에게 알린다 */
+      const m0 = C.speedMode || 'CRUISE', s0 = C.surfaced, tries = [];
+      if (!s0) tries.push([true, m0, '물 위로 떠올라야'], [true, 'FLANK', '떠올라 전속으로 달려야']); else if (m0 !== 'FLANK') tries.push([true, 'FLANK', '전속으로 올려야']);
+      for (const [sf, md, how] of tries) {
+        C.surfaced = sf; C.speedMode = md; const q = interceptPlan(r.id, cruiseKn(), 0); C.surfaced = s0; C.speedMode = m0;
+        if (q.ok) { layChase(r.id, q.h); if (sailing) C.navMode = 'ROUTE'; say('새 보고 — 선단 ' + r.id + ' 의 길이 어긋났습니다. ' + how + ' 만날 수 있습니다. 침로는 그 기준으로 다시 그었습니다.' + (sailing ? '' : ' 항해 개시를 누르면 갑니다.'), 'nav', 'report'); return; }
+      }
+    }
+    if (!pl.ok) { C.chase = null; say('새 보고대로면 선단 ' + r.id + ' 을 이 속력으로 따라잡을 수 없습니다. 작도한 침로를 지웁니다 — 항로는 그대로 둡니다.', 'nav', 'report'); return; }
+    const moved = Math.round(Math.hypot(pl.x - ch.x, pl.y - ch.y) * T().THEATERS[C.theater].grid.nmPerCell);
+    layChase(r.id, pl.h); if (sailing) C.navMode = 'ROUTE';
+    say('새 보고에 맞춰 요격 침로를 다시 그었습니다 — 만날 자리가 ' + moved + '해리 옮겨졌습니다. 새 침로 ' + String(pl.course).padStart(3, '0') + '도.' + (sailing ? '' : ' 항해 개시를 누르면 갑니다.'), 'nav', 'report');
   }
   /* ══════════ 조우 판정 ══════════ */
   /* ══════════ 조우 ══════════
@@ -25098,6 +25153,8 @@ window.Campaign = (function () {
     tracks: function () { if (!C) return []; return C.reports.filter(r => r.strength > 0).map(r => { const k = trackOf(r);
       return { id: r.id, x: r.x, y: r.y, course: r.course, speedKn: r.speedKn, size: r.size, escorts: r.escorts, grid: r.grid, age: +(C.hours - r.at).toFixed(1),
                err: Math.round(trackErrNm(r)), q: k.q, qKo: TRK_Q[k.q].ko, strength: r.strength }; }); },
+    plotPlan: function (id, kn, h) { return C ? plotPlan(id, kn, h) : { ok: false }; }, layChase: function (id, h) { return C ? layChase(id, h) : { ok: false }; },
+    chase: function () { return C && C.chase || null; }, dropChase: function () { if (C) C.chase = null; },
     interceptPlan: function (id, kn, ahead) { return C ? interceptPlan(id, kn, ahead) : { ok: false }; },
     setSpeedMode: function (m) { if (!C || !{ECO:1,CRUISE:1,FLANK:1}[m]) return false; C.speedMode = m; C.speedKn = cruiseKn(); return true; },
     speedMode: function () { return C ? (C.speedMode || 'CRUISE') : 'CRUISE'; },
@@ -25145,7 +25202,7 @@ window.Campaign = (function () {
       return { code: o.code, title: o.title || '특수초계', targetName: o.targetName || o.grid || '', done: !!o.done, inside, blocked,
                progress: +(o.progress || 0), hours: o.hours || 0, need, nm: Math.round(d * T().THEATERS[C.theater].grid.nmPerCell) };
     },
-    speedFor: function (m) { if (!C) return 10; const o = C.speedMode; C.speedMode = m; const v = cruiseKn(); C.speedMode = o; return v; },
+    speedFor: function (m, up) { if (!C) return 10; const o = C.speedMode, s0 = C.surfaced; C.speedMode = m; if (up) C.surfaced = true; const v = cruiseKn(); C.speedMode = o; C.surfaced = s0; return v; },
     detectNm: function (size) { return C ? detectNm(size) : 0; },
     radarHelps: function () { return radarHelps(); },
     detectNmSub: function (size) { if (!C) return 0; const s = C.surfaced, k = C.snorkel; C.surfaced = false; C.snorkel = false; const v = detectNm(size); C.surfaced = s; C.snorkel = k; return v; },
@@ -31660,6 +31717,8 @@ SD 레이더 — 항공기 접근, 거리 #km! 잠항!|SD radar — aircraft clo
 발사 가치를 잽니다|Weighing the shot|発射価値を量っています
 사격 자세를 잡습니다|Lining up the shot|発射態勢を取ります
 아직 들키지 않았습니다 — 다음 표적 @.|Still undetected — next target @.|まだ気づかれていません — 次の目標 @。
+새 보고에 맞춰 요격 침로를 다시 그었습니다 — 만날 자리가 #해리 옮겨졌습니다. 새 침로 #도.|Intercept replotted on the new report — the meeting point moved # NM. New course #°.|新しい報告に合わせて迎撃針路を引き直しました — 会合点が#海里動きました。新針路 #度。
+새 보고대로면 선단 @ 을 이 속력으로 따라잡을 수 없습니다. 작도한 침로를 지웁니다 — 항로는 그대로 둡니다.|On the new report convoy @ cannot be caught at this speed. The plot is erased; the route stays.|新しい報告では船団 @ にこの速力で追いつけません。作図を消します。航路はそのままです。
 발사 불가 — @: 너무 깊습니다. 잠망경 심도로 올라와야 합니다. 자세를 다시 잡겠습니다.|Can't fire — @1: too deep. We must come to periscope depth. Lining up again.|発射不可・@1：深すぎます。潜望鏡深度へ上がる必要があります。態勢を取り直します。
 발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @ — 자리를 바꿔도 나아지지 않습니다|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4 — a new position won't help|発射点数@1%／基準@2%・必要散開幅@3・不足は@4・位置を変えても改善しません
 발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4|発射点数@1%／基準@2%・必要散開幅@3・不足は@4
@@ -39346,6 +39405,17 @@ window.EPSpeech = (function(){
     c.setLineDash([]); c.restore();
   }
 
+  /* v7.11 — 요격 작도: 선단의 추정 항적(호박색), 만날 자리(고리), 우리 침로(하늘색) */
+  function drawPlot(c, sc, C, id, pl, live) {
+    const tr = (Campaign.tracks() || []).find(t => t.id === id); if (!tr) return;
+    const e0 = wpx(sc, tr.x, tr.y), m = wpx(sc, pl.x, pl.y), LBL = window.__WLBL, cell = sc.t.grid.nmPerCell, ok = !live || pl.ok;
+    c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,190,90,.95)'; c.lineWidth = 2; c.beginPath(); c.moveTo(e0[0], e0[1]); c.lineTo(m[0], m[1]); c.stroke();
+    if (live && pl.errNm) { c.strokeStyle = 'rgba(255,190,90,.45)'; c.lineWidth = 1; c.setLineDash([3, 4]); c.beginPath(); c.arc(m[0], m[1], Math.max(9, pl.errNm / cell * sc.k), 0, 7); c.stroke(); c.setLineDash([]); }
+    const col = ok ? '143,208,255' : '255,106,90';
+    if (live && pl.pts) { c.strokeStyle = 'rgba(' + col + ',.95)'; c.lineWidth = 2; c.setLineDash([7, 4]); c.beginPath(); const o = wpx(sc, C.x, C.y); c.moveTo(o[0], o[1]); for (const q of pl.pts) { const z = wpx(sc, q.x, q.y); c.lineTo(z[0], z[1]); } c.stroke(); c.setLineDash([]); }
+    c.strokeStyle = 'rgb(' + col + ')'; c.lineWidth = 2; c.beginPath(); c.arc(m[0], m[1], 8, 0, 7); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(m[0], m[1], 2.4, 0, 7); c.fill(); c.restore();
+    if (LBL) LBL.add({ x: m[0], y: m[1], lines: [LL('만날 자리', 'Meeting point', '会合点') + ' · ' + LL('선단 ' + pl.h.toFixed(0) + '시간 뒤', 'convoy in ' + pl.h.toFixed(0) + ' h', '船団 ' + pl.h.toFixed(0) + '時間後')], color: 'rgba(' + col + ',.98)', font: 'bold 10px system-ui', pri: 11, gap: 12 });
+  }
   /* v7.10.3 — 파도가 나아가는 쪽. 예전에는 이름 없는 화살표가 배 옆에 떠 있어 무엇인지 알 수 없었다.
      날씨 줄 바로 위에 이름과 함께 두고, 물결 모양 자루로 그린다. 거칠수록 물결이 커진다 */
   function drawWaveMark(c, xr, y) {
@@ -40152,19 +40222,10 @@ window.EPSpeech = (function(){
             lines: full ? [tr.id + ' · ' + tr.qKo + ' · ' + Math.round(tr.age) + '시간 전 · ±' + tr.err + '해리', String(tr.course).padStart(3, '0') + '° ' + tr.speedKn + '노트 · ' + tr.size + '척']
                         : [tr.id + ' · ' + Math.round(tr.age) + 'h · ±' + tr.err], short: tr.id, gap: 10 }); }
       }
-      /* 고른 선단으로 가는 요격 선 — v6.40.2: 요격 카드가 열려 있을 때만, 그리고 지금 자리에서 다시 계산해 그린다.
-         (예전엔 카드를 닫고 항로를 잡은 뒤에도 옛 계산의 점과 선이 남아, 배가 움직이면 엉뚱한 곳으로 선이 따라다녔다.
-          항로를 잡은 뒤에는 초록 항로선이 그 역할을 한다.) */
-      const cardOn = !!($('epTrackCard') && $('epTrackCard').classList.contains('on'));
-      let pl = null;
-      if (sel && cardOn && (Campaign.tracks() || []).some(t => t.id === sel)) {
-        const kn = Campaign.speedFor(Campaign.speedMode()), pA = Campaign.interceptPlan(sel, kn, 25), pI = Campaign.interceptPlan(sel, kn, 0);
-        pl = pA.ok ? Object.assign({ ahead: true }, pA) : (pI.ok ? pI : null);
-      }
-      if (sel && pl && pl.ok) { const s0 = wpx(sc, C.x, C.y), p1 = wpx(sc, pl.x, pl.y);
-        c.strokeStyle = 'rgba(143,208,255,.9)'; c.lineWidth = 1.6; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); c.setLineDash([]);
-        c.beginPath(); c.arc(p1[0], p1[1], 7, 0, 7); c.stroke();
-        LBL.add({ x: p1[0], y: p1[1], lines: [(pl.ahead ? '매복점' : '요격점') + ' · 약 ' + pl.hours.toFixed(1) + '시간'], color: 'rgba(143,208,255,.95)', font: 'bold 10px system-ui', pri: 9, gap: 10 }); }
+      /* v7.11 — 작도. 카드가 열려 있으면 고르는 중인 선을, 항로를 잡은 뒤에는 쫓는 선단의 선을 계속 보여 준다 */
+      const ch = Campaign.chase && Campaign.chase(), kn = Campaign.speedFor(Campaign.speedMode()), P = window.EP_PLOT;
+      if (P && P.pl && P.pl.x != null) drawPlot(c, sc, C, P.id, P.pl, true);
+      else if (ch && (Campaign.tracks() || []).some(t => t.id === ch.id)) { const h = ch.at - C.hours; if (h > -6) drawPlot(c, sc, C, ch.id, { x: ch.x, y: ch.y, h: Math.max(0, h), hours: null, errNm: null }, false); }
     }
     /* v6.25.2 — 정확한 패킷 위치가 아니라 오래될수록 퍼지는 정보 흔적만 표시 */
     drawSeaActivityIntelV6252(c,sc,C,W,H);
@@ -40357,39 +40418,79 @@ window.EPSpeech = (function(){
        · 앞으로 돌아 매복 — 추정 항적에서 선단 앞 25해리(엔드 어라운드). 여기서 잠항해 기다리면 「진로 앞 매복」으로 만난다.
      계산은 추정치로 한다 — 오차 원이 크면 도착해서 못 볼 수 있다. 그때는 오차 원 안을 가로질러 찾거나 새 보고를 기다린다. */
   function speedLabel(m) { return { ECO: '경제', CRUISE: '순항', FLANK: '전속' }[m] || '순항'; }
+  /* v7.11 — 요격 침로 작도. 선단이 지나갈 선 위에서 **어디서 만날지**를 함장이 고른다(막대를 끌거나 해도의 호박색 선을 누른다).
+     그 자리에 누가 얼마나 먼저 닿는지를 바로 보여 주고, 단추 하나로 항로를 잡아 떠난다. */
+  function plotBest(id) { const kn = Campaign.speedFor(Campaign.speedMode()), a = Campaign.interceptPlan(id, kn, 25); return a.ok ? a : Campaign.interceptPlan(id, kn, 0); }
+  function plotSet(h) {
+    const P = window.EP_PLOT; if (!P) return; const kn = Campaign.speedFor(Campaign.speedMode()), q = Campaign.plotPlan(P.id, kn, h);
+    P.h = q.h == null ? h : q.h; P.pl = q;
+  }
+  function plotFit() {      /* 우리 · 선단 · 만날 자리가 카드 위쪽에 함께 보이도록 */
+    const P = window.EP_PLOT, C = Campaign.state(), tr = P && Campaign.tracks().find(t => t.id === P.id), sc = worldScale(), card = $('epTrackCard'); if (!tr || !sc || !C) return;
+    const cr = cvW.getBoundingClientRect(), kr = card.getBoundingClientRect(), W = cr.width, top = 62, bot = Math.min(cr.height, Math.max(150, kr.top - cr.top)) - 14, H = Math.max(80, bot - top);
+    const pts = [[C.x, C.y], [tr.x, tr.y]]; if (P.pl && P.pl.x != null) { pts.push([P.pl.x, P.pl.y]); (P.pl.pts || []).forEach(q => pts.push([q.x, q.y])); }
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), base = sc.k / cam.z;
+    const k = Math.min((W - 130) / Math.max(0.3, x1 - x0), (H - 50) / Math.max(0.3, y1 - y0)); cam.z = Math.min(Z_MAX, Math.max(Z_MIN, k / base));
+    const kk = base * cam.z; cam.cx = (x0 + x1) / 2 + 22 / kk; cam.cy = (y0 + y1) / 2 + (cr.height / 2 - (top + bot) / 2) / kk; camClamp();
+  }
   function openTrackCard(id) {
     const C = Campaign.state(); if (!C) return;
     window.EP_TRACK_SEL = id;
     let card = $('epTrackCard'); if (!card) { card = document.createElement('div'); card.id = 'epTrackCard'; $('world').appendChild(card); }
+    const b0 = plotBest(id), ch = Campaign.chase();
+    window.EP_PLOT = { id, h: 0, pl: null }; plotSet(ch && ch.id === id && ch.at > C.hours ? ch.at - C.hours : b0.ok ? b0.h : (b0.maxH || 24));
+    const hm = h => h < 1 ? Math.round(h * 60) + LL('분', ' min', '分') : h.toFixed(1) + LL('시간', ' h', '時間');
     const draw = () => {
-      const tr = (Campaign.tracks() || []).find(t => t.id === id); if (!tr) { closeTrackCard(); return; }
-      const mode = Campaign.speedMode(), kn = Campaign.speedFor(mode);
-      const pI = Campaign.interceptPlan(id, kn, 0), pA = Campaign.interceptPlan(id, kn, 25);
-      window.EP_TRACK_PLAN = pA.ok ? Object.assign({ ahead: true }, pA) : (pI.ok ? pI : null);
-      const line = (p, label) => p.ok ? '<div class="pl"><b>' + label + '</b> — 침로 ' + String(p.course).padStart(3, '0') + '° · ' + p.nm + '해리 · 약 ' + p.hours.toFixed(1) + '시간 · 연료 −' + p.fuel + '%' +
-        '<small>도착할 때 선단 위치 오차 약 ±' + p.errNm + '해리' + (p.land ? ' · 목표점이 육지 — 해안을 돌아감' : '') + '</small></div>' : '<div class="pl bad"><b>' + label + '</b> — ' + p.err + '</div>';
-      card.innerHTML = '<div class="hd"><b>선단 ' + tr.id + '</b> <span>' + tr.qKo + ' 보고 · ' + tr.age.toFixed(1) + '시간 전 · 추정 오차 ±' + tr.err + '해리</span><button type="button" class="x" data-a="close">✕</button></div>' +
-        '<div class="st">추정 침로 <b>' + String(tr.course).padStart(3, '0') + '°</b> · 약 <b>' + tr.speedKn + '노트</b> · ' + tr.size + '척 · 격자 ' + tr.grid + ' · 이 선단을 알아볼 거리 약 ' + Math.round(Campaign.detectNm(tr.size)) + '해리' + (Campaign.radarHelps && Campaign.radarHelps() ? '(SJ 레이더)' : '') + (Campaign.state().surfaced ? ' (잠항해 청음하면 약 ' + Math.round(Campaign.detectNmSub(tr.size)) + '해리)' : '') + '</div>' +
-        '<div class="sp">' + ['ECO', 'CRUISE', 'FLANK'].map(m => '<button type="button" class="mini' + (m === mode ? ' on' : '') + '" data-s="' + m + '">' + speedLabel(m) + ' ' + Campaign.speedFor(m).toFixed(1) + '노트</button>').join('') + '</div>' +
-        line(pI, '요격') + line(pA, '앞으로 돌아 매복(선단 앞 25해리)') +
-        '<div class="ac"><button type="button" class="mini" data-a="int"' + (pI.ok ? '' : ' disabled') + '>요격 항로</button><button type="button" class="mini go" data-a="amb"' + (pA.ok ? '' : ' disabled') + '>매복 항로</button></div>';
+      const tr = (Campaign.tracks() || []).find(t => t.id === id), P = window.EP_PLOT; if (!tr || !P) { closeTrackCard(); return; }
+      const mode = Campaign.speedMode(), pl = P.pl, maxH = Math.max(1, pl.maxH || 1), crs = z => String(z).padStart(3, '0') + '°';
+      const flankOk = Campaign.interceptPlan(id, Campaign.speedFor('FLANK', true), 0).ok;
+      const res = pl.why === 'PATH' ? '<div class="pl bad">' + LL('그 자리까지 이어지는 바닷길이 없습니다. 다른 자리를 고르십시오.', 'No sea route to that point. Pick another.', 'その地点への航路がありません。別の地点を選んでください。') + '</div>'
+        : '<div class="pl' + (pl.ok ? '' : ' bad') + '"><b>' + LL('침로 ', 'Course ', '針路 ') + crs(pl.course) + '</b> · ' + pl.nm + LL('해리', ' NM', '海里') + ' · ' + hm(pl.hours) + ' · ' + LL('연료', 'fuel', '燃料') + ' −' + pl.fuel + '%<br>' +
+          (pl.ok ? LL('선단보다 <b>' + hm(pl.margin) + ' 먼저</b> 닿습니다' + (pl.margin * tr.speedKn >= 20 ? ' — 매복할 수 있습니다' : ' — 여유가 적습니다'),
+                      'You arrive <b>' + hm(pl.margin) + ' before</b> the convoy' + (pl.margin * tr.speedKn >= 20 ? ' — time to dive and wait' : ' — a tight margin'),
+                      '船団より<b>' + hm(pl.margin) + '早く</b>着きます' + (pl.margin * tr.speedKn >= 20 ? '。潜航して待てます' : '。余裕は少なめです'))
+                 : LL('이 속력으로는 <b>' + hm(-pl.margin) + ' 늦습니다</b>', 'At this speed you are <b>' + hm(-pl.margin) + ' late</b>', 'この速力では<b>' + hm(-pl.margin) + '遅れます</b>') +
+                   (!Campaign.state().surfaced && Campaign.interceptPlan(id, Campaign.speedFor(mode, true), 0).ok ? LL(' — 떠오르면 잡을 수 있습니다', ' — surfaced, you can make it', '。浮上すれば間に合います') : mode !== 'FLANK' && flankOk ? LL(' — 전속이면 잡을 수 있습니다', ' — flank speed can make it', '。全速なら間に合います') : !flankOk ? LL(' — 전속으로도 따라잡을 수 없습니다', ' — not even at flank speed', '。全速でも追いつけません') : LL(' — 더 먼 자리를 고르십시오', ' — pick a later point', '。もっと先の地点を選んでください'))) +
+          '<small>' + LL('그때 선단 위치 오차 약 ±' + pl.errNm + '해리 · 새 보고가 오면 다시 긋습니다', 'Convoy position then ±' + pl.errNm + ' NM · replotted when a new report comes in', 'その時の船団位置誤差 約±' + pl.errNm + '海里・新しい報告が来れば引き直します') + '</small></div>';
+      const html = '<div class="hd"><b>' + LL('요격 침로 · 선단 ', 'Intercept · convoy ', '迎撃針路・船団 ') + tr.id + '</b><span>' + crs(tr.course) + ' · ' + tr.speedKn + LL('노트', ' kn', 'ノット') + ' · ' + tr.size + LL('척', ' ships', '隻') + ' · ±' + tr.err + LL('해리', ' NM', '海里') + '</span><button type="button" class="x" data-a="close">✕</button></div>' +
+        '<label class="mt"><span>' + LL('만날 자리', 'Meeting point', '会合点') + '</span><input type="range" min="0" max="' + maxH + '" step="0.5" value="' + P.h + '"><em>' + LL('선단이 ' + hm(P.h) + ' 뒤 지나감', 'convoy passes in ' + hm(P.h), '船団は' + hm(P.h) + '後に通過') + '</em></label>' +
+        '<div class="rs">' + res + '</div>' +
+        '<div class="sp">' + ['ECO', 'CRUISE', 'FLANK'].map(m => '<button type="button" class="mini' + (m === mode ? ' on' : '') + '" data-s="' + m + '">' + ({ ECO: LL('경제', 'Economy', '経済'), CRUISE: LL('순항', 'Cruise', '巡航'), FLANK: LL('전속', 'Flank', '全速') })[m] + ' ' + Campaign.speedFor(m).toFixed(0) + LL('노트', ' kn', 'ノット') + '</button>').join('') + '</div>' +
+        '<div class="ac one"><button type="button" class="mini go" data-a="lay"' + (pl.why === 'PATH' ? ' disabled' : '') + '>' + LL('이 침로로 항해', 'Sail this course', 'この針路で航行') + '</button></div>';
+      const inp = card.querySelector('input[type=range]');
+      if (inp && document.activeElement === inp && P.drag) {      /* 끄는 동안에는 막대를 다시 만들지 않는다 */
+        const t = document.createElement('div'); t.innerHTML = html; card.querySelector('.rs').innerHTML = t.querySelector('.rs').innerHTML; card.querySelector('.mt em').textContent = t.querySelector('.mt em').textContent; card.querySelector('[data-a=lay]').disabled = t.querySelector('[data-a=lay]').disabled;
+      } else card.innerHTML = html;
       renderWorld();
     };
+    window.EP_PLOT.draw = draw;
+    card.oninput = e => { if (e.target.type !== 'range') return; e.target.focus(); window.EP_PLOT.drag = true; plotSet(+e.target.value); draw(); window.EP_PLOT.drag = false; };
     card.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.s) { Campaign.setSpeedMode(b.dataset.s); draw(); renderWorldPanel(); return; }
+      if (b.dataset.s) { Campaign.setSpeedMode(b.dataset.s); const q = plotBest(id); plotSet(q.ok ? q.h : window.EP_PLOT.h); draw(); plotFit(); renderWorld(); renderWorldPanel(); return; }
       if (b.dataset.a === 'close') { closeTrackCard(); return; }
-      if (b.dataset.a === 'int' || b.dataset.a === 'amb') {
-        const kn = Campaign.speedFor(Campaign.speedMode()), p = Campaign.interceptPlan(id, kn, b.dataset.a === 'amb' ? 25 : 0); if (!p.ok) return;
-        const wasRunning = !!worldTimer; if (wasRunning) { stopVoyageTimer(); Campaign.stopVoyage('요격 항로로 변경'); }
-        Campaign.clearRoute(); const wp = Campaign.addWaypoint(p.x, p.y);
-        worldTip(wp ? ((b.dataset.a === 'amb' ? '매복점' : '요격점') + ' ' + p.grid + ' — ' + speedLabel(Campaign.speedMode()) + ' 약 ' + p.hours.toFixed(1) + '시간. 「항해 개시」를 누르십시오.') : '그 점으로 가는 길을 찾지 못했습니다.');
-        closeTrackCard(); renderWorld(); renderWorldPanel();
-        if (wp && wasRunning) startVoyageTimer();
+      if (b.dataset.a === 'lay') {
+        if (worldTimer) { stopVoyageTimer(); Campaign.stopVoyage('요격 침로로 변경'); }
+        const pl = Campaign.layChase(id, window.EP_PLOT.h); if (!pl.pts) return;
+        closeTrackCard(); startVoyageTimer(); renderWorld(); renderWorldPanel();
+        worldTip(LL('요격 침로 ' + String(pl.course).padStart(3, '0') + '° — 약 ' + hm(pl.hours) + ' 뒤 만날 자리에 닿습니다.', 'Intercept course ' + String(pl.course).padStart(3, '0') + '° — at the meeting point in about ' + hm(pl.hours) + '.', '迎撃針路 ' + String(pl.course).padStart(3, '0') + '°。約' + hm(pl.hours) + 'で会合点に着きます。'));
       } };
-    card.classList.add('on'); draw();
+    card.classList.add('on'); draw(); plotFit(); renderWorld();
   }
+  /* 해도의 호박색 선을 눌러 만날 자리를 고른다 */
+  function plotTap(sx, sy) {
+    const P = window.EP_PLOT, sc = worldScale(), tr = P && Campaign.tracks().find(t => t.id === P.id); if (!tr || !sc) return false;
+    const e = wpx(sc, tr.x, tr.y), a = tr.course * Math.PI / 180, u = [Math.sin(a), -Math.cos(a)], along = (sx - e[0]) * u[0] + (sy - e[1]) * u[1], off = Math.abs((sx - e[0]) * u[1] - (sy - e[1]) * u[0]);
+    if (off > 26 || along < -20) return false;
+    plotSet(Math.max(0, along) / sc.k * sc.t.grid.nmPerCell / tr.speedKn); P.draw(); return true;
+  }
+  function openPlot() {
+    const ch = Campaign.chase(), kn = Campaign.speedFor(Campaign.speedMode()), trs = Campaign.tracks(); if (!trs.length) return;
+    const key = t => { const q = Campaign.interceptPlan(t.id, kn, 25); return (t.err > 90 ? 1e4 : 0) + (q.ok ? q.hours : 5000); };
+    openTrackCard(ch && trs.some(t => t.id === ch.id) ? ch.id : trs.slice().sort((a, b) => key(a) - key(b))[0].id);
+  }
+  { const b = $('wPlot'); if (b) b.addEventListener('click', openPlot); }
   window.EP_V640 = { open: id => openTrackCard(id), screen: id => { const sc = worldScale(), tr = (Campaign.tracks() || []).find(t => t.id === id); return sc && tr ? wpx(sc, tr.x, tr.y) : null; } };
-  function closeTrackCard(keepSel) { const card = $('epTrackCard'); if (card) card.classList.remove('on'); if (!keepSel) { window.EP_TRACK_SEL = null; window.EP_TRACK_PLAN = null; } renderWorld(); }
+  function closeTrackCard(keepSel) { const card = $('epTrackCard'); if (card) card.classList.remove('on'); window.EP_PLOT = null; if (!keepSel) window.EP_TRACK_SEL = null; renderWorld(); }
   function renderWorldPanel() {
     const C = Campaign.state(); if (!C) return;
     syncWorldViewV625({redraw:false});
@@ -40647,6 +40748,8 @@ window.EPSpeech = (function(){
       worldTip('임무 달성 — '+((e.task&&e.task.title)||(e.order&&e.order.title)||'특수 임무'));
     } else if (e.kind === 'ARRIVED') {
       if(window.Snd&&Snd.event){ Snd.event('arrival',{}); setTimeout(()=>Snd.event('portbell',{}),520); }
+      { const ch = Campaign.chase && Campaign.chase(), left = ch ? Math.max(0, ch.at - Campaign.state().hours) : 0;      /* v7.11 — 만날 자리에 닿았다 */
+        if (ch) worldTip(LL('만날 자리에 닿았습니다. 선단은 약 ' + left.toFixed(1) + '시간 뒤 — 잠항해서 「그 자리에서 대기」하면 가장 멀리 듣습니다.', 'At the meeting point. Convoy due in about ' + left.toFixed(1) + ' h — dive and wait here to hear farthest.', '会合点に着きました。船団は約' + left.toFixed(1) + '時間後。潜航して待機すれば最も遠くまで聞こえます。')); }
     } else if (e.kind === 'BLOCKED') {
       if(window.Snd&&Snd.event) Snd.event('uireject',{});
     } else if (e.kind === 'END') {
@@ -40736,6 +40839,7 @@ window.EPSpeech = (function(){
       if (!pressed) return; pressed = false;
       if (moved) return;
       const C = Campaign.state(); if (!C) return;
+      if (window.EP_PLOT && plotTap(sx, sy)) return;
       { const sc0 = worldScale(); if (sc0 && Campaign.tracks) {                  /* v6.40 — 보고된 선단을 누르면 요격 카드 */
           let best = null, bd = 22; for (const tr of Campaign.tracks()) { const q = wpx(sc0, tr.x, tr.y), d = Math.hypot(q[0] - sx, q[1] - sy); if (d < bd) { bd = d; best = tr; } }
           if (best) { openTrackCard(best.id); return; } } }
@@ -40752,6 +40856,8 @@ window.EPSpeech = (function(){
       if (TH.isLand(C.theater, w.x, w.y) && !TH.portAt(C.theater, w.x, w.y)) {
         worldTip('육지입니다.'); return;
       }
+      if (window.EP_PLOT) return;                 /* 작도 중에 빈 바다를 눌러 경유점이 찍히지 않게 */
+      if (Campaign.chase()) Campaign.clearRoute();  /* 손으로 항로를 찍으면 작도한 침로는 지운다 */
       const wp = Campaign.addWaypoint(w.x, w.y);
       if (wp) {
         /* 실제로 가는 거리 — 육지를 돌아가면 직선보다 멀다 */
@@ -50921,7 +51027,7 @@ body.epMenuScene{ background:#030101; }
 (function EP_WORLD_UI(){
   'use strict';
   const $ = id => document.getElementById(id);
-  const PRI = ['wGo', 'wStop', 'wDive', 'wSpeed', 'wWait'], CTX = ['wDock', 'wMeet'];
+  const PRI = ['wGo', 'wStop', 'wDive', 'wSpeed', 'wWait'], CTX = ['wPlot', 'wDock', 'wMeet'];
   function setupCmd() {
     const cmd = $('wCmd'); if (!cmd || cmd.classList.contains('epCompact')) return !!cmd;
     cmd.classList.add('epCompact');
@@ -50935,6 +51041,7 @@ body.epMenuScene{ background:#030101; }
     const go = $('wGo'), st = $('wStop'); if (!go || !st) return;
     const running = !st.disabled; go.classList.toggle('epHide', running); st.classList.toggle('epHide', !running);
     const open = $('wCmd').classList.contains('epOpen');
+    { const p = $('wPlot'), n = window.Campaign && Campaign.state() && Campaign.tracks ? Campaign.tracks().length : 0; if (p) { p.disabled = !n; const l = Lang.get(), t = Campaign.chase && Campaign.chase() ? (l === 'en' ? 'Adjust intercept' : l === 'ja' ? '迎撃針路を直す' : '요격 침로 고치기') : (l === 'en' ? 'Plot intercept' : l === 'ja' ? '迎撃針路を引く' : '요격 침로 작도'); if (p.textContent !== t) p.textContent = t; } }
     for (const id of CTX) { const b = $(id); if (!b) continue; const can = !b.disabled && b.style.display !== 'none'; b.classList.toggle('epCtx', can && !open); }
     const w = $('wWait'); if (w && /대기 중/.test(w.textContent)) w.textContent = '대기 중 · 멈추기';
   }
