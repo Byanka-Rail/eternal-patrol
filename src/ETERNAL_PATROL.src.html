@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.20.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.20.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.21.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.21.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -22973,6 +22973,7 @@ window.Campaign = (function () {
       escorts: Math.round(lerp(th.convoy.escorts, rnd())),
       strength: 1,
     };
+    if (window.EP_FRONT) EP_FRONT.onReport(C, rep, { swap: true });      /* v7.21 — 이미 바다에 있는 선단의 소식일 수 있다 */
     C.reports.unshift(rep);
     if (C.reports.length > 12) C.reports.pop();
     say('무전 — ' + rep.grid + ' 에 선단. 침로 ' + String(rep.course).padStart(3, '0') +
@@ -23047,7 +23048,7 @@ window.Campaign = (function () {
     plotReview(r, k);
     const enc = makeEncounter(th, 'CONVOY');
     enc.course = Math.round(k.tc); enc.speedKn = +k.ts.toFixed(1); enc.ships = r.size != null ? r.size : enc.ships;
-    enc.from = '선단 ' + r.id + ' — 직접 발견'; enc.trackId = r.id; enc.geoFromTrack = geoId;
+    enc.from = '선단 ' + r.id + ' — 직접 발견'; enc.trackId = r.id; enc.geoFromTrack = geoId; if (r.cv) { enc.cv = r.cv; if (window.EP_FRONT) EP_FRONT.met(C, r.cv); }
     if (r.route) enc.route = r.route;   /* v6.44.2 — 항로 차단 명령·기한 임무는 이 이름으로 센다(예전엔 빠져서 추적 선단 격침이 안 셌다) */
     if (enc.director) {
       enc.director.geometry = Object.assign({}, GEO_BY_ID[geoId]);
@@ -23105,6 +23106,12 @@ window.Campaign = (function () {
         events.push({ kind: 'HINT', track: r.id, bearing: brg }); }
       if (d <= R) { say('선단이다 — ' + (C.surfaced ? (radarHelps() ? 'SJ 레이더에 큰 반사가 여럿.' : '수평선에 연기와 돛대.') : '청음기에 여러 스크류.') + ' 선단 ' + r.id + ', 약 ' + Math.round(d) + '해리.', 'hydro', 'encounter');
         startTrackEncounter(th, r, events); return true; } }
+    /* v7.21 — 보고가 없거나 끊긴 선단도 바다에 있다. 탐지 거리 안에 들면 만난다 */
+    if (window.EP_FRONT) for (const v of EP_FRONT.unseen(C)) { const d = Math.hypot(v.x - C.x, v.y - C.y) * cell; if (d > 30 || d > detectNm(v.size)) continue;
+      const r = { id: 'R' + (C._nextId++), x: v.x, y: v.y, at: C.hours, grid: T().gridName(th.id, v.x, v.y), route: v.route, course: Math.round(v.course) % 360, speedKn: Math.max(4, Math.round(v.kt)), size: Math.min(v.left, v.size || Math.round(lerp(th.convoy.ships, rnd()))), escorts: v.esc != null ? v.esc : Math.round(lerp(th.convoy.escorts, rnd())), strength: 1, cv: v.id };
+      r.trk = { q: 'SIGHTING', err0: 10, tx: v.x, ty: v.y, tc: v.course, ts: v.kt, nextTurn: C.hours + 24, nextUpd: C.hours + 14, engaged: false }; C.reports.unshift(r);
+      say('선단이다 — ' + (C.surfaced ? '수평선에 연기와 돛대.' : '청음기에 여러 스크류.') + ' 보고에 없던 선단, 약 ' + Math.round(d) + '해리.', 'hydro', 'encounter');
+      startTrackEncounter(th, r, events); return true; }
     return false;
   }
   /* 요격 계산 — 플레이어가 아는 것(추정 위치·침로·속력)만으로. ahead 해리만큼 선단 앞을 노린다. */
@@ -23710,6 +23717,7 @@ window.Campaign = (function () {
     if (enc.isle && enc.isle.guard >= 2) say(enc.isle.guard >= 3 ? '적이 목을 지키는 길목이다 — 초계기가 늘 떠 있고 호위도 두텁다. 여기서 잡고 돌아가면 이름이 남는다.' : '경비가 심한 길목이다 — 초계기가 자주 돌고 호위가 더 붙는다. 대신 전과의 값도 크다.', 'nav');
     if (enc.isle && !enc.isle.coast) say('해안까지 약 ' + enc.isle.nm + '해리 — ' + (enc.isle.mode === 'AMBUSH' ? (enc.isle.many ? '섬이 많은 바다, 그 그늘에 잠항해 기다리던 참이다.' : '섬 그늘에 잠항해 기다리던 참이다.') : enc.isle.many ? '섬이 많은 바다다.' : '가까이 섬이 있다.'), 'nav');
     say('접촉! ' + enc.grid + ' — ' + enc.kindKo + ' · ' + enc.from + '. ' + vagueSize(enc), 'hydro', 'encounter');
+    if (!forced && kind === 'CONVOY' && window.EP_FRONT) EP_FRONT.onEncounter(C, enc);      /* 근처에 이미 있는 선단이면 그 선단이다 */
     return enc;
   }
 
@@ -23753,7 +23761,7 @@ window.Campaign = (function () {
           escorts: Math.round(lerp(th.convoy.escorts, rnd())),
           strength: 1, fromPlane: true,
         };
-        rep.grid = T().gridName(th.id, rep.x, rep.y);
+        rep.grid = T().gridName(th.id, rep.x, rep.y); if (window.EP_FRONT) EP_FRONT.onReport(C, rep);
         C.reports.unshift(rep);
         found.push(rep);
       }
@@ -23835,7 +23843,7 @@ window.Campaign = (function () {
     /* 경계가 올라가면 하늘이 두꺼워진다 */
     const wxAir = { clear:1.00, haze:0.82, fog:0.28, squall:0.58, gale:0.42 }[C.weather] || 1;
     const rm=localRouteMemory(), routeAir=rm.memory&&rm.memory.airMul!=null?rm.memory.airMul:1;
-    const p = 0.004 * th.airPatrol * (C.airMul || 1) * routeAir * (1 + C.alert * 2.2) * dt * airPatrolMul() * wxAir * typhoonActivityMul('AIR');
+    const p = 0.004 * th.airPatrol * (C.airMul || 1) * (window.EP_FRONT ? EP_FRONT.air(C) : 1) * routeAir * (1 + C.alert * 2.2) * dt * airPatrolMul() * wxAir * typhoonActivityMul('AIR');
     if (rnd() > p) return null;
     /* 긴급 잠항으로 피한다. 늦으면 얻어맞는다.
        위험이 지나가면 다시 올라온다 — 물속에 그대로 두면 숨이 막힌다. */
@@ -24009,6 +24017,7 @@ window.Campaign = (function () {
       const rep = { id: 'R' + (C._nextId++), x: pt.x, y: pt.y, at: C.hours, grid: T().gridName(th.id, pt.x, pt.y), route: pt.route.name,
                     course: Math.round(norm360(Math.atan2(dx, -dy) * 180 / Math.PI)), speedKn: Math.round(6 + rnd() * 4),
                     size: Math.round(lerp(th.convoy.ships, rnd())), escorts: Math.round(lerp(th.convoy.escorts, rnd())), strength: 1, pack: true };
+      if (window.EP_FRONT) EP_FRONT.onReport(C, rep);
       C.reports.unshift(rep); if (C.reports.length > 12) C.reports.pop(); trackOf(rep);
       const who = radioGerman() ? 'U-' + (100 + Math.floor(rnd() * 880)) : C.theater === 'PACIFIC' ? '아군 잠수함' : '정찰기';
       const whoEn = radioGerman() ? who : C.theater === 'PACIFIC' ? 'A friendly submarine' : 'A scout plane', whoJa = radioGerman() ? who : C.theater === 'PACIFIC' ? '友軍潜水艦' : '偵察機';
@@ -24529,6 +24538,7 @@ window.Campaign = (function () {
       }
     }
 
+    if (e && e.cv && window.EP_FRONT) { const n = (aar.sunkList || []).filter(k => !k.escort).length, v = EP_FRONT.sunk(C, e.cv, n); if (v && C.hull > 0) say('사령부 회신 — 공격한 선단은 ' + v.id + ' 로 확인.', 'radio'); }
     if (e && e.isle && e.isle.guard && e.isle.name && C.hull > 0 && ((aar.sunkCount || 0) > 0 || (aar.missionKills || []).length)) {
       const n = e.isle.name, f = GATE_FAME[e.isle.guard] || 0; C.gates = C.gates || [];
       if (f && !C.gates.some(q => q.name === n)) { C.gates.push({ name: n, guard: e.isle.guard, fame: f }); say(n + '에서 거둔 전과다 — 살아 돌아가면 명성 +' + f + '.', 'exec'); }
@@ -25114,7 +25124,7 @@ window.Campaign = (function () {
     advance: advance,
     /* v6.40 추적 선단 · 요격 · 속력 */
     tracks: function () { if (!C) return []; return C.reports.filter(r => r.strength > 0).map(r => { const k = trackOf(r);
-      return { id: r.id, x: r.x, y: r.y, course: r.course, speedKn: r.speedKn, size: r.size, escorts: r.escorts, grid: r.grid, age: +(C.hours - r.at).toFixed(1),
+      return { id: r.id, name: k.q === 'DECRYPT' && r.cv ? r.cv : null, x: r.x, y: r.y, course: r.course, speedKn: r.speedKn, size: r.size, escorts: r.escorts, grid: r.grid, age: +(C.hours - r.at).toFixed(1),
                err: Math.round(trackErrNm(r)), err0: Math.round(k.err0), at: r.at,
                rx: r.x - Math.sin(r.course * Math.PI / 180) * r.speedKn * (C.hours - r.at) / T().THEATERS[C.theater].grid.nmPerCell, ry: r.y + Math.cos(r.course * Math.PI / 180) * r.speedKn * (C.hours - r.at) / T().THEATERS[C.theater].grid.nmPerCell, q: k.q, qKo: TRK_Q[k.q].ko, strength: r.strength }; }); },
     plotPlan: function (id, kn, h) { return C ? plotPlan(id, kn, h) : { ok: false }; }, layChase: function (id, h) { return C ? layChase(id, h) : { ok: false }; },
@@ -25618,7 +25628,8 @@ window.War = (function () {
   }
   function replacementRival(slot) {
     const pool=RIVAL_POOLS[W.theater]||RIVAL_POOLS.ATLANTIC;
-    const idx=W.rivalNextIndex++;
+    let idx=W.rivalNextIndex++;
+    for (let q=0; q<pool.length && window.EP_FRONT && EP_FRONT.dead(pool[idx%pool.length].name); q++) idx=W.rivalNextIndex++;      /* 죽은 함장의 이름은 다시 쓰지 않는다 */
     return rivalFromTemplate(W.theater,idx%pool.length,slot);
   }
   function simulateRivals(report) {
@@ -25635,7 +25646,7 @@ window.War = (function () {
       if (r.status==='MISSING') {
         r.missingFor=(r.missingFor||0)+1;
         const returnChance=clamp(.52+r.skill*.18-r.aggr*.12-e*.18,0.25,0.72);
-        if (rnd()<returnChance) {
+        if (!(window.EP_FRONT && W.frontV721 && W.frontV721.dead && W.frontV721.dead[r.name]) && rnd()<returnChance) {
           r.status='REPAIR'; r.repairLeft=(rnd()<.35?2:1);
           const q={id:r.id,name:r.name,shortName:r.shortName,status:'REPAIR',sunkCount:0,tonnage:0,note:'통신 두절 뒤 귀항 · 수리 입항'}; r.last=q; results.push(q);
         } else {
@@ -31732,6 +31743,9 @@ SJ 레이더 정지.|SJ radar off.|SJレーダー停止。
 멘도시노 단층대|Mendocino Fracture Zone|メンドシノ断裂帯
 머리 단층대|Murray Fracture Zone|マレー断裂帯
 브리즈번 귀항항로|Brisbane approach|ブリスベン帰港航路
+사령부 회신 — 공격한 선단은 @ 로 확인.|HQ reply — the convoy you attacked is confirmed as @1.|司令部返信・攻撃した船団は@1と確認。
+선단이다 — 수평선에 연기와 돛대. 보고에 없던 선단, 약 #해리.|Convoy! Smoke and masts on the horizon. An unreported convoy, about @1 NM.|船団だ・水平線に煙とマスト。報告にない船団、約@1海里。
+선단이다 — 청음기에 여러 스크류. 보고에 없던 선단, 약 #해리.|Convoy! Many screws on the hydrophones. An unreported convoy, about @1 NM.|船団だ・聴音機に多数のスクリュー。報告にない船団、約@1海里。
 개발자 모드 끔|Developer mode off|開発者モード切
 발사 불가 — @: 너무 깊습니다. 잠망경 심도로 올라와야 합니다. 자세를 다시 잡겠습니다.|Can't fire — @1: too deep. We must come to periscope depth. Lining up again.|発射不可・@1：深すぎます。潜望鏡深度へ上がる必要があります。態勢を取り直します。
 발사 점수 #% / 문턱 #% · 필요한 산개폭 @ · 모자란 것은 @ — 자리를 바꿔도 나아지지 않습니다|Shot score @1% / threshold @2% · spread needed @3 · lacking: @4 — a new position won't help|発射点数@1%／基準@2%・必要散開幅@3・不足は@4・位置を変えても改善しません
@@ -41789,7 +41803,7 @@ window.EPSpeech = (function(){
     L.forEach(q => q.nm = Math.hypot(q.x - C.x, q.y - C.y) * cell); L.sort((a, b) => a.nm - b.nm);
     const x0 = 18, x1 = W - 66, y0 = 74, y1 = H - 74, used = []; c.save(); c.font = '10.5px system-ui';
     for (const q of L.slice(0, 5)) {
-      const p = wpx(sc, q.x, q.y); if (p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H) continue;
+      const p = wpx(sc, q.x, q.y); if (p[0] > -24 && p[0] < W + 24 && p[1] > -16 && p[1] < H + 16) continue;
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = p[0] - mx, dy = p[1] - my, u = Math.min((x1 - x0) / 2 / Math.max(1e-6, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-6, Math.abs(dy)));
       let x = mx + dx * u, y = my + dy * u; const a = Math.atan2(dy, dx), txt = q.n + ' · ' + Math.round(q.nm).toLocaleString() + LL('해리', ' NM', '海里'), w = c.measureText(txt).width; let g = 0;
       const right = x > mx, bx = () => right ? x - 10 - w : x + 10; while (g++ < 6 && used.some(z => Math.abs(z[1] - y) < 15 && bx() < z[0] + z[2] + 24 && bx() + w + 24 > z[0])) y += y > my ? -16 : 16;
@@ -51342,6 +51356,7 @@ body.epTutOn .lrn-hl{ outline:none !important; }
     const rep = { id: 'R' + p.id, x: nx, y: ny, at: C.hours, route: p.route, course: Math.round(p.course), speedKn: Math.max(4, Math.round(p.speedKn - 1)),
       size: left, escorts: Math.max(0, p.escorts - pulled), strength: 1, pack: true, scattered: sunk > 0 };
     try { rep.grid = window.THEATERS.gridName(C.theater, nx, ny); } catch (e) { rep.grid = p.grid; }
+    if (window.EP_FRONT) EP_FRONT.onReport(C, rep, { near: 150, sunk: sunk });
     C.reports = C.reports || []; C.reports.unshift(rep); if (C.reports.length > 12) C.reports.pop();
     /* 호위가 끌려간 동안(하루) 이 근처의 선단은 호위가 얇다 */
     if (pulled > 0) { p.cut = pulled; p.boostUntil = C.hours + 24; C.escortBonus = (C.escortBonus || 0) - pulled; }
@@ -62304,6 +62319,177 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
   window.EP_WRECK = { version: '6.82.0', draw };
 })();
 
+</script>
+<script id="ep-v721-front-script">
+/* ══════════ V7.21 이어지는 전쟁 ══════════
+   게임은 따로 두고 전쟁만 잇는다(ETERNAL PATROL · LAST DATUM · HIGH TEA). 화면에는 새로 생기는 것이 없다.
+   · 선단은 매번 무작위로 생긴다. 날짜가 정해진 시간표는 다회차를 망치므로 쓰지 않는다.
+   · 대신 한 번 생긴 선단은 **장부에 남아 계속 움직인다**. 무전 보고가 낡아 지도에서 지워져도, 놓친 선단은 바다에 있다.
+     근처를 지나가면 다시 만나고, 잃은 배는 돌아오지 않는다.
+   · 무작위로 만난 선단도 먼저 장부에서 찾고, 없을 때만 새로 올린다.
+   · give() 는 지금 전황을 기록으로 내주고 take(기록) 은 받는다. 받은 선단의 실제 자리는 화면에 보여 주지 않는다 — 무전과 발견으로만 안다. */
+(function EP_V721_FRONT(){
+  'use strict';
+/* ── 여기부터 공용 front_record.js 그대로 ── */
+/* 전황 기록 — 세 게임(잠수함 ETERNAL PATROL · 배 LAST DATUM · 항공기 HIGH TEA)이 함께 쓰는 형식. 이 파일은 어느 게임도 모른다. 그대로 옮겨 쓸 수 있다.
+   { format:'byanka-front', v:1, theater, date:'YYYY-MM-DD', hour?, tonnage,
+     convoys:[{id:'HX 229', lon, lat, course, kt, total, left}], captains:[{hull, name, lost, day, tonnage, skill}], lostHulls:[이름 없는 배], patrol:{해역:0~3}, contacts:[{hull, lon, lat, date}] }
+   약속
+   · 유보트가 지금 어디 있는지는 넣지 않는다. contacts 는 마지막으로 들킨 자리다
+   · 죽은 함장은 되살아나지 않는다. 가라앉은 배, 잃은 상선, 톤수도 줄지 않는다(frontMerge 가 지킨다)
+   · 모르는 칸은 버리지 않고 그대로 돌려준다 — 다른 게임이 쓰는 칸일 수 있다
+   · 함장은 이름으로 알아본다. ETERNAL PATROL 의 경쟁 함장에는 함번이 없다 */
+const FRONT_FORMAT = 'byanka-front', FRONT_V = 1, FRONT_FADE = .16;      /* 초계 압박은 하루 .16 씩 풀린다(HIGH TEA 와 같다) */
+const frontKey = s => String(s).trim().toUpperCase().replace(/[-_\s]+/g, ' ').replace(/^([A-Z]+)(\d)/, '$1 $2');
+const frontHull = s => String(s).trim().replace(/^([UuIi])[-\s]?(\d+)$/, (_, a, n) => a.toUpperCase() + '-' + n);
+function frontCheck(r) {
+  const n = Number.isFinite, bad = [], pos = o => n(o.lon) && n(o.lat) && Math.abs(o.lat) <= 90 && Math.abs(o.lon) <= 360; if (!r || r.format !== FRONT_FORMAT) return ['형식 이름이 다르다']; if (!(r.v >= 1) || r.v > FRONT_V) bad.push('판이 다르다'); if (!/^\d{4}-\d\d-\d\d$/.test(r.date) || !n(Date.parse(r.date))) bad.push('날짜');
+  for (const c of r.convoys || []) if (!c.id || !pos(c) || !(c.total > 0) || !(c.left >= 0 && c.left <= c.total)) bad.push('선단 ' + c.id); for (const c of r.captains || []) if (!c.name) bad.push('함장 ' + c.hull); for (const c of r.contacts || []) if (!c.hull || !pos(c)) bad.push('접촉 ' + c.hull); return bad;
+}
+/* 두 기록을 잇는다. 날짜가 늦은 쪽이 바탕이 되고, 되돌릴 수 없는 것은 양쪽을 합친다 */
+function frontMerge(a, b) {
+  if (!a) return b; if (!b) return a; if (a.theater !== b.theater) return b; const tm = r => Date.parse(r.date) + (r.hour || 0) * 36e5, [o, z] = tm(a) > tm(b) ? [b, a] : [a, b], R = Object.assign({}, o, z);
+  R.tonnage = Math.max(o.tonnage || 0, z.tonnage || 0); R.lostHulls = [...new Set([...(o.lostHulls || []), ...(z.lostHulls || [])].map(frontHull))];
+  const C = new Map((o.captains || []).map(c => [c.name, c])); R.captains = (z.captains || []).map(c => { const p = C.get(c.name); C.delete(c.name); return p ? Object.assign({}, p, c, { lost: !!(c.lost || p.lost), day: c.day || p.day || null, tonnage: Math.max(c.tonnage || 0, p.tonnage || 0) }) : c; }).concat([...C.values()]);
+  const V = new Map((o.convoys || []).map(c => [frontKey(c.id), c])); R.convoys = (z.convoys || []).map(c => { const p = V.get(frontKey(c.id)); return p ? Object.assign({}, p, c, { left: Math.min(c.left, p.left) }) : c; }); return R;
+}
+/* 해역 — HIGH TEA 의 셋(북대서양). 다른 전구는 하나로 센다 */
+function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 && lat > 42.5 && lat < 49 ? 'BAY' : lat < 46 ? 'SOUTH' : 'NORTH'; }
+/* ── 여기까지 공용 ── */
+  const TH = () => window.THEATERS, GEO = () => window.COASTLINES, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random;
+  /* 항로 → 선단 이름. [머리글자, 시작 번호, 며칠에 하나] 북대서양의 머리글자와 1943년 3월의 번호는 실제를 따랐고,
+     다른 전구는 비슷하게 붙인 게임식 이름이다 */
+  const NAMES = {
+    ATLANTIC: [[/^HX/, 'HX', 228, 6.8], [/^SC/, 'SC', 121, 9], [/^ON/, 'ON', 169, 6.3, 'ONS', 1, 12], [/^OS/, 'OS', 44, 14]],
+    MEDITERRANEAN: [[/몰타/, 'MW', 11, 12], [/북아프리카/, 'TX', 1, 8], [/알렉산드리아/, 'AT', 48, 7]],
+    PACIFIC: [[/남방/, 'HI', 7, 8], [/트루크/, 'TR', 31, 9], [/루손/, 'MATA', 21, 8], [/마리아나/, 'SA', 11, 11]],
+    EASTPAC: [[/시애틀/, 'SN', 5, 8], [/로스앤젤레스/, 'SL', 5, 8], [/파나마/, 'PN', 3, 12], [/오아후/, 'PW', 21, 7], [/남태평양/, 'PS', 3, 12]] };
+  /* 다른 게임이 붙인 머리글자 → 우리 항로(반대 방향이면 -1) */
+  const ALIAS = { ONS: [/^ON/, 1], SL: [/^OS/, -1], MKS: [/^OS/, -1], KMS: [/^OS/, 1] };
+  const war = () => window.War && War.state ? War.state() : null, camp = () => window.Campaign && Campaign.state ? Campaign.state() : null;
+  const cell = id => TH().THEATERS[id].grid.nmPerCell;
+  const total = id => id === 'ATLANTIC' ? 30 + Math.floor(R() * 36) : null;
+
+  function blank() { return { v: 1, at: null, salt: Math.floor(R() * 3), seq: {}, list: [], raw: null, patrol: {}, patrolAt: 0, dead: {}, tonBase: 0, tonMark: 0, wx: null }; }
+  /* 장부는 전쟁에 붙는다. 전역 없이 하는 초계는 그 초계에만 */
+  function book(C) { const w = war(), o = w && (!C || C.theater === w.theater) ? w : C; if (!o) return null; return o.frontV721 && o.frontV721.v === 1 ? o.frontV721 : (o.frontV721 = blank()); }
+  const nowH = C => C && C.status !== 'ENDED' && C.warDayStart != null ? C.warDayStart * 24 + C.hours : ((war() && war().warDay) || 0) * 24;
+  const theaterOf = C => (C && C.theater) || (war() && war().theater);
+
+  function newName(B, id, route, kt, t) {
+    const q = (NAMES[id] || []).find(z => z[0].test(route || '')) || (NAMES[id] || [])[0]; if (!q) return 'C 1';
+    const slow = q[4] && kt <= 7.5, p = slow ? q[4] : q[1], from = slow ? q[5] : q[2], gap = slow ? q[6] : q[3];
+    const n = Math.max(B.seq[p] || 0, from + B.salt + Math.floor(t / 24 / gap)); B.seq[p] = n + 1; return p + ' ' + n;
+  }
+  function routeOf(id, name, rt) {
+    const L = TH().THEATERS[id].routes; if (rt) { const r = L.find(z => z.name === rt); if (r) return { r: r, d: 1 }; }
+    const p = String(name).split(' ')[0], a = ALIAS[p]; if (a) { const r = L.find(z => a[0].test(z.name)); if (r) return { r: r, d: a[1] }; }
+    const q = (NAMES[id] || []).find(z => z[1] === p); if (q) { const r = L.find(z => q[0].test(z.name)); if (r) return { r: r, d: 1 }; } return null;
+  }
+  const linked = (C, v) => C && Array.isArray(C.reports) ? C.reports.find(r => r.cv === v.id && r.trk && !r.trk.engaged && r.strength > 0) : null;
+
+  /* 보고가 끊긴 선단도 제 길을 간다. 항로를 아는 것은 다음 꺾이는 자리로, 모르는 것은 제 침로로 열흘까지 */
+  function bearing(id, v) { const q = { id: v.id, route: v.route, x: v.x, y: v.y, kt: 1, leg: null, course: 0 }; if (!routeOf(id, v.id, v.route) || !sail(id, q, .01)) return null; return q.course; }
+  function sail(id, v, h) {
+    const T = TH(), g = T.THEATERS[id].grid, rr = routeOf(id, v.id, v.route), step = v.kt * h / g.nmPerCell;
+    if (rr) {
+      const P = rr.d > 0 ? rr.r.pts : rr.r.pts.slice().reverse(), end = P[P.length - 1];
+      if (v.leg == null || v.leg >= P.length) { let b = P.length - 1, bd = 1e9; for (let i = 1; i < P.length; i++) { const ax = P[i][0] - P[i - 1][0], ay = P[i][1] - P[i - 1][1], u = clamp(((v.x - P[i - 1][0]) * ax + (v.y - P[i - 1][1]) * ay) / Math.max(1e-6, ax * ax + ay * ay), 0, 1), d = Math.hypot(v.x - P[i - 1][0] - ax * u, v.y - P[i - 1][1] - ay * u); if (d < bd) { bd = d; b = i; } } v.leg = b; }
+      let q = P[v.leg], d = Math.hypot(q[0] - v.x, q[1] - v.y);
+      if (d <= Math.max(step, .12)) { if (q === end) return false; q = P[++v.leg]; d = Math.max(1e-6, Math.hypot(q[0] - v.x, q[1] - v.y)); }
+      v.x += (q[0] - v.x) / d * step; v.y += (q[1] - v.y) / d * step; v.course = (Math.atan2(q[0] - v.x, -(q[1] - v.y)) * 180 / Math.PI + 360) % 360; return true;
+    }
+    v.age = (v.age || 0) + h; const a = v.course * Math.PI / 180, x = v.x + Math.sin(a) * step, y = v.y - Math.cos(a) * step;
+    if (v.age > 240 || x < 0 || y < 0 || x > g.w || y > g.h || T.isLand(id, x, y)) return false; v.x = x; v.y = y; return true;
+  }
+  function step(C) {
+    const B = book(C), id = theaterOf(C); if (!B || !id) return; const t = nowH(C); if (B.at == null || t < B.at - 1) { B.at = t; return; }
+    let h = t - B.at; if (h < 1) return; B.at = t;
+    B.list = B.list.filter(v => { if (v.left <= 0) return false; const r = linked(C, v); if (r) { v.x = r.trk.tx; v.y = r.trk.ty; v.leg = null; const want = bearing(id, v); /* 우회는 하되 제 길을 잃지는 않는다 — 항로에서 40° 넘게 벗어나면 되돌린다 */ if (want != null) { let d = ((r.trk.tc - want + 540) % 360) - 180; if (Math.abs(d) > 40) r.trk.tc = (want + (d > 0 ? 22 : -22) + 360) % 360; } v.course = r.trk.tc; v.kt = r.trk.ts; return true; }
+      for (let q = Math.min(h, 24 * 30); q > 0; q -= 3) if (!sail(id, v, Math.min(3, q))) return false; return true; });
+  }
+  function add(B, C, v) { B.list.unshift(v); if (B.list.length > 24) { const i = B.list.map(z => !linked(C, z)).lastIndexOf(true); if (i > 0) B.list.splice(i, 1); } return v; }
+  function make(B, C, q) {
+    const id = C.theater, n = total(id) || Math.max(q.size || 0, 3); return add(B, C, { id: newName(B, id, q.route, q.speedKn, nowH(C)), route: q.route || null, x: q.x, y: q.y, course: q.course, kt: q.speedKn, total: Math.max(n, q.size || 0), left: Math.max(n, q.size || 0), size: q.size, esc: q.escorts });
+  }
+  const free = (B, C) => B.list.filter(v => v.left > 0 && !linked(C, v));
+  function closest(B, C, x, y, nm, route) { const k = cell(C.theater); let b = null, bd = nm; for (const v of free(B, C)) { if (route && v.route && v.route !== route) continue; const d = Math.hypot(v.x - x, v.y - y) * k; if (d <= bd) { bd = d; b = v; } } return b; }
+
+  /* 무전 보고가 만들어질 때. swap 이면 이미 바다에 있는 선단의 소식일 수 있다(열에 여섯) */
+  function onReport(C, rep, o) {
+    try {
+      const B = book(C); if (!B) return; step(C); o = o || {}; let v = null;
+      if (o.swap && R() < .6) { const L = free(B, C).filter(z => !(z.cool > nowH(C)) && !TH().isLand(C.theater, z.x, z.y)); v = L[Math.floor(R() * L.length)] || null;
+        if (v) { rep.x = v.x; rep.y = v.y; rep.course = Math.round(v.course) % 360; rep.speedKn = Math.max(4, Math.round(v.kt)); if (v.route) rep.route = v.route; if (v.size) rep.size = Math.min(v.size, v.left); else v.size = rep.size = Math.min(rep.size, v.left); if (v.esc != null) rep.escorts = v.esc; rep.grid = TH().gridName(C.theater, v.x, v.y); } }
+      if (!v) v = closest(B, C, rep.x, rep.y, o.near || 40, rep.route) || make(B, C, rep);
+      if (o.sunk) v.left = Math.max(0, v.left - o.sunk); v.cool = 0; rep.cv = v.id;
+    } catch (e) { console.warn('front', e); }
+  }
+  /* 주사위로 만난 선단 */
+  function onEncounter(C, enc) {
+    try { const B = book(C); if (!B) return; step(C); const v = closest(B, C, C.x, C.y, 40, null) || make(B, C, { x: C.x, y: C.y, route: enc.route, course: enc.course, speedKn: enc.speedKn, size: enc.ships, escorts: enc.escorts }); v.cool = nowH(C) + 48; enc.cv = v.id; } catch (e) { console.warn('front', e); }
+  }
+  /* 보고 없이 바다에 있는 선단 — 탐지 거리 안에 들면 만난다 */
+  function unseen(C) { try { const B = book(C); if (!B || !B.list.length) return []; step(C); const t = nowH(C); return free(B, C).filter(v => !(v.cool > t)); } catch (e) { return []; } }
+  function met(C, name) { const B = book(C), v = B && B.list.find(z => z.id === name); if (v) v.cool = nowH(C) + 48; }
+  function sunk(C, name, n) { const B = book(C), v = B && B.list.find(z => z.id === name); if (!v || !(n > 0)) return null; v.left = Math.max(0, v.left - n); if (v.size) v.size = Math.max(1, v.size - n); return v; }
+
+  /* ── 초계 압박 — 다른 게임이 눌러 둔 해역은 항공기가 잦다. 하루 .16 씩 풀린다 ── */
+  function area(C) { const g = GEO().toGeo(C.theater, C.x, C.y); return frontArea(C.theater, g.lon, g.lat); }
+  const press = (B, k, t) => Math.max(0, (B.patrol[k] || 0) - FRONT_FADE * Math.max(0, t - (B.patrolAt || 0)) / 24);
+  function air(C) { try { const B = book(C); if (!B || !B.patrolAt) return 1; return 1 + .2 * clamp(press(B, area(C), nowH(C)), 0, 3); } catch (e) { return 1; } }
+  /* 죽은 함장은 되살아나지 않는다 */
+  function dead(name) { const w = war(); if (!w) return false; const B = w.frontV721; return !!(B && B.dead && B.dead[name]) || (w.rivalHistory || []).some(h => h && h.name === name); }
+
+  /* ── 기록 ── */
+  const ownTon = w => (w.score && w.score.tonnage || 0) + (w.rivals || []).reduce((a, r) => a + (r.tonnage || 0), 0) + (w.rivalHistory || []).reduce((a, r) => a + (r.tonnage || 0), 0);
+  const ymd = (id, day) => window.EVENTS.isoDateAtDay(id, day);
+  /* 격자 침로와 실제 침로는 조금 다르다(위도에 따라 경도 한 도의 길이가 달라진다) */
+  function toTrue(id, v) { const a = v.course * Math.PI / 180, p = GEO().toGeo(id, v.x, v.y), q = GEO().toGeo(id, v.x + Math.sin(a) * .05, v.y - Math.cos(a) * .05); let dl = q.lon - p.lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; return { lon: p.lon, lat: p.lat, course: (Math.atan2(dl * Math.cos(p.lat * Math.PI / 180), q.lat - p.lat) * 180 / Math.PI + 360) % 360 }; }
+  function toGrid(id, c) { const f = (lo, la) => GEO().fromGeo(id, lo, la), p = f(c.lon, c.lat), a = (c.course || 0) * Math.PI / 180, q = f(c.lon + Math.sin(a) * .2 / Math.cos(c.lat * Math.PI / 180), c.lat + Math.cos(a) * .2); return { x: p.x, y: p.y, course: (Math.atan2(q.x - p.x, -(q.y - p.y)) * 180 / Math.PI + 360) % 360 }; }
+
+  function give() {
+    const w = war(); if (!w) return null; const C = camp(), on = C && C.theater === w.theater && C.status !== 'ENDED' ? C : null, B = book(on), id = w.theater; step(on); const t = nowH(on), raw = B.raw || {};
+    const cap = new Map((raw.captains || []).map(c => [c.name, Object.assign({}, c)]));
+    const put = (r, lost, day) => { const p = cap.get(r.name) || {}, isDead = !!(p.lost || lost); const o = Object.assign({}, p, { name: r.name, lost: isDead, tonnage: Math.round(Math.max(p.tonnage || 0, r.tonnage || 0)) }); if (r.skill != null) o.skill = r.skill; if (isDead) o.day = p.day || day || null; cap.set(r.name, o); };
+    for (const h of (w.rivalHistory || [])) put(h, true, ymd(id, Math.round((h.lostAt || 0) * 30))); for (const r of (w.rivals || [])) put(r, r.status === 'LOST' || !!B.dead[r.name], ymd(id, Math.floor(t / 24)));
+    const patrol = {}; for (const k of id === 'ATLANTIC' ? ['BAY', 'NORTH', 'SOUTH'] : ['ALL']) patrol[k] = press(B, k, t);
+    for (const r of TH().THEATERS[id].routes) { const m = w.routeMemory && w.routeMemory[r.name]; if (!m || !m.pressure) continue; for (const q of r.pts) { const g = GEO().toGeo(id, q[0], q[1]), k = frontArea(id, g.lon, g.lat); patrol[k] = Math.max(patrol[k] || 0, 3 * m.pressure); } }
+    for (const k in patrol) patrol[k] = +clamp(patrol[k], 0, 3).toFixed(2);
+    const rec = Object.assign({}, raw, { format: FRONT_FORMAT, v: FRONT_V, theater: id, date: ymd(id, Math.floor(t / 24)), hour: Math.floor(t % 24), tonnage: Math.round(B.tonBase + Math.max(0, ownTon(w) + (on ? on.tonnage || 0 : 0) - B.tonMark)),
+      convoys: B.list.filter(v => v.left > 0).map(v => { const g = toTrue(id, v); return Object.assign({}, v.raw || {}, { id: v.id, lon: +g.lon.toFixed(3), lat: +g.lat.toFixed(3), course: Math.round(g.course) % 360, kt: +(+v.kt).toFixed(1), total: v.total, left: v.left }); }),
+      seq: Object.assign({}, raw.seq || {}, B.seq), captains: [...cap.values()], lostHulls: raw.lostHulls || [], patrol: patrol, contacts: raw.contacts || [] });
+    if (on && Array.isArray(on.weatherSystems)) rec.weather = on.weatherSystems.map(q => { const g = toTrue(id, q); return { kind: q.kind, lon: +g.lon.toFixed(2), lat: +g.lat.toFixed(2), nm: Math.round((q.r || 1) * cell(id)), course: Math.round(g.course) % 360, kt: +((q.speed || 0) * cell(id)).toFixed(1) }; }); else delete rec.weather;
+    return JSON.parse(JSON.stringify(rec));
+  }
+  /* 받았으면 null, 아니면 까닭 */
+  function take(rec) {
+    const bad = frontCheck(rec); if (bad.length) return bad.join(', '); const w = war(); if (!w) return '전역 없음'; const C = camp(); if (C && C.status !== 'ENDED') return '출격 중'; if (rec.theater !== w.theater) return '다른 전구'; if (w.status !== 'READY') return '전역 종료';
+    const id = w.theater, B = book(null), y = rec.date.split('-').map(Number), day = window.EVENTS.dayOffsetOf(id, y[0], y[1], y[2]), mine = (w.warDay || 0) * 24, t = rec.hour == null ? Math.max(day * 24 + 12, day * 24 <= mine && mine < day * 24 + 24 ? mine : 0) : day * 24 + rec.hour;
+    if (t < mine - 1) return '지난 날짜'; const pass = (t - mine) / 24; if (w.months + pass / 30 >= w.maxMonths) return '작전 기간 밖';
+    const old = new Map(B.list.map(v => [frontKey(v.id), v])), M = frontMerge(give(), rec), geo = [];
+    for (const c of M.convoys || []) { if (!(c.left > 0)) continue; const p = toGrid(id, c), g = TH().THEATERS[id].grid; if (!(p.x >= 0 && p.y >= 0 && p.x <= g.w && p.y <= g.h)) continue; const o = old.get(frontKey(c.id)), v = { id: frontKey(c.id), route: o && o.route || null, x: p.x, y: p.y, course: p.course, kt: c.kt > 0 ? c.kt : 8, total: c.total, left: c.left, raw: c }; if (o) { v.size = Math.min(o.size || c.left, c.left); v.esc = o.esc; } const rr = routeOf(id, v.id, v.route); if (rr && rr.d > 0) v.route = rr.r.name; geo.push(v); }
+    B.list = geo.slice(0, 24); const seq = Object.assign({}, rec.seq || {}); for (const k in B.seq) seq[k] = Math.max(seq[k] || 0, B.seq[k]);
+    for (const c of (rec.convoys || [])) { const q = frontKey(c.id).match(/^([A-Z]+) (\d+)/); if (q) seq[q[1]] = Math.max(seq[q[1]] || 0, +q[2] + 1); } B.seq = seq;
+    B.raw = JSON.parse(JSON.stringify(M)); delete B.raw.convoys; delete B.raw.weather; B.patrol = Object.assign({}, rec.patrol || {}); B.patrolAt = t; B.at = t;
+    for (const c of M.captains || []) { if (c.lost) B.dead[c.name] = 1; const r = (w.rivals || []).find(z => z.name === c.name); if (!r) continue; r.tonnage = Math.max(r.tonnage || 0, c.tonnage || 0); if (c.lost && r.status !== 'LOST') { r.status = 'MISSING'; r.missingFor = 0; } }
+    B.tonBase = M.tonnage || 0; B.tonMark = ownTon(w);
+    w.warDay = t / 24; w.months += pass / 30; B.wx = Array.isArray(rec.weather) && rec.weather.length ? { t: t, list: rec.weather } : null; try { War.save(); } catch (e) {} return null;
+  }
+  /* 받은 하늘 — 사흘 안에 출항하면 그 날씨 아래로 나간다 */
+  function sky(C) {
+    const B = book(C); if (!B || !B.wx) return; const q = B.wx, h = nowH(C) - q.t; B.wx = null; if (h > 72 || h < -1) return; const id = C.theater, k = cell(id), g = TH().THEATERS[id].grid, L = [];
+    q.list.forEach((s, i) => { if (!{ haze: 1, fog: 1, squall: 1, gale: 1 }[s.kind] || !Number.isFinite(s.lon) || !Number.isFinite(s.lat)) return; const p = toGrid(id, s), a = p.course * Math.PI / 180, d = (s.kt || 0) * Math.max(0, h) / k; L.push({ id: 'WX' + (i + 1), kind: s.kind, x: ((p.x + Math.sin(a) * d) % g.w + g.w) % g.w, y: ((p.y - Math.cos(a) * d) % g.h + g.h) % g.h, r: clamp((s.nm || 200) / k, .4, 6), strength: .85, course: p.course, speed: clamp((s.kt || 0) / k, 0, .3), phase: R() * 6.28 }); });
+    if (L.length) C.weatherSystems = L;
+  }
+  function init() {
+    const CP = window.Campaign; if (!CP || CP._front) return; CP._front = true;
+    const np = CP.newPatrol; CP.newPatrol = function () { const r = np.apply(this, arguments); try { const C = camp(); if (C) { step(C); sky(C); } } catch (e) { console.warn('front', e); } return r; };
+    const ad = CP.advance; CP.advance = function () { const r = ad.apply(this, arguments); try { const C = camp(); if (C) step(C); } catch (e) {} return r; };
+  }
+  window.EP_FRONT = { version: '7.21.0', give: give, take: take, onReport: onReport, onEncounter: onEncounter, unseen: unseen, met: met, sunk: sunk, air: air, dead: dead, book: () => book(camp()) };
+  init();
+})();
 </script>
 </body>
 </html>
