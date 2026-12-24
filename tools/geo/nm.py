@@ -1,0 +1,4 @@
+import json,numpy as np,collections
+G={"ATLANTIC":(26,16,-75.5821076704,23.3286217505,71.0425489806,33.0671884656),"MEDITERRANEAN":(28,12,-8.24286430237,35.3503727311,46.9360423239,27.7754333516),"PACIFIC":(24,18,90.3318695484,184.0823896653,55.9125863303,-25.8311471207),"EASTPAC":(22,20,-158.5646760548,-103.1183270076,57.7474734267,17.0891767368)}
+for f in ['geography_marine_polys','geography_regions_polys','geography_regions_points','populated_places']:
+    d=json.load(open('/tmp/geo/'+f+'.json'))['features'];print(f,len(d));p=d[0]['properties'];print({k:p[k] for k in p if k.lower() in('featurecla','name','name_ko','name_en','name_ja','scalerank','scalerank','pop_max','min_zoom','SCALERANK'.lower())});print(collections.Counter(x['properties'].get('featurecla',x['properties'].get('FEATURECLA')) for x in d).most_common(14))
