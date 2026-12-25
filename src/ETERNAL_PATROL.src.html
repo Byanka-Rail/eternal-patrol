@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.27.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.27.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.28.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.28.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -38909,6 +38909,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
   const briefAck = { at: -1e9, quietAt: -1e9, loudAt: -1e9 };
   function situationHandled(gs) { if (!gs) return false; const crashing = gs.emergency && gs.emergency.kind === 'CRASH_DIVE';
     return crashing || (gs.boat.silent && gs.boat.depth >= 25); }
+  const coreResolveEncounter = window.Campaign.resolveEncounter;      /* 아무도 감싸기 전의 정산 */
   U.on((kind, d) => {
     if (kind === 'ping') {
       const gs = U.state(), close = d.range < 1200, now = performance.now();
@@ -38937,7 +38938,16 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     else if (kind === 'hit') flash('명중 — ' + d.tonnage.toLocaleString() + '톤 격침', 'good');
     else if (kind === 'end') {
       /* 초계 중이라면 이 교전의 결과가 다음 바다로 이어진다 */
-      if (ui.inCampaign && Campaign.state()) { Campaign.resolveEncounter(uncredited(d)); Campaign.save(); }
+      if (ui.inCampaign && Campaign.state()) {
+        /* v7.28 — 정산에 덧붙은 장치가 어긋나도 전과는 반영하고 결과 화면은 반드시 연다 */
+        const result = uncredited(d);
+        try { Campaign.resolveEncounter(result); }
+        catch (e) {
+          console.error('resolveEncounter', e);
+          try { if (Campaign.state().pendingEncounter) coreResolveEncounter(result); } catch (e2) { console.error('resolveEncounter core', e2); }
+        }
+        Campaign.save();
+      }
       showEnd(d);
     }
   });
@@ -58103,7 +58113,8 @@ window.EP_I18N_V659 = {"en": {"달이 구름 뒤로 들어갔습니다. 이제 �
         try { if (o && h) { const d = clamp((h.sc || 0) * 0.065, -0.07, 0.10), s = o.startSolution || [0.38, 0.52]; o.startSolution = [clamp(s[0] + d, 0.1, 0.9), clamp(s[1] + d, 0.16, 0.94)]; o.approachBonus = (o.approachBonus || 0) + clamp(d * 0.8, -0.05, 0.07) - 0.02 * (h.more || 0); } } catch (x) {}
         return o; };
       CP.beginEncounter._v664 = true; }
-    if (CP.resolveEncounter && !CP.resolveEncounter._v712) { const o = CP.resolveEncounter; CP.resolveEncounter = function () { const v = o.apply(this, arguments); try { const C = CP.state(); if (C && C.hyKeep) C.hyKeep.due = true; } catch (x) {} return v; }; CP.resolveEncounter._v712 = true; }
+    if (CP.resolveEncounter && !CP.resolveEncounter._v712) { const o = CP.resolveEncounter; CP.resolveEncounter = function () { const v = o.apply(this, arguments); try { const C = CP.state(); if (C && C.hyKeep) C.hyKeep.due = true; } catch (x) {} return v; };
+      Object.assign(CP.resolveEncounter, o); CP.resolveEncounter._v712 = true; }      /* v7.28 — 먼저 감싼 쪽의 표시를 옮긴다. 안 옮기면 _v667 쪽과 서로 번갈아 끝없이 감싸 40분쯤 뒤 호출이 넘친다 */
     if (CP.abortEncounter && !CP.abortEncounter._v712) { const o = CP.abortEncounter; CP.abortEncounter = function () { const v = o.apply(this, arguments); try { const C = CP.state(); if (C) C.hyKeep = null; } catch (x) {} return v; }; CP.abortEncounter._v712 = true; }
   }
   /* 교전이 끝나고 해도로 돌아오면 되짚는다 */
@@ -58535,6 +58546,7 @@ window.EP_LB_V667 = {"scen": {"NORMAL": {"w": 5, "intro": ["기름 막 위로 �
           gun: aar.gunHits || 0, hp: Math.round(aar.hp != null ? aar.hp : (C.hull || 0)), sec: aar.elapsed || 0 } }; } catch (e) {}
       return r;
     };
+    Object.assign(CP.resolveEncounter, o);      /* v7.28 — 다른 장치의 표시(_v712 등)를 옮긴다 */
     CP.resolveEncounter._v667 = true;
   }
   function cats(x) {
