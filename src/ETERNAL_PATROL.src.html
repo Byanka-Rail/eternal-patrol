@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.21.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.21.1';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.22.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.22.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -13957,6 +13957,15 @@ window.UBOAT = (function () {
       wake: [],
     };
     initTorpedoLoad(boat, opts);
+    /* v7.22.0 — 초계에서 온 어뢰는 저마다 상태가 있다. 정비하느라 관 밖에 나와 있던 한 발은 되넣어야 쏠 수 있다. */
+    if (opts && Array.isArray(opts.torpFish)) {
+      boat.torp.fish = boat.torp.bowLoaded.map((v, i) => v && opts.torpFish[i] ? JSON.parse(JSON.stringify(opts.torpFish[i])) : null);
+      const o = opts.torpOut;
+      if (o != null && o >= 0 && boat.torp.bowLoaded[o]) {
+        boat.torp.reloadJobs.push({ tube: o, remain: 900, type: boat.torp.tubeType[o], held: boat.torp.fish[o] || {} });
+        boat.torp.bowLoaded[o] = false; boat.torp.tubeType[o] = null; boat.torp.fish[o] = null;
+      }
+    }
     /* 쓸 수 있는 신관 중 첫 번째를 기본으로 */
     const okFuze = fuzeList().find(f => !f.banned);
     boat.torp.fuze = opts.fuze && !fuzeOf(opts.fuze).banned ? opts.fuze
@@ -15792,8 +15801,8 @@ window.UBOAT = (function () {
       torp: (function () {
         const tubes = {};
         b.torp.bowLoaded.forEach((v, i) => { if (!v) return; const ty = torpType(b.torp.tubeType[i]);
-          tubes[i] = { id: ty.id, name: ty.name, speed: ty.speed, wake: !!ty.wake, deepBy: ty.runsDeepBy || 0,
-                       dud: ty.dudChance || 0, homing: !!ty.homing }; });
+          tubes[i] = { id: ty.id, name: ty.name, speed: ty.speed, wake: !!ty.wake, deepBy: (ty.runsDeepBy || 0) + (b.torp.fish && b.torp.fish[i] && b.torp.fish[i].k && b.torp.fish[i].k.dep || 0),
+                       dud: Math.min(1, (ty.dudChance || 0) + (b.torp.fish && b.torp.fish[i] && b.torp.fish[i].k && b.torp.fish[i].k.ps || 0) * 0.2), homing: !!ty.homing }; });
         const draft = {};
         for (const c of G.contacts) { if (c.visualUpdatedAt == null || c.unitId == null) continue;
           const u = G.convoy.ships.find(z => z.id === c.unitId); if (u && u.draft) draft[c.id] = u.draft; }
@@ -16240,7 +16249,11 @@ window.UBOAT = (function () {
       job.remain -= dt * (b.silent ? 0.6 : 1) * airMul;
       if (job.remain <= 0) {
         b.torp.reloadJobs.shift();
-        const want = job.type && b.torp.stock[job.type] > 0 ? job.type
+        if (job.held) {
+          b.torp.bowLoaded[job.tube] = true; b.torp.tubeType[job.tube] = job.type; if (b.torp.fish) b.torp.fish[job.tube] = job.held;
+          report('P2', 'weap', '제' + (job.tube + 1) + '발사관 장전 완료 — ' + torpType(job.type).name + '.');
+        }
+        const want = job.held ? null : job.type && b.torp.stock[job.type] > 0 ? job.type
                    : Object.keys(b.torp.stock).find(k => b.torp.stock[k] > 0);
         if (want) {
           b.torp.stock[want]--; b.torp.reserve--;
@@ -17390,7 +17403,7 @@ window.UBOAT = (function () {
       general: old * 0.16 * eraMul,
     };
   }
-  function rollTorpedoReliability(ty, fz, runDepth) {
+  function rollTorpedoReliability(ty, fz, runDepth, fish) {
     /* 기존 발사와 동일한 전역 RNG 3회 소비 */
     const r0 = rnd(), r1 = rnd(), r2 = rnd();
     const seed = v619MixSeed(r0, r1, r2), lr = v619Local(seed);
@@ -17411,6 +17424,11 @@ window.UBOAT = (function () {
       /* 게임용 주행 오차. 실제 무기 자료를 재현하는 수치가 아니다. */
       const mag = 0.8 + lr() * 2.2;
       deepBy += lr() < 0.68 ? mag : -Math.min(Math.max(0, runDepth - 0.5), mag * 0.50);
+    }
+    /* v7.22.0 — 정비 화면에서 본 그 어뢰의 결함이 그대로 달린다 */
+    if (fish) {
+      deepBy += fish.dep || 0;
+      if (lr() < (fish.ps || 0)) faults.contact = faults.magnetic = true;
     }
     const sea = G && G.weather ? G.weather.sea || 1 : 1;
     const prematP = clamp((fz.premature || 0) * batchMul * (1 + Math.max(0, sea - 1) * 0.25), 0, 0.85);
@@ -17999,6 +18017,7 @@ window.UBOAT = (function () {
     /* 표적이 항적을 보고 틀었다 */
     const tu = t.targetUnitId ? units().find(z => z.id === t.targetUnitId) : null;
     if (tu && tu.sawWake) { rec.cause = 'TARGET_EVADED'; return rec; }
+    if (Math.abs(t.gyroOff || 0) >= 2) { rec.cause = 'GYRO'; return rec; }
     /* 기하 — 자이로각이 크거나 정면·정후방(측면각 25도 미만)이면 애초에 어려운 발이다 */
     if (Math.abs(rec.gyro || 0) > 55 || (rec.aob != null && rec.aob < 25)) {
       rec.cause = 'BAD_GEOMETRY'; return rec;
@@ -18111,7 +18130,7 @@ window.UBOAT = (function () {
       /* v6.85 — 조우점은 **그 어뢰의 속력**으로 잡는다. 예전에는 주력 어뢰 속력 하나로 전부 계산해서,
          느린 전기어뢰(Mk18·T92)나 빠른 증기어뢰(G7a)를 섞어 쏘면 그 발들은 처음부터 엇나갔다. */
       const solT = (ty.speed && Math.abs(ty.speed - UB.torpedoSpeed) > 0.3) ? (solution(contactId, ty.speed) || sol) : sol;
-      const aimX = solT.leadX + ux * off, aimY = solT.leadY + uy * off;
+      let aimX = solT.leadX + ux * off, aimY = solT.leadY + uy * off;
       /* 조준점이 나온 각도. 아주 가까운 거리에서도 한쪽으로 통째로 비껴가지
          않도록 천장을 둔다(실측 — 260m 발사에서 부채가 30도까지 열렸다). */
       const spread = clamp(angleDiff(solT.bearingToLead, bearing(b.x, b.y, aimX, aimY)), -18, 18);
@@ -18121,9 +18140,11 @@ window.UBOAT = (function () {
          발사관 방향(함수=자함 침로, 함미=반대)으로 물을 나간 뒤 자이로가
          조준점 쪽으로 짧게 선회한다. aimX/aimY를 저장해 곡선 뒤에도 원래
          조준점을 향하게 하므로 근거리 사격 오차가 불필요하게 커지지 않는다. */
-      const finalHeading = norm360(solT.bearingToLead + spread + gauss(0.35));
+      const fish = b.torp.fish ? b.torp.fish[t] : null, gyOff = fish && fish.gy || 0;
+      const finalHeading = norm360(solT.bearingToLead + spread + gauss(0.35) + gyOff);
       const tubeHeading = norm360(b.heading + (useAft ? 180 : 0));
-      const rel = rollTorpedoReliability(ty, fz, runDepth);
+      const rel = rollTorpedoReliability(ty, fz, runDepth, fish);
+      if (gyOff) { const a = d2r(gyOff), dx = aimX - b.x, dy = aimY - b.y; aimX = b.x + dx * Math.cos(a) + dy * Math.sin(a); aimY = b.y + dy * Math.cos(a) - dx * Math.sin(a); }
       { const mm = G.autoMission && G.autoMission._mem; if (mm) {                 /* v6.43.4 — 실제 일제사격 횟수(5초 넘게 떨어지면 새 공격) */
           if (mm.lastSalvoAt == null || G.time - mm.lastSalvoAt > 5) mm.attackCount = (mm.attackCount || 0) + 1; mm.lastSalvoAt = G.time;
           (mm.shotAt || (mm.shotAt = {}))[contactId] = G.time; } }
@@ -18135,7 +18156,7 @@ window.UBOAT = (function () {
         speed: ty.speed, runDepth: runDepth, t0: G.time, tube: t, dead: false,
         /* 이 세 가지가 이 어뢰의 운명을 미리 정한다 — 쏜 뒤에는 바꿀 수 없다 */
         type: ty.id, typeName: ty.name, wake: !!ty.wake,
-        deepBy: rel.deepBy, reliabilitySeed: rel.seed, batchQuality: rel.batch, faults: rel.faults,
+        gyroOff: gyOff, deepBy: rel.deepBy, reliabilitySeed: rel.seed, batchQuality: rel.batch, faults: rel.faults,
         /* 신관은 쏘기 전에 정한다 — 쏜 뒤에는 바꿀 수 없다 */
         fuze: fz.id, fuzeName: fz.name, keelBreak: !!fz.keelBreak,
         /* 음향 유도 — 프로펠러 소리를 따라간다. 자함 소리도 소리다. */
@@ -18150,7 +18171,7 @@ window.UBOAT = (function () {
           const c = G.contacts.find(z => z.id === contactId); return c ? c.unitId : null;
         })(), cpa: 1e9, cpaAt: null, outcome: null,
       });
-      b.torp.bowLoaded[t] = false; b.torp.tubeType[t] = null;
+      b.torp.bowLoaded[t] = false; b.torp.tubeType[t] = null; if (b.torp.fish) b.torp.fish[t] = null;
       b.torp.reloadJobs.push({ tube: t, remain: UB.reloadSeconds, type: b.torp.pick });
       b.torp.fired++; G.stats.torpFired++; mark('fired');
       n++;
@@ -20982,8 +21003,9 @@ window.UBOAT = (function () {
       sunkEscorts: G.stats.sunkEscorts || 0,
       sunkList: (G.stats.sunkList || []).slice(),
       theater: G.theater, spec: G.spec,
-      reserve: b.torp.reserve, loaded: b.torp.bowLoaded.filter(Boolean).length,
-      tubeTypes: (b.torp.tubeType || []).filter((t, i) => b.torp.bowLoaded[i]),
+      reserve: b.torp.reserve, loaded: b.torp.bowLoaded.filter((v, i) => v || b.torp.reloadJobs.some(j => j.held && j.tube === i)).length,
+      tubeTypes: b.torp.bowLoaded.map((v, i) => { const h = b.torp.reloadJobs.find(j => j.held && j.tube === i); return v ? b.torp.tubeType[i] : h ? h.type : undefined; }).filter(t => t !== undefined),
+      torpFish: b.torp.fish ? b.torp.bowLoaded.map((v, i) => { const h = b.torp.reloadJobs.find(j => j.held && j.tube === i); return v ? b.torp.fish[i] || null : h ? h.held : undefined; }).filter(t => t !== undefined) : null,
       battery: b.battery, air: b.air, hp: b.hp,
       torpStock: Object.assign({}, b.torp.stock),
       damage: { depthCtrl: b.damage.depthCtrl, engine: b.damage.engine },
@@ -24394,6 +24416,7 @@ window.Campaign = (function () {
     C.status = 'IN_ACTION';
     C.engagements++;
     /* 전술 시뮬레이션에 넘길 설정 — 배 상태가 그대로 이어진다 */
+    const torpNow = window.EP_TORP ? EP_TORP.toBattle() : {};
     return {
       theater: C.theater, boat: C.boatId,
       weather: e.weather,
@@ -24458,6 +24481,7 @@ window.Campaign = (function () {
       torpStock: C.torpStock ? JSON.parse(JSON.stringify(C.torpStock)) : null,
       loadedCount: C.torpStock ? C.torpLoaded : null, tubeTypes: C.tubeTypes ? C.tubeTypes.slice() : null,
       seed: (C.seed != null ? (C.seed + C.encounters * 7919) : undefined),
+      torpFish: torpNow.fish || null, torpOut: torpNow.out != null ? torpNow.out : null,
       _encounter: e,
     };
   }
@@ -24480,6 +24504,7 @@ window.Campaign = (function () {
     if (aar.loaded != null) C.torpLoaded = aar.loaded;
     if (aar.torpStock) C.torpStock = JSON.parse(JSON.stringify(aar.torpStock));
     if (Array.isArray(aar.tubeTypes)) C.tubeTypes = aar.tubeTypes.slice();
+    if (window.EP_TORP) EP_TORP.fromBattle(C, aar.torpFish);
     /* 교전 뒤의 전지와 공기가 그대로 이어진다 — 도망치느라 다 썼으면 올라가야 한다 */
     if (aar.battery != null) C.battery = clamp(aar.battery, 0, 1);
     if (aar.air != null) C.air = clamp(aar.air, 0, 1);
@@ -24963,7 +24988,7 @@ window.Campaign = (function () {
       };
       hours = 20 + (100 - C.hull) * 0.35;
       C.fuel = 1;
-      C.torpLoaded = spec.tubes + (spec.sternTubes || 0); C.torpReserve = spec.reserve + (C.torpBonus||0); C.torpStock = null; C.tubeTypes = null;
+      C.torpLoaded = spec.tubes + (spec.sternTubes || 0); C.torpReserve = spec.reserve + (C.torpBonus||0); C.torpStock = null; C.tubeTypes = null; C.torpFish = null; C.torpBase = C.hours;
       C.hull = 100;
       C.damage.depthCtrl = 0; C.damage.engine = 0;
       say((p.returnGate ? ((p.returnGate.label || (p.name + ' 귀항항로')) + ' 진입 — 이후 항해를 생략해 ' + p.name + ' 입항으로 처리. ')
@@ -35949,7 +35974,8 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
       const tubeLabel = aft
         ? LL('함미 ' + (i - nBow + 1) + '관', 'Stern tube ' + (i - nBow + 1), '艦尾' + (i - nBow + 1) + '番管')
         : LL((i + 1) + '관', 'Tube ' + (i + 1), (i + 1) + '番管');
-      b.textContent = tubeLabel + ' ' +
+      const ft = loaded && window.EP_TORP ? EP_TORP.tag(i) : ''; b.dataset.fish = ft;
+      b.textContent = tubeLabel + ' ' + (ft ? ft + ' ' : '') +
         (loaded ? (short ? short + (ui.tubes[i] ? ' ✓' : '')
                         : (ui.tubes[i] ? LL('선택','selected','選択') : LL('장전','loaded','装填')))
                 : (job ? Math.ceil(job.remain) + 's' : LL('빔','empty','空')));
@@ -51889,7 +51915,7 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
 #epAtk .sol b{ font-size:14px; }
 #epAtk .row{ flex-wrap:nowrap; gap:5px; }
 #epAtk .tubes{ flex:1 1 auto; gap:4px; min-width:0; }
-#epAtk .tb{ height:36px; max-width:40px; border-radius:8px; font-size:11.5px; white-space:nowrap; padding:0; }
+#epAtk .tb{ height:36px; max-width:40px; border-radius:8px; font-size:11.5px; white-space:nowrap; padding:0; } #epAtk .tb u{ display:block; text-decoration:none; font-size:8.5px; letter-spacing:-.5px; line-height:1; margin:0 -3px 9px; color:#ff9a7a; }
 #epAtk .fire{ flex:0 0 108px; height:44px; font-size:14px; }
 /* 접촉 띠 — 접힌 상태는 한 줄 */
 #sheet.on:not(.open) #sheetGrip{ display:none !important; }
@@ -52042,10 +52068,10 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
     put('conf', conf == null ? '—' : conf + '%', conf == null ? '' : conf < 50 ? 'bad' : conf < 75 ? 'warn' : '');
     /* 발사관 — 원래 단추의 상태를 그대로 비춘다 */
     const src = [...document.querySelectorAll('#tubes button[data-tube]')];
-    const sig = src.map(b => b.dataset.tube + ':' + (b.dataset.ep || '') + ':' + b.classList.contains('on') + ':' + b.disabled + ':' + b.classList.contains('aft')).join('|');
+    const sig = src.map(b => b.dataset.tube + ':' + (b.dataset.ep || '') + ':' + b.classList.contains('on') + ':' + b.disabled + ':' + b.classList.contains('aft') + ':' + (b.dataset.fish || '')).join('|');
     if (sig !== tubeSig) { tubeSig = sig;
       atk.querySelector('.tubes').innerHTML = src.map(b => { const t = b.textContent.trim(); const m = /(\d+)\s*관/.exec(t); const n = (b.classList.contains('aft') ? '미' : '') + (m ? m[1] : +b.dataset.tube + 1);
-        return '<button type="button" class="tb ' + (b.dataset.ep || '') + (b.classList.contains('on') ? ' sel' : '') + (b.classList.contains('aft') ? ' aft' : '') + '" data-tube="' + b.dataset.tube + '"' + (b.disabled ? ' disabled' : '') + '>' + n + '</button>'; }).join(''); }
+        return '<button type="button" class="tb ' + (b.dataset.ep || '') + (b.classList.contains('on') ? ' sel' : '') + (b.classList.contains('aft') ? ' aft' : '') + '" data-tube="' + b.dataset.tube + '"' + (b.disabled ? ' disabled' : '') + '>' + n + (b.dataset.fish ? '<u>' + b.dataset.fish.replace(/^신관|^pistol|^信管/, '').replace(/m? .*|m$/, '') + '</u>' : '') + '</button>'; }).join(''); }
     const f = $('btnFire'), fb = atk.querySelector('.fire');
     fb.disabled = !f || f.disabled;
     const txt = f ? f.textContent.replace(/\s+/g, ' ').trim() : '발사';
@@ -59815,160 +59841,286 @@ window.EP_LB_V667 = {"scen": {"NORMAL": {"w": 5, "intro": ["기름 막 위로 �
 })();
 </script>
 <script id="ep-v673-maint-script">
-/* ══════════ V6.73 어뢰 정비 — 며칠마다 꺼내 본다 ══════════
-   실제 유보트는 며칠마다 발사관의 어뢰를 꺼내 기름을 치고 심도장치와 신관을 시험했다.
-   1939~40년 「어뢰 위기」 — 깊게 달리고 터지지 않는 어뢰 — 의 절반은 정비와 시험의 문제였다.
-   · 정비 상태(%)는 초계 내내 조금씩 떨어진다(거친 바다면 더 빨리). 지도 위 ⚙ 단추가 깜박이면 때가 됐다.
-   · 한 발씩: 심도장치 바늘이 흔들리는 동안 표시선에 올 때 「조정」을 누른다 — 세 번(심도 · 자이로 · 신관).
-   · 잘 맞출수록 그 어뢰의 점수가 높고, 정비 상태가 오른다. 한 발에 한 시간.
-   · 정비 상태는 전투의 어뢰 「로트 품질」이 된다 — 낮으면 깊게 달리고 불발이 늘고, 높으면 줄어든다.
-   한 · 영 · 일. */
-(function EP_V673_MAINT() {
+/* ══════════ v7.22.0 어뢰 정비 — 시험하고, 찾고, 고칠지 정한다 ══════════
+   사용자: 「정비 미니게임 이렇게 타이밍 맞추는건 테마에 안 맞는 방식인듯」 — 바늘 맞추기(v6.73)를 걷어 냈다.
+   실제 유보트는 며칠마다 어뢰를 관에서 반쯤 꺼내 심도장치·자이로·신관을 시험했다.
+   · 발사관의 어뢰마다 제 상태가 있다(C.torpFish, 관 순서대로):
+       dep 설정보다 깊게 달리는 만큼(m) · gy 자이로가 휘는 각도(°, 부호 있음) · ps 신관이 안 터질 확률(0~1)
+       c   부위별 마지막 시험 시각(초계 시간) · k 시험에서 눈으로 읽은 결함(발사관 단추에 붙는다)
+   · 심도장치는 기록지에서 읽고, 자이로는 소리로 듣고, 신관은 다섯 번 격발해 본다. 답은 말해 주지 않는다.
+   · 조정(1시간)은 가벼운 결함만 잡고 큰 것은 반만 준다. 분해(3시간)는 확실하다. 한 번에 한 발씩 한다.
+     작업 중인 어뢰는 관 밖에 있다 — 그때 교전이 나면 되넣는 데 15분이 걸리고 작업은 처음부터다.
+   · 부하에게 맡기면 한 발에 한 시간 반, 결함의 25%를 놓친다.
+   · 형식 자체의 결함(Mk14 가 3m 깊게 달리는 것 등)은 배 안 시험에 나오지 않는다 — 역사가 그랬다.
+   결함이 생기는 속도·작업 시간·놓칠 확률은 모두 임시로 정한 게임 값이다. 한 · 영 · 일. */
+(function EP_TORP_MAINT() {
   'use strict';
   const $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const R = Math.random;
   const LANG = () => { try { return window.Lang && Lang.get ? Lang.get() : 'ko'; } catch (e) { return 'ko'; } };
-  const T = (ko, en, ja) => { const l = LANG(); return l === 'en' ? en : l === 'ja' ? ja : ko; };
-  const snd = (k, d) => { try { window.Snd && Snd.event && Snd.event(k, d || {}); } catch (e) {} };
+  const tri = (l, a) => l === 'en' ? a[1] : l === 'ja' ? a[2] : a[0];
+  const T = (ko, en, ja) => tri(LANG(), [ko, en, ja]);
+  const snd = k => { try { window.Snd && Snd.event && Snd.event(k, {}); } catch (e) {} };
+  const muted = () => { try { return !(window.Snd && Snd.get && Snd.get() !== 'off'); } catch (e) { return true; } };
   const CS = () => { try { return window.Campaign && Campaign.state ? Campaign.state() : null; } catch (e) { return null; } };
-  const STEPS = [
-    { n: ['심도장치', 'Depth gear', '深度装置'], d: ['수압 시험 — 바늘이 설정 심도에 올 때', 'pressure test — when the needle hits the set depth', '水圧試験 — 針が設定深度に来た時'] },
-    { n: ['자이로', 'Gyro', 'ジャイロ'], d: ['방향 맞춤 — 바늘이 0에 올 때', 'alignment — when the needle hits zero', '方向合わせ — 針が0に来た時'] },
-    { n: ['신관', 'Pistol', '信管'], d: ['격발 시험 — 바늘이 표시선에 올 때', 'firing test — when the needle hits the mark', '撃発試験 — 針が標線に来た時'] }
-  ];
-  let S = null, raf = 0;
+  const PARTS = ['dep', 'gy', 'ps'];
+  const NAME = { dep: ['심도장치', 'Depth gear', '深度装置'], gy: ['자이로', 'Gyro', 'ジャイロ'], ps: ['신관', 'Pistol', '信管'] };
+  const RATE = 0.015, MISS = 0.25, H_ADJ = 1, H_OVH = 3, H_CREW = 1.5;
+  const LIGHT = { dep: 1.6, gy: 4, ps: 0.4 };
+  let S = null, raf = 0, ac = null, node = null;
 
-  function level(C) { if (C.torpMaintV673 == null) C.torpMaintV673 = 0.85; return C.torpMaintV673; }
-  /* 초계 시간이 흐르면 떨어진다 */
-  let lastH = null;
-  function decay() {
-    const C = CS(); if (!C || C.status !== 'AT_SEA') { lastH = null; return; }
-    level(C); const h = C.hours || 0;
-    if (lastH != null && h > lastH) { const sea = C.seaState == null ? 1 : C.seaState; C.torpMaintV673 = clamp(C.torpMaintV673 - (h - lastH) / 24 * (0.05 + Math.max(0, sea - 2) * 0.015), 0.15, 1); }
-    lastH = h;
+  /* ── 어뢰의 상태 ── */
+  function harm(f, part) {
+    const heavy = R() < 0.5;
+    if (part === 'dep') f.dep = +(heavy ? 1.8 + R() * 1.7 : 0.8 + R() * 0.8).toFixed(2);
+    else if (part === 'gy') f.gy = +((heavy ? 4.5 + R() * 4.5 : 2 + R() * 2) * (R() < 0.5 ? -1 : 1)).toFixed(2);
+    else f.ps = +(heavy ? 0.5 + R() * 0.4 : 0.2 + R() * 0.2).toFixed(2);
   }
-  function open() {
-    const C = CS(); if (!C || C.status !== 'AT_SEA') return false;
-    const n = Math.max(1, Math.min(5, (C.torpLoaded != null ? C.torpLoaded : 4) || 4));
-    S = { C, n, i: 0, step: 0, ph: R() * 6, sp: 1.6 + R() * 0.6, scores: [], cur: [], lv0: level(C), msg: '', busy: false, target: 0.3 + R() * 0.4 };
-    build(); window.EP_PAUSE_V662 = true; $('epMt').classList.add('on'); labels(); render(); cancelAnimationFrame(raf); S.last = performance.now(); raf = requestAnimationFrame(loop); return true;
+  function maybe(f, p) { if (R() >= p) return; const x = R(), part = x < 0.4 ? 'dep' : x < 0.65 ? 'gy' : 'ps'; if (!f[part]) harm(f, part); }
+  /* 관에 새로 들어온 것은 기지에서 본 뒤로 아무도 안 본 어뢰다 */
+  function make(C) { const at = C.torpBase || 0, d = Math.max(0, (C.hours || 0) - at) / 24, f = { id: C.torpSeq = (C.torpSeq | 0) + 1, dep: 0, gy: 0, ps: 0, c: { dep: at, gy: at, ps: at }, k: {} }; maybe(f, 0.04 + 1 - Math.exp(-RATE * d)); return f; }
+  function fish(C) {
+    if (!Array.isArray(C.torpFish)) { C.torpFish = []; C.torpWork = []; C.torpSeq = 0; }
+    if (!Array.isArray(C.torpWork)) C.torpWork = [];
+    const n = Math.max(0, C.torpLoaded | 0), L = C.torpFish;
+    while (L.length < n) L.push(make(C));
+    if (L.length > n) L.length = n;
+    C.torpWork = C.torpWork.filter(w => L.some(f => f.id === w.id));
+    return L;
   }
-  function close() {
-    const s = S; if (!s) return; cancelAnimationFrame(raf); raf = 0;
-    const C = s.C, done = s.scores.length;
-    if (done) {
-      const avg = s.scores.reduce((a, b) => a + b, 0) / done;
-      const gain = done / s.n * (0.12 + avg * 0.3);
-      C.torpMaintV673 = clamp(level(C) + gain, 0.15, 1); C.hours = (C.hours || 0) + done;
-      const ko = '어뢰 정비 ' + done + '발 — 정비 상태 ' + Math.round(s.lv0 * 100) + '% → ' + Math.round(C.torpMaintV673 * 100) + '%.';
-      const en = 'Torpedo maintenance, ' + done + ' fish — condition ' + Math.round(s.lv0 * 100) + '% → ' + Math.round(C.torpMaintV673 * 100) + '%.';
-      const ja = '魚雷整備 ' + done + '本 — 整備状態 ' + Math.round(s.lv0 * 100) + '% → ' + Math.round(C.torpMaintV673 * 100) + '%。';
-      try { C.log.unshift({ h: C.hours, text: ko, variants: { ko, en, ja }, who: 'weap', kind: 'report' }); } catch (e) {}
+  const since = (C, f) => (C.hours || 0) - Math.min(f.c.dep, f.c.gy, f.c.ps);
+  function tube(C, i) {
+    let n = 99; try { n = THEATERS.BOATS[C.boatId].tubes; } catch (e) {}
+    return i < n ? [(i + 1) + '번', 'Tube ' + (i + 1), (i + 1) + '番'] : ['함미 ' + (i - n + 1) + '번', 'Stern ' + (i - n + 1), '艦尾' + (i - n + 1) + '番'];
+  }
+  function log(C, a) { try { C.log.unshift({ h: C.hours, text: a[0], variants: { ko: a[0], en: a[1], ja: a[2] }, who: 'weap', kind: 'report' }); } catch (e) {} }
+
+  /* ── 작업 — 초계 시간이 흐르면 앞에서부터 한 발씩 ── */
+  function finish(C, w) {
+    const f = C.torpFish.find(z => z.id === w.id); if (!f) return;
+    const t = tube(C, C.torpFish.indexOf(f)), h = C.hours || 0;
+    if (w.kind === 'CREW') {
+      const found = PARTS.filter(p => f[p] && R() >= MISS);
+      for (const p of found) f[p] = 0;
+      for (const p of PARTS) f.c[p] = h; f.k = {};
+      const nm = l => found.map(p => tri(l, NAME[p])).join('·');
+      log(C, found.length ? [t[0] + ' 어뢰 — ' + nm('ko') + ' 이상을 찾아 고쳤습니다.', t[1] + ' — found and fixed: ' + nm('en') + '.', t[2] + '魚雷・' + nm('ja') + 'の異常を見つけ直しました。']
+                          : [t[0] + ' 어뢰 — 이상 없습니다.', t[1] + ' — nothing wrong found.', t[2] + '魚雷・異常ありません。']);
+      return;
     }
-    S = null; $('epMt').classList.remove('on'); window.EP_PAUSE_V662 = false; try { Campaign.save(); } catch (e) {}
-  }
-  function needle(s, t) { return 0.5 + 0.46 * Math.sin(t * s.sp + s.ph) * (0.85 + 0.15 * Math.sin(t * 0.7 + s.ph * 2)); }
-  function tap() {
-    const s = S; if (!s || s.busy || s.i >= s.n) return;
-    const v = needle(s, s.t), err = Math.abs(v - s.target), sc = clamp(1 - err / 0.18, 0, 1);
-    s.cur.push(sc); s.flash = { sc, t: 0 }; snd(sc > 0.7 ? 'uibeep' : 'uireject');
-    s.msg = sc > 0.85 ? T('딱 맞았습니다.', 'Spot on.', 'ぴったりです。') : sc > 0.5 ? T('조금 어긋났지만 쓸 만합니다.', 'A touch off, but serviceable.', '少しずれたが使える。') : T('빗나갔습니다 — 바늘을 보고 다시.', 'Missed — watch the needle.', '外れた — 針をよく見て。');
-    s.step++; s.target = 0.25 + R() * 0.5; s.sp = 1.6 + R() * 0.9 + s.i * 0.15; s.ph = R() * 6;
-    if (s.step >= STEPS.length) {
-      const q = s.cur.reduce((a, b) => a + b, 0) / s.cur.length; s.scores.push(q); s.cur = []; s.step = 0; s.i++;
-      s.msg = T((s.i) + '번 어뢰 — ' + stars(q) + ' 다시 관에 넣습니다.', 'Fish ' + s.i + ' — ' + stars(q) + ' back in the tube.', s.i + '番魚雷 — ' + stars(q) + ' 発射管へ戻す。');
-      snd('taskdone');
+    const v = Math.abs(f[w.part] || 0), p = NAME[w.part];
+    f.c[w.part] = h; delete f.k[w.part];
+    if (w.kind === 'OVH') {
+      f[w.part] = 0;
+      log(C, v ? [t[0] + ' 어뢰 ' + p[0] + ' 분해 — 닳은 부품을 갈았습니다.', t[1] + ' ' + p[1] + ' stripped — worn parts replaced.', t[2] + '魚雷' + p[2] + '分解・摩耗部品を交換しました。']
+               : [t[0] + ' 어뢰 ' + p[0] + ' 분해 — 멀쩡했습니다. 닦아서 다시 맞췄습니다.', t[1] + ' ' + p[1] + ' stripped — it was sound. Cleaned and reassembled.', t[2] + '魚雷' + p[2] + '分解・正常でした。清掃して組み直しました。']);
+    } else {
+      f[w.part] = v <= LIGHT[w.part] ? 0 : +(f[w.part] / 2).toFixed(2);
+      log(C, [t[0] + ' 어뢰 ' + p[0] + ' 조정을 마쳤습니다.', t[1] + ' ' + p[1] + ' adjusted.', t[2] + '魚雷' + p[2] + 'の調整を終えました。']);
     }
+  }
+  function tick() {
+    const C = CS(); if (!C || C.status !== 'AT_SEA') return;
+    const L = fish(C), h = C.hours || 0;
+    let dt = h - (C.torpAt == null ? h : C.torpAt); C.torpAt = h; if (!(dt > 0)) return;
+    const sea = C.seaState == null ? 1 : C.seaState, p = 1 - Math.exp(-dt / 24 * RATE * (1 + Math.max(0, sea - 2) * 0.4));
+    for (const f of L) maybe(f, p);
+    while (dt > 0 && C.torpWork.length) { const w = C.torpWork[0], u = Math.min(dt, w.left); w.left -= u; dt -= u; if (w.left > 1e-6) break; C.torpWork.shift(); finish(C, w); }
+    if (S) render();
+  }
+  function order(C, f, kind, part) {
+    const same = C.torpWork.findIndex(w => w.id === f.id && w.kind === kind && w.part === part);
+    if (same >= 0) { C.torpWork.splice(same, 1); return; }
+    C.torpWork = C.torpWork.filter(w => !(w.id === f.id && (w.part === part || w.kind === 'CREW' || kind === 'CREW')));
+    C.torpWork.push({ id: f.id, kind, part, left: kind === 'ADJ' ? H_ADJ : kind === 'OVH' ? H_OVH : H_CREW });
+  }
+
+  /* ── 전투로 ── */
+  function toBattle() {
+    const C = CS(); if (!C) return {};
+    const was = C.status; if (was !== 'AT_SEA') { C.status = 'AT_SEA'; try { tick(); } finally { C.status = was; } } else tick();
+    const L = fish(C), w = C.torpWork[0]; let out = null;
+    /* 막 시작하려던 것은 아직 관 안에 있다 */
+    if (w) { const full = w.kind === 'ADJ' ? H_ADJ : w.kind === 'OVH' ? H_OVH : H_CREW; if (w.left < full) out = L.findIndex(f => f.id === w.id); }
+    return { fish: L.map(f => ({ id: f.id, dep: f.dep, gy: f.gy, ps: f.ps, c: Object.assign({}, f.c), k: Object.assign({}, f.k) })), out: out };
+  }
+  function fromBattle(C, list) { if (!Array.isArray(list)) return; C.torpFish = list.map(f => f || make(C)); C.torpAt = C.hours; fish(C); const w = C.torpWork[0]; if (w) w.left = w.kind === 'ADJ' ? H_ADJ : w.kind === 'OVH' ? H_OVH : H_CREW; }
+
+  /* ══ 시험 ══ */
+  const cur = () => S && S.C.torpFish && S.C.torpFish[S.i];
+  function test() {
+    const f = cur(); if (!f || S.run) return; const p = S.part;
+    stopSound();
+    S.run = { part: p, t: 0, len: p === 'dep' ? 2.4 : p === 'gy' ? 6 : 2.6, id: f.id };
+    if (p === 'dep') { S.run.v = f.dep; S.run.n = [R() * 6, R() * 6, (R() - 0.5) * 0.5]; }
+    if (p === 'gy') { S.run.v = clamp(Math.abs(f.gy) / 9, 0, 1); gyroSound(S.run.v); }
+    if (p === 'ps') { S.run.hits = [0, 1, 2, 3, 4].map(() => R() >= f.ps); S.run.k = 0; }
     render();
   }
-  const stars = q => '★★★'.slice(0, q > 0.8 ? 3 : q > 0.5 ? 2 : 1) + '☆☆☆'.slice(0, 3 - (q > 0.8 ? 3 : q > 0.5 ? 2 : 1));
+  function tested(run) {
+    const f = S.C.torpFish.find(z => z.id === run.id); if (!f) return;
+    f.c[run.part] = S.C.hours || 0;
+    if (run.part === 'dep') { const m = Math.round((run.v + run.n[2]) * 2) / 2; if (m >= 1) f.k.dep = m; else delete f.k.dep; }
+    if (run.part === 'ps') { const n = run.hits.filter(x => !x).length; if (n) f.k.ps = n; else delete f.k.ps; }
+    try { Campaign.save(); } catch (e) {}
+  }
+
+  /* 자이로 소리 — 고른 것은 맑게 내려가고, 닳은 것은 떨리고 긁힌다. 멀쩡한 것도 조금씩은 떤다. */
+  function gyroWave(sev, SR) {
+    const L = SR * 6, o = new Float32Array(L), base = 430 + R() * 90, wob = 4.5 + R() * 3, a0 = 0.04 + R() * 0.07; let ph = 0, lp = 0, bp = 0, scr = 0, next = 0;
+    for (let i = 0; i < L; i++) {
+      const t = i / SR, env = Math.min(1, t / 0.35) * Math.min(1, (6 - t) / 1.1), am = 1 - (a0 + sev * 0.55) * (0.5 + 0.5 * Math.sin(6.283 * wob * t + 0.7 * Math.sin(t * 2.3)));
+      const f = base * (0.55 + 0.45 * Math.min(1, t / 0.5)) * (1 - t * (0.018 + sev * 0.03)) * (1 + sev * 0.012 * Math.sin(6.283 * wob * t));
+      ph += 6.283 * f / SR; const n = R() * 2 - 1; lp += 0.25 * (n - lp); bp = n - lp;
+      if (t > next) { scr = sev > 0.12 ? sev * (0.5 + R() * 0.7) : 0; next = t + 0.09 + R() * 0.16; } scr *= 1 - 26 / SR;
+      o[i] = env * (am * (0.20 * Math.sin(ph) + 0.09 * Math.sin(ph * 2.01) + 0.05 * Math.sin(ph * 3.02)) + lp * 0.05 + bp * scr * 0.42);
+    }
+    return o;
+  }
+  function gyroSound(sev) {
+    if (muted()) return;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const SR = 22050, w = gyroWave(sev, SR), b = ac.createBuffer(1, w.length, SR); b.getChannelData(0).set(w);
+      const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = b; g.gain.value = 0.9; n.connect(g); g.connect(ac.destination); n.start(); node = { n, g };
+    } catch (e) { node = null; }
+  }
+  function stopSound() { if (!node) return; const z = node; node = null; try { z.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.04); setTimeout(() => { try { z.n.stop(); } catch (e) {} }, 220); } catch (e) {} }
+
+  /* ══ 그림 ══ */
   function loop(now) {
-    if (!S) return; const dt = Math.min(0.05, (now - S.last) / 1000); S.last = now; S.t = (S.t || 0) + dt;
-    if (S.flash) { S.flash.t += dt; if (S.flash.t > 0.6) S.flash = null; }
+    if (!S) return; const dt = Math.min(0.05, (now - S.last) / 1000); S.last = now;
+    if (S.run && !S.run.done) {
+      const r = S.run; r.t += dt;
+      if (r.part === 'ps') while (r.k < 5 && r.t > 0.3 + r.k * 0.45) { snd(r.hits[r.k] ? 'uibeep' : 'uireject'); r.k++; }
+      if (r.t >= r.len) { r.done = true; tested(r); S.show[r.id + r.part] = r; S.run = null; render(); }
+    }
     draw(); raf = requestAnimationFrame(loop);
   }
+  function body(c, W) {
+    const x0 = W * 0.07, L = W * 0.86, y = 24, r = 9, X = k => x0 + L * k;
+    const g = c.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, '#5b666e'); g.addColorStop(0.35, '#89949b'); g.addColorStop(1, '#2a3238');
+    c.beginPath(); c.moveTo(X(0.03), y - r); c.lineTo(X(0.84), y - r); c.quadraticCurveTo(X(0.92), y - r * 0.8, X(0.965), y - 2.5); c.lineTo(X(0.965), y + 2.5); c.quadraticCurveTo(X(0.92), y + r * 0.8, X(0.84), y + r); c.lineTo(X(0.03), y + r); c.quadraticCurveTo(X(0), y + r, X(0), y); c.quadraticCurveTo(X(0), y - r, X(0.03), y - r); c.closePath(); c.fillStyle = g; c.fill();
+    const Z = { ps: [0.0, 0.05], dep: [0.70, 0.78], gy: [0.79, 0.86] }[S.part];
+    c.save(); c.clip(); c.fillStyle = 'rgba(232,188,104,.62)'; c.fillRect(X(Z[0]), y - r, L * (Z[1] - Z[0]), r * 2); c.restore();
+    c.strokeStyle = 'rgba(10,16,20,.55)'; c.lineWidth = 1; for (const k of [0.17, 0.42, 0.68, 0.79, 0.87]) { c.beginPath(); c.moveTo(X(k), y - r); c.lineTo(X(k), y + r); c.stroke(); }
+    c.fillStyle = '#6d7880'; c.beginPath(); c.moveTo(X(0.90), y - 6); c.lineTo(X(0.95), y - 13); c.lineTo(X(0.97), y - 13); c.lineTo(X(0.96), y - 2); c.closePath(); c.fill(); c.beginPath(); c.moveTo(X(0.90), y + 6); c.lineTo(X(0.95), y + 13); c.lineTo(X(0.97), y + 13); c.lineTo(X(0.96), y + 2); c.closePath(); c.fill();
+    c.fillStyle = '#b08d4c'; c.fillRect(X(0.972), y - 9, 2.5, 18); c.fillRect(X(0.984), y - 8, 2.5, 16);
+    c.strokeStyle = 'rgba(232,188,104,.45)'; c.beginPath(); c.moveTo(X((Z[0] + Z[1]) / 2), y + r + 2); c.lineTo(X((Z[0] + Z[1]) / 2), 48); c.lineTo(W / 2, 48); c.lineTo(W / 2, 54); c.stroke();
+  }
   function draw() {
-    const cv = $('epMtCv'); if (!cv || !S) return;
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(220, r.width), H = Math.max(150, r.height);
-    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = '#0d1418'; c.fillRect(0, 0, W, H);
-    /* 어뢰 — 옆에서. 지금 보는 부분이 밝다 */
-    const ty = 26, L = W * 0.86, x0 = (W - L) / 2, rr = 8;
-    const secs = [[0, 0.16, 'warhead'], [0.16, 0.22, 'pistol'], [0.22, 0.44, 'depth'], [0.44, 0.84, 'motor'], [0.84, 1, 'tail']];
-    const hi = S.i < S.n ? ['depth', 'motor', 'pistol'][S.step] : null;
-    for (const [a, b, id] of secs) { c.fillStyle = id === hi ? '#7a6a48' : '#2c3338'; c.fillRect(x0 + L * a, ty - rr, L * (b - a), rr * 2); }
-    c.fillStyle = '#2c3338'; c.beginPath(); c.arc(x0, ty, rr, Math.PI / 2, Math.PI * 1.5); c.fill();
-    c.fillStyle = '#8f9aa1'; c.fillRect(x0 + L + 1, ty - 9, 2, 18); c.fillRect(x0 + L + 5, ty - 7, 2, 14);
-    c.strokeStyle = 'rgba(255,255,255,.18)'; c.strokeRect(x0 - rr, ty - rr, L + rr, rr * 2);
-    /* 계기 — 반원 다이얼 */
-    const cx = W / 2, cy = H - 14, rad = Math.min(W * 0.36, H - 52);
-    c.strokeStyle = 'rgba(220,230,235,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, rad, Math.PI, 0); c.stroke();
-    for (let k = 0; k <= 10; k++) { const a = Math.PI + k / 10 * Math.PI; c.beginPath(); c.moveTo(cx + Math.cos(a) * rad * 0.9, cy + Math.sin(a) * rad * 0.9); c.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); c.stroke(); }
-    if (S.i < S.n) {
-      const ta = Math.PI + S.target * Math.PI, w = 0.18 * Math.PI;
-      c.strokeStyle = 'rgba(120,220,140,.55)'; c.lineWidth = 8; c.beginPath(); c.arc(cx, cy, rad * 0.95, ta - w * 0.35, ta + w * 0.35); c.stroke();
-      c.strokeStyle = '#e8c068'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx + Math.cos(ta) * rad * 0.78, cy + Math.sin(ta) * rad * 0.78); c.lineTo(cx + Math.cos(ta) * rad * 1.04, cy + Math.sin(ta) * rad * 1.04); c.stroke();
-      const v = needle(S, S.t || 0), na = Math.PI + v * Math.PI;
-      c.strokeStyle = '#f2f5f7'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(na) * rad * 0.92, cy + Math.sin(na) * rad * 0.92); c.stroke();
-      c.fillStyle = '#f2f5f7'; c.beginPath(); c.arc(cx, cy, 5, 0, 6.283); c.fill();
+    const cv = $('epMtCv'), f = cur(); if (!cv || !S) return;
+    const b = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(220, b.width), H = Math.max(150, b.height);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#0b1216'; c.fillRect(0, 0, W, H); if (!f) return;
+    body(c, W);
+    const r = S.run && S.run.id === f.id && S.run.part === S.part ? S.run : S.show[f.id + S.part] || null, y0 = 58, h = H - y0 - 10;
+    ({ dep: drawDepth, gy: drawGyro, ps: drawPistol })[S.part](c, W, y0, h, r);
+  }
+  function drawDepth(c, W, y0, h, r) {
+    const x0 = 40, x1 = W - 14, Y = m => y0 + 6 + m / 9 * (h - 12), SET = 4;
+    c.fillStyle = '#d9d3be'; c.fillRect(x0, y0, x1 - x0, h);
+    c.strokeStyle = 'rgba(90,110,100,.28)'; c.lineWidth = 1;
+    for (let m = 0; m <= 9; m++) { c.beginPath(); c.moveTo(x0, Y(m)); c.lineTo(x1, Y(m)); c.stroke(); }
+    for (let k = 1; k < 12; k++) { const x = x0 + (x1 - x0) * k / 12; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + h); c.stroke(); }
+    c.fillStyle = '#93a3aa'; c.font = '11px ui-monospace,monospace'; c.textAlign = 'right'; c.textBaseline = 'middle'; for (let m = 0; m <= 8; m += 2) c.fillText(m + 'm', x0 - 6, Y(m));
+    c.strokeStyle = '#a4372b'; c.setLineDash([6, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, Y(SET)); c.lineTo(x1, Y(SET)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#a4372b'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText(T('설정', 'SET', '設定'), x1 - 5, Y(SET) - 2);
+    if (!r) return;
+    const end = clamp(r.t / r.len, 0, 1); c.strokeStyle = '#1d2f55'; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath();
+    for (let k = 0; k <= 160 * end; k++) { const u = k / 160, to = SET + r.v + r.n[2], d = clamp(to + (0.6 - to) * Math.exp(-u * 11) + 1.7 * Math.exp(-u * 7) * Math.sin(u * 30) + 0.13 * Math.sin(u * 41 + r.n[0]) + 0.09 * Math.sin(u * 73 + r.n[1]), 0, 9); const x = x0 + (x1 - x0) * u; k ? c.lineTo(x, Y(d)) : c.moveTo(x, Y(d)); }
+    c.stroke();
+  }
+  function drawGyro(c, W, y0, h, r) {
+    const run = r && !r.done, cx = W / 2, quiet = muted() && r, cy = y0 + (quiet ? h * 0.36 : h / 2), rad = Math.min(quiet ? h * 0.33 : h * 0.44, 74);
+    if (run) S.spin = (S.spin || 0) + (0.55 - r.t * 0.04);
+    c.strokeStyle = '#5d686f'; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, rad, 0, 6.283); c.stroke();
+    c.strokeStyle = '#87929a'; c.lineWidth = 3; c.beginPath(); c.ellipse(cx, cy, rad * 0.93, rad * 0.66, 0, 0, 6.283); c.stroke();
+    c.fillStyle = '#87929a'; c.fillRect(cx - 3, cy - rad - 7, 6, 10); c.fillRect(cx - 3, cy + rad - 3, 6, 10);
+    const g = c.createRadialGradient(cx - rad * 0.15, cy - rad * 0.2, 2, cx, cy, rad * 0.6); g.addColorStop(0, '#d8b878'); g.addColorStop(0.7, '#8f7240'); g.addColorStop(1, '#5a4727');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, rad * 0.56, 0, 6.283); c.fill();
+    c.strokeStyle = run ? 'rgba(40,30,14,.28)' : 'rgba(40,30,14,.6)'; c.lineWidth = 2; for (let k = 0; k < 8; k++) { const a = (S.spin || 0) + k * 0.7854; c.beginPath(); c.moveTo(cx + Math.cos(a) * rad * 0.16, cy + Math.sin(a) * rad * 0.16); c.lineTo(cx + Math.cos(a) * rad * 0.5, cy + Math.sin(a) * rad * 0.5); c.stroke(); }
+    c.fillStyle = '#2b2417'; c.beginPath(); c.arc(cx, cy, rad * 0.1, 0, 6.283); c.fill();
+    /* 소리를 꺼 둔 사람에게는 떨림 자취로 준다 */
+    if (quiet) { const y = y0 + h * 0.86, e = clamp(r.t / r.len, 0, 1); c.strokeStyle = '#8fd0b0'; c.lineWidth = 1.5; c.beginPath(); for (let k = 0; k <= 200 * e; k++) { const u = k / 200, v = (0.12 + r.v * 0.75) * Math.sin(u * 190) * (0.65 + 0.35 * Math.sin(u * 31)) + r.v * 0.35 * Math.sin(u * 517); k ? c.lineTo(20 + (W - 40) * u, y - v * h * 0.11) : c.moveTo(20, y); } c.stroke(); }
+  }
+  function drawPistol(c, W, y0, h, r) {
+    const cy = y0 + h / 2, st = (W - 40) / 5, rad = Math.min(st * 0.34, h * 0.3);
+    for (let k = 0; k < 5; k++) {
+      const x = 20 + st * (k + 0.5), on = r && k < (r.done ? 5 : r.k), ok = on && r.hits[k];
+      c.fillStyle = '#7d6636'; c.beginPath(); c.arc(x, cy, rad, 0, 6.283); c.fill(); c.fillStyle = '#4a3c20'; c.beginPath(); c.arc(x, cy, rad * 0.72, 0, 6.283); c.fill();
+      if (!on) { c.fillStyle = '#c9a862'; c.beginPath(); c.arc(x, cy, rad * 0.55, 0, 6.283); c.fill(); continue; }
+      if (ok) { const g = c.createRadialGradient(x, cy, 1, x, cy, rad * 0.95); g.addColorStop(0, '#1a1512'); g.addColorStop(0.55, '#2b2019'); g.addColorStop(0.8, 'rgba(240,140,60,.75)'); g.addColorStop(1, 'rgba(240,140,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, cy, rad * 0.95, 0, 6.283); c.fill();
+        c.strokeStyle = 'rgba(245,190,110,.85)'; c.lineWidth = 2; for (let j = 0; j < 8; j++) { const a = j * 0.7854 + 0.2; c.beginPath(); c.moveTo(x + Math.cos(a) * rad * 1.08, cy + Math.sin(a) * rad * 1.08); c.lineTo(x + Math.cos(a) * rad * 1.32, cy + Math.sin(a) * rad * 1.32); c.stroke(); } }
+      else { c.fillStyle = '#c9a862'; c.beginPath(); c.arc(x, cy, rad * 0.55, 0, 6.283); c.fill(); c.fillStyle = '#5a4824'; c.beginPath(); c.arc(x, cy, rad * 0.14, 0, 6.283); c.fill(); }
     }
-    if (S.flash) { const a = 1 - S.flash.t / 0.6; c.fillStyle = (S.flash.sc > 0.7 ? 'rgba(120,230,150,' : S.flash.sc > 0.4 ? 'rgba(232,192,104,' : 'rgba(255,120,100,') + (a * 0.25).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
   }
+
+  /* ══ 화면 ══ */
+  const hrs = h => (h >= 1 ? Math.ceil(h * 2 - 0.01) / 2 : Math.max(0.1, Math.ceil(h * 10) / 10)) + T('시간', 'h', '時間');
+  const marks = k => (k && k.dep ? '↓' + k.dep + 'm' : '') + (k && k.ps ? (k.dep ? ' ' : '') + T('신관✕', 'pistol✕', '信管✕') : '');
   function render() {
-    if (!S) return; const s = S;
-    const done = s.i >= s.n;
-    $('epMtHd').innerHTML = '<span>' + T('어뢰 ', 'Fish ', '魚雷 ') + '<b>' + Math.min(s.i + 1, s.n) + '/' + s.n + '</b></span><span>' + (done ? '' : T(STEPS[s.step].n[0], STEPS[s.step].n[1], STEPS[s.step].n[2]) + ' · ' + (s.step + 1) + '/3') + '</span><span>' + T('정비 상태 ', 'Condition ', '整備状態 ') + '<b>' + Math.round(level(s.C) * 100) + '%</b></span>';
-    $('epMtDo').textContent = done ? T('모두 끝났습니다.', 'All done.', '全て完了。') : T(STEPS[s.step].d[0], STEPS[s.step].d[1], STEPS[s.step].d[2]);
-    $('epMtMsg').textContent = s.msg || T('바늘이 흔들립니다. 노란 표시선에 올 때 누르십시오.', 'The needle swings. Press when it is on the yellow mark.', '針が揺れます。黄色の標線に来た時に押してください。');
-    $('epMtStars').textContent = s.scores.map(stars).join('  ');
-    $('epMtTap').disabled = done; $('epMtTap').style.display = done ? 'none' : '';
-  }
-  function labels() {
+    if (!S) return; const C = S.C, L = fish(C); if (S.i >= L.length) S.i = Math.max(0, L.length - 1);
+    const f = cur(), w0 = C.torpWork[0];
+    $('epMtTb').innerHTML = L.map((z, i) => { const w = C.torpWork.find(q => q.id === z.id), d = Math.floor(since(C, z) / 24), m = marks(z.k);
+      const s = w ? '<i>' + (w === w0 ? hrs(w.left) : T('차례 기다림', 'queued', '順番待ち')) + '</i>' : m ? '<em>' + m + '</em>' : '<i>' + (d ? T(d + '일 전', d + 'd ago', d + '日前') : T('오늘', 'today', '本日')) + '</i>';
+      return '<button type="button" data-i="' + i + '" class="' + (i === S.i ? 'on' : '') + (w === w0 && w ? ' out' : '') + '"><b>' + T(...tube(C, i)) + '</b>' + s + '</button>'; }).join('');
+    $('epMtPt').innerHTML = PARTS.map(p => '<button type="button" data-p="' + p + '" class="' + (p === S.part ? 'on' : '') + '">' + T(...NAME[p]) + '</button>').join('');
+    const has = (k, p) => !!f && C.torpWork.some(w => w.id === f.id && w.kind === k && w.part === p), busy = !!S.run, out = !!(f && w0 && w0.id === f.id && w0.left < (w0.kind === 'ADJ' ? H_ADJ : w0.kind === 'OVH' ? H_OVH : H_CREW));
+    const lab = (id, a, sm, on, dis) => { const b = $(id); b.innerHTML = a + (sm ? '<small>' + sm + '</small>' : ''); b.classList.toggle('on', !!on); b.disabled = !!dis; };
+    lab('epMtTest', S.part === 'dep' ? T('수압 시험', 'Pressure test', '水圧試験') : S.part === 'gy' ? T('돌려서 듣기', 'Spin and listen', '回して聴く') : T('격발 시험', 'Firing test', '撃発試験'), '', false, !f || busy || out);
+    lab('epMtAdj', T('조정', 'Adjust', '調整'), has('ADJ', S.part) ? T('취소', 'cancel', '取消') : hrs(H_ADJ), has('ADJ', S.part), !f || busy);
+    lab('epMtOvh', T('분해 정비', 'Overhaul', '分解整備'), has('OVH', S.part) ? T('취소', 'cancel', '取消') : hrs(H_OVH), has('OVH', S.part), !f || busy);
+    const crew = C.torpWork.some(w => w.kind === 'CREW'), sum = C.torpWork.reduce((a, w) => a + w.left, 0);
+    lab('epMtCrew', T('부하에게 모두 맡기기', 'Leave it all to the crew', '部下に全部任せる'), crew ? T('취소', 'cancel', '取消') : hrs(H_CREW * L.length), crew, !L.length || busy);
+    lab('epMtEnd', T('닫기', 'Close', '閉じる'), sum ? T('작업 ', 'work ', '作業 ') + hrs(sum) : '', false, false);
     $('epMtT').textContent = T('어뢰 정비', 'TORPEDO MAINTENANCE', '魚雷整備');
-    $('epMtTap').innerHTML = T('조정!', 'Set!', '調整！');
-    $('epMtEnd').innerHTML = T('마침', 'Finish', '終了') + '<small>' + T('한 발에 한 시간', 'one hour per fish', '一本一時間') + '</small>';
   }
+  function pick(i, p) { stopSound(); S.run = null; if (i != null) S.i = i; if (p) S.part = p; render(); }
+  function open() {
+    const C = CS(); if (!C || C.status !== 'AT_SEA') return false; tick(); const L = fish(C); if (!L.length) return false;
+    let i = 0; L.forEach((f, k) => { if (since(C, f) > since(C, L[i])) i = k; });
+    S = { C, i, part: 'dep', run: null, show: {}, last: performance.now() };
+    build(); window.EP_PAUSE_V662 = true; $('epMt').classList.add('on'); render(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return true;
+  }
+  function close() { if (!S) return; cancelAnimationFrame(raf); raf = 0; stopSound(); S = null; $('epMt').classList.remove('on'); window.EP_PAUSE_V662 = false; try { Campaign.save(); } catch (e) {} }
   function build() {
     if ($('epMt')) return;
     const st = document.createElement('style'); st.id = 'ep-v673-maint-style';
     st.textContent = '#epMt{position:fixed;inset:0;z-index:9110;display:none;align-items:center;justify-content:center;background:rgba(2,6,9,.84)}#epMt.on{display:flex}' +
-      '#epMt .bx{width:min(94vw,420px);background:var(--panel,#0e1a22);border:1px solid var(--amber,#e0b060);border-radius:12px;padding:10px;color:var(--ink,#dfe);box-shadow:0 10px 40px rgba(0,0,0,.6)}' +
-      '#epMt h3{margin:0 0 6px;font-size:15px;letter-spacing:.1em;color:var(--amber,#e0b060)}#epMt .hd{display:flex;justify-content:space-between;font-size:12px;color:var(--dim,#8aa);margin-bottom:6px}#epMt .hd b{color:var(--ink,#dfe)}' +
-      '#epMt canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:8px}#epMt .do{font-size:12.5px;color:#9fd4ff;margin:7px 2px 2px}#epMt .msg{font-size:12.5px;min-height:34px;margin:2px 2px;line-height:1.4}#epMt .stars{font-size:14px;color:var(--amber,#e0b060);letter-spacing:.06em;min-height:18px}' +
-      '#epMt .ctl{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:6px}#epMt .ctl .tap{font-size:19px;padding:14px 0}#epMt .ctl button small{display:block;font-size:10px;opacity:.7}' +
+      '#epMt .bx{width:min(94vw,430px);max-height:96dvh;overflow:auto;background:var(--panel,#0e1a22);border:1px solid var(--amber,#e0b060);border-radius:12px;padding:10px;color:var(--ink,#dfe);box-shadow:0 10px 40px rgba(0,0,0,.6)}' +
+      '#epMt h3{margin:0 0 8px;font-size:15px;letter-spacing:.1em;color:var(--amber,#e0b060)}#epMt canvas{display:block;width:100%;height:232px;border-radius:8px;margin:6px 0}' +
+      '#epMt button{min-height:44px;margin:0;border:1px solid rgba(150,175,190,.28);border-radius:7px;background:rgba(255,255,255,.035);color:var(--ink,#dfe);font:inherit;font-size:13px;line-height:1.25;padding:4px;touch-action:manipulation}#epMt button:disabled{opacity:.4}#epMt button small{display:block;font-size:11px;opacity:.72}' +
+      '#epMtTb{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}#epMtTb b{display:block;font-size:12.5px}#epMtTb i,#epMtTb em{display:block;font-style:normal;font-size:10.5px;color:var(--dim,#8aa);white-space:nowrap}#epMtTb em{color:#ff9a7a}#epMtTb button.out{border-style:dashed}' +
+      '#epMtPt{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}#epMt #epMtTb button.on,#epMt #epMtPt button.on,#epMt .ctl button.on{border-color:var(--amber,#e0b060);background:rgba(224,176,96,.13)}' +
+      '#epMt .ctl{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin-bottom:6px}#epMt .ctl.b{grid-template-columns:1.9fr 1fr;margin:0}#epMt #epMtTest{border-color:var(--amber,#e0b060);color:var(--amber,#e0b060);font-size:15px;font-weight:700}' +
+      '@media (max-height:520px){#epMt .bx{width:min(96vw,760px);display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}#epMt h3{grid-column:1/3;margin-bottom:4px}#epMt canvas{grid-column:2;grid-row:2/6;height:210px;margin:0}#epMtTb,#epMtPt,#epMt .ctl{grid-column:1}#epMt .ctl,#epMt .ctl.b{margin:6px 0 0}}' +
       '#epMtBtn{display:none}#epMtBtn.on{display:block}#epMtBtn.want{border-color:var(--amber,#e8bc68)!important;color:var(--amber,#e8bc68)!important}';
     document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'epMt';
-    el.innerHTML = '<div class="bx"><h3 id="epMtT"></h3><div class="hd" id="epMtHd"></div><canvas id="epMtCv"></canvas><div class="do" id="epMtDo"></div><div class="msg" id="epMtMsg"></div><div class="stars" id="epMtStars"></div>' +
-      '<div class="ctl"><button class="mini go tap" id="epMtTap"></button><button class="mini" id="epMtEnd"></button></div></div>';
+    el.innerHTML = '<div class="bx"><h3 id="epMtT"></h3><div id="epMtTb"></div><div id="epMtPt"></div><canvas id="epMtCv"></canvas>' +
+      '<div class="ctl"><button type="button" id="epMtTest"></button><button type="button" id="epMtAdj"></button><button type="button" id="epMtOvh"></button></div>' +
+      '<div class="ctl b"><button type="button" id="epMtCrew"></button><button type="button" id="epMtEnd"></button></div></div>';
     document.body.appendChild(el);
-    $('epMtTap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+    $('epMtTb').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
+    $('epMtPt').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) pick(null, b.dataset.p); });
+    $('epMtTest').addEventListener('click', test);
+    const work = k => () => { const f = cur(); if (!f) return; order(S.C, f, k, S.part); render(); };
+    $('epMtAdj').addEventListener('click', work('ADJ')); $('epMtOvh').addEventListener('click', work('OVH'));
+    $('epMtCrew').addEventListener('click', () => { const C = S.C; if (C.torpWork.some(w => w.kind === 'CREW')) C.torpWork = C.torpWork.filter(w => w.kind !== 'CREW'); else for (const f of C.torpFish) order(C, f, 'CREW', null); render(); });
     $('epMtEnd').addEventListener('click', close);
   }
   function button() {
     let b = $('epMtBtn');
-    if (!b) { const z = $('wZoom'); if (!z) return; build(); b = document.createElement('button'); b.className = 'zbtn'; b.id = 'epMtBtn'; b.textContent = '⚙'; b.title = T('어뢰 정비', 'Torpedo maintenance', '魚雷整備'); b.addEventListener('click', () => { labels(); open(); }); z.appendChild(b); }
-    const C = CS(), at = C && C.status === 'AT_SEA', lv = at ? level(C) : 1;
-    b.classList.toggle('on', !!at); b.classList.toggle('want', !!at && lv < 0.6);
+    if (!b) { const z = $('wZoom'); if (!z) return; build(); b = document.createElement('button'); b.className = 'zbtn'; b.id = 'epMtBtn'; b.textContent = '⚙'; b.title = T('어뢰 정비', 'Torpedo maintenance', '魚雷整備'); b.addEventListener('click', () => { snd('uiopen'); open(); }); z.appendChild(b); }
+    const C = CS(), at = !!(C && C.status === 'AT_SEA' && C.torpLoaded > 0);
+    b.classList.toggle('on', at); b.classList.toggle('want', at && !C.torpWork.length && fish(C).some(f => since(C, f) > 120));
   }
-  /* ── 전투로 — 정비 상태가 그 판 어뢰의 로트 품질이 된다 ── */
-  let wrapped = false;
-  function wrap() {
-    const U = window.UBOAT; if (wrapped || !U || !U.newGame) return;
-    const o = U.newGame;
-    const f = function () {
-      const r = o.apply(this, arguments);
-      try { const C = CS(), g = U.state(); if (C && C.status === 'IN_ACTION' && g && C.torpMaintV673 != null) {
-        const m = clamp(C.torpMaintV673, 0, 1); g._torpBatchQuality = {};
-        for (const t of (U.torpedoTypes ? U.torpedoTypes() : [])) g._torpBatchQuality[t.id] = clamp(0.12 + m * 0.8 + (R() - 0.5) * 0.12, 0, 1);
-      } } catch (e) {}
-      return r;
-    };
-    Object.assign(f, o); U.newGame = f; wrapped = true;
-  }
-  function init() { setInterval(() => { try { wrap(); decay(); button(); } catch (e) {} }, 700); window.EP_V673_MAINT = { version: '6.73.0', open, close, tap, state: () => S, level: () => { const C = CS(); return C ? level(C) : null; } }; }
+  /* 발사관 단추에 붙는 표 — 함장이 시험에서 읽은 것만 */
+  function tag(i) { try { const f = UBOAT.state().boat.torp.fish; return f && f[i] ? marks(f[i].k) : ''; } catch (e) { return ''; } }
+  function init() { setInterval(() => { try { tick(); button(); } catch (e) {} }, 700); }
+  window.EP_TORP = { version: '7.22.0', open, close, test, pick, tick, order, fish: () => { const C = CS(); return C ? fish(C) : null; }, toBattle, fromBattle, tag, state: () => S, wave: gyroWave };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();
 </script>
@@ -61942,8 +62094,8 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     const bx2 = P + half + 20; cardBox(c, bx2, y, half, 150);
     tx(c, T('어뢰의 끝', 'How they ended', '魚雷の結末'), bx2 + 20, y + 30, F(400, 15), CC.dim);
     const CAUSE = { HIT: T('명중', 'Hit', '命中'), DUD: T('불발', 'Dud', '不発'), TARGET_EVADED: T('회피당함', 'Evaded', '回避'),
-                    DEPTH_MISS: T('밑으로 지나감', 'Ran under', '下を通過'), MISS: T('빗나감', 'Missed', '外れ'), PREMATURE: T('조기 폭발', 'Premature', '早爆') };
-    const byC = {}; for (const s of shots) { const k = s.dud ? 'DUD' : s.depthMiss ? 'DEPTH_MISS' : s.premat ? 'PREMATURE' : (s.cause === 'HIT' || s.cause === 'TARGET_EVADED') ? s.cause : 'MISS'; byC[k] = (byC[k] || 0) + 1; }
+                    DEPTH_MISS: T('밑으로 지나감', 'Ran under', '下を通過'), MISS: T('빗나감', 'Missed', '外れ'), PREMATURE: T('조기 폭발', 'Premature', '早爆'), GYRO: T('자이로 이상', 'Gyro fault', 'ジャイロ異常') };
+    const byC = {}; for (const s of shots) { const k = s.dud ? 'DUD' : s.depthMiss ? 'DEPTH_MISS' : s.premat ? 'PREMATURE' : (s.cause === 'HIT' || s.cause === 'TARGET_EVADED' || s.cause === 'GYRO') ? s.cause : 'MISS'; byC[k] = (byC[k] || 0) + 1; }
     const ck = Object.keys(byC).sort((p1, p2) => byC[p2] - byC[p1]).slice(0, 3);
     const mx = Math.max(1, ...Object.values(byC));
     tx(c, T('계 ', 'Total ', '計 ') + shots.length + T('발', '', '発'), bx2 + half - 20, y + 30, F(700, 15), CC.amber, 'right');
@@ -62081,6 +62233,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
   /* v6.91.0 — 안드로이드 뒤로 가기: 위에 떠 있는 결과 화면부터 닫는다. 닫은 것이 있으면 true */
   window.EP_onBack = function () {
     const sum = $('epSummary'); if (sum && sum.classList.contains('on')) { sum.classList.remove('on'); return true; }
+    if (window.EP_TORP && EP_TORP.state()) { EP_TORP.close(); return true; }
     const t3 = $('epTruth3D'); if (t3 && t3.classList.contains('on')) { const x = t3.querySelector('#epT3x'); if (x) x.click(); else t3.classList.remove('on'); return true; }
     const cap = $('epCaptainOpt'); if (cap && cap.classList.contains('on')) { cap.classList.remove('on'); return true; }
     return false;

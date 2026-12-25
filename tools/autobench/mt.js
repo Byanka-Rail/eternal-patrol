@@ -1,0 +1,13 @@
+// 어뢰 정비: 결함 빈도, 정비 효과, 전투 전달·복귀, 저장
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:360,height:780}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+process.argv[2]);await p.waitForTimeout(1200);
+console.log(await p.evaluate(()=>{const out=[];localStorage.setItem('ep.trainingDone','1');
+for(const [th,mode] of [['ATLANTIC','방치'],['ATLANTIC','5일마다 맡김'],['PACIFIC','방치'],['PACIFIC','5일마다 맡김']]){let bad=[0,0,0,0],n=0,hrs=0;for(let s=1;s<=120;s++){Campaign.newPatrol({theater:th,seed:s});const C=Campaign.state();C.status='AT_SEA';EP_TORP.fish(C);EP_TORP.tick();let lastD=0;for(let h=0;h<=24*20;h+=2){C.hours+=2;C.seaState=1+(s%4);EP_TORP.tick();if(mode!=='방치'&&C.hours-lastD>=120){lastD=C.hours;for(const f of C.torpFish)EP_TORP.order(C,f,'CREW',null)}if(h%120===0&&h){const i=h/120-1;bad[i]+=C.torpFish.filter(f=>f.dep||f.gy||f.ps).length;if(i===0)n+=C.torpFish.length}}}
+out.push(th+' '+mode+' 결함 있는 어뢰 비율 5·10·15·20일: '+bad.map(x=>Math.round(100*x/n)+'%').join(' '))}
+/* 작업 — 분해는 확실, 조정은 큰 것 반만 */
+Campaign.newPatrol({theater:'ATLANTIC',seed:5});let C=Campaign.state();C.status='AT_SEA';EP_TORP.fish(C);EP_TORP.tick();C.torpFish.forEach(f=>{f.dep=f.gy=f.ps=0});C.torpFish[0].dep=3;C.torpFish[1].dep=3;C.torpFish[2].dep=1.2;EP_TORP.order(C,C.torpFish[0],'OVH','dep');EP_TORP.order(C,C.torpFish[1],'ADJ','dep');EP_TORP.order(C,C.torpFish[2],'ADJ','dep');C.hours+=6;const q=Math.random;Math.random=()=>.99;EP_TORP.tick();Math.random=q;out.push('분해·조정(큼)·조정(작음) 뒤 깊이 오차 '+C.torpFish.slice(0,3).map(f=>f.dep)+' 남은 작업 '+C.torpWork.length+' | '+C.log.slice(0,3).map(l=>l.text).join(' / '));
+return out.join('\n')}));
+/* 전투로 넘기고 돌아오기 */
+console.log(await p.evaluate(()=>{Campaign.newPatrol({theater:'ATLANTIC',seed:9});const C=Campaign.state();C.status='AT_SEA';const L=EP_TORP.fish(C);EP_TORP.tick();L.forEach(f=>{f.dep=f.gy=f.ps=0});L[1].dep=2.5;L[1].k={dep:2.5};L[2].gy=8;EP_TORP.order(C,L[3],'OVH','ps');C.hours+=1;EP_TORP.tick();
+const z=EP_TORP.toBattle();const O={theater:'ATLANTIC',torpFish:z.fish,torpOut:z.out,seed:3};UBOAT.newGame(O);const g=UBOAT.state(),t=g.boat.torp;const r={관:t.bowLoaded.join(),되넣기:t.reloadJobs.map(j=>[j.tube,j.remain,!!j.held]),상태:t.fish.map(f=>f&&[f.dep,f.gy]),표:[0,1,2,3,4].map(EP_TORP.tag)};
+const r0=t.reserve;for(let i=0;i<1000;i++)UBOAT.step?UBOAT.step(1):UBOAT.advance&&UBOAT.advance(1);r.뒤=[t.bowLoaded.join(),'예비 '+r0+'→'+t.reserve];const a=UBOAT.aar?UBOAT.aar():UBOAT.getAAR&&UBOAT.getAAR();r.결산=a&&[a.loaded,a.torpFish&&a.torpFish.length];r.api=Object.keys(UBOAT).filter(k=>/aar|step|tick|update|advance|after/i.test(k));return JSON.stringify(r)}));
+await b.close()})();
