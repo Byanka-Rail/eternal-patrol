@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1317">
-<title>HIGH TEA — v0.21.0</title>
+<title>HIGH TEA — v0.22.0</title>
 <style>
 /* 색과 모양은 이터널 패트롤에서 그대로 — 초록=아군·선택, 호박=기장이 답할 것, 빨강=위험, 하늘=지금 연 것 */
 :root{--bg:#070a0c;--panel:#0d1317;--panel2:#121b21;--steel:#26343d;--ink:#cfdbe4;--dim:#8496a3;--amber:#f0b040;--green:#5ae0a6;--red:#ff6a5a;--blue:#8fd0ff;--btn:#16212a;--btnHi:#1d2b36;--pri-fg:#070a0c;--edge:rgba(255,255,255,.07);--pane:166px}
@@ -2417,12 +2417,12 @@ document.addEventListener('pointerdown', e => { if (!au || !e.isTrusted || mode 
 const store = { get() { try { return JSON.parse(localStorage.getItem('hightea') || '{}'); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem('hightea', JSON.stringify(Object.assign(store.get(), o))); } catch (e) {} } };
 function home() { tr = false; stopAuto(); stopTut(); calm(); mode = 'OFF'; paused = false; $('sheet').hidden = $('menu').hidden = true; $('start').hidden = false; document.body.classList.add('home'); record(); homeView(); }
 function homeView() { dusk(); size(); view = { x: 0, y: 0, k: 0.34 }; }
-function record() { loadWar(); const o = store.get(), end = over(); if (o.diff) diff = o.diff; document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', b.dataset.d === diff)); page('');
+function record() { loadWar(); { const K = window.WAR_LINK; if (K && K.on && WAR_LINK_ME.has(TH)) { K.enter(TH); loadWar(); } } const o = store.get(), end = over(); if (o.diff) diff = o.diff; document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', b.dataset.d === diff)); page('');
   $('ths').innerHTML = Object.keys(THEATERS).map(k => { const on = k === TH; return '<button class="cd' + (on ? ' on' : '') + '" data-th="' + k + '" aria-pressed="' + on + '"><b>' + THEATERS[k].ko + '</b><i' + (on ? ' id="wd"></i><span id="wb"></span><em id="wr"></em>' : '>' + dayOf(k) + '</i>') + '</button>'; }).join(''); document.querySelectorAll('[data-th]').forEach(e => e.onclick = () => pickTh(e.dataset.th));
-  { const b = baseAt(war.me.base, FR.day), m = war.me; $('wd').textContent = dstr(Math.min(LASTD, FR.day)); $('wb').textContent = AC[b.ac].ko + ' · ' + b.ko + ' · ' + b.un; $('wr').textContent = m.n ? '격침 ' + m.kills + '척 · 선단 피해 ' + FR.ton.toLocaleString() + '톤 · 명성 ' + m.fame : ''; $('op').textContent = end ? '작전 종료 · 새 작전' : m.n ? '작전 계속' : '작전 개시'; } }
+  { const b = baseAt(war.me.base, FR.day), m = war.me; { const d = window.WAR_LINK && WAR_LINK.date(TH); $('wd').textContent = d && !WAR_LINK_ME.has(TH) ? d.slice(0, 4) + '년 ' + +d.slice(5, 7) + '월 ' + +d.slice(8) + '일' : dstr(Math.min(LASTD, FR.day)); } $('wb').textContent = AC[b.ac].ko + ' · ' + b.ko + ' · ' + b.un; $('wr').textContent = m.n ? '격침 ' + m.kills + '척 · 선단 피해 ' + FR.ton.toLocaleString() + '톤 · 명성 ' + m.fame : ''; $('op').textContent = end ? '작전 종료 · 새 작전' : m.n ? '작전 계속' : '작전 개시'; } }
 /* 전구를 고른다 — 전쟁은 전구마다 하나씩 따로 이어진다. 고르지 않은 카드에는 그 전쟁의 날짜만 */
 function pickTh(k) { if (!THEATERS[k] || mode !== 'OFF') return; if (k !== TH) { useTh(k); store.set({ th: k }); } record(); }
-function dayOf(k) { const o = store.get(), w = (o.wars || {})[k] || (k === 'ATLANTIC' ? o.war : null), T = THEATERS[k], d = w ? w.front ? w.front.day : w.day : T.start, t = new Date(T.d0 + Math.min(T.start + T.days - 1, d == null ? T.start : d) * 864e5); return t.getUTCFullYear() + '년 ' + (t.getUTCMonth() + 1) + '월'; }
+function dayOf(k) { { const d = window.WAR_LINK && WAR_LINK.date(k); if (d) return +d.slice(0, 4) + '년 ' + +d.slice(5, 7) + '월'; } const o = store.get(), w = (o.wars || {})[k] || (k === 'ATLANTIC' ? o.war : null), T = THEATERS[k], d = w ? w.front ? w.front.day : w.day : T.start, t = new Date(T.d0 + Math.min(T.start + T.days - 1, d == null ? T.start : d) * 864e5); return t.getUTCFullYear() + '년 ' + (t.getUTCMonth() + 1) + '월'; }
 /* 첫 화면의 세 쪽 — '' 첫 쪽, T 훈련, Q 빠른 전투. 고른 것은 기억한다 */
 let trn = 1, qkn = 1; const TRN = { 1: () => startRaid(), 2: () => startTut(), 3: () => startNight(), 4: () => startMad(), 5: () => startConvoy(), 6: () => startSeek(), 7: () => startFighter() }, QKN = { 1: a => begin(0, a ? diff : undefined), 2: () => quickConvoy(), 3: () => quickGate(), 4: () => quickSeek() };
 function page(k) { for (const c of 'HTQ') $('pg' + c).classList.toggle('on', c === (k || 'H')); $('start').classList.toggle('sub', !!k); $('sh').textContent = k === 'T' ? '훈련' : k === 'Q' ? '빠른 전투' : ''; $('start').scrollTop = 0; for (let i = 1; i < 8; i++) $('t' + i).classList.toggle('on', i === trn); for (let i = 1; i < 5; i++) $('go' + i).classList.toggle('on', i === qkn); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }
@@ -2508,7 +2508,7 @@ function roster() {
   const capt = () => '<table class="ros">' + POOL.map((q, i) => { const r = FR.R[i]; return '<tr class="' + (r.st === 'LOST' ? 'lost' : '') + '"><td><b>' + q[4] + '</b> ' + q[1] + '<small>' + q[2] + (r.ton ? ' · ' + r.ton.toLocaleString() + '톤' : '') + '</small></td><td>' + (r.st === 'BAY' ? FRONT.T.inKo || '길목' : KS[r.st]) + (r.st === 'LOST' && r.day != null ? '<small>' + dstr(r.day).replace(/^\d+년 /, '') + '</small>' : '') + '</td></tr>'; }).join('') + '</table>';
   s.innerHTML = '<div class="row seg"><button data-r="crew" class="' + (rtab === 'crew' ? 'on' : '') + '">우리 승조원</button><button data-r="capt" class="' + (rtab === 'capt' ? 'on' : '') + '">적 함장</button></div>' + (rtab === 'crew' ? crew() : capt()) + '<div class="row"><button id="rNew" class="quiet">작전 새로 시작</button><button id="bBack" class="go">닫기</button></div>';
   s.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { rtab = b.dataset.r; roster(); }); s.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { c.focus = b.dataset.m; saveWar(); const y = s.scrollTop; roster(); s.scrollTop = y; });
-  $('bBack').onclick = () => { s.hidden = true; if (mode === 'MAP') event(); }; let sure = false; $('rNew').onclick = e => { if (!sure) { sure = true; e.target.textContent = '정말 지울까? 한 번 더'; return; } war = newWar(); FR = war.front; saveWar(); s.hidden = true; if (mode === 'MAP') brief(); else record(); };
+  $('bBack').onclick = () => { s.hidden = true; if (mode === 'MAP') event(); }; let sure = false; $('rNew').onclick = e => { if (!sure) { sure = true; e.target.textContent = window.WAR_LINK && WAR_LINK.shared(TH) ? '세 게임 모두 새 전쟁이 된다. 한 번 더' : '정말 지울까? 한 번 더'; return; } war = newWar(); FR = war.front; saveWar(); if (window.WAR_LINK) WAR_LINK.renew(TH); s.hidden = true; if (mode === 'MAP') brief(); else record(); };
 }
 /* 합칠 때 쓰는 문 — 지금은 아무도 부르지 않고 화면에도 없다. give(): 전황 기록을 내준다. take(기록): 받는다. 받았으면 null, 아니면 까닭. 전구는 기록의 theater 를 따른다(give 는 전구 이름을 주면 그 전구 것) */
 window.HIGHTEA_FRONT = {
@@ -2528,7 +2528,7 @@ const TX = lon => tz.x + lon * tz.k, TY = lat => tz.y - MY(lat) * tz.k;
 const other = () => Object.keys(BASES).find(k => k !== war.me.base && isOpen(k, FR.day)); let bpick = null;      /* 기지 고르는 중이면 그 이름 */
 function brief() {
   mapUse(); evac();
-  if (FR.day > LASTD) { war = newWar(); FR = war.front; saveWar(); } let n = 0; while (!war.me.orders || !war.me.orders.length) { war.me.orders = orders(); if (war.me.orders.length) break; pass(1); war.me.orders = []; if (++n > 5 || FR.day > LASTD) break; } saveWar(); if (FR.day > LASTD) return final();
+  if (FR.day > LASTD) { war = newWar(); FR = war.front; saveWar(); if (window.WAR_LINK) WAR_LINK.renew(TH); } let n = 0; while (!war.me.orders || !war.me.orders.length) { war.me.orders = orders(); if (war.me.orders.length) break; pass(1); war.me.orders = []; if (++n > 5 || FR.day > LASTD) break; } saveWar(); if (FR.day > LASTD) return final();
   calm(); mode = 'MAP'; pick = 0; bpick = war.me.orders.length ? null : other(); /* 여기서 할 일이 없으면 옮기는 수밖에 없다 */ $('sheet').hidden = $('start').hidden = true; $('theater').hidden = false; document.body.classList.add('home'); cards(); tc = null; tsize(); tgo = focus(); tlast = performance.now(); cancelAnimationFrame(traf); const loop = () => { if (mode !== 'MAP') return; tdraw(); traf = requestAnimationFrame(loop); }; loop(); event();
 }
 /* 새로 온 이벤트 — 지도 위에 한 번 띄운다. 고를 것이 있으면 골라야 닫힌다 */
@@ -2655,7 +2655,7 @@ const wake = () => { audio(); if (ac && ac.state === 'suspended') ac.resume(); }
 /* ══ 단추 ══ */
 document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { diff = b.dataset.d; store.set({ diff }); document.querySelectorAll('[data-d]').forEach(e => e.classList.toggle('on', e === b)); });
 for (let i = 1; i < 8; i++) $('t' + i).onclick = () => { trn = i; page('T'); }; for (let i = 1; i < 5; i++) $('go' + i).onclick = () => { qkn = i; page('Q'); }; $('learn').onclick = () => page('T'); $('quick').onclick = () => page('Q'); document.querySelectorAll('.bk').forEach(b => b.onclick = () => page('')); $('tg').onclick = () => { wake(); TRN[trn](); }; $('qg').onclick = () => { wake(); QKN[qkn](); }; $('demo').onclick = () => { wake(); QKN[qkn](1); startAuto(); }; $('hs').onclick = () => { mute = !mute; wake(); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }; $('lt').onclick = () => { if (S.phase === 'SEARCH') { S.light = !S.light; blip('tune'); } ui(); }; $('rad').onclick = () => { if (S.phase === 'SEARCH') S.radar.on = !S.radar.on; ui(); }; $('quit').onclick = () => au ? stopAuto() : home(); $('au').onclick = () => au ? stopAuto() : startAuto();
-$('op').onclick = () => { wake(); brief(); }; $('ros').onclick = roster;
+$('op').onclick = () => { wake(); if (window.WAR_LINK) { WAR_LINK.enter(TH); loadWar(); } brief(); }; $('ros').onclick = roster;
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = b.dataset.t; ui(); });
 $('ts').onclick = () => { X = X === 1 ? 5 : X === 5 ? 15 : 1; ui(); }; $('fit').onclick = () => fit(); $('end').onclick = () => { if (mode === 'PLAY') judge(false); };
@@ -2687,10 +2687,85 @@ function frame(now) {
   SEA.draw(still ? Math.floor(now / 1000) * 1000 : now, view, (S.sea.w || S.sea.n) > 25 ? 2 : (S.sea.w || S.sea.n) > 24 ? 1.5 : (S.sea.w || S.sea.n) > 21 ? 0.8 : 0.1, dt, sunA(), nightOn() && mode !== 'REPLAY', S.light && mode !== 'REPLAY' ? S.plane : null); draw(); if (mode === 'PLAY' && !paused) scope(dt);
 }
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+/* HIGH TEA 의 손발 — 다른 자리에서 흘러간 날에 자동으로 생긴 피해와 소식은 버리고 받은 기록을 따른다 */
+window.WAR_LINK_ME = (() => {
+  const all = () => store.get().wars || {}, F = window.HIGHTEA_FRONT;
+  return { id: 'HT', keys: ['hightea'], wars: () => Object.keys(all()).filter(k => THEATERS[k]), has: th => !!all()[th] || (th === 'ATLANTIC' && !!store.get().war), give: th => F.give(th), save() {}, over: th => front(th, over), busy: () => mode === 'PLAY' || mode === 'JUDGE',
+    reset(th) { front(th, () => { war = newWar(); FR = war.front; saveWar(); }); }, end(th) { front(th, () => { FR.day = LASTD + 1; war.me.orders = null; saveWar(); }); },
+    take(th, r) {
+      const s = front(th, () => JSON.stringify({ n: FR.news, d: FR.day, R: FR.R.map(q => [q.ton, q.exp, q.met]) })), why = F.take(r); if (why) return why; const o = JSON.parse(s);
+      front(th, () => { const by = new Map((r.captains || []).map(c => [c.name, c])); FR.ton = r.tonnage || 0; FR.news = o.n.concat(FR.news.filter(n => /돌아오지 않았다/.test(n.t) && !o.n.some(q => q.d === n.d && q.t === n.t))).slice(-24); for (const c of r.convoys || []) FR.C[frontKey(c.id)] = c.total - c.left; FR.R.forEach((q, i) => { const c = by.get(POOL[i][0]) || {}; q.ton = Math.max(o.R[i][0] || 0, c.tonnage || 0); q.exp = Math.max(o.R[i][1] || 0, c.skill || 0); }); for (const e of EVENTS.init(FR).L) if (e.type === 'HISTORY' && FRONT.T.start + e.at / 24 < FR.day - 3) e.seen = true; /* 건너뛴 날의 역사 사건을 뒤늦게 띄우지 않는다 */ saveWar(); }); return null; },
+    news(th, o) { if (o.days > 0 && !o.first) front(th, () => { FRONT.tell(FR, '그동안 ' + o.days + '일이 지났다.' + (o.ton >= 1000 ? ' 상선 ' + o.ton.toLocaleString() + '톤을 잃었다.' : '')); saveWar(); }); },
+    paint() { if (mode === 'OFF') record(); } };
+})();
 { const t = store.get().th; if (THEATERS[t]) useTh(t); } /* 마지막에 보던 전구 */
 record(); homeView(); requestAnimationFrame(frame);
 })();
 
+/* ══════════ 한 전쟁 — 세 게임이 같은 전쟁을 이어 간다 ══════════
+   세 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 글자 하나 다르지 않게 함께 쓰는 파일. 고치면 셋을 같이 바꾼다.
+   window.WAR_LINK_ME 에 그 게임의 손발을 적어 두고 부른다. 고르는 줄(EP_FLEET)이 나올 때만 켜진다. 혼자 연 게임은 전과 같다.
+   · 전구마다 장부 하나: ww2.war.<전구> = { id 전쟁 번호, n 고친 횟수, in 들어온 게임, over, rec 전황 기록(byanka-front) }
+   · 게임마다 ww2.link.<게임>.<전구> = { id, n 마지막으로 받은 장부, ton·left 그때의 내 값 }. 그 뒤로 늘어난 만큼만 장부에 더한다.
+   · 나갈 때 적고(leave) 들어올 때 받는다(enter). 날짜는 늘 앞선 쪽을 따른다.
+   · 처음 잇는 저장도 앞선 날짜에 맞추고 잃은 것은 더한다(Byanka 결정, 2026-12-25). 잇기 전 저장은 ww2.before.<게임> 에 남긴다. */
+(function WAR_LINK() {
+  'use strict';
+  const me = window.WAR_LINK_ME; if (!me) return;
+  const START = { ATLANTIC: '1943-03-01', MEDITERRANEAN: '1942-06-01', PACIFIC: '1943-09-01', EASTPAC: '1942-02-01' }, DAYS = 360, DAY = 864e5;
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('war link', e); return false; } };
+  const LK = th => 'ww2.war.' + th, MK = th => 'ww2.link.' + me.id + '.' + th, uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const key = s => String(s).trim().toUpperCase().replace(/[-_\s]+/g, ' ').replace(/^([A-Z]+)(\d)/, '$1 $2'), ms = r => Date.parse(r.date), lefts = r => Object.fromEntries((r.convoys || []).map(c => [key(c.id), c.left]));
+  const finished = (th, L) => !!L && (!!L.over || !!(L.rec && (ms(L.rec) - Date.parse(START[th])) / DAY >= DAYS - 1));
+  let on = false, busy = false;
+
+  /* 장부 r 에 내 기록 m 을 보탠다. fresh: 내가 장부를 마지막으로 받은 뒤 다른 게임이 고친 적이 없다 */
+  function merge(r, m, k, fresh) {
+    if (!r) return m; const mine = ms(m) > ms(r) || (ms(m) === ms(r) && fresh), a = mine ? m : r, b = mine ? r : m, gap = (ms(a) - ms(b)) / DAY, R = Object.assign({}, b, a);
+    if (ms(m) === ms(r) && r.hour != null && m.hour != null) R.hour = Math.max(r.hour, m.hour);
+    R.tonnage = k ? (r.tonnage || 0) + Math.max(0, (m.tonnage || 0) - k.ton) : (r.tonnage || 0) + (m.tonnage || 0);
+    R.lostHulls = [...new Set([...(r.lostHulls || []), ...(m.lostHulls || [])])];
+    const C = new Map((b.captains || []).map(c => [c.name, c])); R.captains = (a.captains || []).map(c => { const p = C.get(c.name); C.delete(c.name); return p ? Object.assign({}, p, c, { lost: !!(c.lost || p.lost), day: c.day || p.day || null, tonnage: Math.max(c.tonnage || 0, p.tonnage || 0) }) : c; }).concat([...C.values()]);
+    /* 선단 — 앞선 쪽의 바다를 따른다. 잃은 배는 양쪽 것을 다 뺀다 */
+    const V = new Map((b.convoys || []).map(c => [key(c.id), c])), was = (k && k.left) || {}, own = lefts(m);
+    R.convoys = (a.convoys || []).map(c => { const id = key(c.id), p = V.get(id); V.delete(id); if (!p || p.total !== c.total) return c; const led = mine ? p : c, d = was[id] != null && own[id] != null ? Math.max(0, was[id] - own[id]) : null; return Object.assign({}, p, c, { left: d == null ? Math.min(c.left, p.left) : Math.max(0, led.left - d) }); });
+    /* 앞선 쪽이 모르는 선단은 사흘 안쪽이면 제 침로로 옮겨 살려 둔다 */
+    if (mine && gap <= 3) for (const [id, c] of V) if (was[id] == null && c.left > 0) { const q = (c.course || 0) * Math.PI / 180, nm = (c.kt || 8) * 24 * gap; R.convoys.push(Object.assign({}, c, { lat: +(c.lat + nm / 60 * Math.cos(q)).toFixed(2), lon: +(c.lon + nm / 60 * Math.sin(q) / Math.max(.2, Math.cos(c.lat * Math.PI / 180))).toFixed(2) })); }
+    R.convoys = R.convoys.filter(c => c.left > 0);
+    R.seq = Object.assign({}, b.seq); for (const s in a.seq || {}) R.seq[s] = Math.max(R.seq[s] || 0, a.seq[s]);
+    const K = new Map(); for (const c of [...(b.contacts || []), ...(a.contacts || [])]) { const o = K.get(c.hull); if (!o || (c.date || '') >= (o.date || '')) K.set(c.hull, c); } R.contacts = [...K.values()].filter(c => !c.date || ms(R) - Date.parse(c.date) <= 10 * DAY);
+    return R;
+  }
+  function out(th, quiet) {
+    const m = me.give(th); let L = get(LK(th)), k = get(MK(th)); if (!m) return L; if (L && k && k.id !== L.id) return L; if (!L) { L = { id: uid(), n: 0, in: {}, rec: null }; k = null; }
+    if (!k && !quiet) keep('before', true); const n0 = L.n, now = !L.rec || (k && k.n === n0), rec = merge(L.rec, m, k, now), over = !!(L.over || me.over(th)); if (JSON.stringify(rec) !== JSON.stringify(L.rec) || over !== !!L.over || !L.in[me.id]) { L.n++; L.rec = rec; L.over = over; L.in[me.id] = 1; if (!put(LK(th), L)) return L; }
+    put(MK(th), { id: L.id, n: now ? L.n : k ? k.n : -1, ton: m.tonnage || 0, left: lefts(m) }); return L;
+  }
+  function keep(name, once) { const k = 'ww2.' + name + '.' + me.id; if (once && localStorage.getItem(k) != null) return; const o = {}; for (const q of me.keys) o[q] = localStorage.getItem(q); put(k, o); }
+  /* 그 전구의 전쟁에 들어선다. 돌려주는 값: 'END' 전쟁이 끝났다, 'BUSY' 나가 있어서 나중에, 그 밖에는 null. join: 하던 것을 버리고 새로 들어간다 */
+  function enter(th, join) {
+    if (!on || busy) return null; busy = true;
+    try {
+      let L = get(LK(th)), k = get(MK(th)), had = me.has(th) && !join, fresh = false; if (!had && finished(th, L)) { L = null; localStorage.removeItem(LK(th)); }
+      if (!L || !L.rec) { if (!had) me.reset(th); localStorage.removeItem(MK(th)); if (L) localStorage.removeItem(LK(th)); out(th, !had); return null; }
+      if (had && k && k.id !== L.id) { keep('reset'); had = false; } if (!had) { me.reset(th); fresh = true; k = null; }
+      if (!fresh) { L = out(th); k = get(MK(th)); }
+      if (finished(th, L)) { if (!me.over(th)) me.end(th); put(MK(th), { id: L.id, n: L.n, ton: (me.give(th) || {}).tonnage || 0, left: {} }); return 'END'; }
+      if (!fresh && k && k.n === L.n) return null; if (me.busy(th)) return 'BUSY';
+      const b = me.give(th) || {}, why = me.take(th, JSON.parse(JSON.stringify(L.rec)), fresh); if (why === '작전 기간 밖') { me.end(th); return 'END'; } if (why) { console.warn('war link', me.id, th, why); if (fresh) put(MK(th), { id: L.id, n: -1, ton: b.tonnage || 0, left: lefts(b) }); return why === '출격 중' ? 'BUSY' : null; }
+      const a = me.give(th), first = fresh || (k && k.n < 0); if (!L.in[me.id]) { L.in[me.id] = 1; put(LK(th), L); } put(MK(th), { id: L.id, n: L.n, ton: a.tonnage || 0, left: lefts(a) });
+      const days = b.date ? Math.round((ms(a) - ms(b)) / DAY) : 0; me.news(th, { days, ton: first ? 0 : Math.max(0, Math.round((a.tonnage || 0) - (b.tonnage || 0))), first }); return null;
+    } catch (e) { console.warn('war link', e); return null; } finally { busy = false; }
+  }
+  /* 이 게임이 전쟁을 새로 시작했다 — 다른 두 게임도 다음에 들어올 때 새 전쟁이 된다 */
+  function renew(th) { if (!on) return; try { localStorage.removeItem(LK(th)); localStorage.removeItem(MK(th)); out(th, true); } catch (e) {} }
+  function leave() { if (!on || busy || (me.idle && me.idle())) return; try { me.save(); for (const th of me.wars()) out(th); } catch (e) { console.warn('war link', e); } }
+  const live = th => { const L = on && get(LK(th)); return L && L.rec && !finished(th, L) ? L : null; };
+  window.WAR_LINK = { enter, leave, renew, start() { on = true; if (me.paint) me.paint(); }, stop() { leave(); on = false; }, get on() { return on; },
+    /* 이어지는 전쟁의 날짜(없으면 null)와, 다른 게임도 들어와 있는가 */
+    date: th => { const L = live(th); return L ? L.rec.date : null; }, shared: th => { const L = live(th); return !!L && Object.keys(L.in).some(g => g !== me.id); }, paint: () => me.paint && me.paint(), merge };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }); addEventListener('pagehide', leave);
+})();
 window.EP_FLEET_ME = { id: 'HT', box: '#pgH' };
 /* ══════════ 한 전쟁, 세 자리 — 첫 화면에서 잠수함·호위함·항공기를 고른다 ══════════
    세 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 글자 하나 다르지 않게 함께 쓰는 파일. 고치면 셋을 같이 바꾼다.
@@ -2703,6 +2778,8 @@ window.EP_FLEET_ME = { id: 'HT', box: '#pgH' };
   'use strict';
   const me = window.EP_FLEET_ME; if (!me) return;
   const FILE = { LD: 'LAST_DATUM.html', HT: 'HIGH_TEA.html' }, IDS = ['EP', 'LD', 'HT'], NAME = { EP: '잠수함', LD: '호위함', HT: '항공기' };
+  /* 자세한 그림은 본편에만 있다(#ep-fleet-art). 뜬 게임은 본편 것을 빌려 쓰고, 못 빌리면 아래의 검은 그림자 */
+  const PIC = () => { try { return up ? up.art() : JSON.parse(document.getElementById('ep-fleet-art').textContent); } catch (e) { return null; } };
   const ART = {
     EP: 'M2 13h7l1-2h11V6h2V3h1v3h5v5h16l6 2-4 4H8z',
     LD: 'M2 11h11V8h5V5h5v3h2V2h1v6h4V5h4v5h16l-5 7H6z',
@@ -2714,6 +2791,7 @@ window.EP_FLEET_ME = { id: 'HT', box: '#pgH' };
   let row = null, frame = null;
 
   function go(id) {
+    if (id !== me.id && window.WAR_LINK) { if (me.id === 'EP') WAR_LINK.leave(); else WAR_LINK.stop(); }      /* 전황을 장부에 적고 자리를 뜬다 */
     if (up) return up.open(id);
     if (id === me.id && !frame) return;
     if (me.id === 'EP' && (id === 'EP' || packed(id))) return float(id);
@@ -2722,7 +2800,7 @@ window.EP_FLEET_ME = { id: 'HT', box: '#pgH' };
   /* 한 파일 배포본 — 뜬 게임을 치우면 그 게임의 소리와 시계도 함께 멎는다. 그동안 본편 첫 화면은 쉰다 */
   function float(id) {
     if (frame) { frame.remove(); frame = null; }
-    const ov = document.getElementById('ovStart'); ov.classList.toggle('on', id === 'EP'); if (id === 'EP') return;
+    const ov = document.getElementById('ovStart'); ov.classList.toggle('on', id === 'EP'); if (id === 'EP') { if (window.WAR_LINK) WAR_LINK.paint(); return; }
     frame = document.createElement('iframe'); frame.id = 'epFleetGame'; frame.title = NAME[id]; frame.allow = 'autoplay; fullscreen';
     frame.srcdoc = window.EP_UNPACK(packed(id).textContent.trim()); frame.onload = () => { try { frame.contentWindow.focus(); } catch (e) {} };
     document.body.appendChild(frame);
@@ -2731,23 +2809,24 @@ window.EP_FLEET_ME = { id: 'HT', box: '#pgH' };
     const box = document.querySelector(me.box); if (!box || row) return;
     const st = document.createElement('style');
     st.textContent = '#epFleet{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 0 9px;padding:3px;border-radius:10px;background:rgba(0,0,0,.34)}' +
-      '#epFleet button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto!important;min-width:0;min-height:50px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:#9fb0bc!important;font-size:13px!important;font-weight:600;line-height:1.1;letter-spacing:0}' +
-      '#epFleet svg{width:52px;height:19px;display:block;fill:currentColor}' +
+      '#epFleet button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto!important;min-width:0;min-height:56px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:#9fb0bc!important;font-size:13px!important;font-weight:600;line-height:1.1;letter-spacing:0}' +
+      '#epFleet svg{width:52px;height:19px;display:block;fill:currentColor}#epFleet .pic{display:block;width:76px;max-width:100%;height:27px;background:center/contain no-repeat;opacity:.55;filter:saturate(.6)}#epFleet .on .pic{opacity:1;filter:none}' +
       '#epFleet button.on{background:#1d2b36!important;color:#f0b040!important}#epFleet.go{opacity:.45;pointer-events:none}' +
-      '@media(max-height:480px){#epFleet{margin-bottom:6px}#epFleet button{flex-direction:row;gap:7px;min-height:38px!important;min-width:0}#epFleet svg{width:38px;height:14px}}' +
+      '@media(max-height:480px){#epFleet{margin-bottom:6px}#epFleet button{flex-direction:row;gap:7px;min-height:38px!important;min-width:0}#epFleet svg{width:38px;height:14px}#epFleet .pic{width:56px;height:22px;flex:none}}' +
       '#epFleetGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#070a0c}';
     document.head.appendChild(st);
     row = document.createElement('div'); row.id = 'epFleet';
-    for (const id of IDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fleet = id; b.innerHTML = '<svg viewBox="0 0 52 19" aria-hidden="true"><path d="' + ART[id] + '"/></svg><span></span>';
+    for (const id of IDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fleet = id; const pic = (PIC() || {})[id]; b.innerHTML = pic ? '<i class="pic"></i><span></span>' : '<svg viewBox="0 0 52 19" aria-hidden="true"><path d="' + ART[id] + '"/></svg><span></span>';
+      if (pic) b.firstChild.style.backgroundImage = 'url(' + pic + ')';
       b.lastChild.textContent = window.Lang && Lang.t ? Lang.t(NAME[id]) : NAME[id]; b.classList.toggle('on', id === me.id); b.setAttribute('aria-pressed', id === me.id); b.addEventListener('click', () => go(id)); row.appendChild(b); }
-    box.insertBefore(row, me.before ? box.querySelector(me.before) : box.firstChild); document.documentElement.classList.add('epFleetOn');
+    box.insertBefore(row, me.before ? box.querySelector(me.before) : box.firstChild); document.documentElement.classList.add('epFleetOn'); if (window.WAR_LINK) WAR_LINK.start();
   }
   addEventListener('pageshow', () => row && row.classList.remove('go'));      /* 브라우저 「뒤로」로 되살아난 화면 */
   async function there(id) { if (packed(id)) return true; if (location.protocol === 'file:') return true; if (!/^https?:$/.test(location.protocol)) return false;
     try { const r = await fetch(FILE[id], { method: 'HEAD' }); return r.ok && /text\/html/.test(r.headers.get('content-type') || ''); } catch (e) { return false; } }
   async function init() {
     if (me.id !== 'EP') { if (up || hash) build(); return; }
-    window.EP_FLEET = { open: go, now: () => (frame ? frame.title : NAME.EP) };
+    window.EP_FLEET = { open: go, art: PIC, now: () => (frame ? frame.title : NAME.EP) };
     if ((await Promise.all(['LD', 'HT'].map(there))).every(Boolean)) build();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();

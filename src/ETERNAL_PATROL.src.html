@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.26.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.26.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.27.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.27.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -2740,6 +2740,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <!-- ═══ 사령부 — 왜 나가는가 ═══ -->
 <div id="hq">
 <div class="hq-head">
+<button type="button" id="hqHome" aria-label="메인 메뉴" style="flex:none;width:40px;min-width:40px;min-height:40px;margin:-6px 0 -6px -8px;padding:0;border:0;background:none;color:var(--dim);font-size:24px;line-height:1">‹</button>
 <b id="hqTheater">북대서양</b>
 <span id="hqPhase">초기</span>
 </div>
@@ -2759,6 +2760,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <div class="card">
 <h3>전황</h3>
 <div class="hq-bar sm"><i id="hqWarBar"></i></div>
+<div class="cp-note" id="hqLink" style="color:var(--amber)"></div>
 <div class="cp-note" id="hqWar"></div>
 </div>
 <div class="card">
@@ -2834,6 +2836,17 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 </div>
 </div>
 <!-- ═══ 전역 종료 ═══ -->
+<!-- ═══ v7.27 하던 전쟁에 들어가기 ═══ -->
+<div class="ov" id="ovJoin">
+<h2 id="joinTitle"></h2>
+<div class="tag" id="joinTag"></div>
+<div class="box">
+<button class="go" id="joinGo" style="width:100%"></button>
+<button id="joinNew" style="width:100%;margin-top:7px"></button>
+<button id="joinNo" style="width:100%;margin-top:7px"></button>
+</div>
+</div>
+
 <div class="ov" id="ovWar">
 <h2 id="warTitle">전역 종료</h2>
 <div class="tag" id="warReason"></div>
@@ -34939,13 +34952,26 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     navSync(); renderAutocrew(); renderStrip(); resize();
   }
 
+  /* v7.27 — 다른 자리에서 하던 전쟁이 있으면 거기에 들어갈지, 셋 다 새로 시작할지 고른다 */
   $('btnStart').addEventListener('click', () => {
-    War.newWar({ theater: ui.theater });
+    const K = window.WAR_LINK; if (!K || !K.on) return startWar(null);
+    K.leave(); if (!K.shared(ui.theater)) return startWar('new');
+    const d = K.date(ui.theater).split('-').map(Number), M = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d[1] - 1];
+    $('joinTitle').textContent = Lang.t(TH.THEATERS[ui.theater].name); $('joinTag').textContent = LL(d[0] + '년 ' + d[1] + '월 ' + d[2] + '일', d[2] + ' ' + M + ' ' + d[0], d[0] + '年' + d[1] + '月' + d[2] + '日');
+    $('joinGo').textContent = LL('하던 전쟁에 합류', 'Join the war', '続いている戦争に加わる'); $('joinNew').textContent = LL('세 게임 모두 새 전쟁으로', 'New war for all three', '三つとも新しい戦争にする'); $('joinNo').textContent = LL('취소', 'Cancel', '取消');
+    $('ovStart').classList.remove('on'); $('ovJoin').classList.add('on');
+  });
+  $('joinGo').addEventListener('click', () => { $('ovJoin').classList.remove('on'); startWar('join'); });
+  $('joinNew').addEventListener('click', () => { $('ovJoin').classList.remove('on'); startWar('new'); });
+  $('joinNo').addEventListener('click', () => { $('ovJoin').classList.remove('on'); $('ovStart').classList.add('on'); });
+  window.EP_LINK_NEWS = o => { $('hqLink').textContent = LL('그동안 ' + o.days + '일이 지났습니다.', o.days + (o.days > 1 ? ' days' : ' day') + ' have passed.', 'その間に' + o.days + '日が過ぎました。') + (o.ton >= 1000 ? ' ' + LL('상선 ' + o.ton.toLocaleString() + '톤을 잡았습니다.', o.ton.toLocaleString() + ' t of shipping was sunk.', '商船' + o.ton.toLocaleString() + 'トンを沈めました。') : ''); };
+  function startWar(how) {
+    if (how === 'join') WAR_LINK.enter(ui.theater, true); else { if (how) Campaign.wipe(); War.newWar({ theater: ui.theater }); if (how) WAR_LINK.renew(ui.theater); }
     ui.inCampaign = true;
     $('ovStart').classList.remove('on');
     showHQ(true);
     War.save();
-  });
+  }
   /* ══════════════════════════════════════════════════════════════
      빠른 전투 — 단판 난이도
 
@@ -35825,6 +35851,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
     let hadSave = false;
     try { hadSave = !!localStorage.getItem(War.STORAGE_KEY); } catch (e) {}
     const w = War.load();
+    if (w && window.WAR_LINK && WAR_LINK.on) { Campaign.load(); WAR_LINK.enter(w.theater); }      /* 다른 자리에서 흘러간 전황을 받는다. 나가 있는 초계는 돌아온 뒤에 */
     if (!w) {
       flash(hadSave ? '저장 데이터가 손상되었거나 현재 버전과 맞지 않습니다.'
                     : '저장된 전역이 없습니다.');
@@ -41257,6 +41284,8 @@ window.EPSpeech = (function(){
   const War = window.War;
 
   function showHQ(on) {
+    if (on && window.WAR_LINK && WAR_LINK.on && War.state()) { const w = War.state(), z = w.status; WAR_LINK.enter(w.theater); const v = War.state(); if (v.status !== 'READY' && (z === 'READY' || v.months >= v.maxMonths)) { showWarEnd(War.state().endReason); return; } }
+    if (!on) $('hqLink').textContent = '';
     document.body.classList.toggle('inhq', on);
     $('hq').classList.toggle('on', on);
     if (on) {
@@ -41698,6 +41727,8 @@ window.EPSpeech = (function(){
     Campaign.save(); War.save();
     if (window.EP_V676_SUBART) try { EP_V676_SUBART.onDepart(); } catch (e) {}   /* v6.76 출항 장면 */
   });
+  /* v7.27 사령부에서 첫 화면으로 — 다른 자리로 바꿔 앉는 길 */
+  $('hqHome').addEventListener('click', () => { War.save(); showHQ(false); $('btnResume').style.display = ''; $('ovStart').classList.add('on'); if (window.WAR_LINK && WAR_LINK.on) { WAR_LINK.leave(); WAR_LINK.paint(); } });
   $('hqQuit').addEventListener('click', () => {
     if (!War.state()) return;
     showWarEnd(LL('전역을 여기서 마감할 수 있습니다. 최종 전과를 확인한 뒤 기록을 보관하면 현재 전구의 활동 기록은 새 전역에서 초기화됩니다.','You may close the campaign here. Review the final tally, then archive it; a new campaign starts with a clean active record for this theater.','ここで戦役を終了できます。最終戦果を確認して記録を保存すると、この戦域の現役記録は新しい戦役で初期化されます。'), true);
@@ -63040,6 +63071,85 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
 <!-- 배포본을 만들 때 src/fleet/ 의 두 게임을 압축해 여기에 담는다(tools/build_dist.js) -->
 <script type="text/plain" id="ep-fleet-LD"></script>
 <script type="text/plain" id="ep-fleet-HT"></script>
+<script type="application/json" id="ep-fleet-art">{"EP": "data:image/webp;base64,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", "LD": "data:image/webp;base64,UklGRpgYAABXRUJQVlA4WAoAAAAQAAAA7wAATwAAQUxQSM8LAAARBm+otdtOrG3bGDAnJGAISiAiGIIohGAIQQwEiZBQZBIwCBKDoCCFuLw2FhSFRSFigYJSiGsvhYsSFMq1ExEpFNZa1yWKYF0bq5ACRXBtREFEIkUECSFM5oRyzDHGzM6/54gIiLJtg3XObRHN0+vgcJP2B6CSGYb6UwXJGN2ThkFCTn2A8OBerEEAUB1T55V2571XgQlSZXe4MxbRnsqBzq6WKqLiPmtXNMe6FY8VWfQpBOAId8WbJGIA7qV2oTaY6AjV4jtH7OqX5C310e4oELffNzWWpmgi3mw3OmLNvUISSa7wdCRDNfdDBYU7EVAS7W6ZQjpGltufkERxrCrQlfBbiYp7oF2pvr2zo9VBI52AnPmFAMUdR7hbacQVqoAlwowtmWvX1hzrjHislBoKpPQOwkwvXbFUpI64vXLLYkciVIdJR6g+AUggLt9jCQijFuTmRCporzQVGI28WXsDsCEEAKyJPiTxyWJje0IxyiKf+6eHvFPRHkx1NVsqSoUEmzrdZpHEcWrzxxJtRllkDtLQ+k8/wk8At/Dj6+XXS4uvExy/qTaSjDUQhUqBZTWnGi2nvkASSxbDCSXgMNGu09MEXuGC44zH5Qm0iGAdAVYFbownDafcioAZXaWUBawgiSaL3lgi0kSTRcwvpDOL6fyC6DQlsRZ/UrTaiIryxzgDm0giqahtUTpajbJoTkMlsN0QTs9hGQOYqKgJJRNecjWWOZ4wsEfMgoZIQvHZWKsHI2uyrz9ZhTBbacWpKvScOo0k0yekumhScROFssYQFZr+DlX7lESYIYvkkUBGyzoA/CIxWRLCdv7JYRVemIKxF9iT6Gl3EBXli34GTjsUP7cs1mVVIYTexM4Azj4hrxkT07dXtaSSfjJgLVOkGLjkqMHIMQkTMD3gzKp5ITQWJIgviSx1Cy1MhSOcUpowEbCWIxK6RkXajgUwdcFH+HSM13QA2JaBhXHS4fEOL8KFDHZcSs+DcjzlYpBQiIHbOh4d9OZVyKm7CKKJToVjnEbUnA4qRAsf3sneRE85BayU/tl7NTryjRRIpMnCp+ka6KdDorevF4QQbkkWRrNIz3T1Dv2SXIRO21p7ugJWoqJcgkpXqKM9pelU0/w8q6GeQGZrZ1eIvZ3tLS/Dq2E9p0Fe/zuSijPOzmgqTgasUPLtVnnalPamKuTWGJdhI1+WZAI6u1LQ0ztK4PfBYfHo78ODMDA0LB4/efpsdOz5xOT01A7p8UjhgAGE0QgJalBSkVri9hJuF1e3KPGgk3ChKceAYgAWfbd6gezqYbx9TR9HUhHH3OLrLJ2AlTOoDLSnvDbDLWDLUKFCwohq5wc1Lwgjh0BwWl47QQBTujB5qqMYAlHjifSNfyPmF8TSQjXCJLn2tlSnvyROuTxB5YNYaGjjzI2M57POrEbHY0xAwOzHTGHKmn5ikaUpfc4U6NS5D69VmtcehCmc1Md64q7iF1hBZVARLQ73r5u9x+RywRDd3rthJNsyvjMZL8++07UCQcboub5kLnFU1dY46x1uVwNyafQpGkISlRnc1JFqd5SOLEY7yKCyNoLgQJEsxB4X7ca/MzBqnAVL4zuFg4RG9RV+YGSpWR1++WJ0CV6+SqHqCw1oPnd86j5DNa2BpGi1Fr1dcAYUEawlbiBZfN9G8+2YgReyHWqEcFh/er5bMEgCjeibCPO3ObW4t766t7SzsQpWLFOHVYVOjkEBqIk0IFxUWXSHO6IeO8URX+fD4SeXi89Gnwz1JSIBt/2A8bHr3y+u0tdpOLu9vNWhcBeP9W1uoNTsu8uzq5P06cX7tUdIgn1dpfm8MTE9++Xc/KuF5R9h5c2CbFzxQhRr9dh9USXkkikLE8X2mHMleyl0M1a4i2H9v7ylpqmNNHzMZK9AbP0YaXZi9CsdJ8uw9Orl3Bez05MwOjYoS0IUsV1RF1QijKASI+sVKVIgSAMe3qhWKBxjCYb0I4krE/B0e//tNagiL3I34iz90YdXaMhrM4jH7J7Y0JfzhZfFpkgs3MR8JI/BcmxYssaSSTILBgmjfv1PCw8wVL+Z+O8eXX6m0DzjQrZaBBhmQXVT+8DM2rvLOze3Ci2LD+KBWkw6woyxVi9VnWEiX/RC7vDD/qmefWnj+JJw/fN5+oxV4Xc8QUP2aonwz9rSMza/8f4iZ/QwL4KFlMW2eNR4auM7cbzJ3tWtLa6srmXu+r70WlehFOzGg4Gnk5377Jl7eEGbZpn91kDi719snFKGQhWCGI6tQq2eam84RpFFXvcsV0SPWhAAHGgA+vps8aGBEJwBe3BDN72VZqnLmiZUmt5VGFlsVaK+aka7XIn0y+9HH/Z3fZIsxJGu5dWVqZJINF14mMDwQuWQpfxHuicaGD7L7sTvFmz+1BaJhxsMssiO91hzTMgULzytfo/X8bwkAAAtLGBJ/KLnOObRFZtSLlPhKZJM1Tj9D6JBhixiSYD5ZUexp6UBTW8zRAK0tx9tGhSrCxknwvyy2BB6wCuLXl8gGI4q0TD4fXaEmf4ahgNAxsOlgphkoY9ulTs0kOWZN1ohoMJLjpzkyt4cibW5DMNJ9+rhzHe/qNS+DZgJmgQMlgYExI2bd7h3dO5uUyvikKnNCPOe2nw1vLLo7py8O11opKn6Z+bQWyrJ+IO/Ty7+6zCdp6lg0UZsE2G2LDaGY6FGq7k9wK8KzYC8GDSHhK7ppWWaYVMr4ogpSKLXOPztEf+dLGIZDLIP7PObLKJ034fNIUoB43lR4dnSOPgtWv5BwrSSq0WJeO0IeIgTgv6FvNsHv59f395cnR+/242ZQ9snVBJTYYhCkmxxttQjg7n6Bx9198ajYV9LfWONsLA2XfAcnJ6nM9nbTPry9+MYlsnJJzEMBIBAAVY3FxJ9D4efTcx8M7+8+fYorZUbNLi0k7oo6l+dnJ6/PdgVv6yszr36Ik09PeTT14ePUjKjLbr3PciU+TRdo2JtYGRsYvbl4k+w8fb44kYrv3zGmKeYLnGs7CarkGTAgLCtxtFtiJyJY//jeqhx1LkafcFwLNH9cPjp+PSX88vrG2ti6+273yvKtQY5w0Ok9tAIqfSC/YhA00l3bjrb2nsiQojQlxeXGdaQZG/SRxfZfIFknXVn+eU/GfIHDrPnL02/qULgI3wc43Ns70wnZxnTAPTKkoQxiRB0mUY20eJP+RrdLseEltfYkwXWDosyTcowf2vc0NuQYhq3vjrXcNDXGgrM83goYOsENL0Cotd4t9K3qGtmkxaHLQkIAB7xQNN3TysgNF1YjcmGXgDLZzNweXZy+N8zHkZVWD+CSng9RjnjpNWiRxOfPl35cripw2BAphCzQjPGYaBXaBOwQDtv3xR/FWgVEJoawEVC5c7/hTC6X5FAEgWZ+w8aHMkY3adQ4RGSaLi+96Dp6RoM9ylU+JLx8Oec+KNYuM9+nme9CNo1bo6UkBjum3yd8Q11qRer+xe3zIMBjXSAiv+TKNezzKo6f6z38eR367uHZx9zPOeiCs670PaZD/Ax639wsNXRGIgkB5/OLKz8un98dp3l4FWrqLwLeMj3qBoD779TYmuNy9saTfY/nvhmaX37/dH5x1xl5V3Tz6swmHu3Tn+KzeOgsDrc3qDSPfB48pulNzvvTi4yBeC93PNJjjcRBWAdhBnebU53c1u8e/DZ1Nzrzb2Dk8tMTq8k806DWxfiyAvPu2SWd1+bkvrs2fTc8ubu+9+5eS8b4gW85spLh3euBSrbnA3+tnjP0Oj0/I8buwefeM/rUAjmoXSSIOZA+fHuC8WSA0/Gv1hY2dw9OLlI36o6P/Vs9qHw+Q5XXXnzDqKqpt4TCHekBh+NzX63vL69f3R6mSH3Xn76+QYAeNFdGtelpDvA55rFVuvyBsLxZP/QyMTs/NLq5s7+h5Ozq0w2X4ine3T+BfxuwYAqjLHf4vLzIqx2Z12DN9AW7Uj2DY3cvQ5cWt3Y2iNG4ONNNs+ZPeHMKx3zQgCAKTettpo6d5MvGIkluvuHnoxNzs69er22ub23f/TeyeMxAABWUDggogwAADA5AJ0BKvAAUAA+YSqRRqQiIaGoMo1ogAwJZwDPILiRUdXuDefj9B+8AfpnwG37qelpg8nJr9T4g+Rr197c82FpX+488e+n4b6hH5F/Kv9P5xXzPfTan/rvQR9aPp3/L/unj+6td6T/xPKu8TP7l/wvYD/l/9c/6/9+9hj/k/xn5d+4b6b/7n+g+Aj+Xf1f/lf3n/Ie+p7QvRK/ZxIUq3awzZbJ/NqqjDeX021UoPh7PN7ZLb20KEtYiy7+byvfvuflcntT5FU6FGgMaNFd2LqndMynybRiTwc/DaEJLTEEa+of0CLpMdOxeB/XjKVkK3rrxQZn73zmUxz49Asf4OIo5xrmx2+R6ZoyW3JQwW98evv5aVFozXiV+Nc/sRnKue3fC/8yvajw0YJKfpPBP3hV3Ltetk0/s2gLUGxHbXJcfTOtEM6moNHFIKsz0UVPkow//2NdlfHyngcQZAyAaLJIx6GnXfMlEsvs95zSdKEjgEfYzkiIKfALROszGuczO8MCj+VGqT75YX6azA/F1P9nu1Fq2x8UQlE5HdgaOtv6aJX4HYvn70pqY8DlhFycFftv3T5LcQcBAviqr1pf9mOVssN2g6ZQKJ7jn2Alky9W0WAA/v1uSABb/MR5V2RL5ULPc/022gtjI9fXT0oBMAzTsj6+ZcjrNIn379GAiSId0dxouy2Cw+RC3WQvnu6KbfWn72lwgGlVLJtLglkteN961afg5lqQK2k5DtAfoy081WfDogiufKmIkZbUoQgIZhRlHcOurs3kXU6tmNdlQUe/X7lmxQvqmU0CiK9fv6ihD+TIXFWNNuYWZ8orYAaP1Job3QHDXnmlxmaTbMRQle8gxmyn9xW6IlO9hfxlypmJ/PrXg16jsWelkq2Y6zqryK8RcFbZyG+qjc7fYpeIf3oxAdi1KQB1crfGvDOVIAa/K7MwxozSzW17xKVh3jZ+wWaCMhjnJP81k+ZBiZGd7g+HkZbBY8ew5d0R8j+/f5gp3T9DjTvABBsZfKDke/3yf8a/t/WDdj0FxC4OlPsSEL2A4xoQ1rXdFq3Tpdt34aaPPI4cxOxr9svSrOrfrWbYc2qxH0la/KPpDvRqEI7SzfuRgAHxncdnr6d/h6HiNILVhKwz78Yw0SzCJ8WKKjwiWhjDcdu2AABGPmj1Gbq2DuY9FJXnfdMu8IZrI7JsPG/8s9f+cuv2JcaXZ/Iqow7Qf+eHTyrl9/DPQIOV01CJVjoOQ6BO/7QUbBee8PqszpFDDNKXjo/4Sssl80YpY2Q5NcymUoadOigB6SLf7k+6cy92Vh58glL9qVZSU3Exbfs1ovFn0ynvQ1+PpXu5JyuZ/F8Z391S3F8U1LE5A1Rhn/ou9B8o6F0lg8f8/fAZ7q/PxJmCLBEMRLdgPKjQe8Rirpq3oq0JfvXbmUCrhJaFpIBEHxZvWSps65IJ22XHxJTUYuSldCoa8Q3UZR++EbjnlOco4Txrjf47OLz1bodaQxNcwQF6f3oO7FJXSz2sBuD9PUwO0UlAfgY+ROuSDqkZudRSLU1sNK7/IxPo3o9/merMOQ6OQzw8Llk/Q0wE1HntUwJd+bT47W5z4+Nqw+t6t85y3WDQ862LOVj/YvH7bH8CXpX6L8iQo/Ry90yDyyZY61waWy+Mpj7ZhWrCIdKAetvYTTF1k91rf0S7bLcSmzWmg3oxXonTVOfNquQ0/oY3LzzSvhvgGXr+TAtTCd8DTDEuHQX6wq9FOBfW8V2rIAnyWPqdAYq9Bv/a1Em7Z2KsNp/7jcdUK80//k66PwA0z1zjHu0or22a8V+D5mK3u2jdw9SQu3rS2CunFNZzagXkAiy18Ir6Tz50HcFaYCH8VfHeKDEnSVhYOf5f1Nqf4UiSCMnjE+g2HHEvLVvKfp1fav6DSXQrk8IO18yXt4zJxNcdYQxzpDZ1qSPuP4oUjGCDfLK1s+NU8gcRniavhvxTGvb0AMdJxtbOKq3fbvR80Mv6+34Xnh35c/Ov12ry784qTc+225ENfs8uxuDvYIkxogUzf6Swja42hN4Hs9TaktQeBqqU2GBlAPKSPsfKgE9cVL4tTaNUQf0j9IFywZ90n5zZwK0MAiAp9IIINRDelMFW8Zjcp4GWDlxAIiIIqJXSQoAOGkDTM9mgSHtBRCQsqF1rnHWZnrm1SjCd14wzHvpgri2Qqg3r/w4mHxca91SszvkwCwaldQGeboHTew2QQCupYlUg0bYONdICruUVWEbpT5fCJk5X/8t2OXJz2Kt9NrZn7v45lVCdQJJ9Eqmbas1evwPqkGqKvm1uvXLecoa1ok38pKPO8HieY4Klj1xqQRgpduFnnwyaVbwbF4wIvKixLmti3WjkQPNO1sDqReLQwTJYxSa+YUkhedwQ5S5myJWv94UR8CXVAIIGM+sTqK8Pk/mv7GIduWPdp8CuyYfxNGiSYqCF3TkYCNPIQmQRCKWStXE7mMbvygven36O76oTzarijNxWo0VJQokKIZ+sGygc9SJQolY5VwxzmODolhyPh+X3l40kRsRThN4vqko+PGMVAsRwCX8nXsK2GVbEEAM/y5CM/qjVzwbBEs1ILEvZOwx60mrSSVd5dkNE09tE9y9Kt3s9InUA26TFUbHuicCtQ6UEOpGjBPiZiOUPc2ktO3IoaJ+TiNMriWauU4Q/l4+oUs/0ebvk5kCET5aOvLmufJxLyC8HTTTMH7b/7h9ED8Nd4jEo2fB1mCMj9RIEAkOMxNHiUb5QjeqJm6QyrcjrHqbbOcfo0cf+55PnfItebvJ/Y2GdXmOyvxPUlxm6WdaJpyzsgr/R1mLdUufL5Q/VKY2C9tOLuAhpAv+5k85Hxybareu02sv8WcjD1nxwtRapf38FT18AuVwOZqiozhjl+lqWyFA7TGgLHVOYmQ7fFA63vOM7JGZhNi8GXmWqUIyf+1CTFRCiqzrl+ZWD17gqCXmNVXjTXulsBKbKN4Cuv9822EerIOkSxu86Jx+RylN0ZcuC6wtZyjK7IMB8J6MU3YhK3r3SWC2t6HIvF+6sqr6UD3IAO64EUU5blD7T8wtHHy4ne6EE/4ff0LHOiUxm0OAaEtJd1IClP/TDIAaon5dqYdsJc1kPKl487+dBGMse3SHVP2OMNKkEsHdWpeozGHqmjLElmQ6xGW0Qd2H/eBwNgPALQWdQm1TExK3Q0HQEtWZN1kavDW5asTIfIAphPjTNFJOwkvqzTXaQc6eOywex4hii+WCvsyQyexe0pLfZ3pQP3RV+T9m3sWs0OmwK3oPv0JBJmT+Jj+uV4QZTzeD7lHmSHjxNofWiDKuylj1RGRbBClAOdNYSsrOUy6/mmyl+atb4WtFNVkUJ8Bf+O9y3nke4kpw/D0X4SjNOdqsttuTBdvVwGuhtQq5CGBQsWK955EIXajrKu4QGFb5E9jE76+9M+v3/c5p8Cg61CH0h5KjwsmNwOmPwJoPgoDqpQ+MUiNe7+7PBrurlJF12JSOjwVhrgoqr8X2Ygl3BbLncwezZWQdG/fncGzkG/IfAEJA8kxSbei4PJ8w/eho/8ZIl1y/6q12mORjppXlH+fNpA2ID3NSoOh5BxgL3sLcRXM0hY+AZEOqZ9zAzYsPQ2TXuUZD89OJQZ68JseYyl0AHYhXI/xI87I8D2+u680MFZbf9JkGYzjeLXhGxpehZV7sUfsV+uvCMmy9IP4scQxkcgaUVnUCnzNUKPV49kjXpzhjt/fOM3kSfGjZ1rQomzzUwVVjaA4hoBI0w80y1KdwtDdauxJWnS1uODg4n2GRoiOnt3u61l3pbqwoN4XYxSPEV4+xTtf5/59Z/N0HLHgLaVTcByoBYAOGlhhwD66XSktP0QC7vbC7ycWc9e2c3nN5SFd3lhFAp+1EOJ8r2pP/kcKzvQoy9r8QUjRXCw7Ru1WEEtYnGgcvRCzAsQIQaLob+h2zoHQLGx3CNxhuEJqcxvz1MzbDFtT/lHVLG/UjMK2GVpnYQExrWCf90odGAr6r1NBG+L8XvXn5gorYuRxndFfgB96kTGvDLMge1S/P74s9y67jQMd4wUhgqywuZTx0KtOVnjSEIB+rQkd41y/wPn6fQI1phA7TKdoiNpy13e/PLIgxLZDQ3X5fgaW5Agy8okLOuAgZOQHxr8orOETD5PAqg/z2BWy8k9o+nZjx4lsGHHdLca2POKDlaDrvnyNNfIEetGwU9FPV4ke1xbDQNrzBUZsOtISnVt7GUWS73lGnvP5nFqfO9i6NEIG7Pi/33kmokaEnNmdfAjoajOVAT8GYhXobA46OcrqU3NHPn/5ur5dE54cqQfsAAAA==", "HT": "data:image/webp;base64,UklGRuoUAABXRUJQVlA4WAoAAAAQAAAA4gAAUwAAQUxQSBEIAAAR8IZq22u32bbtBwcLUoVCk0hTitKFELqwSFeK03sXuEJ6YpyumBRBek+MQ48hxaTYpPdy9etKlZUmcHps0mSCsBACCRYH+/5jzrU859LUzN+ImACUQzN3AKh0LRxYOfTLn6NDJ8AMfx3N3AHAO859cnhKNWMA8L8I5o5k++kPfk1JIoOkSL3TCv8rYA7A9lmwfGhSkiJI1WTol4PgVv6ATXofXBOSFEFqI0NxGeAlz9B92xpJiiCVJaUnm+GlzuxRSgxSmTO0uhte4gybjKhK5RyaOBluJW7PKVK5h3guzLIwM3f3kuM4WlQDkrodZnWZu7uhFDv6FY0ghh6HWcLM3ZHuW3cdf9nS1wefhZWaVQ0ihp6rwN0dqdv3zF3y5PtrxqjU4+GlxQyDYmNIoY93RLLl8MVPDm1QTUZElZ/CzcytlKBlrHEU+umgIy97cvWYkoyIIKkk1QdHSXX0iGrcEJVkBKn6ye8r2Lr7ooNgZeQcNpIoRpDK9qW/j1Cr4GXkIkUjicqekqrVYYOVkMUNlmuEpA1bl5AKBlQtCmrizjkdFZTPCm4vEE51oZQ6HlUUhUIfesUAWOl4skBEzUHF3VAyDS8VCn9vAoBNrGz8r0gUuqTzgqWDb8BKheOlQhFDkiZaYeVif7JIJE6FdAy8TMCwXFEklOL3t/eHlQtrHSWLg3p7TucWKJ2OmxTFEToSgFnZMNt2lCwMqtcrhvLpuEyFQU21w1BCzTcZYhQFR7eebmZuRQTHqSoERlAjPp3M3QHAiwhmnyoKIPn9bYaaZubu1ihm7kht6W2GWQE5eqsFMPXLq4tnVVDbkG6N4G5Ibt+7+MnBMX1zLuBWOHA8q5hm5Pd7AYDVMDTt1d1z9GyD5WcAtu5e9OjQmJKU3tgf8MIx23GEnF6ivtkLmxjSHW1rpiRpZTM8L8Mxy/43oiQjSDFUvb0VVjRwLIjpJur3w+HpFbR8IYlR1afbw/Mxa6tKUgSpmiGt64MVDQw/iNNMoeoFqNn6hYKUFPpmF1TMcnDcq6mgNpIh3YhK8bykmG6iNHDCuf1Lblx277BC6aF1ewGwzMy2GiGVIavqgxeM43ZVp51I1aZqh344t9NgWTmuUChT8s8OeNEsVEw/KRhRjQiqXkrV4S54NmaVNWQ2Cg1vYlYohh6xCDJmUF+3mGXiuEChrEMr4AXTOi4WlcSq3oFn9CSzU+gieJHAKqsVxSWFBpDRZcqBUT0cXiSOp4uN1OyMDiGzE/XD9maF0l9soj7MxNA6Lman0AdwK5LDRRYa38jIvslFodvghWFuu1VVbLooEzheUuTB0NHwAjBzdwAYKjRqsiObCq7LR+RYO3xambkbUrftWfgDi23IsnGcLuai0IdbuE0PM3c3JL1tdv+KwQ0q+CofRbaG9kkxF4WehDecmbsjtamr76531k4oNVhkDB2e2SY/5KXQIlhjmHvFk4bUlt5Fyz/8RamMCKrQGboClg0M7yhyIqd2NGsAc9RZ2fOY/hWfblCSEUGq+EO3wZGx46bcFFoKz8vcgE0XLr3pskULTh949YcpJRkR1AwZWgm37PryIyd2NMvMzN0BYJ/bf1C9ERHUDBr6wM2QXY/EnBRaBs/AzN0NSWs74dkpiZFkBKkZNvT3LcyQuaFpJD9yos2sLjN3Q+oWuxx/3bPD45KCmqlZ1VAzDDkY/qPIS6Fl8ISZubshaS0Hzbnz/bWhJIOasUP6pQ2OPB3LGoCc2N7c3ZHe3LXgrpe+GVMqI0jN3KTGb2+BIae+BlBoOVKb9zmzf8Xg70plRJCa0RnSG52AIV/DLlNibmJ1/7ajL3vow/Wh1IggNeMzpL/vD7ghdx9qBGnDuFIZEVQpZEjfnGswQ/6OhxQNQIkRQaosMqSRxZsCjkZ0nNMQIlUiGSGNL9sFcDSmYZdJsQFKJBmS4tl2wA2NYj5UosiQxI+v6wTc0LhuDylKEkNSfHxdFwAzNKiZu1dwQjliSOKH13YAgBvyNzN3N6RW5pClh0FJQzfNAmBuhpzN3B3pze2nL17+91+ocksGJQ3fNMsAuCFPM3c3pDd3nbPkucF1kyq5ZAQl6Zv7eysA3NCYLd2nDzz38fqq6oxgGSEjQsnxL+7vrQBwM+ReaTuk784XV68PpXPD1y8tvajv9VGVTjKCSo5/seKK2dsbAHdDIz49oZoxOrjy5rmz2gzJltMfHY5qkIxUJmcsMoJKTg6vvPboNqS6Gxr0VUlaP/jijXP+tpUh1dzdAPhD2mgy0klyhiAjQsnJr1dddfyOjqS7m6Fxz1l1xZndLUh3dzdD0ryCQ1Zccsj+x8+97PZHn31ncO2fY1VtJCNJsqjICCo59cNLN528C1Ld3TA9zd3NDBtpqN+bt+/Yf/ZZi25+cMXbH3/z+3ioXkaSyQIgGUkqWf3+1ZtO2NORdHczTEczdzNkbF6nYSM3adq2vef08wceev3j4XUTqpuRSjYeGUmq9uTa1687fZdNkDR3MxS/mZnXRP1Nu3TOnrPk5uWvD64dnVDdZERUI5U1MyAZEUHVjrEfPly5dNGZs3bbFEl3N8NMbEl3dzPUW2nepef4hUseevHvq3+ZUMZMjSQjSNU5uW7128uWzOntbKmgprmboRSamScNdTe1dvQceeq551615N77l6/6+9+HhteuXT86WdXGj/8+/MHjAxcd3719E+r0pBlKqJmZpyPLLZpad+no7j2yb86i/tuXPr7yjf+8/nj/nEP22hp1etLMDAULAFZQOCCyDAAAED0AnQEq4wBUAD5hKpJGpCIhoSZxzMCADAllCHABkmiwwH7EwdzvAZ/Rhtxueg/Gb3cbwj6AH6q9Z7+7Po2f//OTv5B6FvGH9R9RXr/50Plvt9ywWuGQ3l3+PeIF7C8iuMjxnkh/rv66+uB8757dyv4znhh+O+wB/Hf6t/3P7x7sH9r/6/8l6Hvzz/Pf+v3CP5Z/Vv+r/gv8X74fsp9CL9dT7fsr9YCR3QqUEBFDX/wB/kOKR1D4BXoxmUAeu65P9RWbAvE3gv/L9cN0bSG4e103j0AzLo5dMOO30TsqVCXcO6mJPNLp8HcuaxSlj8h07g+wkBDBQ8fORPetLb9V13s3hiNN0bZWnqGysjvPGmM/M3wrp7HjRjL7d6c6355Ii6pfAR+xh0sPsrBi3IpfsMGaX0v+ZdaCj4RfW3l2lNzUvXSZOyvV1kIw4nxvgq2RKhC2hE1YjjqVSiM49q0Fl+zEycik+mPS7crwmruRk028GePp4ShYTcY6DTlb0ngYXWdXZYy5xiVVK7iq0GBxJsfd4935EqC+B7U4Ju9npLZpI8EHrbRPquuvviAkLuX1vCcBCPCBrKAih76KkCDYfLG3jFdZR0rUUzPusc9YOnaBtHUlXEH2T/6mhfA9Ic3yMUUQLD/90O5XuY96eEtciAAA/tkfAB33Du7B6BVSv8STPzQiLQ6ffnXiQQw76BxRoUL/Ku+O3nJCtNAsitUcUlBzcqSMg2kwscQDGJyTZASD/v1XO2rzDF4V72bmZbUnoa+8QDeXSb/OwW0Y+8SSlCPDj2tfOMIclYe8ZV/1qOOsv11oFCIi0OJtDggEP/1GBB8j9gIzwxG6CRwvBrP2Dpv66nzNb1xfmjvhb2FcO+M2TfSelXse1+ucwLKJktp1BzhiU9AsZ5LPfMUHZRbtsAkYLo3liwNz9RJVheD4LXHPmjcnP2cc1A52m5PWkx/SnwO3pzK0DN4y0p1/ySKVJ/pYN15x8hps2n5NFONoMgXlIHSDAwCZvHODJ2McTs31EFB3Ja4f8Nc+gzX9XjNo+pBdQ2iI7usH442cKADPs3i6wmARyaXWwhLKZH5XE9tCQfgQIgUjoKgHuL+P/AFnTxJTO7kjFB11BQA5xg9+OuWRoTeW6Z+jCxKdq0UilxBS3jsnmuowG0uGTCVZPuvH1zL/GubSOqEGi7YRkKll2AADXJJBqh/tYQMpMgBffALFuHz0G6wQvopd75grhBjlY7VRFnzK+6Iq0P2RTQGtbu7mOiKkqlLdoMoY6LlpvZFms9v2R4wFYMbT7cEmfYLY2YbDQPXf4Z6IdzhjOfbkcsvJqYjr9eJ1rm1W2fcXKy4RTuZBjt8E+f1kC4nEEqIc7CG85+oImtF/MVvIezqaO4Nc6I9ceIRb7UrawboJMoga4eOhv4Malt+9HCSkxVtnctWQ1rDaXkOk2+MTpLAZKYWNphIXa3yXTt5dD5eBdLpzc1ZVR+FZx0TRL2maRcHuOtyaD+xXMYVsFGA3qDLxu/Z+rMUWmSwbw39cBZX5R//3cQZWO00+Hkm6JTwJKZSRrZiC3zPwqzdH0FUlHlQcvZF9d8vDN/ObXWJF5huN4fazLnOqRDUVTxxI6dLliqXa2TMHEzzYSMJIO2Hnwv6lHN/WgWyHiI1voTjXTx4D3IssmZbZ3RuL0JP8g+cBrd0MtkyPZ7+WcZb/+Cfa6sgi/8pOUUFociE/zWJB4qQ1dV+skr3JIdpBPRgjAoHeHqY0rGEdP6IJyl2U4dwwZTIOVKM3+UL/2mmL9HmVX2ix1wPyDK/UtPfr8N845BvOZo0FvXCkr0DtL/z72o9DS9qmjE5ejY52aKZzabBQywVH/3ZqTWsFpR2one5VZ1g/CHu8zCdhlRT6DuQCY4Tdw8SMaHHPg2k5JxeOrheVxvddwxzUQR5KUd52EhrxQehvfmXXViIRAyUacYIlABsSTjc8FnVvlHiQTi0TnPflYDXMbiwLE6ESWs6CFDFLuu3eKV/qYIroxye2eQYAKxbtazJz+HnqJOKEZjptfsa/uxbL897ExZZl9fucCzeaolKKYu1p4K+zpoic/2v4RbA2UbNOpHqYhXtOIIFVeaVj82LPiq3TBaMJzqu7Fyj/oKzUFG11F3E7pHvou1Ovl7EEtXhzT1+2kg5XtjHVjVyOfIN3PmhI3LHKXptOS7wsOhgGI8f+CKC8oKvQKVkihhirg1bp5DIDr+d31R2V/kwYq0MITPcGfcRzufH8CgsHr8Fc3VPtkK/7EMJ9wnEweqLllsoXveMFnQM7KhlDWwwvA+QkrzlXLtIaJJnuZbkK/XDEhSIxrjaZiXS6EwwluK+YFh3Mgqf+yUfxB2ZOFmG80zqWV2BQRDMoihlH5TMD1BaP1BkLdfzx6oywMAyA8sfn1U+ZYwgeSJGo5sM3ErTsmBsCoDaa5rJ/2ctG4mNOkhRzeWHq4YODfMlPyTYzYh93UupoIpNuD5xM5wSx+Aez3TFiJgLyGF3NJPD9wv9gW8kUR00nzuI0gAzEpR4Ia8gLR0SwGazJK7XFL9EF02xwVYeIaqfORtR+DgLds3grkd+OotrMhg9/0vBEJegarTn8yH4p7b1/2OvirfHTK+LY0XJCkQA50DXk6mo8t19ZYYu5w5sQ4OkDYLWD5j5Q8vEeDZ+k+GfhbaV2oAuc3e7GsP1mL65biZDHQr/TTvUZuaYueOxUAeYnidxJVJCkSeKt/APqsvoJZeTnrsSoOrJNbgSzY2q7kQmP4s0RBcGMm1iiFbddNXT6kTcTuzzQtH9mgj/2feRsV2OBHjkXkoqVMeAh53WL7RopnmY9S/od2pTHgob1V2sT1zXuslHpx6DmCA5kHJQlZ93727HBW8kP/UvZIvS/vnj8/gJIRjAtccdZ5gvIPIng7ZBX5J6vcQ+NJakawjfmh28Tk30Xz+rcxt2hQ1UWbtgbN7/v2H6xy9+LJUoTgSYHg/F3vlmwAElre5NV2dJtCLMadfM+QInSLW2mrBfmjMul+lQQmYj90myh1BxGPvelL4hc09qccfObxd/DfNz5aY+mhXRi+QfnlQmz8Cq2sZehsh7JYrJC4BmZiOsT39e42ojtoqaJTlWUeWu/jhecREZRgezg/KmFC60fOkjcRzKII237YOIi7u+H03BQkzhbSVTJNRd7zclEbg4i520NGgJ7VtFG1mreJKgz2X6Rg0a3ac3fZMH1QQJlW4m+ILeaQzBc6SI8ga0qgf9+DtpFVrKKJl7Yzj3+Aq0tOVIzoK5sZ/Jr9ThU5Ld04GAStmtzHN1O3IyE71EnUleRYCio+/4j4/7pduvsA8xMYEAdc2ZI3YlEI3WgmIzwk8wliZVeA7Frzu8GNR4OvhEUn6BtNQG0dFGjn8S68kLmlXtpxnIBeu606yCR8L7CLn3YIRmTwVqerZdfIfzU0g8Ft9HQFGyl71+XyfwrLl9pE2MK6qg4Y8ym0h5OKt+uydZZEE1xmjkvl7gYJ7BeaAjqpZ+orNfe7As4U7Lywt+92b3D4ws4jOvOkSiXlOwr0iOGIe1RA1qzqC3UhChT4x5ZOMv0ipdmXmJpkuQGW5akvFqyfVBPak+srY8gc65FEsjLfubpgG7H1g6HeFM4YemkppqvsQcUyJscjc2teACH/osq//GodU5BcbyApVL11EkkT7WDRqSuKvuWVkl6cvagE1K5f8Sv0sw/E+oB2C16UgHSjwUd6p3ladTcltve3VnWPXrJUguONcExRULeFj+oUQGEeeEC2WXimp+YdfG/QIreC95Ik5oEFdqJ1sbpFuMShCUj+QKNP7Jv0WYsOZgQBoas7osMmLS2ECsQv2x87GJDn6Y/8aGU8ciqV8wAtKPsq5jdrfDLmgmr3ftsbnbGKZHva87hm2ajOAdqZbBIk6zu3biikncHcFP3+lwH4uhdsMVEggvXOGcZ2klrf4Z8Cj6B7486dbjss6SAqnPsaad1e864lVyW4iEcZoFZ34jEUQ8sKUfCAEAVe5ZFR5J3URMpykMFDGzWwE2OfY/GKIJ82JkrNEgZb+EPOiVEfXHcEVJELr3+/zHqX0oGsHud9Pp8dhyiVk0wh64wA7m/ZJC1rYm+dmfZb6F5w3rLWX1Sb64r4R9i/JV0AXU/5Tf1eK2X1JQJ9AFnOuuTRVeKtyFHAYulACiWD81GvvsBGOb2DlAqmlM89nXu+YPCoWadUI+gXU1n29IQWe0JSKw5An1ASVvoaoSWUL57edz6oTHMO3I8gC0BvDG94ep0oZu1E+9+UEDGH2LGlxLCNYb2Ij1T9mAcfrJZs6q+9ZmwmT4LmkFm+tgSzpM/bWW4ItuAAAAAAA=="}</script>
+<script id="ep-v727-link-script">
+/* 본편의 손발 — 전역은 하나뿐이고, 초계를 나가 있는 동안에는 받지 않는다(돌아와서 한꺼번에 받는다) */
+window.WAR_LINK_ME = (() => {
+  const load = () => { try { if (!War.state()) War.load(); if (War.state() && !Campaign.state()) Campaign.load(); } catch (e) {} return War.state(); }, mine = th => { const w = load(); return w && w.theater === th ? w : null; };
+  return { id: 'EP', keys: ['uboatWar1', 'uboatCampaign1'], idle: () => !!document.getElementById('epFleetGame'), wars: () => (load() ? [War.state().theater] : []), has: th => !!mine(th), give: th => (mine(th) ? EP_FRONT.give() : null), save() { if (War.state()) War.save(); const C = Campaign.state(); if (C && C.status !== 'ENDED') Campaign.save(); },
+    over: th => { const w = mine(th); return !!w && w.months >= w.maxMonths; }, busy: () => { const C = Campaign.state(); return !!C && C.status !== 'ENDED'; },
+    reset(th) { if (mine(th) && War.state().patrols) War.archiveCurrent(); Campaign.wipe(); War.newWar({ theater: th }); War.save(); },
+    end(th) { const w = mine(th); if (!w) return; w.months = w.maxMonths; if (w.status !== 'WON') { w.status = 'ENDED'; w.endReason = '전황이 바뀌었다. 이 바다에서는 더 이상 작전할 수 없다.'; } War.save(); },
+    take(th, r) { if (!mine(th)) return '전역 없음'; if (War.state().status !== 'READY') return '전역 종료'; const why = EP_FRONT.take(r); if (!why) { EP_FRONT.book().tonBase = r.tonnage || 0; War.save(); } return why; },
+    news(th, o) { if (o.first || o.days < 1) return; const t = window.EP_LINK_NEWS; if (t) t(o); },
+    /* 전구 카드의 날짜 — 하던 전쟁이 있으면 그 전쟁의 달 */
+    paint() { try { if (localStorage.getItem('uboatWar1')) document.getElementById('btnResume').style.display = ''; } catch (e) {} const g = window.Lang && Lang.get ? Lang.get() : 'ko'; for (const e of document.querySelectorAll('#thList .th')) { const d = window.WAR_LINK.date(e.dataset.th), i = e.querySelector('i'), T = THEATERS.THEATERS[e.dataset.th]; if (!i) continue; const p = d && d.split('-'), s = p ? p[0] + '년 ' + +p[1] + '월' : T.year; i.textContent = g === 'en' && p ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][p[1] - 1] + ' ' + p[0] : g === 'ja' && p ? p[0] + '年' + +p[1] + '月' : window.Lang ? Lang.t(s) : s; } } };
+})();
+/* ══════════ 한 전쟁 — 세 게임이 같은 전쟁을 이어 간다 ══════════
+   세 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 글자 하나 다르지 않게 함께 쓰는 파일. 고치면 셋을 같이 바꾼다.
+   window.WAR_LINK_ME 에 그 게임의 손발을 적어 두고 부른다. 고르는 줄(EP_FLEET)이 나올 때만 켜진다. 혼자 연 게임은 전과 같다.
+   · 전구마다 장부 하나: ww2.war.<전구> = { id 전쟁 번호, n 고친 횟수, in 들어온 게임, over, rec 전황 기록(byanka-front) }
+   · 게임마다 ww2.link.<게임>.<전구> = { id, n 마지막으로 받은 장부, ton·left 그때의 내 값 }. 그 뒤로 늘어난 만큼만 장부에 더한다.
+   · 나갈 때 적고(leave) 들어올 때 받는다(enter). 날짜는 늘 앞선 쪽을 따른다.
+   · 처음 잇는 저장도 앞선 날짜에 맞추고 잃은 것은 더한다(Byanka 결정, 2026-12-25). 잇기 전 저장은 ww2.before.<게임> 에 남긴다. */
+(function WAR_LINK() {
+  'use strict';
+  const me = window.WAR_LINK_ME; if (!me) return;
+  const START = { ATLANTIC: '1943-03-01', MEDITERRANEAN: '1942-06-01', PACIFIC: '1943-09-01', EASTPAC: '1942-02-01' }, DAYS = 360, DAY = 864e5;
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('war link', e); return false; } };
+  const LK = th => 'ww2.war.' + th, MK = th => 'ww2.link.' + me.id + '.' + th, uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const key = s => String(s).trim().toUpperCase().replace(/[-_\s]+/g, ' ').replace(/^([A-Z]+)(\d)/, '$1 $2'), ms = r => Date.parse(r.date), lefts = r => Object.fromEntries((r.convoys || []).map(c => [key(c.id), c.left]));
+  const finished = (th, L) => !!L && (!!L.over || !!(L.rec && (ms(L.rec) - Date.parse(START[th])) / DAY >= DAYS - 1));
+  let on = false, busy = false;
+
+  /* 장부 r 에 내 기록 m 을 보탠다. fresh: 내가 장부를 마지막으로 받은 뒤 다른 게임이 고친 적이 없다 */
+  function merge(r, m, k, fresh) {
+    if (!r) return m; const mine = ms(m) > ms(r) || (ms(m) === ms(r) && fresh), a = mine ? m : r, b = mine ? r : m, gap = (ms(a) - ms(b)) / DAY, R = Object.assign({}, b, a);
+    if (ms(m) === ms(r) && r.hour != null && m.hour != null) R.hour = Math.max(r.hour, m.hour);
+    R.tonnage = k ? (r.tonnage || 0) + Math.max(0, (m.tonnage || 0) - k.ton) : (r.tonnage || 0) + (m.tonnage || 0);
+    R.lostHulls = [...new Set([...(r.lostHulls || []), ...(m.lostHulls || [])])];
+    const C = new Map((b.captains || []).map(c => [c.name, c])); R.captains = (a.captains || []).map(c => { const p = C.get(c.name); C.delete(c.name); return p ? Object.assign({}, p, c, { lost: !!(c.lost || p.lost), day: c.day || p.day || null, tonnage: Math.max(c.tonnage || 0, p.tonnage || 0) }) : c; }).concat([...C.values()]);
+    /* 선단 — 앞선 쪽의 바다를 따른다. 잃은 배는 양쪽 것을 다 뺀다 */
+    const V = new Map((b.convoys || []).map(c => [key(c.id), c])), was = (k && k.left) || {}, own = lefts(m);
+    R.convoys = (a.convoys || []).map(c => { const id = key(c.id), p = V.get(id); V.delete(id); if (!p || p.total !== c.total) return c; const led = mine ? p : c, d = was[id] != null && own[id] != null ? Math.max(0, was[id] - own[id]) : null; return Object.assign({}, p, c, { left: d == null ? Math.min(c.left, p.left) : Math.max(0, led.left - d) }); });
+    /* 앞선 쪽이 모르는 선단은 사흘 안쪽이면 제 침로로 옮겨 살려 둔다 */
+    if (mine && gap <= 3) for (const [id, c] of V) if (was[id] == null && c.left > 0) { const q = (c.course || 0) * Math.PI / 180, nm = (c.kt || 8) * 24 * gap; R.convoys.push(Object.assign({}, c, { lat: +(c.lat + nm / 60 * Math.cos(q)).toFixed(2), lon: +(c.lon + nm / 60 * Math.sin(q) / Math.max(.2, Math.cos(c.lat * Math.PI / 180))).toFixed(2) })); }
+    R.convoys = R.convoys.filter(c => c.left > 0);
+    R.seq = Object.assign({}, b.seq); for (const s in a.seq || {}) R.seq[s] = Math.max(R.seq[s] || 0, a.seq[s]);
+    const K = new Map(); for (const c of [...(b.contacts || []), ...(a.contacts || [])]) { const o = K.get(c.hull); if (!o || (c.date || '') >= (o.date || '')) K.set(c.hull, c); } R.contacts = [...K.values()].filter(c => !c.date || ms(R) - Date.parse(c.date) <= 10 * DAY);
+    return R;
+  }
+  function out(th, quiet) {
+    const m = me.give(th); let L = get(LK(th)), k = get(MK(th)); if (!m) return L; if (L && k && k.id !== L.id) return L; if (!L) { L = { id: uid(), n: 0, in: {}, rec: null }; k = null; }
+    if (!k && !quiet) keep('before', true); const n0 = L.n, now = !L.rec || (k && k.n === n0), rec = merge(L.rec, m, k, now), over = !!(L.over || me.over(th)); if (JSON.stringify(rec) !== JSON.stringify(L.rec) || over !== !!L.over || !L.in[me.id]) { L.n++; L.rec = rec; L.over = over; L.in[me.id] = 1; if (!put(LK(th), L)) return L; }
+    put(MK(th), { id: L.id, n: now ? L.n : k ? k.n : -1, ton: m.tonnage || 0, left: lefts(m) }); return L;
+  }
+  function keep(name, once) { const k = 'ww2.' + name + '.' + me.id; if (once && localStorage.getItem(k) != null) return; const o = {}; for (const q of me.keys) o[q] = localStorage.getItem(q); put(k, o); }
+  /* 그 전구의 전쟁에 들어선다. 돌려주는 값: 'END' 전쟁이 끝났다, 'BUSY' 나가 있어서 나중에, 그 밖에는 null. join: 하던 것을 버리고 새로 들어간다 */
+  function enter(th, join) {
+    if (!on || busy) return null; busy = true;
+    try {
+      let L = get(LK(th)), k = get(MK(th)), had = me.has(th) && !join, fresh = false; if (!had && finished(th, L)) { L = null; localStorage.removeItem(LK(th)); }
+      if (!L || !L.rec) { if (!had) me.reset(th); localStorage.removeItem(MK(th)); if (L) localStorage.removeItem(LK(th)); out(th, !had); return null; }
+      if (had && k && k.id !== L.id) { keep('reset'); had = false; } if (!had) { me.reset(th); fresh = true; k = null; }
+      if (!fresh) { L = out(th); k = get(MK(th)); }
+      if (finished(th, L)) { if (!me.over(th)) me.end(th); put(MK(th), { id: L.id, n: L.n, ton: (me.give(th) || {}).tonnage || 0, left: {} }); return 'END'; }
+      if (!fresh && k && k.n === L.n) return null; if (me.busy(th)) return 'BUSY';
+      const b = me.give(th) || {}, why = me.take(th, JSON.parse(JSON.stringify(L.rec)), fresh); if (why === '작전 기간 밖') { me.end(th); return 'END'; } if (why) { console.warn('war link', me.id, th, why); if (fresh) put(MK(th), { id: L.id, n: -1, ton: b.tonnage || 0, left: lefts(b) }); return why === '출격 중' ? 'BUSY' : null; }
+      const a = me.give(th), first = fresh || (k && k.n < 0); if (!L.in[me.id]) { L.in[me.id] = 1; put(LK(th), L); } put(MK(th), { id: L.id, n: L.n, ton: a.tonnage || 0, left: lefts(a) });
+      const days = b.date ? Math.round((ms(a) - ms(b)) / DAY) : 0; me.news(th, { days, ton: first ? 0 : Math.max(0, Math.round((a.tonnage || 0) - (b.tonnage || 0))), first }); return null;
+    } catch (e) { console.warn('war link', e); return null; } finally { busy = false; }
+  }
+  /* 이 게임이 전쟁을 새로 시작했다 — 다른 두 게임도 다음에 들어올 때 새 전쟁이 된다 */
+  function renew(th) { if (!on) return; try { localStorage.removeItem(LK(th)); localStorage.removeItem(MK(th)); out(th, true); } catch (e) {} }
+  function leave() { if (!on || busy || (me.idle && me.idle())) return; try { me.save(); for (const th of me.wars()) out(th); } catch (e) { console.warn('war link', e); } }
+  const live = th => { const L = on && get(LK(th)); return L && L.rec && !finished(th, L) ? L : null; };
+  window.WAR_LINK = { enter, leave, renew, start() { on = true; if (me.paint) me.paint(); }, stop() { leave(); on = false; }, get on() { return on; },
+    /* 이어지는 전쟁의 날짜(없으면 null)와, 다른 게임도 들어와 있는가 */
+    date: th => { const L = live(th); return L ? L.rec.date : null; }, shared: th => { const L = live(th); return !!L && Object.keys(L.in).some(g => g !== me.id); }, paint: () => me.paint && me.paint(), merge };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }); addEventListener('pagehide', leave);
+})();
+</script>
 <script id="ep-v726-fleet-script">
 window.Lang.add('en', { '잠수함': 'Submarine', '호위함': 'Escort', '항공기': 'Aircraft' });
 window.Lang.add('ja', { '잠수함': '潜水艦', '호위함': '護衛艦', '항공기': '航空機' });
@@ -63055,6 +63165,8 @@ window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
   'use strict';
   const me = window.EP_FLEET_ME; if (!me) return;
   const FILE = { LD: 'LAST_DATUM.html', HT: 'HIGH_TEA.html' }, IDS = ['EP', 'LD', 'HT'], NAME = { EP: '잠수함', LD: '호위함', HT: '항공기' };
+  /* 자세한 그림은 본편에만 있다(#ep-fleet-art). 뜬 게임은 본편 것을 빌려 쓰고, 못 빌리면 아래의 검은 그림자 */
+  const PIC = () => { try { return up ? up.art() : JSON.parse(document.getElementById('ep-fleet-art').textContent); } catch (e) { return null; } };
   const ART = {
     EP: 'M2 13h7l1-2h11V6h2V3h1v3h5v5h16l6 2-4 4H8z',
     LD: 'M2 11h11V8h5V5h5v3h2V2h1v6h4V5h4v5h16l-5 7H6z',
@@ -63066,6 +63178,7 @@ window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
   let row = null, frame = null;
 
   function go(id) {
+    if (id !== me.id && window.WAR_LINK) { if (me.id === 'EP') WAR_LINK.leave(); else WAR_LINK.stop(); }      /* 전황을 장부에 적고 자리를 뜬다 */
     if (up) return up.open(id);
     if (id === me.id && !frame) return;
     if (me.id === 'EP' && (id === 'EP' || packed(id))) return float(id);
@@ -63074,7 +63187,7 @@ window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
   /* 한 파일 배포본 — 뜬 게임을 치우면 그 게임의 소리와 시계도 함께 멎는다. 그동안 본편 첫 화면은 쉰다 */
   function float(id) {
     if (frame) { frame.remove(); frame = null; }
-    const ov = document.getElementById('ovStart'); ov.classList.toggle('on', id === 'EP'); if (id === 'EP') return;
+    const ov = document.getElementById('ovStart'); ov.classList.toggle('on', id === 'EP'); if (id === 'EP') { if (window.WAR_LINK) WAR_LINK.paint(); return; }
     frame = document.createElement('iframe'); frame.id = 'epFleetGame'; frame.title = NAME[id]; frame.allow = 'autoplay; fullscreen';
     frame.srcdoc = window.EP_UNPACK(packed(id).textContent.trim()); frame.onload = () => { try { frame.contentWindow.focus(); } catch (e) {} };
     document.body.appendChild(frame);
@@ -63083,23 +63196,24 @@ window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
     const box = document.querySelector(me.box); if (!box || row) return;
     const st = document.createElement('style');
     st.textContent = '#epFleet{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 0 9px;padding:3px;border-radius:10px;background:rgba(0,0,0,.34)}' +
-      '#epFleet button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto!important;min-width:0;min-height:50px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:#9fb0bc!important;font-size:13px!important;font-weight:600;line-height:1.1;letter-spacing:0}' +
-      '#epFleet svg{width:52px;height:19px;display:block;fill:currentColor}' +
+      '#epFleet button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto!important;min-width:0;min-height:56px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:#9fb0bc!important;font-size:13px!important;font-weight:600;line-height:1.1;letter-spacing:0}' +
+      '#epFleet svg{width:52px;height:19px;display:block;fill:currentColor}#epFleet .pic{display:block;width:76px;max-width:100%;height:27px;background:center/contain no-repeat;opacity:.55;filter:saturate(.6)}#epFleet .on .pic{opacity:1;filter:none}' +
       '#epFleet button.on{background:#1d2b36!important;color:#f0b040!important}#epFleet.go{opacity:.45;pointer-events:none}' +
-      '@media(max-height:480px){#epFleet{margin-bottom:6px}#epFleet button{flex-direction:row;gap:7px;min-height:38px!important;min-width:0}#epFleet svg{width:38px;height:14px}}' +
+      '@media(max-height:480px){#epFleet{margin-bottom:6px}#epFleet button{flex-direction:row;gap:7px;min-height:38px!important;min-width:0}#epFleet svg{width:38px;height:14px}#epFleet .pic{width:56px;height:22px;flex:none}}' +
       '#epFleetGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#070a0c}';
     document.head.appendChild(st);
     row = document.createElement('div'); row.id = 'epFleet';
-    for (const id of IDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fleet = id; b.innerHTML = '<svg viewBox="0 0 52 19" aria-hidden="true"><path d="' + ART[id] + '"/></svg><span></span>';
+    for (const id of IDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fleet = id; const pic = (PIC() || {})[id]; b.innerHTML = pic ? '<i class="pic"></i><span></span>' : '<svg viewBox="0 0 52 19" aria-hidden="true"><path d="' + ART[id] + '"/></svg><span></span>';
+      if (pic) b.firstChild.style.backgroundImage = 'url(' + pic + ')';
       b.lastChild.textContent = window.Lang && Lang.t ? Lang.t(NAME[id]) : NAME[id]; b.classList.toggle('on', id === me.id); b.setAttribute('aria-pressed', id === me.id); b.addEventListener('click', () => go(id)); row.appendChild(b); }
-    box.insertBefore(row, me.before ? box.querySelector(me.before) : box.firstChild); document.documentElement.classList.add('epFleetOn');
+    box.insertBefore(row, me.before ? box.querySelector(me.before) : box.firstChild); document.documentElement.classList.add('epFleetOn'); if (window.WAR_LINK) WAR_LINK.start();
   }
   addEventListener('pageshow', () => row && row.classList.remove('go'));      /* 브라우저 「뒤로」로 되살아난 화면 */
   async function there(id) { if (packed(id)) return true; if (location.protocol === 'file:') return true; if (!/^https?:$/.test(location.protocol)) return false;
     try { const r = await fetch(FILE[id], { method: 'HEAD' }); return r.ok && /text\/html/.test(r.headers.get('content-type') || ''); } catch (e) { return false; } }
   async function init() {
     if (me.id !== 'EP') { if (up || hash) build(); return; }
-    window.EP_FLEET = { open: go, now: () => (frame ? frame.title : NAME.EP) };
+    window.EP_FLEET = { open: go, art: PIC, now: () => (frame ? frame.title : NAME.EP) };
     if ((await Promise.all(['LD', 'HT'].map(there))).every(Boolean)) build();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
