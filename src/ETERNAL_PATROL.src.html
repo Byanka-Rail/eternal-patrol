@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.23.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.23.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.25.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.25.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -1297,7 +1297,8 @@
   /* v6.8.1 — 수온약층 값은 `뚜렷함 · 전선`처럼 다른 계기보다 길 수 있다.
      공통 74px 폭을 그대로 쓰면 값이 오른쪽 계기 위로 삐져나오므로 이 칸만
      넓혀 둔다. 상단 상태줄 자체는 가로 스크롤이므로 다른 계기를 압축하지 않는다. */
-  #wThBox{ min-width:104px; }
+  #wThBox, #wRateBox{ min-width:104px; }
+  #wRate{ white-space:nowrap; }
   #wTh{ font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #wTop .warn b{ color:var(--amber); }
   #wTop .bad b{ color:var(--red); }
@@ -1357,6 +1358,7 @@
              padding:3px 0; border-bottom:1px solid rgba(38,52,61,.5); }
   #wLog .wl span{ font-size:9.5px; color:#5c6d79; font-variant-numeric:tabular-nums; }
   #wLog .wl i{ font-size:9.5px; font-style:normal; color:var(--dim); }
+  #wLog .wl i.et{ color:var(--sky); }
   #wLog .wl b{ flex:1 1 100%; font-weight:normal; color:var(--ink); }
   #wLog .wl.report b{ color:var(--amber); }
   #wLog .wl.encounter b{ color:var(--green); }
@@ -2860,6 +2862,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <div class="slide" id="wTopWrap">
 <div class="slidebar" id="wTop">
 <div><b id="wDay">1943-03-01</b><span id="wDaySub">초계 1일차</span></div>
+<div id="wRateBox"><b id="wRate">--</b><span id="wRateSub">시간 흐름</span></div>
 <div><b id="wGrid">--</b><span>격자</span></div>
 <div id="wSeaBox"><b id="wSea">--</b><span>수심 m</span></div>
 <div id="wBedBox"><b id="wBed">--</b><span>해저 재질</span></div>
@@ -3083,6 +3086,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <!-- ═══ 초계 사건 — 바다 위에서 벌어지는 일 ═══ -->
 <div class="ov" id="ovSea">
 <h2 id="seaTitle">사건</h2>
+<div class="tag" id="seaType"></div>
 <div class="box">
 <div id="seaBody"></div>
 <div id="seaBtns" style="margin-top:10px"></div>
@@ -7536,13 +7540,13 @@ window.EVENTS = (function () {
         fact: '1943년 여름 연합군은 비스케이 만 상공에 대잠 초계를 집중했고, 유보트는 그곳을 통과하는 것만으로 큰 손실을 입었다.',
         game: '지정 구역이 **접근 금지**가 된다. 들어가면 경고가 뜨고 경계가 빠르게 오른다. 두 달간.',
         area: { x: 18.6, y: 10.6, r: 2.2, name: '비스케이 만' }, months: 2 },
-      { id: 'A_HXCONVOY', at: null, kind: 'DEADLINE',
+      { id: 'A_HXCONVOY', at: null, p: 0.3, repeat: 60, kind: 'DEADLINE',
         title: '대형 선단 통과',
         text: '큰 선단이 지나간다. 사령부가 **기한 안에** 그 항로에서 잡아 오라고 한다.',
         fact: null,
         game: '기한 안에 지정 항로에서 격침하면 명성이 크게 오른다. 놓치면 깎인다.',
         routeIndex: 0, need: 2, months: 1.2, reward: 60, penalty: 25 },
-      { id: 'A_ENIGMA', at: null, kind: 'BOON',
+      { id: 'A_ENIGMA', at: null, p: 0.15, repeat: 120, kind: 'BOON',
         title: '암호 갱신',
         text: '암호 기계에 바퀴가 하나 늘었다. 한동안 무전이 새지 않는다.',
         fact: '1942년 2월 독일 해군은 4로터 에니그마로 바꿨고, 연합군은 열 달 동안 유보트 통신을 읽지 못했다.',
@@ -7562,7 +7566,7 @@ window.EVENTS = (function () {
         fact: '지브롤터 해협은 좁고 얕고 조류가 강했다. 연합군은 이곳에 감시를 집중했고, 통과를 시도한 유보트 상당수가 격침되었다.',
         game: '해협 서쪽 구역이 **접근 금지**가 된다. 석 달간.',
         area: { x: 1.8, y: 6.6, r: 1.6, name: '지브롤터 어귀' }, months: 3 },
-      { id: 'M_SIRACUSA', at: null, kind: 'NOTICE',
+      { id: 'M_SIRACUSA', at: null, p: 0.3, repeat: 90, season: [4, 5, 6, 7, 8, 9, 10], kind: 'NOTICE',
         title: '맑고 잔잔한 날',
         text: '바다가 유리 같다. 위에서 보면 잠항한 배도 보인다.',
         fact: '지중해의 맑은 물에서는 항공기에서 잠항 중인 잠수함이 육안으로 보이기도 했다.',
@@ -7582,13 +7586,13 @@ window.EVENTS = (function () {
         fact: '미 해군은 1943년 후반부터 3척 단위의 협동 초계(wolfpack)를 운용했다.',
         game: '한 달간 **무전 보고가 두 배**로 들어온다.',
         effect: { reportMul: 2 }, months: 1.5 },
-      { id: 'P_TYPHOON', at: null, kind: 'FORBID',
+      { id: 'P_TYPHOON', at: null, p: 0.4, season: [5, 6, 7, 8, 9, 10, 11, 12], kind: 'FORBID',
         title: '태풍 진로',
         text: '큰 태풍이 올라온다. 기상반이 72시간 예상진로를 보내왔다. 우회할지, 기다릴지, 위험을 감수하고 가로지를지는 함장이 정한다.',
         fact: '서태평양의 태풍은 함대 작전을 여러 차례 중단시켰다. 1944년 12월 코브라 태풍에서는 구축함 세 척이 침몰했다.',
         game: '정적인 금지구역 대신 **태풍의 눈·폭풍권·강풍권이 실제로 이동**한다. 예상진로는 시간이 갈수록 불확실해지고, 지나간 뒤에도 잔류 너울이 남는다.',
         area: null, months: 0.5, storm: true },
-      { id: 'P_LIFEGUARD', at: null, kind: 'DEADLINE',
+      { id: 'P_LIFEGUARD', at: null, p: 0.4, repeat: 60, kind: 'DEADLINE',
         title: '구조 임무',
         text: '격추된 조종사가 표류 중이다. 기한 안에 그 격자로 가라.',
         fact: '미 잠수함은 공습 항로에 배치되어 격추된 승무원을 건지는 「라이프가드」 임무를 맡았다. 500명 넘게 구조했다.',
@@ -7614,7 +7618,7 @@ window.EVENTS = (function () {
         fact: '개전 초 미 서해안과 동해안 도시들은 등화관제를 미뤘고, 그 불빛에 실루엣이 드러난 상선들이 격침되었다. 이후 관제가 시행되었다.',
         game: '**밤에 표적을 알아보기 어려워진다** — 조우가 20% 줄지만 경계도 천천히 오른다.',
         effect: { encounterMul: 0.8, alertMul: 0.7 }, months: 99 },
-      { id: 'E_PATROLLINE', at: null, kind: 'FORBID',
+      { id: 'E_PATROLLINE', at: null, p: 0.3, repeat: 60, kind: 'FORBID',
         title: '연안 초계선 강화',
         text: '해안 경비대가 특정 구역을 훑고 있다.',
         fact: '미 서해안 방어는 1942년 봄부터 급격히 두꺼워졌다. 민간 선박까지 동원한 연안 초계가 깔렸다.',
@@ -7661,12 +7665,54 @@ window.EVENTS = (function () {
       fact: '독일 해군의 보급 잠수함(Milchkuh, XIV형)은 대서양 한복판에서 유보트에 연료와 어뢰를 넘겨 초계를 늘렸다. 일본 해군도 비슷한 보급을 했다.',
       game: '지정 지점에 가면 **연료가 차고 어뢰를 몇 발 받는다.** 다만 접선 중에는 둘 다 물 위에 있어야 한다.',
       rendezvous: true, hours: [60, 120] },
-    { id: 'ICE', ko: '유빙', p: 0.5, theaters: ['ATLANTIC'],
+    { id: 'ICE', ko: '유빙', p: 0.5, season: [2, 3, 4, 5, 6, 7], theaters: ['ATLANTIC'],
       text: '북쪽에서 얼음이 내려온다.',
       fact: '봄철 래브라도 해류를 따라 내려온 유빙은 호송선단 항로를 남쪽으로 밀어냈다.',
       game: '북쪽 구역이 한동안 **접근 금지**가 된다.',
       forbid: { r: 2.4, north: true }, hours: [80, 160] },
   ];
+
+  /* ══════════ v7.25.0 공통 이벤트 타입 ══════════
+     Byanka: 「종류 그러니까 타입을 맞추는거야 타임라인을 맞추지말고 타임라인은 그때그때 생성해야지」
+     세 형제 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 같은 여덟 타입을 쓴다. 언제 어디서 나는지는 판마다 만든다. */
+  const TYPES = {
+    CONTACT: ['접촉 보고', 'Contact report', '触接報告'],
+    NEWS:    ['전황 통보', 'War news', '戦況通報'],
+    ORDER:   ['기한 명령', 'Timed order', '期限命令'],
+    DANGER:  ['위험 구역', 'Danger area', '危険区域'],
+    SUPPORT: ['지원', 'Support', '支援'],
+    RESCUE:  ['구조', 'Rescue', '救助'],
+    FIND:    ['발견', 'Find', '発見'],
+    CREW:    ['승조원 일', 'Crew matter', '乗員の件'],
+  };
+  const KIND_TYPE = { NOTICE: 'NEWS', DEADLINE: 'ORDER', FORBID: 'DANGER', BOON: 'SUPPORT' };
+  const ID_TYPE = { STORM: 'DANGER', FOGBANK: 'DANGER', MINEFIELD: 'DANGER', ICE: 'DANGER',
+    SURVIVORS: 'RESCUE', SURVIVORS_ON: 'RESCUE', RADIO_FIX: 'NEWS', DERELICT: 'FIND', SUPPLY_SUB: 'SUPPORT' };
+  function typeOf(e) { return e ? e.type || KIND_TYPE[e.kind] || ID_TYPE[e.id] || 'NEWS' : null; }
+  function typeName(t, lang) { const n = TYPES[t]; return n ? n[lang === 'en' ? 1 : lang === 'ja' ? 2 : 0] : ''; }
+  /* 효과가 한 달 가는 것이라 가중치(p)를 초계 이벤트보다 낮게 둔다. 높이면 무전 두 배 같은 효과가 늘 켜져 있게 된다(임시 값) */
+  /* 날짜가 없는 전쟁 이벤트 — 바다에서도 항구에서도 판마다 만든다 */
+  function freeWarEventsFor(theaterId) { return (WAR_EVENTS[theaterId] || []).filter(e => e.at == null); }
+  /* 지금 낼 수 있는 이벤트 하나를 고른다.
+     q: { day, month, hist:[{id,type,day}], orders, dangers, late, ok(def) }
+       · 같은 타입은 연달아 나오지 않는다(승조원 일은 제 시계로 돌아가므로 셈에서 뺀다)
+       · 같은 이벤트는 30일 안에 다시 나오지 않는다
+       · 진행 중인 기한 명령은 하나, 위험 구역은 둘까지
+     날짜가 고정된 역사 사건은 이 셈에 넣지 않는다 */
+  const REPEAT_DAYS = 30;      /* 효과가 한 달 가는 것은 def.repeat 로 더 오래 쉰다 — 안 그러면 늘 켜져 있게 된다 */
+  function recent(hist, id, day, rest) { return (hist || []).some(h => h.id === id && day - h.day < (rest || REPEAT_DAYS)); }
+  function lastType(hist) { for (let i = (hist || []).length - 1; i >= 0; i--) if (hist[i].type !== 'CREW') return hist[i].type; return null; }
+  function pickEvent(list, q, random) {
+    const last = lastType(q.hist);
+    const pool = list.filter(e => { const t = typeOf(e);
+      return t !== last && !recent(q.hist, e.id, q.day, e.repeat) && (!e.season || e.season.indexOf(q.month) >= 0) &&
+        !(t === 'ORDER' && (q.orders > 0 || q.late)) && !(t === 'DANGER' && q.dangers >= 2) && (!q.ok || q.ok(e)); });
+    let sum = 0; for (const e of pool) sum += (e.p == null ? 1 : e.p);
+    let r = random() * sum;
+    for (const e of pool) { r -= (e.p == null ? 1 : e.p); if (r <= 0) return e; }
+    return pool[0] || null;
+  }
+  function remember(hist, id, type, day) { const h = (hist || []).filter(z => day - z.day < 130); h.push({ id: id, type: type, day: +day.toFixed(3) }); return h; }
 
   function warEventsFor(theaterId) { return (WAR_EVENTS[theaterId] || []).slice(); }
   function patrolEventsFor(theaterId) {
@@ -7678,6 +7724,8 @@ window.EVENTS = (function () {
     startDate:startDate, dateAtDay:dateAtDay, isoDateAtDay:isoDateAtDay, dayOffsetOf:dayOffsetOf,
     WAR_EVENTS: WAR_EVENTS, PATROL_EVENTS: PATROL_EVENTS,
     warEventsFor: warEventsFor, patrolEventsFor: patrolEventsFor,
+    TYPES: TYPES, typeOf: typeOf, typeName: typeName, freeWarEventsFor: freeWarEventsFor,
+    pickEvent: pickEvent, recent: recent, remember: remember,
   };
 })();
 </script>
@@ -22861,12 +22909,14 @@ window.Campaign = (function () {
       forbid: opts.forbid ? JSON.parse(JSON.stringify(opts.forbid.filter(z=>!z.storm))) : [],
       eventTasks: (opts.events || []).filter(e => e.kind === 'DEADLINE' && e.task && !e.done)
         .map(e => ({ id: e.id, title: e.title, task: JSON.parse(JSON.stringify(e.task)),
-                     progress: 0, done: false })),
+                     progress: 0, done: false, deadline: e.left != null ? e.left : null })),
       mods: { reportMul: (opts.reportMul || 1) * (support.intel ? 1.25 : 1), alertMul: opts.alertMul || 1,
               encounterMul: opts.encounterMul || 1, patrolMul: opts.patrolMul || 1 },
       inForbidden: null, forbidWarned: false,
       /* 초계 사건 — 바다 위에서 벌어지고 이 초계 안에서 끝난다 */
       patrolEvents: [], eventsSeen: [], pendingChoice: null,
+      /* v7.25 — 지난 이벤트(다른 초계의 것도 30일은 기억한다)와 이번 초계에 난 이벤트의 공통 기록 */
+      eventHist: Array.isArray(opts.eventHist) ? JSON.parse(JSON.stringify(opts.eventHist)) : [], eventRecs: [], seaEvents: [],
       weatherLock: null, rendezvous: null, rescued: 0, rescuedDelivered: 0,
       lastPatrolEventAt: -99,
       /* 목표 셈 */
@@ -22886,6 +22936,13 @@ window.Campaign = (function () {
       _nextId: 1,
     };
     ensureLivingSeaV625();
+    /* v7.25 — 지난 초계의 바다에서 난 이벤트가 아직 끝나지 않았으면 남은 시간만큼 이어 간다 */
+    for (const e of (opts.carry || [])) {
+      const q = { id: e.id, kind: e.kind, type: e.type, ko: e.title, at: 0, until: e.left };
+      if (e.effect) { q.effect = seaEffect(e.effect); C.patrolEvents.push(q); }
+      if (e.area) { C.forbid.push({ x: e.area.x, y: e.area.y, r: e.area.r, name: e.area.name, title: e.title, storm: false, temp: true, until: e.left });
+        q.zone = e.area; if (!e.effect) C.patrolEvents.push(q); }
+    }
     if (C.orders && C.orders.special) {
       if (C.orders.code === 'MINE') {
         C.specialCargo={kind:'MINES',mines:C.orders.mines||6};
@@ -22915,9 +22972,11 @@ window.Campaign = (function () {
     return C;
   }
 
-  function say(text, who, kind) {
+  function say(text, who, kind, etype) {
     if (!C) return;
-    C.log.unshift({ h: C.hours, text: text, who: who || 'narr', kind: kind || null });
+    const l = { h: C.hours, text: text, who: who || 'narr', kind: kind || null };
+    if (etype) l.etype = etype;
+    C.log.unshift(l);
     if (C.log.length > 120) C.log.pop();
   }
 
@@ -23103,7 +23162,7 @@ window.Campaign = (function () {
     C.reports.unshift(rep);
     if (C.reports.length > 12) C.reports.pop();
     say('무전 — ' + rep.grid + ' 에 선단. 침로 ' + String(rep.course).padStart(3, '0') +
-        '도, 약 ' + rep.speedKn + '노트, ' + rep.size + '척.', 'radio', 'report');
+        '도, 약 ' + rep.speedKn + '노트, ' + rep.size + '척.', 'radio', 'report', 'CONTACT');
     return rep;
   }
 
@@ -23945,10 +24004,10 @@ window.Campaign = (function () {
       say('명령 달성 — ' + tgt.name + ' 포격 완료.', 'radio', 'orders');
     }
     for (const t of (C.eventTasks || [])) {
-      if (t.done || t.task.kind !== 'BOMBARD') continue;
+      if (t.done || t.failed || t.task.kind !== 'BOMBARD') continue;
       if (!t.task.targetId || t.task.targetId === tgt.id) {
         t.done = true;
-        say('임무 달성 — ' + t.title + ' (' + tgt.name + ' 포격).', 'radio', 'orders');
+        say('임무 달성 — ' + t.title + ' (' + tgt.name + ' 포격).', 'radio', 'orders', 'ORDER');
       }
     }
     C.sunk.push({ h: C.hours, grid: T().gridName(C.theater, C.x, C.y),
@@ -24104,7 +24163,7 @@ window.Campaign = (function () {
   const SPECIAL_NAME = { MINES: ['기뢰 부설', 'Minelaying', '機雷敷設'], LIFEGUARD: ['구조 당번', 'Lifeguard duty', '救難待機'], DRUMS: ['두더지 수송', 'Mole transport', 'モグラ輸送'] };
   function sayV(ko, en, ja, who, kind) {
     if (!C) return;
-    C.log.unshift({ h: C.hours, text: ko, variants: { ko: ko, en: en, ja: ja }, who: who || 'radio', kind: kind || 'orders' });
+    C.log.unshift({ h: C.hours, text: ko, variants: { ko: ko, en: en, ja: ja }, who: who || 'radio', kind: kind || 'orders', etype: 'ORDER' });
     if (C.log.length > 120) C.log.pop();
   }
   function ensureRadio() {
@@ -24344,12 +24403,19 @@ window.Campaign = (function () {
 
       /* ── 기한 임무: 격자에 머무르기 ── */
       for (const t of (C.eventTasks || [])) {
-        if (t.done || t.task.kind !== 'GRID') continue;
+        if (t.done || t.failed) continue;
+        if (t.deadline != null && C.hours > t.deadline) {
+          t.failed = true; markEvent(t.id, 'MISSED');
+          say('명령 시한 초과 — ' + t.title + '.', 'radio', 'orders', 'ORDER');
+          events.push({ kind: 'EVENT_MISSED', task: t });
+          continue;
+        }
+        if (t.task.kind !== 'GRID') continue;
         if (Math.hypot(t.task.x - C.x, t.task.y - C.y) <= t.task.radius) {
           t.progress += dt;
           if (t.progress >= t.task.hours) {
-            t.done = true;
-            say('임무 달성 — ' + t.title + ' (격자 ' + t.task.grid + ').', 'radio', 'orders');
+            t.done = true; markEvent(t.id, 'DONE');
+            say('임무 달성 — ' + t.title + ' (격자 ' + t.task.grid + ').', 'radio', 'orders', 'ORDER');
             events.push({ kind: 'EVENT_DONE', task: t });
           }
         }
@@ -24435,7 +24501,7 @@ window.Campaign = (function () {
 
       /* ── 초계 사건 ── */
       if (C.rendezvous && C.hours > C.rendezvous.until) {
-        C.rendezvous = null;
+        C.rendezvous = null; markEvent('SUPPLY_SUB', 'MISSED');
         say('접선 시각이 지났다. 보급 잠수함은 떠났다.', 'exec');
       }
       const wasForbid = C.forbid.length;
@@ -24443,16 +24509,16 @@ window.Campaign = (function () {
       if (C.forbid.length < wasForbid) say('막혔던 구역이 풀렸다.', 'nav');
       if (C.hours - C.lastPatrolEventAt > 20 && rnd() < 0.010 * dt) {
         const def = rollPatrolEvent(th);
-        if (def) {
-          const ev = firePatrolEvent(def);
+        const ev = def ? (def.at === null ? fireSeaWarEvent(def) : firePatrolEvent(def)) : null;
+        if (ev) {
           events.push({ kind: 'PATROL_EVENT', event: ev });
-          if (ev.choice) return { events: events, stopped: true };
+          if (ev.choice || ev.type === 'ORDER') return { events: events, stopped: true };
         }
       }
 
       /* ── 무전 ── */
       ageReports(dt);
-      if (rnd() < 0.035 * dt * ((C.mods ? C.mods.reportMul : 1) || 1)) {
+      if (rnd() < 0.035 * dt * ((C.mods ? C.mods.reportMul : 1) || 1) * patrolMods().reportMul) {
         events.push({ kind: 'REPORT', report: makeReport(th) });
       }
 
@@ -24697,12 +24763,12 @@ window.Campaign = (function () {
     }
     /* 기한 임무: 지정 항로에서 몇 척 */
     for (const t of (C.eventTasks || [])) {
-      if (t.done || t.task.kind !== 'INTERCEPT') continue;
+      if (t.done || t.failed || t.task.kind !== 'INTERCEPT') continue;
       if (e && e.route === t.task.route) {
         t.progress += aar.sunkCount || 0;
         if (t.progress >= t.task.need) {
-          t.done = true;
-          say('임무 달성 — ' + t.title + ' (' + t.task.route + ' ' + t.progress + '척).', 'radio', 'orders');
+          t.done = true; markEvent(t.id, 'DONE');
+          say('임무 달성 — ' + t.title + ' (' + t.task.route + ' ' + t.progress + '척).', 'radio', 'orders', 'ORDER');
         }
       }
     }
@@ -24786,7 +24852,10 @@ window.Campaign = (function () {
                            done: !!C.orders.done, progress:C.orders.progress||0, hours:C.orders.hours||0,
                            reward: C.orders.reward } : null,
       eventTasks: (C.eventTasks || []).map(t => ({ id: t.id, title: t.title,
-                    done: !!t.done, progress: t.progress })),
+                    done: !!t.done, failed: !!t.failed, progress: t.progress })),
+      /* v7.25 — 바다에서 난 전쟁 이벤트와 지난 이벤트. 남은 기간(시)은 귀항한 때부터 센다 */
+      seaEvents: (C.seaEvents || []).map(e => Object.assign(JSON.parse(JSON.stringify(e)), { left: +(e.until - C.hours).toFixed(1) })),
+      eventHist: JSON.parse(JSON.stringify(C.eventHist || [])),
       radioOrders: radioSummary(),
       docks: C.docks || 0,
       rescued: (C.rescuedDelivered || 0) + (C.rescued || 0),
@@ -24823,15 +24892,93 @@ window.Campaign = (function () {
      고를 것이 있는 사건은 멈추고 함장에게 묻는다. */
   const EVL = () => window.EVENTS;
 
+  const evDay = () => (Number.isFinite(C.warDayStart) ? C.warDayStart : Math.max(0, (Number(C.warMonths) || 0) * 30)) + C.hours / 24;
+  const activeTasks = () => (C.eventTasks || []).filter(t => !t.done && !t.failed);
+  function dangerCount() {
+    return (C.patrolEvents || []).filter(e => EVL().typeOf(e) === 'DANGER' && e.until > C.hours).length +
+           (C.forbid || []).filter(z => !z.temp && !z.hist).length + (C.typhoonSystems || []).length;
+  }
   function rollPatrolEvent(th) {
     if (!EVL()) return null;
-    const list = EVL().patrolEventsFor(C.theater).filter(e => C.eventsSeen.indexOf(e.id) < 0);
-    if (!list.length) return null;
-    let sum = 0;
-    for (const e of list) sum += (e.p == null ? 1 : e.p);
-    let r = rnd() * sum;
-    for (const e of list) { r -= (e.p == null ? 1 : e.p); if (r <= 0) return e; }
-    return list[0];
+    const list = EVL().patrolEventsFor(C.theater).concat(EVL().freeWarEventsFor(C.theater));
+    return EVL().pickEvent(list, {
+      day: evDay(), month: EVL().dateAtDay(C.theater, evDay()).m, hist: C.eventHist,
+      orders: activeTasks().length + radioActive().length, dangers: dangerCount(),
+      late: C.hours > (C.patrolHours || 0) - 48 || C.fuel < 0.25 || !!C.homeArrival,
+      ok: d => !(d.rendezvous && C.rendezvous) && !(d.storm && (C.typhoonSystems || []).length) &&
+               !(d.effect && d.effect.weather && C.weatherLock > C.hours),
+    }, rnd);
+  }
+  /* 세 게임이 함께 쓰는 꼴로 적어 둔다. at/until 은 작전 시작부터의 시간(시), 자리는 우리 칸 그대로(내줄 때 경위도로 바꾼다) */
+  function recordEvent(ev, type, title) {
+    const h0 = evDay() * 24 - C.hours, z = ev.zone || (ev.rendezvous ? { x: ev.rendezvous.x, y: ev.rendezvous.y, r: 0 } : null) ||
+      (ev.task && ev.task.x != null ? { x: ev.task.x, y: ev.task.y, r: ev.task.radius } : null);
+    ev.type = type;
+    C.eventHist = EVL().remember(C.eventHist, ev.id, type, evDay());
+    (C.eventRecs || (C.eventRecs = [])).push({ type: type, id: ev.id, title: title, text: ev.text,
+      at: +(h0 + C.hours).toFixed(1), until: ev.until > C.hours ? +(h0 + ev.until).toFixed(1) : null,
+      area: z ? { x: z.x, y: z.y, r: z.r || 0, name: z.name || T().gridName(C.theater, z.x, z.y) } : null,
+      effect: ev.effect || null, choice: ev.choice ? ev.choice.map(c => ({ label: c, result: null })) : null, state: 'ACTIVE' });
+    if (C.eventRecs.length > 60) C.eventRecs.shift();
+  }
+  function markEvent(id, state) { const q = (C.eventRecs || []).slice().reverse().find(e => e.id === id && e.state === 'ACTIVE'); if (q) q.state = state; }
+  /* 바다 위의 한 점인가 — 뭍이면 가까운 데서 다시 찾는다 */
+  function seaSpot(x, y, spread) {
+    const g = T().THEATERS[C.theater].grid;
+    for (let k = 0; k < 40; k++) {
+      const s = spread * k / 12, px = clamp(x + (k ? (rnd() - 0.5) * s : 0), 0.4, g.w - 0.4), py = clamp(y + (k ? (rnd() - 0.5) * s : 0), 0.4, g.h - 0.4);
+      if (!T().isLand(C.theater, px, py)) return { x: px, y: py };
+    }
+    return null;
+  }
+
+  /* 초계 이벤트에서 airMul 은 함내 공기다. 하늘의 초계기는 airPatrolMul 로 따로 적는다 */
+  function seaEffect(f) { const q = JSON.parse(JSON.stringify(f)); if (q.airMul != null) { q.airPatrolMul = q.airMul; delete q.airMul; } return q; }
+  /* 날짜 없는 전쟁 이벤트가 바다에서 날 때. 초계보다 길게 가는 것은 귀항할 때 남은 기간을 사령부 통보로 넘긴다 */
+  function fireSeaWarEvent(def) {
+    const th = T().THEATERS[C.theater], type = EVL().typeOf(def);
+    const until = +(C.hours + (def.months || 1) * 720).toFixed(1);
+    const ev = { id: def.id, kind: def.kind, ko: def.title, text: def.text, fact: def.fact || null, game: def.game || null,
+                 at: +C.hours.toFixed(1), until: until, choice: null };
+    if (def.storm) {
+      let t = null;
+      for (let k = 0; k < 12 && !t; k++) {
+        const p = radioRoutePoint(th, 150, 900);
+        t = spawnTyphoon(th, { x: p.x, y: p.y, title: def.title }, false);
+        if (t && Math.hypot(t.x - C.x, t.y - C.y) < t.galeR + 1.2) { C.typhoonSystems = C.typhoonSystems.filter(z => z !== t); C._typhoonSeq--; t = null; }
+      }
+      if (!t) return null;
+      ev.zone = { x: t.x, y: t.y, r: t.galeR, name: t.name }; ev.storm = true;
+    } else if (def.kind === 'FORBID') {
+      let p = null;
+      for (let k = 0; k < 8 && !p; k++) { const q = radioRoutePoint(th, 80, 700); const w = seaSpot(q.x, q.y, 1); if (w && Math.hypot(w.x - C.x, w.y - C.y) > 0.3) p = { x: w.x, y: w.y, name: q.route.name + ' 부근' }; }
+      if (!p) return null;
+      ev.zone = { x: p.x, y: p.y, r: 1.6 + rnd() * 1.2, name: p.name };
+      C.forbid.push({ x: p.x, y: p.y, r: ev.zone.r, name: p.name, title: def.title, storm: false, temp: true, until: until });
+      C.patrolEvents.push(ev);
+    } else if (def.kind === 'DEADLINE') {
+      ev.reward = def.reward || 40; ev.penalty = def.penalty || 20;
+      if (def.grid) {
+        let w = null;
+        for (let k = 0; k < 8 && !w; k++) { const q = radioRoutePoint(th, 100, 450); w = seaSpot(q.x, q.y, 1); }
+        if (!w) return null;
+        ev.task = { kind: 'GRID', x: w.x, y: w.y, radius: 1.5, hours: def.hours || 12, grid: T().gridName(C.theater, w.x, w.y) };
+      } else {
+        const q = th.routes[def.routeIndex != null ? def.routeIndex : 0] || th.routes[0];
+        ev.task = { kind: 'INTERCEPT', route: q.name, need: def.need || 2 };
+      }
+      C.eventTasks.push({ id: ev.id, title: def.title, task: JSON.parse(JSON.stringify(ev.task)), progress: 0, done: false, deadline: until });
+    }
+    if (def.effect) {
+      ev.effect = seaEffect(def.effect);
+      C.patrolEvents.push(ev);
+    }
+    C.lastPatrolEventAt = C.hours;
+    say(ev.ko + ' — ' + String(ev.text).replace(/\*\*/g, ''), 'radio', 'event', type);
+    if (def.storm) announceTyphoonForecast(C.typhoonSystems[C.typhoonSystems.length - 1], th);
+    recordEvent(ev, type, def.title);
+    (C.seaEvents || (C.seaEvents = [])).push(ev);
+    return ev;
   }
 
   function firePatrolEvent(def) {
@@ -24853,8 +25000,9 @@ window.Campaign = (function () {
     }
     if (def.forbid) {
       /* 기뢰나 유빙 — 이 자리(또는 북쪽)에 한동안 못 가는 구역이 생긴다 */
-      const zx = def.forbid.north ? C.x : C.x + (rnd() - 0.5) * 1.2;
-      const zy = def.forbid.north ? Math.max(0.8, C.y - 2.2) : C.y + (rnd() - 0.5) * 1.2;
+      const z0 = seaSpot(def.forbid.north ? C.x : C.x + (rnd() - 0.5) * 1.2,
+                         def.forbid.north ? Math.max(0.8, C.y - 2.2) : C.y + (rnd() - 0.5) * 1.2, 1.2) || { x: C.x, y: C.y };
+      const zx = z0.x, zy = z0.y;
       C.forbid.push({ x: zx, y: zy, r: def.forbid.r || 1.2, name: def.ko,
                       storm: false, temp: true, until: ev.until });
       ev.zone = { x: zx, y: zy, r: def.forbid.r || 1.2 };
@@ -24876,7 +25024,8 @@ window.Campaign = (function () {
     }
     if (def.choice) C.pendingChoice = ev;
 
-    say(ev.ko + ' — ' + ev.text, 'exec', 'event');
+    say(ev.ko + ' — ' + ev.text, 'exec', 'event', EVL().typeOf(def));
+    recordEvent(ev, EVL().typeOf(def), def.ko);
     return ev;
   }
 
@@ -24886,6 +25035,7 @@ window.Campaign = (function () {
     const ev = C.pendingChoice;
     C.pendingChoice = null;
     const yes = index === 0;
+    markEvent(ev.id, 'DONE');
     if (ev.id === 'SURVIVORS') {
       if (yes) {
         const n = 8 + Math.floor(rnd() * 20);
@@ -24927,7 +25077,7 @@ window.Campaign = (function () {
 
   /* 지금 살아 있는 초계 사건이 만드는 보정 */
   function patrolMods() {
-    const m = { encounterMul: 1, airMul: 1, patrolMul: 1, airPatrolMul: 1 };
+    const m = { encounterMul: 1, airMul: 1, patrolMul: 1, airPatrolMul: 1, reportMul: 1 };
     if (!C) return m;
     for (const e of C.patrolEvents) {
       if (e.until <= C.hours) continue;
@@ -24935,6 +25085,7 @@ window.Campaign = (function () {
       if (f.encounterMul) m.encounterMul *= f.encounterMul;
       if (f.airMul) m.airMul *= f.airMul;
       if (f.patrolMul) m.patrolMul *= f.patrolMul;
+      if (f.reportMul) m.reportMul *= f.reportMul;
       if (f.airMul == null && f.airPatrolMul) m.airPatrolMul *= f.airPatrolMul;
       if (f.airMul == null && f.air) m.airPatrolMul *= f.air;
     }
@@ -24946,6 +25097,7 @@ window.Campaign = (function () {
     for (const e of (C.patrolEvents || [])) {
       if (e.until <= C.hours) continue;
       if (e.effect && e.effect.airMul != null && e.id === 'FOGBANK') m *= e.effect.airMul;
+      if (e.effect && e.effect.airPatrolMul) m *= e.effect.airPatrolMul;
     }
     return m;
   }
@@ -24962,7 +25114,7 @@ window.Campaign = (function () {
     const give = Math.max(0, Math.min(4, cap - (C.torpLoaded + C.torpReserve)));
     C.fuel = 1; C.torpReserve += give; C.battery = 1; C.air = 1;
     C.hours += 4;
-    C.rendezvous = null;
+    C.rendezvous = null; markEvent('SUPPLY_SUB', 'DONE');
     say('보급 잠수함과 접선 — 연료를 채우고 어뢰 ' + give + '발을 받았다. 네 시간이 걸렸다.', 'exec');
     return { ok: true, torp: give };
   }
@@ -25208,6 +25360,12 @@ window.Campaign = (function () {
       /* v6.22.2 이전 저장에는 사건 처리 전과 분리 필드가 없다. 구세이브는 빈 기록으로 시작한다. */
       if (!Number.isFinite(C.eventTonnage)) C.eventTonnage=0;
       if (!Array.isArray(C.eventKills)) C.eventKills=[];
+      /* v7.25 이전 저장 — 이 초계에서 이미 본 이벤트는 방금 본 것으로 이어받는다 */
+      if (!Array.isArray(C.eventRecs)) C.eventRecs=[];
+      if (!Array.isArray(C.seaEvents)) C.seaEvents=[];
+      if (!Array.isArray(C.eventTasks)) C.eventTasks=[];
+      if (!Array.isArray(C.eventHist)) { const d=(Number.isFinite(C.warDayStart)?C.warDayStart:Math.max(0,(Number(C.warMonths)||0)*30))+(C.hours||0)/24;
+        C.eventHist=(C.eventsSeen||[]).map(id=>({id:id,type:window.EVENTS?window.EVENTS.typeOf({id:id}):'NEWS',day:+d.toFixed(3)})); }
       if (C.homeArrival && typeof C.homeArrival!=='object') C.homeArrival=null;
       if (C._nextCrewChatAt!=null && !Number.isFinite(C._nextCrewChatAt)) C._nextCrewChatAt=null;
       /* v6.16.2: 아주 오래된 구세이브의 7~14시간 예약을 먼저 옛 페이싱으로 정규화한다. */
@@ -25274,10 +25432,11 @@ window.Campaign = (function () {
         else if (o.kind === 'INTERCEPT') out.push({ src: 'ORDER', type: 'INTERCEPT', title: '명령 · ' + o.route + ' 차단', route: o.route, progress: o.progress || 0, goal: o.need, unit: '척', done: !!o.done });
         else if (o.kind === 'BOMBARD') { const s = shore(o.targetId); out.push({ src: 'ORDER', type: 'BOMBARD', title: '명령 · ' + o.targetName + ' 포격', x: s && s.x, y: s && s.y, progress: o.done ? 1 : 0, goal: 1, unit: '', done: !!o.done }); }
       }
+      const taskLeft = t => t.deadline == null || t.done || t.failed ? '' : ' · 남은 ' + (t.deadline - C.hours > 72 ? Math.round((t.deadline - C.hours) / 24) + '일' : Math.max(0, Math.round(t.deadline - C.hours)) + 'h');
       for (const t of (C.eventTasks || [])) {
         const k = t.task || {};
-        if (k.kind === 'GRID') out.push({ src: 'TASK', type: 'GRID', title: t.title + ' · 격자 ' + k.grid, x: k.x, y: k.y, radius: k.radius, progress: +(t.progress || 0), goal: k.hours, unit: 'h', done: !!t.done });
-        else if (k.kind === 'INTERCEPT') out.push({ src: 'TASK', type: 'INTERCEPT', title: t.title + ' · ' + k.route, route: k.route, progress: t.progress || 0, goal: k.need, unit: '척', done: !!t.done });
+        if (k.kind === 'GRID') out.push({ src: 'TASK', type: 'GRID', title: t.title + ' · 격자 ' + k.grid + taskLeft(t), x: k.x, y: k.y, radius: k.radius, progress: +(t.progress || 0), goal: k.hours, unit: 'h', done: !!t.done, failed: !!t.failed });
+        else if (k.kind === 'INTERCEPT') out.push({ src: 'TASK', type: 'INTERCEPT', title: t.title + ' · ' + k.route + taskLeft(t), route: k.route, progress: t.progress || 0, goal: k.need, unit: '척', done: !!t.done, failed: !!t.failed });
         else if (k.kind === 'BOMBARD') { const s = k.targetId ? shore(k.targetId) : null; out.push({ src: 'TASK', type: 'BOMBARD', title: t.title + ' · ' + (k.targetName || '연안 목표'), x: s && s.x, y: s && s.y, progress: t.done ? 1 : 0, goal: 1, unit: '', done: !!t.done }); }
       }
       /* v6.75 무전 명령 — 끝나지 않은 것과 방금 끝난 것(12시간) */
@@ -25335,6 +25494,19 @@ window.Campaign = (function () {
     portsNear: portsNear, dock: dock, setAutoNav: setAutoNav,
     forbiddenZone: forbiddenZone,
     answerChoice: answerChoice, meetSupply: meetSupply, patrolMods: patrolMods,
+    /* v7.25 — 공통 꼴의 이벤트 기록. 자리는 경위도(반경은 해리)로 바꿔 준다 */
+    eventRecords: function () {
+      if (!C) return [];
+      const now = evDay() * 24, k = T().THEATERS[C.theater].grid.nmPerCell;
+      return (C.eventRecs || []).map(e => { const o = JSON.parse(JSON.stringify(e));
+        if (o.state === 'ACTIVE' && (o.until == null ? !(C.pendingChoice && C.pendingChoice.id === o.id) : o.until <= now)) o.state = 'OVER';
+        if (o.area) { const g = window.COASTLINES && COASTLINES.toGeo ? COASTLINES.toGeo(C.theater, o.area.x, o.area.y) : null; o.area = g ? { lon: +g.lon.toFixed(3), lat: +g.lat.toFixed(3), nm: Math.round(o.area.r * k), name: o.area.name } : null; }
+        return o; });
+    },
+    crewEventBlocked: function (id) { return !!(C && window.EVENTS && EVENTS.recent(C.eventHist, id, evDay())); },
+    noteCrewEvent: function (id) { if (C && window.EVENTS) C.eventHist = EVENTS.remember(C.eventHist, id, 'CREW', evDay()); },
+    _rollEvent: function () { return C ? rollPatrolEvent(T().THEATERS[C.theater]) : null; },
+    _fireSeaWarEvent: function (id) { const d = C && EVENTS.freeWarEventsFor(C.theater).find(e => e.id === id); return d ? fireSeaWarEvent(d) : null; },
     _firePatrolEvent: function (id) {
       if (!C || !window.EVENTS) return null;
       const def = window.EVENTS.PATROL_EVENTS.find(e => e.id === id);
@@ -26131,6 +26303,7 @@ window.War = (function () {
       /* 사건 — 사령부에서 통보되는 것들 */
       events: [],            /* 지금 살아 있는 것 */
       eventLog: [],          /* 지나간 것까지 전부 */
+      eventHist: [],         /* v7.25 지난 이벤트의 타입과 날짜 */
       firedEvents: [],       /* 한 번 뜬 것은 다시 뜨지 않는다 */
       pendingEvent: null,    /* 사령부 화면에서 보여 줄 새 통보 */
       /* 기록실 — 전역이 끝나도 남는 것들 */
@@ -26161,7 +26334,7 @@ window.War = (function () {
       id: def.id, kind: def.kind, title: def.title, text: def.text,
       fact: def.fact || null, game: def.game || null, hist: !!def.hist,
       at: +W.months.toFixed(2), until: +(W.months + life).toFixed(2),
-      month: EV().monthLabel(W.theater, W.months),
+      month: EV().monthLabel(W.theater, W.months), type: EV().typeOf(def),
     };
     if (def.effect) ev.effect = JSON.parse(JSON.stringify(def.effect));
     if (def.kind === 'FORBID') {
@@ -26197,10 +26370,12 @@ window.War = (function () {
     W.events.unshift(ev);
     W.eventLog.unshift(ev);
     W.firedEvents.push(def.id);
+    if (!ev.hist) W.eventHist = EV().remember(W.eventHist, def.id, ev.type, Number.isFinite(W.warDay) ? W.warDay : W.months * 30);
     W.pendingEvent = ev;
     return ev;
   }
 
+  function eventLive(e) { return e.untilDay != null ? e.untilDay > W.warDay : e.until > W.months; }
   /* 달이 흐른 뒤 부른다 — 새로 뜬 사건 목록을 돌려준다 */
   function checkEvents() {
     if (!W || !window.EVENTS) return [];
@@ -26213,10 +26388,16 @@ window.War = (function () {
       if (W.months + 0.001 >= d.at) fired.push(fireEvent(d));
     }
     /* ② 날짜 없는 사건은 가끔 온다 */
-    const free = defs.filter(d => d.at == null && W.firedEvents.indexOf(d.id) < 0);
-    if (free.length && rnd() < 0.42) fired.push(fireEvent(free[Math.floor(rnd() * free.length)]));
+    /*   v7.25 — 바다에서와 같은 규칙으로 고른다(같은 타입 연속 금지 · 30일 안 반복 금지 · 기한 명령 하나 · 위험 구역 둘) */
+    if (rnd() < 0.42) {
+      const day = Number.isFinite(W.warDay) ? W.warDay : W.months * 30;
+      const live = W.events.filter(eventLive);
+      const d = EV().pickEvent(EV().freeWarEventsFor(W.theater), { day: day, month: EV().dateAtDay(W.theater, day).m, hist: W.eventHist,
+        orders: W.events.filter(e => e.kind === 'DEADLINE' && !e.done).length, dangers: live.filter(e => e.kind === 'FORBID' && !e.hist).length }, rnd);
+      if (d) fired.push(fireEvent(d));
+    }
     /* ③ 수명이 다한 것은 내린다 */
-    W.events = W.events.filter(e => e.until > W.months || e.kind === 'DEADLINE');
+    W.events = W.events.filter(e => eventLive(e) || e.kind === 'DEADLINE');
     return fired;
   }
 
@@ -26226,6 +26407,7 @@ window.War = (function () {
                 patrolMul: 1, forbid: [], typhoon: [], torpShare: null, dudDelta: 0 };
     if (!W) return m;
     for (const e of W.events) {
+      if (e.untilDay != null) continue;                 /* 바다에서 이어 온 것은 patrolOptions 의 carry 로 남은 시간만큼만 넘긴다 */
       if (e.until <= W.months && e.kind !== 'DEADLINE') continue;
       const f = e.effect;
       if (f) {
@@ -26238,14 +26420,14 @@ window.War = (function () {
         if (f.dudDelta) m.dudDelta += f.dudDelta;
       }
       if (e.kind === 'FORBID' && e.area) {
-        const z={ x:e.area.x, y:e.area.y, r:e.area.r, name:e.area.name, storm:!!e.storm, title:e.title };
+        const z={ x:e.area.x, y:e.area.y, r:e.area.r, name:e.area.name, storm:!!e.storm, title:e.title, hist:!!e.hist };
         if(e.storm) m.typhoon.push(z); else m.forbid.push(z);
       }
     }
     return m;
   }
 
-  function activeEvents() { return W ? W.events.filter(e => e.until > W.months || e.kind === 'DEADLINE') : []; }
+  function activeEvents() { return W ? W.events.filter(e => eventLive(e) || e.kind === 'DEADLINE') : []; }
   function takeEvent() { const e = W ? W.pendingEvent : null; if (W) W.pendingEvent = null; return e; }
 
   /* ══════════ 전황 ══════════
@@ -26292,12 +26474,16 @@ window.War = (function () {
       routeMemory: routeMemorySnapshot(),
       rivalNews: recentRivalNews(),
       /* 사건이 만드는 것들 — 접근 금지 구역과 각종 보정 */
+      eventHist: JSON.parse(JSON.stringify(W.eventHist || [])),
       forbid: mods.forbid,
       typhoonOrders: mods.typhoon,
       reportMul: mods.reportMul, alertMul: mods.alertMul,
       encounterMul: mods.encounterMul, patrolMul: mods.patrolMul,
       events: activeEvents().map(e => ({ id: e.id, kind: e.kind, title: e.title,
-        task: e.task || null, until: e.until, done: !!e.done })),
+        task: e.task || null, until: e.until, done: !!e.done,
+        left: e.untilDay != null ? +((e.untilDay - W.warDay) * 24).toFixed(1) : null })),
+      carry: W.events.filter(e => e.untilDay != null && eventLive(e) && e.kind !== 'DEADLINE').map(e => ({ id: e.id, type: e.type, kind: e.kind, title: e.title,
+        left: +((e.untilDay - W.warDay) * 24).toFixed(1), effect: e.effect ? JSON.parse(JSON.stringify(e.effect)) : null, area: e.area ? JSON.parse(JSON.stringify(e.area)) : null })),
       /* 스노클은 전황이 어느 만큼 흐른 뒤에야 내려온다 —
          독일 유보트가 스노클을 달기 시작한 것은 전세가 기운 뒤였다(교범 H20). */
       snorkel: snorkelIssued(),
@@ -26650,16 +26836,33 @@ window.War = (function () {
       entry.refitReady = true;
     }
 
+    /* v7.25 — 바다에서 난 전쟁 이벤트를 전역 장부에 올린다. 남은 기간이 있으면 다음 초계까지 이어진다 */
+    for (const e of (report.seaEvents || [])) {
+      const def = EV().freeWarEventsFor(W.theater).find(d => d.id === e.id); if (!def) continue;
+      const w = { id: e.id, kind: def.kind, type: e.type, title: def.title, text: def.text, fact: def.fact || null, game: def.game || null, hist: false,
+        at: +Math.max(0, W.months - Math.max(0, (def.months || 1) - e.left / 720)).toFixed(2), until: +(W.months + e.left / 720).toFixed(2), month: null };
+      w.month = EV().monthLabel(W.theater, w.at);
+      if (def.effect) w.effect = JSON.parse(JSON.stringify(def.effect));
+      if (e.zone) { w.area = { x: e.zone.x, y: e.zone.y, r: e.zone.r, name: e.zone.name }; w.storm = !!def.storm; w.grid = T().gridName(W.theater, e.zone.x, e.zone.y); }
+      if (e.task) { w.task = JSON.parse(JSON.stringify(e.task)); w.reward = e.reward; w.penalty = e.penalty; w.done = false; }
+      /* 남은 기간은 날짜로 센다. 월 축은 초계마다 한 달쯤씩 뛰어서 며칠 남은 것이 한 초계를 통째로 간다 */
+      w.untilDay = +(W.warDay + e.left / 24).toFixed(3);
+      if (def.storm) w.untilDay = W.warDay;                    /* 태풍은 제 길로 지나갔다 — 다음 초계로 넘기지 않는다 */
+      W.events.unshift(w); W.eventLog.unshift(w); if (W.firedEvents.indexOf(w.id) < 0) W.firedEvents.push(w.id);
+    }
+    if (Array.isArray(report.eventHist)) W.eventHist = JSON.parse(JSON.stringify(report.eventHist));
+
     /* 기한 임무 채점 — 달성하면 크게, 놓치면 깎인다 */
     const doneIds = {};
-    for (const t of (report.eventTasks || [])) doneIds[t.id] = !!t.done;
+    const failedIds = {};
+    for (const t of (report.eventTasks || [])) { doneIds[t.id] = !!t.done; failedIds[t.id] = !!t.failed; }
     for (const e of W.events) {
       if (e.kind !== 'DEADLINE' || e.done) continue;
       if (doneIds[e.id]) {
         e.done = true; e.result = '달성';
         gainFame(e.reward);
         entry.eventDone = (entry.eventDone || []).concat(e.title);
-      } else if (W.months >= e.until) {
+      } else if (failedIds[e.id] || !eventLive(e)) {
         e.done = true; e.result = '기한 초과';
         gainFame(-(e.penalty||0));
         entry.eventMissed = (entry.eventMissed || []).concat(e.title);
@@ -26808,6 +27011,7 @@ window.War = (function () {
       /* v6.21.4 이전 전역은 기존 전황 월수에서 실제 날짜를 한 번 근사 복원한다. */
       if (!Number.isFinite(W.warDay)) W.warDay=Math.max(0,W.months*30);
       if (!Array.isArray(W.commendations)) W.commendations=[];
+      if (!Array.isArray(W.eventHist)) W.eventHist=window.EVENTS?(W.eventLog||[]).filter(e=>!e.hist).slice(0,12).reverse().map(e=>({id:e.id,type:EVENTS.typeOf(e),day:+((Number(e.at)||0)*30).toFixed(3)})):[];
       if (!W.nextSupport || typeof W.nextSupport!=='object') W.nextSupport={};
       /* v6.72 이전 전역 — 한 번이라도 돌아온 함장이면 개조 하나를 바로 고를 수 있게 한다 */
       if (!Array.isArray(W.refits)) { W.refits=[]; W.refitPending=(W.captain&&W.captain.patrols>0&&W.captain.alive!==false)?1:0; W.refitOffer=null; }
@@ -32477,6 +32681,7 @@ SJ 레이더에 큰 반사가 여럿.|Several large echoes on the SJ.|SJレー�
 임무 달성 — @ (격자 @).|Task done — @1 (grid @2).|任務達成・@1（格子@2）。
 임무 달성 — @ (@ #척).|Task done — @1 (@2, @3 ships).|任務達成・@1（@2 @3隻）。
 임무 달성 — @|Task done — @1|任務達成・@1
+명령 시한 초과 — @.|Order deadline passed — @1.|命令期限超過・@1。
 @ 포격 — 전과 #톤 상당. 곧바로 잠항한다. 이제 이 해역 전체가 우리를 찾을 것이다.|@1 shelled — worth @2 t. Diving at once. The whole area will be hunting us now.|@1砲撃・戦果@2トン相当。直ちに潜航。この海域全体が我々を捜すだろう。
 @ 포격 — 전과 #톤 상당. 적 경계 #%.|@1 shelled — worth @2 t. Enemy alert @3%.|@1砲撃・戦果@2トン相当。敵警戒@3%。
 항공기! 긴급 잠항 — 늦었다. 선체 @ 손상.|Aircraft! Crash dive — too late. Hull damage @1.|航空機！急速潜航、遅かった。船体@1損傷。
@@ -32811,6 +33016,7 @@ OS (영국 → 지브롤터)|OS (Britain → Gibraltar)|OS（英国→ジブラ�
 부가: @|extra: @1|付加：@1
 기한 임무|Timed task|期限任務
 남은 #h|@1 h left|残り@1h
+남은 #일|@1 days left|残り@1日
 항해 중 — 남은 경유점 #개|Under way — @1 waypoints left|航海中・残り経由点@1個
 대기 — 경유점 #개 찍힘|Waiting — @1 waypoints set|待機・経由点@1個
 대기 — 항로 없음|Waiting — no route|待機・航路なし
@@ -41077,9 +41283,8 @@ window.EPSpeech = (function(){
   function showPendingEvent() {
     const e = War.takeEvent && War.takeEvent();
     if (!e) return;
-    const kindKo = { NOTICE: '통보', FORBID: '접근 금지', DEADLINE: '기한 명령', BOON: '지원' };
     $('evTitle').textContent = e.title;
-    $('evMonth').textContent = e.month + ' · ' + (kindKo[e.kind] || '통보') +
+    $('evMonth').textContent = e.month + ' · ' + EVENTS.typeName(EVENTS.typeOf(e), Lang.get()) +
       (e.hist ? ' · 실제로 있었던 일' : '');
     let h = '<div style="line-height:1.75;color:var(--ink)">' + md(e.text) + '</div>';
     if (e.kind === 'FORBID' && e.area) {
@@ -41472,7 +41677,7 @@ window.EPSpeech = (function(){
                         : t.kind === 'GRID' ? '격자 ' + t.grid + ' 대기'
                         : t.route + ' ' + t.need + '척') +
                   ' <span style="color:var(--dim)">(남은 기한 ' +
-                  Math.max(0, e.until - w.months).toFixed(1) + '개월)</span>';
+                  Math.max(0, e.untilDay != null ? (e.untilDay - w.warDay) / 30 : e.until - w.months).toFixed(1) + '개월)</span>';
         }
         return line;
       }).join('<br>');
@@ -42850,7 +43055,7 @@ window.EPSpeech = (function(){
         (C.sideObjective ? ' · 부가: ' + String(C.sideObjective.title||'').replace(/^부가목표 · /,'') : '') +
         ' · ' + (Math.floor(C.hours / 24) + 1) + '/' + Math.round(C.patrolHours / 24) + '일')), null],
       ...((C.eventTasks || []).length ? [['기한 임무', (C.eventTasks || []).map(t => { const k = t.task || {};
-          return (t.done ? '✓ ' : '') + t.title + (t.done ? ' 완료' : k.kind === 'GRID' ? ' [' + Math.min(k.hours, +(t.progress || 0).toFixed(1)) + '/' + k.hours + 'h]' : k.kind === 'INTERCEPT' ? ' [' + (t.progress || 0) + '/' + k.need + '척]' : ''); }).join(' · '), null]] : []),
+          return (t.done ? '✓ ' : '') + t.title + (t.done ? ' 완료' : t.failed ? ' 기한 초과' : k.kind === 'GRID' ? ' [' + Math.min(k.hours, +(t.progress || 0).toFixed(1)) + '/' + k.hours + 'h]' : k.kind === 'INTERCEPT' ? ' [' + (t.progress || 0) + '/' + k.need + '척]' : ''); }).join(' · '), null]] : []),
       ...(((C.radio && C.radio.list) || []).some(o => !o.done && !o.failed) ? [['통신사', ((C.radio && C.radio.list) || []).filter(o => !o.done && !o.failed)
           .map(o => o.title + (o.kind === 'LINE' ? ' [' + Math.min(o.hours, +(o.progress || 0).toFixed(1)) + '/' + o.hours + 'h]' : '') + ' · 남은 ' + Math.max(0, Math.round(o.deadline - C.hours)) + 'h').join(' / '), null]] : []),
       ['항해사', exp('nav') + (C.navMode === 'ROUTE'
@@ -42996,6 +43201,9 @@ window.EPSpeech = (function(){
     { const wd=(Number.isFinite(C.warDayStart)?C.warDayStart:Math.max(0,(Number(C.warMonths)||0)*30))+(Number(C.hours)||0)/24;
       $('wDay').textContent=(window.EVENTS&&window.EVENTS.isoDateAtDay)?window.EVENTS.isoDateAtDay(C.theater,wd):((Math.floor(C.hours/24)+1)+'일차');
       const ds=$('wDaySub'); if(ds) ds.textContent='초계 '+(Math.floor(C.hours/24)+1)+'일차'; }
+    /* 멈춰 있을 때는 다시 흐를 때의 빠르기 — 갈 길이 있으면 항해, 없으면 대기 */
+    $('wRate').textContent = rateText(C.route.length ? SAIL_BEAT : WAIT_BEAT);
+    $('wRateSub').textContent = LL('시간 흐름', 'Time rate', '時間の流れ');
     $('wGrid').textContent = TH.gridName(C.theater, C.x, C.y);
     /* ── 발밑의 바다 ──
        한 전구가 1,500해리다. 대륙붕 위인지 심해평원 위인지가 곧 이 자리에서
@@ -43115,7 +43323,7 @@ window.EPSpeech = (function(){
       const d = Math.floor(l.h / 24) + 1, hh = Math.floor(l.h % 24);
       return '<div class="wl ' + (l.kind || '') + '"><span>' + d + '일 ' +
         String(hh).padStart(2, '0') + '시</span>' +
-        (WHO[l.who] ? '<i>' + WHO[l.who] + '</i>' : '') + '<b>' + (l.variants && l.variants[lang] ? l.variants[lang] : l.text) + '</b></div>';
+        (WHO[l.who] ? '<i>' + WHO[l.who] + '</i>' : '') + (l.etype ? '<i class="et">' + EVENTS.typeName(l.etype, lang) + '</i>' : '') + '<b>' + (l.variants && l.variants[lang] ? l.variants[lang] : l.text) + '</b></div>';
     }).join('');
   }
 
@@ -43125,6 +43333,14 @@ window.EPSpeech = (function(){
   }
 
   /* ── 시간 흘리기 ── */
+  /* v7.24.0 — 한 박자에 흐르는 시간(h)과 박자 간격(ms). 화면의 「1초 = 2시간」도 이 값으로 계산하니 둘이 어긋나지 않는다 */
+  const SAIL_BEAT = { h: 0.125, ms: 62.5 }, WAIT_BEAT = { h: 0.25, ms: 55 };
+  /* LAST DATUM 과 같은 표기와 반올림: 10분 미만 1분 · 1시간 미만 5분 · 10시간 미만 10분 · 그 위는 1시간 단위 */
+  function rateText(bt) {
+    const m = bt.h * 60 * 1000 / bt.ms, st = m < 10 ? 1 : m < 60 ? 5 : m < 600 ? 10 : 60, q = Math.max(1, Math.round(m / st) * st);
+    const h = Math.floor(q / 60), n = q % 60, j = (a, b, sp) => (h ? h + a : '') + (h && n ? sp : '') + (n ? n + b : '');
+    return LL('1초 = ' + j('시간', '분', ' '), '1 s = ' + j(' h', ' min', ' '), '1秒 = ' + j('時間', '分', ''));
+  }
   function startVoyageTimer() {
     const C = Campaign.state(); if (!C || worldTimer) return;
     const go = Campaign.startVoyage();
@@ -43135,7 +43351,7 @@ window.EPSpeech = (function(){
     worldTimer = setInterval(() => {
       /* v6.43.2 — 같은 속도(실제 1초에 2시간)를 네 번의 큰 걸음 대신 열여섯 번의 작은 걸음으로: 배가 뚝뚝 뛰지 않고 미끄러진다.
          무거운 일(함내 판 다시 쓰기·바다 활동 갱신)은 네 걸음에 한 번, 저장은 3초에 한 번(멈출 때는 바로). */
-      const r = Campaign.advance(0.125);            /* 한 박자에 7.5분 · 0.0625초 */
+      const r = Campaign.advance(SAIL_BEAT.h);      /* 한 박자에 7.5분 · 0.0625초 */
       beat++;
       if (beat % 4 === 0) advanceSeaActivityUIV6252();
       camFollow();
@@ -43150,7 +43366,7 @@ window.EPSpeech = (function(){
       if (c2 && c2.navMode !== 'ROUTE' && !c2.pendingEncounter) stopVoyageTimer();
       if (!worldTimer || r.events.length || Date.now() - lastSave > 3000) { Campaign.save(); lastSave = Date.now(); }
       if(Date.now()-autoSaveLastV625>30000) autoSaveV625('항해 중');
-    }, 62.5);
+    }, SAIL_BEAT.ms);
     renderWorldPanel();
   }
   function stopVoyageTimer() {
@@ -43248,6 +43464,9 @@ window.EPSpeech = (function(){
     } else if (e.kind === 'SPECIAL_DONE' || e.kind === 'EVENT_DONE') {
       if(window.Snd&&Snd.event) Snd.event('taskdone',{});
       worldTip('임무 달성 — '+((e.task&&e.task.title)||(e.order&&e.order.title)||'특수 임무'));
+    } else if (e.kind === 'EVENT_MISSED') {
+      if(window.Snd&&Snd.event) Snd.event('uireject',{});
+      worldTip(LL('명령 시한 초과 — ','Deadline passed — ','期限超過 — ') + L(e.task.title));
     } else if (e.kind === 'ARRIVED') {
       if(window.Snd&&Snd.event){ Snd.event('arrival',{}); setTimeout(()=>Snd.event('portbell',{}),520); }
       { const ch = Campaign.chase && Campaign.chase();      /* 만날 자리에 닿았다 — 손작도라면 언제 올지는 말하지 않는다 */
@@ -43396,7 +43615,14 @@ window.EPSpeech = (function(){
   function showSeaEvent(ev) {
     $('seaTitle').textContent = ev.ko;
     let h = '<div style="line-height:1.75;color:var(--ink)">' + md(ev.text) + '</div>';
-    if (ev.zone) h += '<div style="margin-top:9px;color:var(--red)">이 부근이 한동안 막힙니다.</div>';
+    $('seaType').textContent = EVENTS.typeName(EVENTS.typeOf(ev), Lang.get());
+    if (ev.zone && !ev.kind) h += '<div style="margin-top:9px;color:var(--red)">이 부근이 한동안 막힙니다.</div>';
+    else if (ev.zone && !ev.storm) h += '<div style="margin-top:9px;color:var(--red)">' + LL('금지 구역', 'Closed area', '立入禁止区域') + ' — <b>' + L(ev.zone.name) + '</b> (' +
+      TH.gridName(Campaign.state().theater, ev.zone.x, ev.zone.y) + ' · ' + Math.round(ev.zone.r * TH.THEATERS[Campaign.state().theater].grid.nmPerCell) + LL('해리', ' NM', '海里') + ')</div>';
+    if (ev.task) { const t = ev.task;
+      h += '<div style="margin-top:9px;color:var(--amber)"><b>' + (t.kind === 'GRID' ? LL('격자 ' + t.grid + ' 에서 ' + t.hours + '시간 대기', 'Hold in grid ' + t.grid + ' for ' + t.hours + ' h', '格子 ' + t.grid + ' で' + t.hours + '時間待機')
+        : LL(t.route + ' 에서 ' + t.need + '척 격침', 'Sink ' + t.need + ' ships on ' + L(t.route), L(t.route) + 'で' + t.need + '隻撃沈')) + '</b><br>' +
+        LL('기한 ' + Math.round((ev.until - ev.at) / 24) + '일 · 달성 명성 +' + ev.reward + ' · 미달 −' + ev.penalty, 'Within ' + Math.round((ev.until - ev.at) / 24) + ' days · fame +' + ev.reward + ' · missed −' + ev.penalty, '期限' + Math.round((ev.until - ev.at) / 24) + '日 · 達成 名声 +' + ev.reward + ' · 未達 −' + ev.penalty) + '</div>'; }
     if (ev.rendezvous) h += '<div style="margin-top:9px;color:var(--sky)">접선점 — <b>' +
       ev.rendezvous.grid + '</b>. 부상한 채로 가야 합니다.</div>';
     if (ev.game) h += '<div style="margin-top:9px;color:var(--dim);line-height:1.7">' +
@@ -43472,7 +43698,7 @@ window.EPSpeech = (function(){
     let beat = 0, lastSave = Date.now();
     worldTimer = setInterval(() => {
       /* v6.43.2 — 대기도 작은 걸음으로(같은 흐름 — 실제 1초에 약 4.5시간), 무거운 일은 덜 자주 */
-      const r = Campaign.advance(0.25);
+      const r = Campaign.advance(WAIT_BEAT.h);
       beat++;
       if (beat % 2 === 0) advanceSeaActivityUIV6252();
       renderWorld();
@@ -43480,7 +43706,7 @@ window.EPSpeech = (function(){
       for (const e of r.events) handleWorldEvent(e);
       if (r.stopped) stopVoyageTimer();
       if (!worldTimer || r.events.length || Date.now() - lastSave > 3000) { Campaign.save(); lastSave = Date.now(); }
-    }, 55);
+    }, WAIT_BEAT.ms);
     renderWorldPanel();
   }
   $('wWait').addEventListener('click', () => {
@@ -57343,7 +57569,7 @@ window.EP_I18N_V659 = {"en": {"달이 구름 뒤로 들어갔습니다. 이제 �
   function moraleUI(C) { const m = get(C); $('epDcML').textContent = T('사기', 'Morale', '士気'); $('epDcMB').style.width = Math.round(m * 100) + '%'; $('epDcMB').style.background = color(m); $('epDcMV').textContent = word(m); }
   function open(C, ev) {
     build(); cur = { C, ev, done: false }; window.EP_PAUSE_V662 = true;
-    $('epDcW').textContent = tx(ev.who); $('epDcT').textContent = tx(ev.t); $('epDcD').textContent = tx(ev.d);
+    $('epDcW').textContent = tx(ev.who) + ' · ' + EVENTS.typeName('CREW', window.Lang && Lang.get ? Lang.get() : 'ko'); $('epDcT').textContent = tx(ev.t); $('epDcD').textContent = tx(ev.d);
     $('epDcO').classList.remove('on');
     $('epDcC').innerHTML = ev.c.map((c, i) => '<button class="mini" data-c="' + i + '">' + tx(c[0]) + (tx(c[1]) ? '<small>' + tx(c[1]) + '</small>' : '') + '</button>').join('');
     moraleUI(C); $('epDec').classList.add('on');
@@ -57359,11 +57585,11 @@ window.EP_I18N_V659 = {"en": {"달이 구름 뒤로 들어갔습니다. 이제 �
     $('epDcO').classList.add('on');
     $('epDcC').innerHTML = '<button class="mini go" data-c="0">' + T('확인', 'OK', '了解') + '</button>';
     moraleUI(s.C);
-    try { const t = tx(s.ev.t) + ' — ' + tx(c[0]) + '. ' + tx(out); s.C.log.unshift({ h: s.C.hours, text: s.ev.t[0] + ' — ' + c[0][0] + '. ' + out[0], variants: { ko: s.ev.t[0] + ' — ' + c[0][0] + '. ' + out[0], en: s.ev.t[1] + ' — ' + c[0][1] + '. ' + out[1], ja: s.ev.t[2] + ' — ' + c[0][2] + '。' + out[2] }, who: 'exec', kind: 'report' }); void t; } catch (e) {}
+    try { const t = tx(s.ev.t) + ' — ' + tx(c[0]) + '. ' + tx(out); s.C.log.unshift({ h: s.C.hours, text: s.ev.t[0] + ' — ' + c[0][0] + '. ' + out[0], variants: { ko: s.ev.t[0] + ' — ' + c[0][0] + '. ' + out[0], en: s.ev.t[1] + ' — ' + c[0][1] + '. ' + out[1], ja: s.ev.t[2] + ' — ' + c[0][2] + '。' + out[2] }, who: 'exec', kind: 'report', etype: 'CREW' }); void t; } catch (e) {}
   }
   function pickEvent(C) {
     const seen = C.decSeenV663 = C.decSeenV663 || [];
-    const pool = EV.filter(e => (!e.n || e.n === nat(C)) && !seen.includes(e.id) && (() => { try { return !e.when || e.when(C); } catch (x) { return false; } })());
+    const pool = EV.filter(e => (!e.n || e.n === nat(C)) && !seen.includes(e.id) && !(Campaign.crewEventBlocked && Campaign.crewEventBlocked(e.id)) && (() => { try { return !e.when || e.when(C); } catch (x) { return false; } })());
     if (!pool.length) return null;
     let sum = pool.reduce((a, e) => a + e.w, 0), r = R() * sum; for (const e of pool) { r -= e.w; if (r <= 0) { seen.push(e.id); return e; } }
     seen.push(pool[0].id); return pool[0];
@@ -57386,7 +57612,7 @@ window.EP_I18N_V659 = {"en": {"달이 구름 뒤로 들어갔습니다. 이제 �
         const quiet = !C.pendingEncounter && !C.pendingChoice && (C.alert || 0) < 0.5 && !document.querySelector('.ov.on, #epMorse.on, #epNav.on, #epLb.on, #epDec.on');
         if (C.hours >= C.nextDecV663 && quiet) {
           C.nextDecV663 = C.hours + 100 + R() * 60;
-          const ev = pickEvent(C); if (ev) setTimeout(() => open(C, ev), 50);
+          const ev = pickEvent(C); if (ev) { try { Campaign.noteCrewEvent(ev.id); } catch (x) {} setTimeout(() => open(C, ev), 50); }
         }
       } catch (e) {}
       return r;
@@ -62692,10 +62918,12 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
   const nowH = C => C && C.status !== 'ENDED' && C.warDayStart != null ? C.warDayStart * 24 + C.hours : ((war() && war().warDay) || 0) * 24;
   const theaterOf = C => (C && C.theater) || (war() && war().theater);
 
+  /* v7.25 — 역사 선단의 번호는 만들어 내는 선단에 붙이지 않는다(세 게임 공통) */
+  const REAL = new Set(['HX 229', 'SC 122', 'ONS 5', 'SC 130', 'ONS 18', 'ON 202', 'SC 143', 'ONS 20']);
   function newName(B, id, route, kt, t) {
     const q = (NAMES[id] || []).find(z => z[0].test(route || '')) || (NAMES[id] || [])[0]; if (!q) return 'C 1';
     const slow = q[4] && kt <= 7.5, p = slow ? q[4] : q[1], from = slow ? q[5] : q[2], gap = slow ? q[6] : q[3];
-    const n = Math.max(B.seq[p] || 0, from + B.salt + Math.floor(t / 24 / gap)); B.seq[p] = n + 1; return p + ' ' + n;
+    let n = Math.max(B.seq[p] || 0, from + B.salt + Math.floor(t / 24 / gap)); while (REAL.has(p + ' ' + n)) n++; B.seq[p] = n + 1; return p + ' ' + n;
   }
   function routeOf(id, name, rt) {
     const L = TH().THEATERS[id].routes; if (rt) { const r = L.find(z => z.name === rt); if (r) return { r: r, d: 1 }; }
