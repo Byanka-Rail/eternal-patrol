@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.22.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.22.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.23.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.23.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -14023,7 +14023,7 @@ window.UBOAT = (function () {
       _belowThermo: belowThermo(boat.depth, thermo),
       theater: theaterId, theaterId: theaterId,
       escalation: opts.escalation != null ? opts.escalation : 0.5,
-      era: opts.era || null,
+      era: opts.era || null, airHoming: opts.airHoming == null ? null : !!opts.airHoming, fido: null, buoys: [],
       specialMission: opts.specialMission || null,
       /* 빠른전투·초계 조우의 종류. 종료 판정은 이것으로 '회피/식별 임무'를
          일반 호송전의 빈 판과 구분한다. */
@@ -14775,6 +14775,7 @@ window.UBOAT = (function () {
     if (G.faults && G.faults.planes && (G.faults.planes.dir < 0 ? b.depth < 25 : b.depth > safeDepthNow(b) - 20))
       return { cap: 4, reason: '수평타 고착' };
     if (b.battery <= 0.06) return { cap: 4, reason: '전지 고갈 직전' };
+    if (G.fido && !G.fido.dead && G.fido.sense && G.time - G.fido.sense.t < 8) return { cap: G.fido.sense.level > 2 ? 1 : 4, reason: '작은 스크루가 가깝다' };
     /* 폭뢰는 「가라앉는 중」이 아니라 **가까이서 터질 참일 때만** 시간을 붙든다 */
     for (const ch of G.charges) {
       const dz = Math.abs(ch.z - b.depth);
@@ -14955,7 +14956,7 @@ window.UBOAT = (function () {
     }
     /* 폭뢰·헤지호그가 물속에 있다 */
     /* v6.91.0 — 쫓기는 시간이 길다(쏜 뒤 평균 39분). 위험한 순간은 엔진이 따로 ×1 로 세우므로 여기서는 넉넉히 */
-    if (G.charges.length) return 4;
+    if (G.charges.length || (G.fido && !G.fido.dead)) return 4;
     const tgt = m.targetContactId ? G.contacts.find(c => c.id === m.targetContactId) : null;
     const r = tgt && tgt.rangeEstimate != null ? tgt.rangeEstimate : null;
     const held = G.escorts.some(e => !e.sunk && e.alertState === 'CONTACT');
@@ -16417,7 +16418,7 @@ window.UBOAT = (function () {
     /* 비행기만 온다면 깊이 숨는 것으로 끝난다 — 40m 아래 3분, 또는 멀리 벌렸거나 비행기가 돌아갔으면 */
     if (L.air && !L.ship && !L.cleared) {
       L.deepFor = b.depth > 32 ? (L.deepFor || 0) + dt : 0;
-      if ((L.airCame && (L.deepFor > 180 || (G.air && G.air.gone))) || (!m.alive && dist(b.x, b.y, L.x, L.y) >= loneFar() && !(G.air && G.air.mode === 'ATTACK'))) {
+      if ((L.airCame && ((L.deepFor > 180 && !(G.air && G.air.hom && (G.air.mode === 'ATTACK' || G.air.mode === 'HOMING'))) || (G.air && G.air.gone)) && !(G.fido && !G.fido.dead)) || (!m.alive && dist(b.x, b.y, L.x, L.y) >= loneFar() && !(G.air && G.air.mode === 'ATTACK'))) {
         L.cleared = true; if (!m.alive) report('P1', 'exec', '초계기는 빈 바다를 훑고 있다 — 우리를 놓쳤다.');
       }
     }
@@ -19956,7 +19957,9 @@ window.UBOAT = (function () {
     if (us && era !== 'EARLY') rwr = 'SD';
     if (jp) { if (era === 'EARLY') radar = 'NONE'; mad = era === 'LATE'; }
     const rwrKo = { METOX: 'Metox', NAXOS: 'Naxos', SD: 'SD 대공 레이더', NONE: '' }[rwr];
-    return { label, radar, rwr, rwrKo, mad, de };
+    /* 상대가 연합군일 때만. 날짜를 모르는 판(빠른 전투)은 말기, 또는 센티미터파 레이더가 이미 나온 중기(1943 봄 뒤) */
+    const hom = !us && (de || jp) && (G.airHoming != null ? G.airHoming : era === 'LATE' || (era === 'MID' && radar === 'CM'));
+    return { label, radar, rwr, rwrKo, mad, de, hom };
   }
   function spawnAircraft() {
     const P = airProfile();
@@ -20003,12 +20006,17 @@ window.UBOAT = (function () {
   function updateAircraft(dt) {
     const A = G.air; if (!A || A.gone) return;
     const b = G.boat;
-    if (G.time > A.leaveAt && A.mode !== 'ATTACK') A.mode = 'LEAVE';
+    if (G.time > A.leaveAt && A.mode !== 'ATTACK' && A.mode !== 'HOMING') A.mode = 'LEAVE';
     let tx, ty;
     if (A.mode === 'LEAVE') {
       tx = A.x + Math.sin(d2r(A.hd)) * 5000; ty = A.y + Math.cos(d2r(A.hd)) * 5000;
       if (dist(A.x, A.y, b.x, b.y) > 25000) { A.gone = true; return; }
-    } else if (A.mode === 'ATTACK') { tx = b.x; ty = b.y; }
+    } else if (A.mode === 'ATTACK') {
+      /* v7.23.0 — 물속으로 사라진 뒤에는 사라진 그 자리로 간다 */
+      if (A.hom && A.dat && b.depth > 12) { tx = A.dat.x; ty = A.dat.y; } else { tx = b.x; ty = b.y; }
+    } else if (A.mode === 'HOMING') { tx = A.dat.x; ty = A.dat.y; }
+    else if (A.mode === 'BUOY') { const q = A.plan[0]; tx = q.x; ty = q.y; }
+    else if (A.mode === 'LISTEN') { const a2 = G.time * 0.022; tx = A.dat.x + Math.cos(a2) * 2400; ty = A.dat.y + Math.sin(a2) * 2400; }
     else if (A.mode === 'MARK') {
       const a2 = G.time * 0.05; tx = A.mx + Math.cos(a2) * 700; ty = A.my + Math.sin(a2) * 700;
       if (G.time > A.markUntil) A.mode = 'PATROL';
@@ -20075,7 +20083,7 @@ window.UBOAT = (function () {
     if (surf && r < eyes) { A.seenUntil = G.time + 30; A.seenX = A.x; A.seenY = A.y; }
 
     /* ── 초계기가 우리를 찾는가 ── */
-    if (A.mode === 'PATROL' || A.mode === 'TRANSIT' || A.mode === 'MARK') {
+    if (A.mode === 'PATROL' || A.mode === 'TRANSIT' || A.mode === 'MARK' || A.mode === 'BUOY' || A.mode === 'LISTEN') {
       let found = false;
       if (surf) {
         const radR = A.radar === 'CM' ? 15000 : A.radar === 'METRIC' ? 10000 : 0;
@@ -20093,7 +20101,8 @@ window.UBOAT = (function () {
       /* 자기탐지 — 바로 밑, 얕은 물. 경고는 없다 */
       if (!surf && A.mad && b.depth < 110 && G.time > A.madCool && r < 320 && rnd() < 0.55 * step) {
         A.madCool = G.time + 150;
-        A.mode = 'MARK'; A.mx = b.x; A.my = b.y; A.markUntil = G.time + 300;
+        if (A.hom) airBuoys(A, b.x, b.y);
+        else A.mode = 'MARK'; A.mx = b.x; A.my = b.y; A.markUntil = G.time + 300;
         for (const e of G.escorts) if (!e.sunk) {
           addClue(e, b.x, b.y, 'SIGHT', 0.85, null);
           e.searchAnchor = { x: b.x, y: b.y, heading: norm360(bearing(e.x, e.y, b.x, b.y)), t: G.time };
@@ -20103,7 +20112,9 @@ window.UBOAT = (function () {
       }
     }
     /* ── 공격 ── */
-    if (A.mode === 'ATTACK') {
+    if (A.hom && A.mode === 'ATTACK' && (surf || b.depth <= 12)) A.dat = { x: b.x, y: b.y, t: G.time };
+    if (A.hom) airHoming(A, step);
+    if (A.mode === 'ATTACK' && !(A.hom && A.dat && b.depth > 12)) {
       if (r < 90) {
         if (b.depth < 22 && A.drops < 2) {
           A.drops++;
@@ -20119,12 +20130,105 @@ window.UBOAT = (function () {
         }
         /* 지나간 뒤에는 그 자리를 표시하고 수상함을 부른다. 다시 내리꽂으려면 크게 돌아와야 한다(최소 1분) */
         A.mode = 'MARK'; A.mx = b.x; A.my = b.y; A.markUntil = G.time + 300; A.reattackAt = G.time + 60;
+        if (A.hom) airBuoys(A, b.x, b.y);
         for (const e of G.escorts) if (!e.sunk) addClue(e, b.x, b.y, 'SIGHT', 0.85, b.heading);
       } else if (!surf && b.depth > 30 && r < 1500) {
         /* 이미 깊이 들어갔다 — 마지막으로 본 자리에 표시만 한다 */
         A.mode = 'MARK'; A.mx = b.x + gauss(150); A.my = b.y + gauss(150); A.markUntil = G.time + 240;
       }
     }
+  }
+
+  /* ══════════ v7.23.0 소노부이와 FIDO ══════════
+     1943년 봄까지는 깊이만 들어가면 항공기가 끝이었다. 그 뒤로는 사라진 자리에 이것들이 떨어진다.
+       · FIDO(Mk 24)  스크루 소리를 따라오는 어뢰. 12노트로 10분. 잠항한 지 2분 반이 안 된 자리에 곧장 떨어뜨리거나,
+                      소노부이가 소리를 잡은 자리에 떨어뜨린다. 한 판에 한 발. 물 위의 배(8m 위)는 쫓지 않는다.
+       · 소노부이     사라진 자리 둘레에 다섯. 우리 소음을 듣는다. 수온약층 아래면 잘 못 듣는다. 이어서 25초를 들어야 자리를 안다.
+     둘 다 boatNoise 하나로 갈린다 — 속력을 줄이고 조용하면 못 듣고, 달리면 듣는다.
+     우리에게는 청음기로 듣는 것만 알린다: 물에 떨어지는 소리, 작고 빠른 스크루와 그 방위. 숫자는 게임 값이다. */
+  const FIDO_SPD = 12 * KNOT, FIDO_RUN = 600, FIDO_EAR = 900, FIDO_MIN = 0.12, BUOY_EAR = 2200, BUOY_MIN = 0.075;
+  function airSplash(x, y, heavy) {
+    const b = G.boat; if (isSurfaced(b)) G.splashes.push({ x: x, y: y, t: G.time, from: 'AIR' });      /* 물속에서는 자리를 모른다 */
+    const r = dist(b.x, b.y, x, y); if (isSurfaced(b) || r > 4500 * (0.4 + listenGain(b) * 0.6)) return;
+    if (!heavy && G.time - (G._splashSaid || -99) < 100) return;
+    if (!heavy) G._splashSaid = G.time;
+    const q = String(Math.round(norm360(bearing(b.x, b.y, x, y) + gauss(6)))).padStart(3, '0');
+    report(heavy ? 'P0' : 'P1', 'hydro', heavy ? '무거운 것이 물에 떨어졌다 — 방위 ' + q + '.' : '가벼운 것이 물에 떨어졌다 — 방위 ' + q + '.');
+    emit('airsplash', { heavy: !!heavy, near: clamp(1 - r / 4500, 0, 1), pan: Math.sin(d2r(angleDiff(b.heading, bearing(b.x, b.y, x, y)))) * 0.85 });
+  }
+  function airBuoys(A, x, y) {
+    A.dat = { x: x, y: y, t: G.time };
+    if (A.laid) { A.mode = 'LISTEN'; return; }
+    A.laid = true; A.mode = 'BUOY'; const a0 = d2r(A.hd);
+    A.plan = [{ x: x, y: y }].concat([0, 1, 2, 3].map(k => ({ x: x + Math.sin(a0 + k * Math.PI / 2) * 1500, y: y + Math.cos(a0 + k * Math.PI / 2) * 1500 })));
+  }
+  function airFido(A) {
+    const b = G.boat, x = A.x + gauss(60), y = A.y + gauss(60);
+    G.fido = { x: x, y: y, z: 12, hd: rnd() * 360, t0: G.time, end: G.time + FIDO_RUN, lock: false, held: 0, heardAt: null, sense: null, dud: rnd() < 0.15, floor: Math.min(40, Math.max(15, (G.seabed || 4000) - 12)) };
+    A.fidoUsed = true; A.leaveAt = Math.max(A.leaveAt, G.time + 240);
+    airSplash(x, y, true); eventBrake({ mode: 'BRAKE', cap: 1, eventId: 'fido:' + Math.round(G.time), reason: '항공기가 무언가를 떨어뜨렸습니다' });
+    replayEvent('FIDO', x, y, A.label + ' 유도어뢰 투하');
+  }
+  function airHoming(A, step) {
+    const b = G.boat;
+    if (A.mode === 'ATTACK' && A.dat && b.depth > 12 && dist(A.x, A.y, A.dat.x, A.dat.y) < 140) {
+      if (!A.fidoUsed && G.time - A.dat.t < 150) airFido(A);
+      airBuoys(A, A.dat.x, A.dat.y); A.reattackAt = G.time + 60;
+    } else if (A.mode === 'HOMING' && dist(A.x, A.y, A.dat.x, A.dat.y) < 140) {
+      if (!A.fidoUsed) airFido(A); A.mode = 'LISTEN';
+    } else if (A.mode === 'BUOY' && dist(A.x, A.y, A.plan[0].x, A.plan[0].y) < 160) {
+      const q = A.plan.shift(), bx = q.x + gauss(60), by = q.y + gauss(60);
+      if (!G.land || waterDepthAt(bx, by) > 5) { G.buoys.push({ x: bx, y: by, t: G.time, on: 0 }); airSplash(bx, by, false); }
+      if (!A.plan.length) { A.mode = 'LISTEN'; replayEvent('BUOY', A.dat.x, A.dat.y, A.label + ' 소노부이 ' + G.buoys.length + '개'); }
+    }
+    if (!G.buoys.length || isSurfaced(b)) return;
+    const n = boatNoise(b) * (belowThermo(b.depth, G.thermo) ? 0.55 : 1) * (1 - clamp(G.weather.sea || 0, 0, 9) / 18); let best = null, bs = 0;
+    for (const u of G.buoys) {
+      const d = dist(u.x, u.y, b.x, b.y), v = d < BUOY_EAR && !landBlocks(u.x, u.y, b.x, b.y) ? n * (1 - d / BUOY_EAR) : 0;
+      u.on = v > BUOY_MIN ? u.on + step : Math.max(0, u.on - step * 0.5); if (u.on > 25 && v > bs) { bs = v; best = u; }
+    }
+    if (!best || A.mode === 'LEAVE' || A.mode === 'ATTACK' || A.mode === 'HOMING' || G.time < (A.earAt || 0)) return;
+    A.earAt = G.time + 60;
+    const at = { x: b.x + gauss(220), y: b.y + gauss(220), t: G.time };
+    replayEvent('BUOYEAR', b.x, b.y, '소노부이가 스크루 소리를 잡았다');
+    for (const e of G.escorts) if (!e.sunk) addClue(e, at.x, at.y, 'SHARED', 0.6, null);
+    if (!A.fidoUsed) { A.dat = at; A.mode = 'HOMING'; }
+  }
+  function updateFido(dt) {
+    const F = G.fido, b = G.boat; if (!F || F.dead) return;
+    const r = dist(F.x, F.y, b.x, b.y), n = boatNoise(b), deep = b.depth > 8;
+    const v = deep && r < FIDO_EAR && !landBlocks(F.x, F.y, b.x, b.y) ? n * (1 - r / FIDO_EAR) : 0, was = F.lock;
+    if (v > FIDO_MIN) { F.lock = true; F.held = 0; } else if (F.lock) { F.held += dt; if (F.held > 4) F.lock = false; }
+    if (F.lock && F.held === 0) {
+      const w = bearing(F.x, F.y, b.x, b.y); F.hd = norm360(F.hd + clamp(angleDiff(F.hd, w), -9 * dt, 9 * dt)); F.z += clamp(b.depth - F.z, -3 * dt, 3 * dt);
+    } else if (!F.lock) { F.hd = norm360(F.hd + 4.5 * dt); F.z += clamp(F.floor - F.z, -2 * dt, 2 * dt); }
+    F.x += Math.sin(d2r(F.hd)) * FIDO_SPD * dt; F.y += Math.cos(d2r(F.hd)) * FIDO_SPD * dt;
+    const d3 = distToHullSurface(F.x, F.y, F.z, b);
+    if (deep && F.lock && d3 < 5) {
+      F.dead = true;
+      if (F.dud) { report('P0', 'dc', '무언가가 함미를 때렸다 — 터지지 않았다.'); replayEvent('FIDOEND', b.x, b.y, '유도어뢰 불발'); return; }
+      G.booms.push({ x: F.x, y: F.y, t: G.time, depth: F.z, big: true }); G.stats.fidoHit = 1;
+      b.hp = Math.max(0, b.hp - 62); b.damage.engine = clamp(b.damage.engine + 0.45, 0, 1); b.damage.depthCtrl = clamp(b.damage.depthCtrl + 0.30, 0, 1);
+      report('P0', 'dc', '함미에 명중 — 유도어뢰다! 기관실 침수.'); emit('shock', { hard: true, pan: 0 });
+      replayEvent('FIDOHIT', b.x, b.y, '유도어뢰 명중'); eventBrake({ mode: 'HARD', reason: '유도어뢰 명중', eventId: 'fidoHit' });
+      if (b.hp <= 0 && !G.outcome) finish('LOSE', '항공기의 유도어뢰에 격침되었다.');
+      return;
+    }
+    /* 청음 — 떨어지고 몇 초 뒤 스크루가 돈다 */
+    const ear = !isSurfaced(b) && G.time - F.t0 > 5 && r < 3200 * (0.4 + listenGain(b) * 0.6);
+    if (ear && (!F.sense || G.time - F.sense.t >= 3)) {
+      F.sense = { brg: norm360(bearing(b.x, b.y, F.x, F.y) + gauss(4)), level: r < 500 ? 3 : r < 1200 ? 2 : 1, t: G.time };
+      const q = String(Math.round(F.sense.brg)).padStart(3, '0');
+      if (F.heardAt == null) { F.heardAt = G.time; report('P0', 'hydro', '작고 빠른 스크루 — 방위 ' + q + '. 배가 아니다.'); }
+      else if (F.lock && !F.saidLock) { F.saidLock = true; report('P0', 'hydro', '스크루가 이쪽으로 돈다 — 방위 ' + q + '!'); }
+      else if (!F.lock && F.saidLock) { F.saidLock = false; report('P1', 'hydro', '스크루가 빗나간다 — 방위 ' + q + '.'); }
+    }
+    /* 자동임무는 들은 뒤 몇 초 만에 기관을 줄인다 */
+    if (F.heardAt != null && G.time - F.heardAt > 6 && G.autoMission && G.autoMission.enabled && deep && r < 1800 && G.time - (F.hush || -9) >= 4) {
+      F.hush = G.time; if (!G.emergency || G.emergency.kind === 'FIDO' || b.depth > 40) G.emergency = { kind: 'FIDO', until: G.time + 6 };
+      issueSilentOrder(true, 'EMERGENCY'); issueSpeedOrder(1.0, 'EMERGENCY', 'SLOW');
+    }
+    if (G.time > F.end) { F.dead = true; if (F.heardAt != null && !isSurfaced(b)) report('P1', 'hydro', '작은 스크루가 멎었다.'); replayEvent('FIDOEND', F.x, F.y, '유도어뢰 전지 소진'); }
   }
 
   function updateEscorts(dt) {
@@ -20458,7 +20562,7 @@ window.UBOAT = (function () {
     const ease0 = G.escapeEase || 1;
     const passed = (G._nearEver != null && G._nearEver < SLIP_NEAR) ||
                    G.time > Math.round(720 * ease0);
-    const clear = !isDetected() && !G.charges.length && near > SLIP_FAR &&
+    const clear = !isDetected() && !G.charges.length && !(G.fido && !G.fido.dead) && near > SLIP_FAR &&
                   !G.escorts.some(e => !e.sunk && e.alertState === 'CONTACT');
     if (!passed || !clear) { G._slipFor = 0; return null; }
     G._slipFor = (G._slipFor || 0) + dt;
@@ -21031,7 +21135,7 @@ window.UBOAT = (function () {
     updateTorpedoes(dt);
     updateDeckGun(dt);
     updateEscorts(dt);
-    updateAircraft(dt); openerPlot(dt);
+    updateAircraft(dt); updateFido(dt); openerPlot(dt);
     updateCharges(dt);
     updateCrises(dt);
     damageCrisisHook();
@@ -24481,6 +24585,8 @@ window.Campaign = (function () {
       torpStock: C.torpStock ? JSON.parse(JSON.stringify(C.torpStock)) : null,
       loadedCount: C.torpStock ? C.torpLoaded : null, tubeTypes: C.tubeTypes ? C.tubeTypes.slice() : null,
       seed: (C.seed != null ? (C.seed + C.encounters * 7919) : undefined),
+      /* v7.23.0 — 연합군 항공기의 FIDO·소노부이는 1943년 5월부터 */
+      airHoming: (function () { try { return EVENTS.isoDateAtDay(C.theater, (C.warDayStart || 0) + (C.hours || 0) / 24) >= '1943-05-01'; } catch (err) { return null; } })(),
       torpFish: torpNow.fish || null, torpOut: torpNow.out != null ? torpNow.out : null,
       _encounter: e,
     };
@@ -28962,6 +29068,10 @@ window.Snd = (function () {
       noise(0.04, 'highpass', 1650, 2.2, 0.045, 0.001, { group: 'alerts', delay: 0.25, pitchJitter: 0.10 });
       tone(126, 0.28, 0.068, 'triangle', 112, { group: 'alerts', delay: 0.25 });
     },
+    airsplash: function (d) { const k = 0.35 + 0.65 * ((d && d.near) || 0); noise(d && d.heavy ? 0.85 : 0.35, 'lowpass', d && d.heavy ? 420 : 1100, 1.1, (d && d.heavy ? 0.16 : 0.05) * k, 0.004, { pan: d && d.pan || 0, group: 'contacts', pitchJitter: 0.12 }); },
+    fidoscrew: function (d) { const k = (d && d.level) || 1, o = { pan: d && d.pan || 0, group: 'contacts', pitchJitter: 0.02 };
+      for (let i = 0; i < 9; i++) noise(0.045, 'bandpass', 1500, 3.2, [0.028, 0.055, 0.10][k - 1], 0.004, Object.assign({}, o, { delay: i * 0.066 }));
+      tone(690, 0.62, [0.006, 0.013, 0.026][k - 1], 'sawtooth', 700, o); },
     homingBack: function () { tone(1450, 0.48, 0.085, 'sawtooth', 880, { group: 'alerts', pitchJitter: 0.04 }); },
     bottomed: function (d) { if (d && d.depth != null) noise(0.7, 'lowpass', 200, 1, 0.14, 0.01, { group: 'mechanics' }); },
     periscope: function (d) {
@@ -29514,6 +29624,10 @@ window.Snd = (function () {
       try { Snd.event('airalarm', {}); } catch (e) {}
     }
   });
+  /* v7.23.0 — 작은 스크루. 들리는 동안 0.65초마다 이어 붙인다 */
+  let fidoT = -1;
+  setInterval(function () { try { const g = U.state && U.state(), F = g && g.fido; if (!F || g.time === (fidoT === g.time ? fidoT : (fidoT = g.time, -1)) || F.dead || g.outcome || !F.sense || g.time - F.sense.t > 6 || g.boat.depth <= 3 || document.hidden) return;
+    const rel = ((F.sense.brg - g.boat.heading) % 360 + 540) % 360 - 180; Snd.event('fidoscrew', { level: F.sense.level, pan: Math.sin(rel * Math.PI / 180) * 0.85 }); } catch (e) {} }, 650);
   window.EP_V698_AIRSND = { tick: tick };
 })();
 </script>
@@ -31566,6 +31680,22 @@ SD 레이더 — 항공기 접근, 거리 #km! 잠항!|SD radar — aircraft clo
 견시 — 항공기 엔진 소리! 방위 # 쪽! 잠항!|Lookout — aircraft engines! Bearing about @1! Dive!|見張り・航空機のエンジン音！方位@1方向！潜航！
 견시 — 항공기! 방위 #, #km! 잠항!|Lookout — aircraft! Bearing @1, @2 km! Dive!|見張り・航空機！方位@1、@2km！潜航！
 잠망경 — 항공기! 방위 #, #km! 잠망경 내리고 깊이!|Periscope — aircraft! Bearing @1, @2 km! Down scope, go deep!|潜望鏡・航空機！方位@1、@2km！潜望鏡下げ、深く潜れ！
+무거운 것이 물에 떨어졌다 — 방위 #.|Something heavy hit the water — bearing @1.|重い物が水に落ちた・方位@1。
+가벼운 것이 물에 떨어졌다 — 방위 #.|Something light hit the water — bearing @1.|軽い物が水に落ちた・方位@1。
+작고 빠른 스크루 — 방위 #. 배가 아니다.|Small fast screw — bearing @1. That's no ship.|小さく速いスクリュー・方位@1。船ではない。
+스크루가 이쪽으로 돈다 — 방위 #!|The screw is turning toward us — bearing @1!|スクリューがこちらへ向かう・方位@1！
+스크루가 빗나간다 — 방위 #.|The screw is drifting off — bearing @1.|スクリューがそれていく・方位@1。
+무언가가 함미를 때렸다 — 터지지 않았다.|Something struck our stern — it did not explode.|何かが艦尾に当たった・爆発せず。
+유도어뢰 불발|Homing torpedo dud|誘導魚雷不発
+작은 스크루가 멎었다.|The small screw has stopped.|小さなスクリューが止まった。
+함미에 명중 — 유도어뢰다! 기관실 침수.|Hit aft — a homing torpedo! Engine room flooding.|艦尾に命中、誘導魚雷だ！機関室浸水。
+항공기가 무언가를 떨어뜨렸습니다|The aircraft has dropped something|航空機が何かを投下しました
+유도어뢰 명중|Homing torpedo hit|誘導魚雷命中
+작은 스크루가 가깝다|a small screw is close|小さなスクリューが近い
+@ 유도어뢰 투하|@1 drops a homing torpedo|@1 誘導魚雷投下
+@ 소노부이 #개|@1 lays @2 sonobuoys|@1 ソノブイ@2個
+소노부이가 스크루 소리를 잡았다|Sonobuoy picked up our screws|ソノブイがスクリュー音を捕捉
+유도어뢰 전지 소진|Homing torpedo battery exhausted|誘導魚雷の電池切れ
 머리 위로 항공기 — 폭뢰가 떨어진다!|Aircraft overhead — depth charges falling!|直上に航空機！爆雷が落ちてくる！
 항공 폭뢰가 바로 곁에서 터졌다! 선체 침수 — 당장 깊이 내려가라.|Aerial depth charge burst right alongside! Hull flooding — get deep now.|航空爆雷が至近で爆発！船体浸水。すぐ深く潜れ。
 항공기|Aircraft|航空機
@@ -31907,6 +32037,7 @@ SJ 레이더 정지.|SJ radar off.|SJレーダー停止。
 폭뢰에 격침되었다.|Sunk by depth charges.|爆雷で撃沈された。
 헤지호그에 격침되었다.|Sunk by Hedgehog.|ヘッジホッグで撃沈された。
 자함 어뢰에 격침|Sunk by our own torpedo|自艦の魚雷で沈没
+항공기의 유도어뢰에 격침되었다.|Sunk by an air-dropped homing torpedo.|航空機の誘導魚雷で撃沈された。
 배터리 고갈 — 강제 부상|Battery exhausted — forced to surface|電池切れ・強制浮上
 몇 시간의 추적 끝에 격침되었다.|Sunk after hours of pursuit.|数時間の追跡の末に撃沈された。
 표적 측면각 @ — 뱃머리나 고물을 보고 쏘면 맞출 폭이 좁습니다|Target aspect @1 — a bow- or stern-on shot has little to hit|目標の側面角@1・艦首や艦尾を見て撃つと当たる幅が狭いです
@@ -41812,13 +41943,33 @@ window.EPSpeech = (function(){
     c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], sightR, 0, 7); c.fill(); c.strokeStyle = 'rgba(' + own + ',' + (.34 * f).toFixed(3) + ')'; c.lineWidth = 1; c.setLineDash(C.surfaced ? [] : [2, 4]); c.stroke(); c.setLineDash([]);
   }
   let sightR = 0;
-  /* 위에서 본 잠수함 — 넓게 볼 때의 원 기호 대신 */
+  /* v7.23.0 — 위에서 본 잠수함. 사용자: 「해도에서 잠수함 그림 좀 이상한거 같다」 — 나뭇잎에 점 하나라 눈처럼 보였다.
+     실제 비례(길이:폭 약 9:1)의 좁은 선체, 가운데 부푼 현측 탱크, 나무 갑판, 사령탑과 뒤 난간, 갑판포, 함미 타. 한 번 그려 두고 돌려 쓴다 */
+  const OWN_SPR = {};
+  function ownSprite(up) {
+    if (OWN_SPR[up]) return OWN_SPR[up];
+    const K = 6, cv = document.createElement('canvas'); cv.width = 20 * K; cv.height = 64 * K; const c = cv.getContext('2d'); c.scale(K, K); c.translate(10, 32); c.lineJoin = 'round';
+    const hull = () => { c.beginPath(); c.moveTo(0, -27); c.bezierCurveTo(1.1, -24, 2.0, -20, 2.25, -15); c.lineTo(2.4, 9); c.bezierCurveTo(2.3, 17, 1.3, 23, 0.5, 27); c.lineTo(-0.5, 27); c.bezierCurveTo(-1.3, 23, -2.3, 17, -2.4, 9); c.lineTo(-2.25, -15); c.bezierCurveTo(-2.0, -20, -1.1, -24, 0, -27); c.closePath(); };
+    const tank = () => { c.beginPath(); c.moveTo(-2.3, -13); c.bezierCurveTo(-3.9, -9, -3.9, 5, -2.3, 11); c.lineTo(2.3, 11); c.bezierCurveTo(3.9, 5, 3.9, -9, 2.3, -13); c.closePath(); };
+    const fins = () => { c.beginPath(); c.moveTo(-1.1, 21.6); c.lineTo(-3.3, 23.2); c.lineTo(-3.3, 24.5); c.lineTo(-0.7, 24.4); c.closePath(); c.moveTo(1.1, 21.6); c.lineTo(3.3, 23.2); c.lineTo(3.3, 24.5); c.lineTo(0.7, 24.4); c.closePath(); };
+    if (up) {
+      c.strokeStyle = 'rgba(4,12,14,.85)'; c.lineWidth = 2.4; for (const f of [fins, tank, hull]) { f(); c.stroke(); }
+      const g = c.createLinearGradient(-4, 0, 4, 0); g.addColorStop(0, '#7f939b'); g.addColorStop(.35, '#c3d0d4'); g.addColorStop(.65, '#b2c0c5'); g.addColorStop(1, '#6b7e87');
+      c.fillStyle = '#8fa1a8'; fins(); c.fill(); c.fillStyle = g; tank(); c.fill(); hull(); c.fill();
+      c.fillStyle = '#5a6a70'; c.beginPath(); c.moveTo(0, -23.5); c.bezierCurveTo(1, -20, 1.35, -17, 1.4, -14); c.lineTo(1.4, 11); c.bezierCurveTo(1.3, 17, .8, 20, .35, 23); c.lineTo(-.35, 23); c.bezierCurveTo(-.8, 20, -1.3, 17, -1.4, 11); c.lineTo(-1.4, -14); c.bezierCurveTo(-1.35, -17, -1, -20, 0, -23.5); c.closePath(); c.fill();
+      c.strokeStyle = '#2b373c'; c.lineWidth = .7; c.beginPath(); c.moveTo(0, -8.4); c.lineTo(0, -12.4); c.stroke(); c.fillStyle = '#2b373c'; c.beginPath(); c.arc(0, -8.4, .95, 0, 7); c.fill();
+      c.fillStyle = '#eef4f5'; c.strokeStyle = '#26333a'; c.lineWidth = .6; c.beginPath(); c.moveTo(0, -5.4); c.bezierCurveTo(1.9, -4.6, 2.1, -1.5, 1.8, 1); c.lineTo(1.7, 4.2); c.bezierCurveTo(1.4, 5.4, -1.4, 5.4, -1.7, 4.2); c.lineTo(-1.8, 1); c.bezierCurveTo(-2.1, -1.5, -1.9, -4.6, 0, -5.4); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#4a5a61'; c.beginPath(); c.ellipse(0, -1.6, .95, 1.9, 0, 0, 7); c.fill();
+    } else {
+      c.strokeStyle = 'rgba(4,12,18,.6)'; c.lineWidth = 2.2; for (const f of [fins, tank, hull]) { f(); c.stroke(); }
+      c.fillStyle = '#4f86a6'; fins(); c.fill(); tank(); c.fill(); hull(); c.fill(); c.fillStyle = '#a9d8f5'; c.beginPath(); c.ellipse(0, -.4, 1.6, 4.6, 0, 0, 7); c.fill();
+    }
+    return (OWN_SPR[up] = cv);
+  }
+  window.EP_OWNSPR = ownSprite;
   function drawOwnPlan(c, p, C, own) {
-    c.save(); c.translate(p[0], p[1]); c.rotate((C.course || 0) * Math.PI / 180);
-    c.beginPath(); c.moveTo(0, -20); c.bezierCurveTo(3.4, -13, 4, -6, 4, 1); c.bezierCurveTo(4, 9, 2.4, 15, 0, 20); c.bezierCurveTo(-2.4, 15, -4, 9, -4, 1); c.bezierCurveTo(-4, -6, -3.4, -13, 0, -20); c.closePath();
-    c.fillStyle = C.surfaced ? '#0d2a20' : 'rgba(18,40,56,.55)'; c.fill(); c.strokeStyle = 'rgb(' + own + ')'; c.lineWidth = 1.5; if (!C.surfaced) c.setLineDash([3, 2]); c.stroke(); c.setLineDash([]);
-    c.fillStyle = 'rgb(' + own + ')'; c.beginPath(); c.ellipse(0, -1, 1.9, 4.4, 0, 0, 7); c.fill(); c.lineWidth = 1; c.beginPath(); c.moveTo(0, -9); c.lineTo(0, -13.5); c.moveTo(-4.2, 15); c.lineTo(4.2, 15); c.stroke();
-    c.restore();
+    c.save(); c.translate(p[0], p[1]); c.rotate((C.course || 0) * Math.PI / 180); c.imageSmoothingQuality = 'high'; if (!C.surfaced) c.globalAlpha = .82;
+    c.drawImage(ownSprite(!!C.surfaced), -10, -32, 20, 64); c.restore();
   }
   /* 화면 밖의 보고된 선단·명령 자리 — 가장자리에 방향과 거리만. 가까이 보면 전구가 안 보이므로 */
   function drawOffscreen(c, sc, C, W, H) {
@@ -46273,9 +46424,11 @@ window.EPSpeech = (function(){
     const p = px(b.x, b.y), hr = b.heading * Math.PI / 180;
     /* v6.86.1 — 위에서 본 잠수함. 뱃머리 앞으로 짧은 침로선 */
     c.strokeStyle = 'rgba(61,255,160,.8)'; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(p[0] + Math.sin(hr) * 10, p[1] - Math.cos(hr) * 10);
-    c.lineTo(p[0] + Math.sin(hr) * 20, p[1] - Math.cos(hr) * 20); c.stroke();
-    drawPlanSub(c, p[0], p[1], hr, 20, '#3dffa0');
+    c.beginPath(); c.moveTo(p[0] + Math.sin(hr) * 20, p[1] - Math.cos(hr) * 20);
+    c.lineTo(p[0] + Math.sin(hr) * 32, p[1] - Math.cos(hr) * 32); c.stroke();
+    /* v7.23.0 — 초계 해도와 같은 그림 */
+    if (window.EP_OWNSPR) { c.save(); c.translate(p[0], p[1]); c.rotate(hr); c.imageSmoothingQuality = 'high'; c.drawImage(EP_OWNSPR(b.depth <= 3), -6.6, -21, 13.2, 42); c.restore(); }
+    else drawPlanSub(c, p[0], p[1], hr, 20, '#3dffa0');
     /* ── 자함 옆의 계기 ──
        해도를 보는 동안에도 「지금 얼마나 깊고, 전지가 얼마나 남았고, 어디로
        돌고 있는가」는 알아야 한다. 그 셋을 보려고 탭을 오가게 하지 않는다. */
@@ -46292,7 +46445,7 @@ window.EPSpeech = (function(){
       ];
       c.font = '9.5px system-ui'; c.textAlign = 'left'; c.textBaseline = 'middle';
       let wMax = 0; for (const t of lines) wMax = Math.max(wMax, c.measureText(t).width);
-      const bxp = p[0] + 10, byp = p[1] + 10;
+      const bxp = p[0] + 16, byp = p[1] + 17;
       c.fillStyle = 'rgba(6,11,14,.90)';
       c.fillRect(bxp - 3, byp - 9, wMax + 8, 24);
       c.strokeStyle = 'rgba(61,255,160,.35)'; c.lineWidth = 1;
@@ -46357,6 +46510,16 @@ window.EPSpeech = (function(){
       c.fillStyle = 'rgba(8,12,16,.86)'; c.fillRect(8, 8, tw + 16, 24); c.strokeRect(8, 8, tw + 16, 24);
       c.fillStyle = '#ff9d5c'; c.fillText(LL('항공기 · ', 'Aircraft · ', '航空機・') + txt, 16, 24);
       c.restore();
+    }
+    /* v7.23.0 — 작고 빠른 스크루. 아는 것은 방위와 세기뿐이다 */
+    if (g.fido && !g.fido.dead && g.fido.sense && g.time - g.fido.sense.t < 12) {
+      const Q = g.fido.sense, p = px(b.x, b.y), R = Math.hypot(W, H), a0 = (Q.brg - 97) * Math.PI / 180, a1 = (Q.brg - 83) * Math.PI / 180;
+      c.save(); c.globalAlpha = airClamp((12 - (g.time - Q.t)) / 8, 0.25, 1); c.strokeStyle = '#ff6a5c'; c.fillStyle = 'rgba(255,106,92,.16)'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(p[0], p[1]); c.arc(p[0], p[1], R, a0, a1); c.closePath(); c.fill(); c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
+      const txt = LL('작은 스크루 ', 'Small screw ', '小型スクリュー ') + String(Math.round(Q.brg)).padStart(3, '0') + '° ' + '●●●'.slice(0, Q.level) + '○○○'.slice(0, 3 - Q.level);
+      c.font = 'bold 12px system-ui'; c.textAlign = 'center';
+      const tw = c.measureText(txt).width + 14, L = 105, lx = airClamp(p[0] + Math.sin(Q.brg * Math.PI / 180) * L, tw / 2 + 6, W - tw / 2 - 6), ly = airClamp(p[1] - Math.cos(Q.brg * Math.PI / 180) * L, 52, H - 34);
+      c.fillStyle = 'rgba(8,12,16,.88)'; c.fillRect(lx - tw / 2, ly - 12, tw, 24); c.strokeRect(lx - tw / 2, ly - 12, tw, 24); c.fillStyle = '#ff8a7c'; c.fillText(txt, lx, ly + 4); c.restore();
     }
     /* ── 관전 겹쳐 그리기 ── 맨 마지막에, 평소 화면 위에 얹는다 */
     if (ui.obs) drawObserver(c, px, W, H);
