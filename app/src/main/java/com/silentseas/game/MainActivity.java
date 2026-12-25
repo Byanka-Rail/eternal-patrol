@@ -172,9 +172,9 @@ public class MainActivity extends Activity {
         File f = overrideFile();
         String ov = prefs.getString("overrideGameVersion", "");
         if (f.isFile() && compareVersion(ov, BUNDLED_GAME_VERSION) > 0) {
-            return readAll(new FileInputStream(f), 16 * 1024 * 1024);
+            return readAll(new FileInputStream(f), 64 * 1024 * 1024);
         }
-        return readAll(getAssets().open("index.html"), 16 * 1024 * 1024);
+        return readAll(getAssets().open("index.html"), 64 * 1024 * 1024);
     }
 
     private File overrideFile() { return new File(getFilesDir(), "game_override.html"); }
