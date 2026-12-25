@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.28.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.28.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.29.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.29.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -1524,6 +1524,7 @@
   .lrn-bnav button{ flex:1; min-height:38px; font-size:12px; padding:4px; }
   .lrn-bnav button.on{ border-color:var(--green); color:var(--green); }
   .lrn-bbody{ flex:1 1 auto; overflow-y:auto; padding:10px; }
+  .air-sum{ float:right; color:var(--dim); font-weight:400; } .air-table td:last-child{ text-align:right; white-space:nowrap; }
   .lrn-note{ font-size:11.5px; color:var(--dim); line-height:1.8; margin-bottom:10px; }
   .lrn-card{ display:block; width:100%; text-align:left; margin-bottom:7px; padding:11px; }
   .lrn-card .t{ font-size:13.5px; color:var(--ink); }
@@ -12493,6 +12494,57 @@ window.AutoMission = (function () {
   };
 })();
 </script>
+<script id="ep-v729-aircraft">
+/* ══════════ v7.29 초계기 제원 ══════════
+   기종마다 실제 제원 한 줄. HIGH TEA 와 같은 표를 쓴다 — 프로젝트 파일 shared-events/aircraft_specs.md (출처와 셈법).
+     hp 마력 합계 · lb 이륙중량 · span 날개폭 ft · wing 날개넓이 ft² · climb 상승 ft/분 — 기록
+     v 초계 속력 kt · top 바다 가까이 최고 kt — 기록에서 옮긴 값
+     stall 실속 kt · bank 평소 기울기 ° · hard 지속 선회의 기울기 ° · turn·rad 평소 선회율 °/초와 반경 m(교범 표시용) · roll 구르기 °/초 · acc 가속 kt/초 — 위의 기록에서 셈한 값 */
+window.EP_AIR = (function () {
+  'use strict';
+  const KT = 0.514444, G0 = 9.80665;
+  const T = {
+    pby: { ko: '카탈리나', en: 'Catalina', ja: 'カタリナ', hp: 2400, lb: 35420, span: 104, wing: 1400, climb: 1000, v: 100, top: 145, stall: 68, bank: 28, hard: 48, turn: 5.8, rad: 510, roll: 9, acc: 0.9 },
+    b24: { ko: '리버레이터', en: 'Liberator', ja: 'リベレーター', hp: 4800, lb: 56000, span: 110, wing: 1048, climb: 1025, v: 150, top: 201, stall: 99, bank: 29, hard: 51, turn: 4.1, rad: 1080, roll: 13, acc: 0.61 },
+    b17: { ko: '포트리스', en: 'Fortress', ja: 'フォートレス', hp: 4800, lb: 54000, span: 103.8, wing: 1420, climb: 900, v: 140, top: 196, stall: 84, bank: 31, hard: 55, turn: 4.8, rad: 870, roll: 13, acc: 0.58 },
+    well: { ko: '웰링턴', en: 'Wellington', ja: 'ウェリントン', hp: 3470, lb: 36500, span: 86.2, wing: 840, climb: 1050, v: 140, top: 185, stall: 90, bank: 31, hard: 54, turn: 4.6, rad: 890, roll: 15, acc: 0.68 },
+    hud: { ko: '허드슨', en: 'Hudson', ja: 'ハドソン', hp: 2400, lb: 20000, span: 65.5, wing: 551, climb: 1200, v: 140, top: 188, stall: 82, bank: 34, hard: 60, turn: 5.2, rad: 790, roll: 20, acc: 0.77 },
+    b5n: { ko: '97식 함공', en: 'Type 97 torpedo bomber', ja: '九七式艦攻', hp: 1000, lb: 8378, span: 50.9, wing: 405.7, climb: 1284, v: 135, top: 181, stall: 62, bank: 36, hard: 65, turn: 6, rad: 670, roll: 25, acc: 0.86 },
+    g3m: { ko: '96식 육공', en: 'Type 96 bomber', ja: '九六式陸攻', hp: 2152, lb: 17637, span: 82, wing: 807, climb: 1184, v: 135, top: 175, stall: 64, bank: 37, hard: 66, turn: 6.2, rad: 640, roll: 15, acc: 0.79 },
+    h6k: { ko: '97식 비행정', en: 'Type 97 flying boat', ja: '九七式飛行艇', hp: 4000, lb: 38581, span: 131.2, wing: 1830, climb: 1230, v: 110, top: 160, stall: 62, bank: 35, hard: 62, turn: 7, rad: 470, roll: 8, acc: 1.01 },
+    sund: { ko: '선덜랜드', en: 'Sunderland', ja: 'サンダーランド', hp: 4260, lb: 58000, span: 112.8, wing: 1487, climb: 720, v: 110, top: 171, stall: 85, bank: 21, hard: 31, turn: 3.9, rad: 830, roll: 9, acc: 0.59 },
+    sword: { ko: '소드피시', en: 'Swordfish', ja: 'ソードフィッシュ', hp: 690, lb: 7580, span: 45.5, wing: 607, climb: 870, v: 85, top: 118, stall: 48, bank: 30, hard: 52, turn: 7.4, rad: 340, roll: 17, acc: 0.92 },
+    tbf: { ko: '어벤저', en: 'Avenger', ja: 'アヴェンジャー', hp: 1700, lb: 15536, span: 54.2, wing: 490, climb: 1075, v: 150, top: 215, stall: 77, bank: 33, hard: 58, turn: 4.7, rad: 950, roll: 26, acc: 0.65 },
+    pv1: { ko: '벤추라', en: 'Ventura', ja: 'ベンチュラ', hp: 4000, lb: 31000, span: 65.5, wing: 551, climb: 2035, v: 170, top: 243, stall: 102, bank: 33, hard: 59, turn: 4.2, rad: 1200, roll: 24, acc: 1.08 },
+    pbm: { ko: '마리너', en: 'Mariner', ja: 'マリナー', hp: 3800, lb: 58000, span: 118, wing: 1408, climb: 800, v: 125, top: 182, stall: 87, bank: 27, hard: 46, turn: 4.5, rad: 820, roll: 10, acc: 0.58 },
+    b18: { ko: 'B-18', en: 'B-18', ja: 'B-18', hp: 2000, lb: 24000, span: 89.5, wing: 959, climb: 1010, v: 135, top: 170, stall: 68, bank: 35, hard: 63, turn: 5.7, rad: 690, roll: 14, acc: 0.67 },
+    e13a: { ko: '영식 수상정찰기', en: 'Type 0 floatplane', ja: '零式水偵', hp: 1060, lb: 8025, span: 47.6, wing: 388, climb: 1618, v: 120, top: 188, stall: 62, bank: 37, hard: 65, turn: 6.8, rad: 520, roll: 24, acc: 1.21 }
+  };
+  /* 만나는 기종 — [기종, 비중] 을 시기 셋으로(~1943-02 · ~1943-12 · 1944~). 비중은 게임 값 */
+  const WHERE = {
+    ATLANTIC: [[['hud', 3], ['sund', 2], ['pby', 2], ['well', 1]], [['b24', 3], ['pby', 2], ['well', 2], ['sund', 2], ['hud', 1], ['b17', 1], ['tbf', 1], ['sword', 1]], [['pby', 4], ['b24', 3], ['well', 2], ['sund', 2], ['tbf', 1], ['b17', 0.5]]],
+    MEDITERRANEAN: [[['hud', 3], ['sund', 2], ['pby', 1], ['sword', 1]], [['hud', 3], ['well', 2], ['pby', 1], ['sund', 1]], [['pby', 3], ['well', 3], ['pv1', 1], ['hud', 1]]],
+    EASTPAC: [[['pby', 4], ['b18', 2], ['b17', 1], ['hud', 1]], [['pby', 3], ['pv1', 2], ['b24', 1], ['b18', 1]], [['pby', 3], ['pv1', 2], ['b24', 2], ['pbm', 2]]],
+    JAPAN: [[['h6k', 2], ['g3m', 2], ['e13a', 3]], [['b5n', 2], ['g3m', 2], ['h6k', 2], ['e13a', 2]], [['b5n', 2], ['g3m', 2], ['h6k', 1], ['e13a', 3]]],
+  };
+  const period = (iso, era) => iso ? (iso < '1943-03-01' ? 0 : iso < '1944-01-01' ? 1 : 2) : ({ EARLY: 0, MID: 1, LATE: 2 }[String(era || 'MID').toUpperCase()] ?? 1);
+  /* side: 우리 배의 나라. u: 0~1. 영국 배가 만나는 독일 항공기는 표에 없다 */
+  function pick(side, theater, iso, era, u) {
+    const key = side === 'US' ? 'JAPAN' : side === 'JP' ? 'EASTPAC' : side === 'DE' ? (theater === 'MEDITERRANEAN' ? theater : 'ATLANTIC') : null;
+    if (!key) return null;
+    const L = WHERE[key][period(iso, era)]; let x = u * L.reduce((a, q) => a + q[1], 0);
+    for (const q of L) { x -= q[1]; if (x < 0) return q[0]; }
+    return L[L.length - 1][0];
+  }
+  /* 실제 제원 → 게임의 움직임. 공격 진입은 저고도 최고의 94% 로 달리고, 평소와 최대 사이의 기울기로 꺾는다
+     (카탈리나가 예전의 공격 70m/s · 초당 6° 남짓이 되는 값) */
+  function fly(id) {
+    const q = T[id] || T.pby, v = q.v * KT;
+    return { v, dash: q.top * 0.94 * KT, bank: q.bank, hard: (q.bank + q.hard) / 2, roll: q.roll, acc: q.acc * KT };
+  }
+  return { T, WHERE, pick, fly, turn: (bank, v) => G0 * Math.tan(bank * Math.PI / 180) / v * 180 / Math.PI };      /* 초당 몇 도 */
+})();
+</script>
 <script id="uboat-sim">/* ═══════════════════════════════════════════════════════════════
    U-BOAT — 수직 시제품 시뮬레이션 (단계 B)
    ───────────────────────────────────────────────────────────────
@@ -14084,7 +14136,7 @@ window.UBOAT = (function () {
       _belowThermo: belowThermo(boat.depth, thermo),
       theater: theaterId, theaterId: theaterId,
       escalation: opts.escalation != null ? opts.escalation : 0.5,
-      era: opts.era || null, airHoming: opts.airHoming == null ? null : !!opts.airHoming, fido: null, buoys: [],
+      era: opts.era || null, airDate: opts.airDate || null, airHoming: opts.airHoming == null ? null : !!opts.airHoming, fido: null, buoys: [],
       specialMission: opts.specialMission || null,
       /* 빠른전투·초계 조우의 종류. 종료 판정은 이것으로 '회피/식별 임무'를
          일반 호송전의 빈 판과 구분한다. */
@@ -16375,7 +16427,7 @@ window.UBOAT = (function () {
     spawnAircraft();
     const A = G.air, cr = d2r(G.convoy.course || 0), ahead = 1500 + 2500 * readNoise(L.sd, 87999);
     A.ax = (G.convoy.x || G.boat.x) + Math.sin(cr) * ahead; A.ay = (G.convoy.y || G.boat.y) + Math.cos(cr) * ahead; A.leaveAt = G.time + 1500 + rnd() * 900;
-    if (String(L.name || '').indexOf('지브롤터') === 0 && String(G.era).toUpperCase() !== 'EARLY') A.mad = true;      /* 1944년 이 해협을 막은 것이 자기탐지기를 단 카탈리나였다 */
+    if (String(L.name || '').indexOf('지브롤터') === 0 && String(G.era).toUpperCase() !== 'EARLY') { setAirType(A, 'pby'); A.mad = true; }      /* 1944년 이 해협을 막은 것이 자기탐지기를 단 카탈리나였다 */
     replayEvent('AIR', A.x, A.y, A.label + ' — 길목 초계');
   }
   /* v7.8 해안 포대 — 항구 앞에서 물 위에 떠 있으면 쏜다. 보고 나서 재고, 세 발째부터 맞기 시작한다 */
@@ -20008,7 +20060,6 @@ window.UBOAT = (function () {
     const navy = String((G.spec && G.spec.navy) || (UB && UB.navy) || '');
     const era = String(G.era || 'MID').toUpperCase();
     const de = /독일/.test(navy), us = /미 해군/.test(navy), jp = /일본/.test(navy);
-    const label = us ? '일본 초계기' : jp ? 'PBY 카탈리나' : de ? '카탈리나' : '적 초계기';
     let radar = 'METRIC', rwr = 'NONE', mad = false;
     if (era === 'EARLY') { radar = rnd() < 0.5 ? 'NONE' : 'METRIC'; }
     else if (era === 'MID') {
@@ -20020,7 +20071,13 @@ window.UBOAT = (function () {
     const rwrKo = { METOX: 'Metox', NAXOS: 'Naxos', SD: 'SD 대공 레이더', NONE: '' }[rwr];
     /* 상대가 연합군일 때만. 날짜를 모르는 판(빠른 전투)은 말기, 또는 센티미터파 레이더가 이미 나온 중기(1943 봄 뒤) */
     const hom = !us && (de || jp) && (G.airHoming != null ? G.airHoming : era === 'LATE' || (era === 'MID' && radar === 'CM'));
-    return { label, radar, rwr, rwrKo, mad, de, hom };
+    return { radar, rwr, rwrKo, mad, de, hom, side: us ? 'US' : jp ? 'JP' : de ? 'DE' : null };
+  }
+  /* v7.29 — 기종이 속력·가속·선회를 정한다 */
+  function setAirType(A, id) {
+    const q = id && EP_AIR.T[id];
+    A.type = q ? id : null; A.label = q ? q.ko : '적 초계기'; A.fly = EP_AIR.fly(id);
+    A.spd = A.fly.v; A.bank = 0; A.ext = false;
   }
   function spawnAircraft() {
     const P = airProfile();
@@ -20029,13 +20086,16 @@ window.UBOAT = (function () {
     const holder = G.escorts.find(e => e.clues && e.clues.length);
     const ax = holder ? holder.clues[0].x : G.boat.x + gauss(2500), ay = holder ? holder.clues[0].y : G.boat.y + gauss(2500);
     G.air = Object.assign(P, {
-      x: G.boat.x + Math.cos(ang) * r0, y: G.boat.y + Math.sin(ang) * r0, hd: 0, spd: 58,
+      x: G.boat.x + Math.cos(ang) * r0, y: G.boat.y + Math.sin(ang) * r0, hd: 0,
       ax, ay, leg: 0, legLen: 1800, wp: null, mode: 'TRANSIT',
       sense: null, leaveAt: G.time + 2700 + rnd() * 2400,
       seenUntil: -1e9, seenX: 0, seenY: 0, warned: -1e9, crossUntil: -1e9,
       madCool: -1e9, drops: 0, gone: false, tick: 0, mx: 0, my: 0, markUntil: 0,
     });
     G.air.hd = bearing(G.air.x, G.air.y, ax, ay);
+    setAirType(G.air, EP_AIR.pick(P.side, G.theater, G.airDate, G.era, ang * 9973 % 1));
+    /* 연합군의 자기탐지기는 카탈리나에 달렸다 */
+    if (P.side !== 'US' && P.side && G.air.type !== 'pby') G.air.mad = false;
   }
   /* 견시가 엔진 소리를 듣는 거리 — 바람과 파도가 덮는다 */
   function airHearR() { return 4200 * (1 - clamp(G.weather.sea || 0, 0, 9) / 14); }
@@ -20097,8 +20157,16 @@ window.UBOAT = (function () {
       }
     }
     const want = bearing(A.x, A.y, tx, ty);
-    A.hd = norm360(A.hd + clamp(angleDiff(A.hd, want), -6 * dt, 6 * dt));
-    const sp = A.mode === 'ATTACK' ? 70 : A.spd;
+    /* v7.29 — 기울여서 돈다. 기우는 빠르기, 기울기, 속력이 기종마다 다르다 */
+    const F = A.fly, bk = A.mode === 'ATTACK' ? F.hard : F.bank, off = angleDiff(A.hd, want), R = A.spd / d2r(EP_AIR.turn(bk, A.spd));
+    /* 선회권 안쪽으로 들어온 자리는 아무리 꺾어도 못 닿는다 — 곧장 벌렸다가 다시 돌아 들어온다 */
+    const ch = d2r(A.hd + (off < 0 ? -90 : 90)), gap = dist(A.x, A.y, tx, ty);
+    if (A.ext) A.ext = gap < R * 2.6 && Math.abs(off) > 20;
+    else A.ext = Math.abs(off) > 20 && dist(A.x + Math.sin(ch) * R, A.y + Math.cos(ch) * R, tx, ty) < R * 0.97;
+    A.bank += clamp((A.ext ? 0 : clamp(off * 1.5, -bk, bk)) - A.bank, -F.roll * dt, F.roll * dt);
+    A.hd = norm360(A.hd + EP_AIR.turn(A.bank, A.spd) * dt);
+    A.spd += clamp((A.mode === 'ATTACK' ? F.dash : F.v) - A.spd, -1.5 * dt, F.acc * dt);
+    const sp = A.spd;
     A.x += Math.sin(d2r(A.hd)) * sp * dt; A.y += Math.cos(d2r(A.hd)) * sp * dt;
 
     A.tick += dt; if (A.tick < 1) return; const step = A.tick; A.tick = 0;
@@ -24666,6 +24734,7 @@ window.Campaign = (function () {
       seed: (C.seed != null ? (C.seed + C.encounters * 7919) : undefined),
       /* v7.23.0 — 연합군 항공기의 FIDO·소노부이는 1943년 5월부터 */
       airHoming: (function () { try { return EVENTS.isoDateAtDay(C.theater, (C.warDayStart || 0) + (C.hours || 0) / 24) >= '1943-05-01'; } catch (err) { return null; } })(),
+      airDate: (function () { try { return EVENTS.isoDateAtDay(C.theater, (C.warDayStart || 0) + (C.hours || 0) / 24); } catch (err) { return null; } })(),      /* v7.29 — 그때 그 바다에 있던 기종 */
       torpFish: torpNow.fish || null, torpOut: torpNow.out != null ? torpNow.out : null,
       _encounter: e,
     };
@@ -27404,6 +27473,38 @@ window.Learn = (function () {
     return out;
   }
 
+  /* v7.29 — 적 항공기 제원. 전투의 항공기가 쓰는 표를 그대로 읽는다 */
+  function aircraftBook() {
+    const lang = currentLang(), A = window.EP_AIR, k = lang === 'en' ? 1 : lang === 'ja' ? 2 : 0, t = (...x) => x[k];
+    if (!A) return '';
+    const TH = { ATLANTIC: t('북대서양', 'North Atlantic', '北大西洋'), MEDITERRANEAN: t('지중해', 'Mediterranean', '地中海'), EASTPAC: t('동태평양', 'Eastern Pacific', '東太平洋'), JAPAN: t('서태평양', 'Western Pacific', '西太平洋') };
+    const seas = id => Object.keys(A.WHERE).filter(w => A.WHERE[w].some(L => L.some(q => q[0] === id)));
+    const n = (v, d) => v.toLocaleString('en-US', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
+    const line = (name, v) => '<tr><td>' + esc(name) + '</td><td>' + esc(v) + '</td></tr>';
+    const card = id => {
+      const q = A.T[id];
+      return '<details class="rec-type"><summary>' + esc(q[lang] || q.ko) + '<small class="air-sum">' + n(q.v) + '–' + n(q.top) + ' kt · ' + n(q.turn, 1) + t('°/초', '°/s', '°/秒') + '</small></summary><table class="rec-table air-table"><tbody>' +
+        line(t('나오는 바다', 'Where met', '出現海域'), seas(id).map(w2 => TH[w2]).join(' · ')) +
+        line(t('마력', 'Power', '馬力'), n(q.hp) + ' hp') +
+        line(t('이륙중량', 'Take-off weight', '離陸重量'), n(q.lb * 0.45359 / 1000, 1) + ' t') +
+        line(t('날개폭 · 넓이', 'Span · wing area', '翼幅・翼面積'), n(q.span * 0.3048, 1) + ' m · ' + n(q.wing * 0.092903) + ' m²') +
+        line(t('상승률', 'Climb', '上昇率'), n(q.climb * 0.3048) + t(' m/분', ' m/min', ' m/分')) +
+        line(t('초계 속력', 'Patrol speed', '哨戒速力'), n(q.v) + ' kt') +
+        line(t('저고도 최고속력', 'Top speed, low level', '低空最高速力'), n(q.top) + ' kt') +
+        line(t('선회율 · 반경 (계산)', 'Turn rate · radius (calc.)', '旋回率・半径（計算）'), n(q.turn, 1) + t('°/초', '°/s', '°/秒') + ' · ' + n(q.rad) + ' m') +
+        line(t('실속 속력 (계산)', 'Stall speed (calc.)', '失速速力（計算）'), n(q.stall) + ' kt') +
+        line(t('구르기 · 가속 (계산)', 'Roll · acceleration (calc.)', '横転・加速（計算）'), n(q.roll) + t('°/초', '°/s', '°/秒') + ' · ' + n(q.acc, 1) + t(' kt/초', ' kt/s', ' kt/秒')) +
+        '</tbody></table></details>';
+    };
+    const ids = Object.keys(A.T), jp = ids.filter(id => seas(id).includes('JAPAN')), al = ids.filter(id => !jp.includes(id));
+    const head = x => '<h3 style="color:var(--amber);margin:14px 0 7px">' + esc(x) + '</h3>';
+    return head(t('연합군', 'Allied', '連合軍')) + al.map(card).join('') + head(t('일본군', 'Japanese', '日本軍')) + jp.map(card).join('') +
+      '<p class="lrn-note" style="margin-top:14px">' + md(t(
+        '선회율과 반경은 초계 속력에서의 값입니다. 덮칠 때는 최고속력 가까이 달리고 더 깊이 기울입니다.\n**선회, 실속, 구르기, 가속은 남은 기록을 찾지 못해** 마력·중량·날개·상승률에서 계산했습니다. 최고와 초계 속력은 기록을 낮은 고도로 옮긴 값이고, 웰링턴의 최고속력과 소드피시·어벤저·벤추라·마리너의 초계 속력은 추정입니다.\n근거: 영국 공군 공간사 부록, aero-web, historyofwar.org, daveswarbirds.com, Wikipedia.',
+        'Turn rate and radius are at patrol speed. In an attack run they fly close to top speed and bank harder.\n**No surviving record was found for turn, stall, roll and acceleration**; they are calculated from power, weight, wing and climb. Top and patrol speeds are records converted to low level; the Wellington top speed and the Swordfish, Avenger, Ventura and Mariner patrol speeds are estimates.\nSources: RAF official history appendix, aero-web, historyofwar.org, daveswarbirds.com, Wikipedia.',
+        '旋回率と半径は哨戒速力での値です。襲撃時は最高速力近くで飛び、より深く傾けます。\n**旋回・失速・横転・加速は記録が見つからず**、馬力・重量・翼・上昇率から計算しました。最高速力と哨戒速力は記録を低高度に換算した値で、ウェリントンの最高速力とソードフィッシュ・アヴェンジャー・ベンチュラ・マリナーの哨戒速力は推定です。\n根拠: 英空軍公刊戦史付録、aero-web、historyofwar.org、daveswarbirds.com、Wikipedia。')) + '</p>';
+  }
+
   function renderBook(tab) {
     bookTab = tab || bookTab || 'lesson';
     tab = bookTab;
@@ -27411,6 +27512,7 @@ window.Learn = (function () {
     const navItems = [
       ['lesson', uiText('navTraining', '훈련')],
       ['recognition', uiText('navRecognition', currentLang()==='en'?'Recognition':currentLang()==='ja'?'識別教範':'판독교범')],
+      ['aircraft', currentLang()==='en'?'Aircraft':currentLang()==='ja'?'航空機':'항공기'],
       ['tactics', uiText('navTactics', '전술실험')],
       ['history', uiText('navHistory', '역사')],
       ['glossary', uiText('navGlossary', '용어')],
@@ -27427,6 +27529,8 @@ window.Learn = (function () {
           '<div class="d">' + esc(L.summary) + '</div></button>').join('');
     } else if (tab === 'recognition') {
       body = recognitionBook();
+    } else if (tab === 'aircraft') {
+      body = aircraftBook();
     } else if (tab === 'tactics') {
       const tutor = window.SilentSeasTacticalTutor;
       body = tutor
@@ -31887,9 +31991,20 @@ Mixed layer #m · Main thermocline #–#m · 뚜렷함|Mixed layer @1 m · Main 
 @ — 구조 신호를 듣고 온다|@1 — answering the distress call|@1・救難信号を聞いて来る
 @ 폭뢰 넷|@1 drops four depth charges|@1 爆雷4発
 @ 자기탐지 — 연막 부표|@1 magnetic detection — smoke float|@1 磁気探知・発煙標識
-PBY 카탈리나|PBY Catalina|PBYカタリナ
 카탈리나|Catalina|カタリナ
-일본 초계기|Japanese patrol plane|日本軍哨戒機
+리버레이터|Liberator|リベレーター
+포트리스|Fortress|フォートレス
+선덜랜드|Sunderland|サンダーランド
+웰링턴|Wellington|ウェリントン
+허드슨|Hudson|ハドソン
+벤추라|Ventura|ベンチュラ
+마리너|Mariner|マリナー
+어벤저|Avenger|アヴェンジャー
+소드피시|Swordfish|ソードフィッシュ
+97식 비행정|Type 97 flying boat|九七式飛行艇
+96식 육공|Type 96 bomber|九六式陸攻
+97식 함공|Type 97 torpedo bomber|九七式艦攻
+영식 수상정찰기|Type 0 floatplane|零式水偵
 적 초계기|enemy patrol plane|敵哨戒機
 Metox 경보 — 항공기 레이더가 우리를 훑는다! 십자가 안테나 걷고 잠항!|Metox alarm — aircraft radar sweeping us! Strike the cross aerial and dive!|メトックス警報！航空機レーダーに掃かれている。アンテナを収めて潜航！
 Naxos 경보 — 센티미터 레이더! 가깝다, 잠항!|Naxos alarm — centimetric radar! It's close, dive!|ナクソス警報！センチ波レーダー、近い、潜航！
@@ -58200,9 +58315,10 @@ window.EP_I18N_V659 = {"en": {"달이 구름 뒤로 들어갔습니다. 이제 �
     const night = hod(C) < 5 || hod(C) >= 20, vis = { clear: 1, haze: 0.8, squall: 0.6, gale: 0.5, fog: 0.3 }[C.weather] || 0.9;
     const warn = clamp(0.35 + vis * 0.4 + (R() - 0.5) * 0.3 + (C.crewSkill || 0.55) * 0.2 - (night ? 0.25 : 0), 0.15, 0.95);   /* 먼저 본 거리(0 가까움 ~ 1 멀리) */
     S = { C, t0: performance.now(), arrive: 4.5 + warn * 6.5, dive: null, diveP: 0, fire: false, ammo: 24, hits: 0, hp: 4 + Math.floor(R() * 4), shot: [], puffs: [], end: false, night,
-      side: R() < 0.5 ? -1 : 1, alt: 0.18 + R() * 0.1, strafed: false, released: false, res: null, type: pick2() };
+      side: R() < 0.5 ? -1 : 1, alt: 0.18 + R() * 0.1, strafed: false, released: false, res: null, type: pick2(C) };
+    S.arrive *= Math.sqrt(EP_AIR.T.pby.v / EP_AIR.T[S.type].v);      /* v7.29 — 빠른 기체일수록 일찍 닿는다. 그대로 나누면 벤추라는 곧장 눌러도 잠항이 늦어 제곱근만 */
     $('epAAT').textContent = T('항공기!', 'AIRCRAFT!', '航空機！');
-    $('epAAH').textContent = (night ? T('밤 · 탐조등', 'night · searchlight', '夜・探照灯') : T('낮', 'day', '昼')) + ' · ' + S.type[LANG() === 'en' ? 1 : LANG() === 'ja' ? 2 : 0];
+    $('epAAH').textContent = (night ? T('밤 · 탐조등', 'night · searchlight', '夜・探照灯') : T('낮', 'day', '昼')) + ' · ' + EP_AIR.T[S.type][LANG()];
     $('epAADive').innerHTML = T('급속 잠항!', 'CRASH DIVE!', '急速潜航！') + '<small>' + T('일찍 누를수록 안전', 'the earlier the safer', '早いほど安全') + '</small>';
     $('epAAGun').innerHTML = T('대공 사격', 'AA GUN', '対空射撃') + '<small>' + T('비행기를 두드려 쏜다', 'tap the plane to fire', '機影を叩いて撃つ') + '</small>';
     $('epAAAuto').innerHTML = T('부장에게', 'XO\'s call', '副長に') + '<small>' + T('원래 판정', 'standard roll', '通常判定') + '</small>';
@@ -58210,10 +58326,10 @@ window.EP_I18N_V659 = {"en": {"달이 구름 뒤로 들어갔습니다. 이제 �
     $('epAA').classList.add('on'); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     try { window.Snd && Snd.event && Snd.event('watchbell', {}); navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {}
   }
-  function pick2() { const C = window.Campaign && Campaign.state(), th = C && C.theater;
-    if (th === 'PACIFIC') return R() < 0.6 ? ['일본 해군 정찰기', 'Japanese patrol plane', '日本海軍哨戒機'] : ['수상 정찰기', 'Floatplane', '水上偵察機'];
-    if (th === 'EASTPAC') return R() < 0.6 ? ['미 해군 초계 비행정', 'US Navy flying boat', '米海軍飛行艇'] : ['육군 폭격기', 'Army bomber', '陸軍爆撃機'];
-    return R() < 0.5 ? ['리버레이터', 'Liberator', 'リベレーター'] : R() < 0.5 ? ['선덜랜드 비행정', 'Sunderland', 'サンダーランド'] : ['카탈리나', 'Catalina', 'カタリナ']; }
+  function pick2(C) {
+    let iso = null; try { iso = EVENTS.isoDateAtDay(C.theater, (C.warDayStart || 0) + (C.hours || 0) / 24); } catch (e) {}
+    const navy = String((THEATERS.BOATS[C.boatId] || {}).navy || ''), side = /미 해군/.test(navy) ? 'US' : /일본/.test(navy) ? 'JP' : 'DE';
+    return EP_AIR.pick(side, C.theater, iso, null, R()) || 'pby'; }
   function now() { return (performance.now() - S.t0) / 1000; }
   /* 비행기 자리 — 0..1 접근(arrive 에서 1) */
   function planePos(W, H) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1317">
-<title>HIGH TEA — v0.22.0</title>
+<title>HIGH TEA — v0.24.0</title>
 <style>
 /* 색과 모양은 이터널 패트롤에서 그대로 — 초록=아군·선택, 호박=기장이 답할 것, 빨강=위험, 하늘=지금 연 것 */
 :root{--bg:#070a0c;--panel:#0d1317;--panel2:#121b21;--steel:#26343d;--ink:#cfdbe4;--dim:#8496a3;--amber:#f0b040;--green:#5ae0a6;--red:#ff6a5a;--blue:#8fd0ff;--btn:#16212a;--btnHi:#1d2b36;--pri-fg:#070a0c;--edge:rgba(255,255,255,.07);--pane:166px}
@@ -81,6 +81,7 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
 #ths{display:grid;gap:6px}#ths .on{padding:9px 14px}#ths .on b{font-size:16.5px}#ths span,#ths em{display:block;font-style:normal;font-weight:400;font-size:12.5px;color:var(--blue)}#ths em{color:var(--ink)}#ths em:empty{display:none}
 /* 소노부이와 FIDO 어뢰가 없는 기체 */
 .nb [data-t=BUOY],.nb [data-tab=ear],.nf #fF{display:none}.nb #tabs{grid-template-columns:repeat(3,1fr)}.nf #atkRow{grid-template-columns:1fr}.nf #atkRow.three{grid-template-columns:1fr 1fr}
+.mh{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center}.mh b{font-size:17px;color:var(--ink)}.mh button{font-size:22px;padding:0}#mT{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.35}#mT th{text-align:left;font-weight:400;color:var(--dim);padding:5px 4px;white-space:nowrap}#mT td{text-align:right;color:var(--ink);padding:5px 4px;font-variant-numeric:tabular-nums}#mT tr+tr{border-top:1px solid var(--steel)}#mT i{font-style:normal;font-size:11px;color:var(--dim);margin-left:6px}
 .tn{background:none;border-color:var(--green);color:var(--green)}
 #hs{margin:12px 0 0;align-self:flex-end;min-height:36px;padding:0 12px;font-size:12px;color:var(--amber);background:rgba(13,19,23,.8);border-color:color-mix(in srgb,var(--amber) 45%,transparent);position:relative}#hs::after{content:'';position:absolute;inset:-5px}
 .sheet em{font-style:normal;font-weight:400;font-size:12.5px;color:var(--dim);margin-left:6px}.sheet p{margin:0 0 9px;font-size:13.5px}.sheet .nw{color:var(--blue);border-left:2px solid var(--blue);padding-left:9px;font-size:13px}#dy{color:var(--amber);min-height:20px;margin-bottom:3px!important}
@@ -96,6 +97,7 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
   #top{grid-area:1/1/2/3;min-height:0}#top button{min-height:38px}#alarm{grid-area:2/1/3/3}#coach{grid-area:3/1/4/3;min-height:44px;padding-top:3px;padding-bottom:3px}#quit{min-height:38px}
   #mapWrap{grid-area:4/1/7/2}#panes{grid-area:4/2/5/3;padding:7px 8px 0 0}#dock{grid-area:5/2/6/3;margin-top:5px;padding:4px 8px 4px 5px}#dock button{min-height:40px;padding:2px 6px}#tabs{grid-area:6/2/7/3}#tabs button{min-height:44px}
   .sheet{left:auto;width:330px;top:46px;max-height:none;border-radius:0}#start{padding-top:12px;padding-bottom:12px;align-items:flex-end}#start h1{margin-top:0}#start h1,#start p{align-self:flex-start}#start{position:fixed}#start{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 340px;column-gap:16px;overflow:hidden}#start h1{grid-area:1/1}#start p{grid-area:2/1}#start.sub h2{grid-area:1/1;margin:4px 0 0;align-self:start}#start.sub #box,#box{grid-area:1/2/5/3;align-self:center;margin:0;max-height:100%;overflow:auto;padding:10px}#hs{grid-area:4/1;justify-self:start;margin:0}.pg{gap:6px}#ths{grid-template-columns:repeat(3,1fr)}#ths .on{grid-column:1/4;padding:7px 12px;order:-1}#ths .cd:not(.on){padding:0 4px;text-align:center}#ths .cd:not(.on) i{display:none}#tr{grid-template-columns:1fr 1fr}#tr .cd{padding:0 10px}#tr .cd i{display:none}.pg .go{min-height:46px}.pg button:not(.go):not(.cd),.cd{min-height:42px}
+  #mT{font-size:12.5px}#mT th,#mT td{padding:2.5px 4px}#mT i{font-size:10.5px}
   #tC{max-height:none}
 }
 /* PC — 지도 왼쪽, 조작 오른쪽 */
@@ -162,7 +164,8 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
      훈련과 빠른 전투는 펼치지 않고 딴 화면으로 연다. 고르고, 시작하고, 돌아간다. 시범(자동이 모는 것 보기)은 빠른 전투 안에 있다 -->
 <div id="start"><h1>HIGH TEA</h1><p>이터널 패트롤 · 대잠 초계</p><h2 id="sh"></h2>
   <div id="box">
-    <div class="pg" id="pgH"><div id="ths"></div><button id="learn" class="tn">훈련</button><button id="op" class="go"></button><div class="r"><button id="quick">빠른 전투</button><button id="ros">명부</button></div></div>
+    <div class="pg" id="pgH"><div id="ths"></div><button id="learn" class="tn">훈련</button><button id="op" class="go"></button><div class="r"><button id="quick">빠른 전투</button><button id="ros">명부</button><button id="man">교범</button></div></div>
+    <div class="pg" id="pgB"><div class="mh"><button id="mP" aria-label="앞 기종">‹</button><b id="mN"></b><button id="mX" aria-label="다음 기종">›</button></div><table id="mT"></table><button class="bk">돌아가기</button></div>
     <div class="pg" id="pgT"><div id="tr"><button class="cd" id="t1"><b>돌입</b><i>폭뢰</i></button><button class="cd" id="t3"><b>밤 돌입</b><i>탐조등</i></button><button class="cd" id="t2"><b>부이·어뢰</b><i>소노부이와 FIDO 어뢰</i></button><button class="cd" id="t4"><b>자기 탐지</b><i>역추진 폭탄</i></button><button class="cd" id="t5"><b>선단 호위</b><i>유보트 여러 척</i></button><button class="cd" id="t6"><b>탐색</b><i>마지막 접촉에서</i></button><button class="cd" id="t7"><b>전투기</b><i>Ju 88</i></button></div><button id="tg" class="go">훈련 시작</button><button class="bk">돌아가기</button></div>
     <div class="pg" id="pgQ"><small>난이도</small><div class="r"><button data-d="EASY">하</button><button data-d="MID">중</button><button data-d="HARD">상</button></div><small>임무</small><div id="qm"><button class="cd" id="go1"><b>봉쇄</b></button><button class="cd" id="go2"><b>선단 호위</b></button><button class="cd" id="go3"><b>초계</b></button><button class="cd" id="go4"><b>탐색</b></button></div><button id="qg" class="go">출격</button><div class="r"><button id="demo">시범</button><button class="bk">돌아가기</button></div></div>
   </div><button id="hs"></button></div>
@@ -238,13 +241,34 @@ const CREW = (() => {
 })();
 const crewK = (S, id) => S.crew && S.crew[id] || 0;
 
+/* ══════════ 기종별 제원 ══════════ v0.23.0 「당시 항공기 스펙을 쉽게 찾을 수 있을텐데.. 상승률.. 마력.. 선회률.. 등등」
+   앞의 여섯 칸은 기록이다(출처는 프로젝트 파일 shared-events/aircraft_specs.md). 선회율·기울기·가속은 기록이 없어 아래 식으로 셈한다. 이터널 패트롤도 같은 표와 식을 쓴다.
+     w 이륙중량(파운드) · s 날개넓이(제곱피트) · b 날개폭(피트) · roc 상승률(분당 피트) · v 초계 순항(노트) · vm 바다 가까이에서의 최고속력(노트)
+   식 — 카탈리나를 예전 값(기울기 28°, 초당 9°, 가속 0.9노트, 상승 4.5m/s)에 맞추고 나머지는 그에 견준 비율이다.
+     실속     √(w / (½ρ·s·1.6))                      최대 양력계수 1.6 은 모두 같다고 봤다
+     지속 선회 n² = 1 + roc·q·π·b²·0.8 / (w·v)         남는 힘이 선회로 늘어난 저항과 같아지는 기울기. 실속까지 1.2배 여유도 지킨다
+     기울기   평소는 카탈리나 28° 에 견준 비율의 제곱근만큼만 다르다(초계 중에 한껏 기울이지는 않는다). 전투기를 피할 때는 지속 선회에서 2° 뺀 만큼, 많아야 60°
+     구르기   v / b 에 비례 · 가속 roc / v 에 비례 · 상승 roc 에 비례 */
+const AIRCRAFT = (() => {
+  const T = {
+    pby: { w: 35420, s: 1400, b: 104, roc: 1000, v: 100, vm: 145 }, b24: { w: 56000, s: 1048, b: 110, roc: 1025, v: 150, vm: 201 }, b17: { w: 54000, s: 1420, b: 103.8, roc: 900, v: 140, vm: 196 },
+    well: { w: 36500, s: 840, b: 86.2, roc: 1050, v: 140, vm: 185 }, hud: { w: 20000, s: 551, b: 65.5, roc: 1200, v: 140, vm: 188 }, b5n: { w: 8378, s: 405.7, b: 50.9, roc: 1284, v: 135, vm: 181 },
+    g3m: { w: 17637, s: 807, b: 82, roc: 1184, v: 135, vm: 175 }, h6k: { w: 38581, s: 1830, b: 131.2, roc: 1230, v: 110, vm: 160 },
+  };
+  const D = Math.PI / 180, FPS = 1.6878, RHO = 0.0023769, r5 = x => Math.round(x / 5) * 5;
+  function calc(a) { const V = a.v * FPS, q = RHO / 2 * V * V, vs = Math.sqrt(a.w / (RHO / 2 * a.s * 1.6)) / FPS, n = Math.min(Math.sqrt(1 + a.roc / 60 * q * Math.PI * a.b * a.b * 0.8 / (a.w * V)), (a.v / (1.2 * vs)) ** 2), sus = Math.acos(1 / Math.max(1.02, n)) / D; return { vs, sus, rate: 9.81 * Math.tan(sus * D) / (a.v * 0.5144) / D }; }
+  const P = T.pby, p0 = calc(P);
+  for (const k in T) { const a = T[k], c = calc(a), f = Math.tan(c.sus * D) / Math.tan(p0.sus * D); Object.assign(a, c, { bank: Math.atan(Math.tan(28 * D) * Math.sqrt(f)) / D, jink: Math.min(60, c.sus - 2), roll: 9 * (a.v / a.b) / (P.v / P.b), acc: 0.9 * (a.roc / a.v) / (P.roc / P.v), up: 4.5 * a.roc / P.roc });
+    a.spd = [{ kt: r5(Math.max(a.v * 0.85, c.vs * 1.2)), burn: 0.85 }, { kt: a.v, burn: 1 }, { kt: r5(a.vm * 0.92), burn: 1.7 }]; }
+  return { T, calc, of: F => T[F.ac] || (F.lib ? T.b24 : T.pby) };
+})();
 /* ══════════ 독일 전투기 ══════════ 화면을 모른다
    1943년 여름 비스케이 만. 제40폭격항공단 5대대의 Ju 88 C-6 네 기 편대가 초계기를 찾아다녔다. 6월 2일 461대대 선덜랜드가 여덟 기와 45분을 싸우고 돌아온 일이 유명하다.
    어디서 나오나(LUFT): 로리앙에서 480해리 안, 낮에만. 안개와 돌풍에는 뜨지 않는다. 가까울수록 잦고, 만을 세게 누를수록 더 온다. 10월부터 줄어든다. — 확률은 게임용 숫자.
    규칙은 늘 같다:
      · 편대는 초계기가 있을 만한 곳을 네 번 훑고 돌아간다. 그쪽 눈은 높이 나는 비행기를 9km, 낮게 나는 비행기를 4.5km 에서 본다(× 시정). 구름 안이면 못 보고, 비를 사이에 두면 셋에 하나.
      · 우리 총수는 12km(× 시정)에서 편대를 본다. 먼저 보는 쪽이 이긴다.
-     · 들키면 243노트로 쫓아온다. 우리는 가장 빨라야 155노트라 달아날 수는 없다. 구름에 35초 들어가 있으면 놓친다.
+     · 들키면 243노트로 쫓아온다. 가장 빠른 리버레이터도 185노트라 달아날 수는 없다. 구름에 35초 들어가 있으면 놓친다.
      · 한 기씩 좌현이나 우현에서 덤빈다. 덤비는 쪽으로 꺾으면 빗맞고(맞을 확률 1할), 반대로 꺾으면 조준선에 머문다(5할). 곧게 날면 그 사이(3.2할)지만 우리 총수는 잘 맞힌다.
      · 네 기는 저마다 난다. 선회는 기울기에서만 나온다(v0.15.1 「아직 미흡한데」 — 난 길을 그려 보니 덤빈 뒤 제자리에서 한 바퀴를 돌고, 조종간을 끝에서 끝으로 꺾고 있었다).
        기다릴 때는 양옆 1.4~2km 에서 나란히 간다. 우리보다 빨라 완만한 S 자를 그려 속력을 맞춘다. 한 기가 옆에서 휘어 들어와 뒤 옆을 쏘고, 꼬리를 지나 반대편 옆으로 빠져 거기서 다시 기다린다.
@@ -268,7 +292,7 @@ const AIR = (() => {
   /* 나란히 가기 — 옆 L m, 앞 B m 자리. 빠른 만큼 좌우로 흔들어 앞으로 나가는 빠르기를 맞춘다 */
   function wait(S, o, L, B, dt) {
     const p = S.plane, V = p.kt * 0.5144, [a, b] = to(p, o), far = hyp(a - L, b - B); if (far > 2600) { const q = rel(p, L, B + 500); return fly(o, q.x, q.y, dt, 135, 52, 1.5); }
-    const v = clamp(84 + (B - b) * 0.035, 80, 128), go = clamp((V + (B - b) * 0.045) / o.v, 0.45, 1), A = 2 * Math.sqrt(1 - go) / D; o.ph += dt * 2 * Math.PI / 52; steer(o, p.hd + clamp(A * Math.sin(o.ph) + clamp((L - a) * 0.035, -38, 38), -80, 80), dt, v, 45, 1.5);
+    const v = clamp(Math.max(84, V * 1.12) + (B - b) * 0.035, 80, 128), go = clamp((V + (B - b) * 0.045) / o.v, 0.45, 1), A = 2 * Math.sqrt(1 - go) / D; o.ph += dt * 2 * Math.PI / 52; steer(o, p.hd + clamp(A * Math.sin(o.ph) + clamp((L - a) * 0.035, -38, 38), -80, 80), dt, v, 45, 1.5);
   }
   function fight(S, dt, cv) {
     const f = S.ftr, p = S.plane, V = p.kt * 0.5144, q = f.pass;
@@ -329,15 +353,15 @@ const SIM = (() => {
   const rngOf = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   /* 초계기 — 속력 셋(노트 · 연료 소모), 고도 둘. 무장은 낮고(90m 아래) 느릴 때(120노트 아래)만 떨어진다.
      높이 날면 기름띠가 멀리서 보이지만 부이가 흩어진다. */
-  const SPD = [{ kt: 90, burn: 0.85 }, { kt: 110, burn: 1 }, { kt: 150, burn: 1.7 }], LOW = 60, G = 9.81;
+  const LOW = 60, G = 9.81;
   /* 초계 고도 — 해안사령부 전술지침 41호(1943-06-12). 구름이 없거나 높으면 5,000피트(1,500m), 구름이 많으면 그 밑바닥에 붙어서, 낮은 연무면 훨씬 낮게.
      v0.15.2 「카탈리나 고도 450으로 날아? 되게 낮네」 — 전에는 날씨와 상관없이 450m 였다. 1,500 말고는 지침에 숫자가 없어 게임용으로 정했다. 밤은 탐조등이 닿게 낮다.
      공격은 될수록 빨리 내려가 50피트에서 떨군다(같은 지침). 구름에는 초계 고도의 4할 위에서 든다. */
   const HI = { clear: 1500, haze: 700, fog: 300, squall: 750, gale: 500 }, hiOf = S => S.F.night ? 450 : S.wx ? HI[S.wx.id] : 1500;
-  /* 비행 — 기울여야 돈다. 선회율 = g·tan(기울기)/속력 이라 빠를수록 크게 돈다(110노트에 반경 600m, 150노트에 1.1km).
-     기울기는 1초에 9°씩, 최대 28°. 속력은 1초에 0.9노트 붙고 1.3노트 빠진다. 돌입 고도는 30m */
-  const BANK = 28, ROLL = 9, RUNALT = { DC: 15, MAD: 30, FIDO: 75 }, TAN = Math.tan(BANK * D), fall = h => Math.sqrt(2 * Math.max(5, h) / G);
-  const LIB = [{ kt: 105, burn: 0.85 }, { kt: 125, burn: 1 }, { kt: 155, burn: 1.7 }], SPDS = { hud: [{ kt: 100, burn: 0.85 }, { kt: 125, burn: 1 }, { kt: 175, burn: 1.8 }], b5n: [{ kt: 85, burn: 0.85 }, { kt: 115, burn: 1 }, { kt: 165, burn: 1.7 }], g3m: [{ kt: 95, burn: 0.85 }, { kt: 120, burn: 1 }, { kt: 155, burn: 1.7 }], h6k: [{ kt: 85, burn: 0.8 }, { kt: 105, burn: 1 }, { kt: 140, burn: 1.7 }] }, spd = S => (SPDS[S.F.ac] || (S.F.lib ? LIB : SPD))[S.plane.spd];     /* 리버레이터는 조금 빠르다 */
+  /* 비행 — 기울여야 돈다. 선회율 = g·tan(기울기)/속력 이라 빠를수록 크게 돈다.
+     v0.23.0: 속력·기울기·구르기·가속·상승은 기종마다 다르다(AIRCRAFT, 11a). 속력은 1초에 1.3노트 빠진다 */
+  const RUNALT = { DC: 15, MAD: 30, FIDO: 75 }, fall = h => Math.sqrt(2 * Math.max(5, h) / G);
+  const spd = S => AIRCRAFT.of(S.F).spd[S.plane.spd];
   const DIFF = {
     EASY: { ko: '하', ago: 300, run: [340, 480], creep: 0.55, move: [5.6, 6.6], sea: [0, 1], fido: 3, fame: 10 },
     MID: { ko: '중', ago: 300, run: [200, 380], creep: 1, move: [5.0, 6.0], sea: [0, 2], fido: 2, fame: 15 },
@@ -368,7 +392,7 @@ const SIM = (() => {
       /* 잠항한 자리가 원점. 도착 전에 반드시 한 번 크게 꺾는다 — 잠항 침로만 믿고 던지면 빗나간다. 5분 전 일이라 이미 1km 안팎을 갔고, 그 사이 침로도 꺾었을 수 있다 */
       datum: { hd: Math.round(n360(h + U(-12, 12)) / 10) * 10 % 360, ago: F.ago },
       sub: { x: 0, y: 0, hd: h, wantHd: h, v: 6.2, wantV: 6.8, z: 25, wantZ: U(50, 80), st: 'SPRINT', until: U(...F.run), turnAt: U(40, 150), hp: 2, sunkAt: null, nerve: r() },
-      plane: { x: Math.sin(a0 * D) * 2200, y: Math.cos(a0 * D) * 2200, hd: n360(a0 + 180), spd: 1, kt: 110, alt: 60, altSet: 0 },
+      plane: { x: Math.sin(a0 * D) * 2200, y: Math.cos(a0 * D) * 2200, hd: n360(a0 + 180), spd: 1, kt: AIRCRAFT.of(F).v, alt: 60, altSet: 0 },
       falls: [], mads: [], queue: [], loiter: { x: 0, y: 0 }, buoys: [], fidos: [], blasts: [], oil: [], slog: [], stock: { BUOY: F.buoy, FIDO: F.fido, DC: F.dc ? F.dc : F.lib ? 3 : F.mad ? 1 : 2, MAD: F.mad ? 1 : 0 },
       drops: [], events: [], track: [], reverb: 0, nextTrk: 0,
     };
@@ -566,10 +590,10 @@ const SIM = (() => {
     const t = Math.max((p.alt - 85) / 9, (p.kt - lim) / 1.3, 0) + 3, d = p.kt * KT * (t + 3); return order(S, type, p.x + Math.sin(p.hd * D) * d, p.y + Math.cos(p.hd * D) * d);
   }
   function stepPlane(S, dt) {
-    const p = S.plane, q = S.queue[0], arm = q && (q.type === 'FIDO' || q.type === 'DC' || q.type === 'MAD'); let want = p.hd, dq = q ? hyp(q.x - p.x, q.y - p.y) : 0;
-    const kt = q && q.type === 'FIDO' && dq < 2600 ? Math.min(112, spd(S).kt) : spd(S).kt, al = arm && dq < 3500 ? RUNALT[q.type] : arm ? LOW : p.altSet ? hiOf(S) : LOW;
-    p.kt += clamp(kt * (S.slow || 1) - p.kt, -1.3 * dt, 0.9 * dt); p.vz = (p.vz || 0) + clamp(clamp((al - p.alt) * 0.35, p.alt > 400 ? -14 : -9, 4.5) - (p.vz || 0), -2.5 * dt, 2.5 * dt); p.alt = Math.max(14, p.alt + p.vz * dt);
-    const V = p.kt * KT, W = G * TAN / V / D, TURN_R = V / (W * D);
+    const ac = AIRCRAFT.of(S.F), p = S.plane, q = S.queue[0], arm = q && (q.type === 'FIDO' || q.type === 'DC' || q.type === 'MAD'); let want = p.hd, dq = q ? hyp(q.x - p.x, q.y - p.y) : 0;
+    const kt = q && q.type === 'FIDO' && dq < 1300 + Math.max(0, p.kt - 112) * 62 ? Math.min(112, spd(S).kt) : spd(S).kt, al = arm && dq < 3500 ? RUNALT[q.type] : arm ? LOW : p.altSet ? hiOf(S) : LOW;
+    p.kt += clamp(kt * (S.slow || 1) - p.kt, -1.3 * dt, ac.acc * dt); p.vz = (p.vz || 0) + clamp(clamp((al - p.alt) * 0.35, p.alt > 400 ? -14 : -9, ac.up) - (p.vz || 0), -2.5 * dt, 2.5 * dt); p.alt = Math.max(14, p.alt + p.vz * dt);
+    const V = p.kt * KT, W = G * Math.tan(ac.bank * D) / V / D, TURN_R = V / (W * D);
     /* 보이는 유보트를 겨눴으면 앞을 질러 간다 — 떨어지고 가라앉는 동안까지 셈한다 */
     const see = S.eye && (!S.F.night || S.light);
     if (q && q.track && see) { const b = S.sub, a = (Math.max(0, hyp(b.x - p.x, b.y - p.y) - throwOf(S, q.type)) / V + fall(p.alt) + (retro(S, q.type) ? 0.5 : 2)) * b.v * KT; q.x = b.x + Math.sin(b.hd * D) * Math.min(a, 700); q.y = b.y + Math.cos(b.hd * D) * Math.min(a, 700); dq = hyp(q.x - p.x, q.y - p.y); }
@@ -601,7 +625,7 @@ const SIM = (() => {
     }
     /* 조종 — 기수 차이만큼 기울이고, 다 돌 무렵엔 미리 편다 */
     /* 전투기를 피해 꺾는 동안은 더 세게 기운다 */
-    let bk = BANK, rl = ROLL; if (S.jink) { if (S.t > S.jink.end) S.jink = null; else { want = n360(p.hd + S.jink.side * 80); bk = 46; rl = 26; } }
+    let bk = ac.bank, rl = ac.roll; if (S.jink) { if (S.t > S.jink.end) S.jink = null; else { want = n360(p.hd + S.jink.side * 80); bk = ac.jink; rl = ac.roll * 2.9; } }
     const err = dif(p.hd, want), cmd = clamp(err * 1.5, -bk, bk); p.bank = (p.bank || 0) + clamp(cmd - (p.bank || 0), -rl * dt, rl * dt);
     p.hd = n360(p.hd + G * Math.tan(p.bank * D) / V / D * dt);
     p.x += Math.sin(p.hd * D) * V * dt; p.y += Math.cos(p.hd * D) * V * dt;
@@ -694,7 +718,7 @@ const SIM = (() => {
     if (S.left <= 0) { S.over = true; ev(S, 'fuel'); }
   }
   const truth = S => S.sub.sunkAt != null ? 'SUNK' : S.sub.hp < 2 ? 'HURT' : 'NONE';
-  return { fall, throwOf, retro, NIGHT, sees, eyeR, seaF, RAD, create, step, order, dropNow, resume, aftermath, subTruth, convXY, relTo, level, source, heard, truth, hyp, brg, n360, dif, clamp, D, KT, RPM_PER_KT, FIDO, SPD, hiOf, DIFF };
+  return { fall, throwOf, retro, NIGHT, sees, eyeR, seaF, RAD, create, step, order, dropNow, resume, aftermath, subTruth, convXY, relTo, level, source, heard, truth, hyp, brg, n360, dif, clamp, D, KT, RPM_PER_KT, FIDO, hiOf, DIFF };
 })();
 
 </script>
@@ -1898,7 +1922,7 @@ function fighters() {
 /* 구름 속의 비행기는 흐리게 비친다 */
 function skyOver() { if (!SKY.inCloud(S)) return; const p = S.plane, X = sx(p.x), Y = sy(p.y) - FX.va(p.alt) * FX.TILT * view.k, z = Math.max(34, 60 * view.k); g.globalAlpha = 0.5; g.drawImage(skySprites()[0], X - z, Y - z, z * 2, z * 2); g.globalAlpha = 1; }
 function draw() {
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if (mode === 'OFF') { const X = innerHeight < 500 ? W * 0.22 : W / 2, Y = innerHeight < 500 ? H * 0.62 : H * 0.36, q = Math.min(W * 0.62, H * 0.36, 380) / 32, t = performance.now() / 1000, bk = Math.sin(t * 0.35) * 5; if (GFX) { const T = FRONT.T, n = T.show, z = q * Math.min(1, 34 / GFX.LEN[n]) * (GFX.LEN[n] < 26 ? 1.25 : 1); g.save(); g.globalAlpha = 0.36; model(n, X + q * 5, Y + q * 6.5, z * 0.97, { hd: 38, bank: bk, flat: true }); g.restore(); model(n, X, Y + Math.sin(t * 0.5) * 3, z, { hd: 38, bank: bk, sun: 310, rn: n === 'pby' ? 0 : RN[T.nat] }); } return; } if (!S) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if (mode === 'OFF') { const X = innerHeight < 500 ? W * 0.22 : W / 2, mt = man && innerHeight >= 500 ? $('sh').getBoundingClientRect().bottom + 8 : 0, mg = mt && $('box').getBoundingClientRect().top - mt, Y = innerHeight < 500 ? H * 0.62 : mt ? mt + mg / 2 : H * 0.36, q = Math.min(W * 0.62, H * 0.36, 380) / 32, t = performance.now() / 1000, bk = Math.sin(t * 0.35) * 5; if (GFX) { const T = FRONT.T, n = man || T.show, z = man ? Math.min(q * 0.85, mt ? mg / 34 : 99) : q * Math.min(1, 34 / GFX.LEN[n]) * (GFX.LEN[n] < 26 ? 1.25 : 1); g.save(); g.globalAlpha = 0.36; model(n, X + q * 5, Y + q * 6.5, z * 0.97, { hd: 38, bank: bk, flat: true }); g.restore(); model(n, X, Y + Math.sin(t * 0.5) * 3, z, { hd: 38, bank: bk, sun: 310, rn: man ? MANUAL.nat() : n === 'pby' ? 0 : RN[T.nat] }); } return; } if (!S) return;
   const T = mode === 'REPLAY' ? rep : S.t;
   /* 1km 격자 */
   const st = view.k * 5000 < 26 ? 20000 : view.k * 1000 < 28 ? 5000 : 1000; g.strokeStyle = 'rgba(200,228,232,.10)'; g.lineWidth = 1;
@@ -2090,7 +2114,7 @@ let tut = null;
 const TB = [[-1000, 600], [1200, 900], [400, -900]];
 const at = s => { const b = S.sub; return { x: b.x + Math.sin(b.hd * D) * b.v * KT * s, y: b.y + Math.cos(b.hd * D) * b.v * KT * s }; };
 const loudest = () => S.buoys.reduce((m, b, i) => SIM.heard(S, b.x, b.y) > SIM.heard(S, S.buoys[m].x, S.buoys[m].y) ? i : m, 0);
-const one = q => () => [document.querySelector(q)], lead = () => at(hyp(S.sub.x - S.plane.x, S.sub.y - S.plane.y) / 56 + 25);
+const one = q => () => [document.querySelector(q)], lead = () => at(hyp(S.sub.x - S.plane.x, S.sub.y - S.plane.y) / (S.plane.kt * KT) + 25);
 const ST1 = [
   { t: '1, 2, 3번 자리를 차례로 눌러 부이를 놓는다', at: () => { const p = TB[S.buoys.length + S.queue.length]; return p && { x: p[0], y: p[1] }; }, done: () => S.buoys.length + S.queue.length >= 3, x: 5 },
   { t: '부이가 떨어지길 기다린다', x: 15, done: () => S.buoys.length === 3 && S.buoys.every(b => S.t > b.on + 4) },
@@ -2425,7 +2449,18 @@ function pickTh(k) { if (!THEATERS[k] || mode !== 'OFF') return; if (k !== TH) {
 function dayOf(k) { { const d = window.WAR_LINK && WAR_LINK.date(k); if (d) return +d.slice(0, 4) + '년 ' + +d.slice(5, 7) + '월'; } const o = store.get(), w = (o.wars || {})[k] || (k === 'ATLANTIC' ? o.war : null), T = THEATERS[k], d = w ? w.front ? w.front.day : w.day : T.start, t = new Date(T.d0 + Math.min(T.start + T.days - 1, d == null ? T.start : d) * 864e5); return t.getUTCFullYear() + '년 ' + (t.getUTCMonth() + 1) + '월'; }
 /* 첫 화면의 세 쪽 — '' 첫 쪽, T 훈련, Q 빠른 전투. 고른 것은 기억한다 */
 let trn = 1, qkn = 1; const TRN = { 1: () => startRaid(), 2: () => startTut(), 3: () => startNight(), 4: () => startMad(), 5: () => startConvoy(), 6: () => startSeek(), 7: () => startFighter() }, QKN = { 1: a => begin(0, a ? diff : undefined), 2: () => quickConvoy(), 3: () => quickGate(), 4: () => quickSeek() };
-function page(k) { for (const c of 'HTQ') $('pg' + c).classList.toggle('on', c === (k || 'H')); $('start').classList.toggle('sub', !!k); $('sh').textContent = k === 'T' ? '훈련' : k === 'Q' ? '빠른 전투' : ''; $('start').scrollTop = 0; for (let i = 1; i < 8; i++) $('t' + i).classList.toggle('on', i === trn); for (let i = 1; i < 5; i++) $('go' + i).classList.toggle('on', i === qkn); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }
+function page(k) { man = k === 'B' ? man : null; for (const c of 'HTQB') $('pg' + c).classList.toggle('on', c === (k || 'H')); $('start').classList.toggle('sub', !!k); $('sh').textContent = k === 'T' ? '훈련' : k === 'Q' ? '빠른 전투' : k === 'B' ? '교범' : ''; $('start').scrollTop = 0; for (let i = 1; i < 8; i++) $('t' + i).classList.toggle('on', i === trn); for (let i = 1; i < 5; i++) $('go' + i).classList.toggle('on', i === qkn); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }
+/* ══ 교범 ══ 기종마다의 제원. 비행에 쓰는 값은 AIRCRAFT 에서 그대로 읽어 실제로 나는 것과 늘 같다.
+   마력(합계)과 최고속력 기록(노트, 고도 m)만 여기 있다. 출처는 shared-events/aircraft_specs.md. 배경의 비행기는 모두 같은 축척으로 그린다 */
+let man = null; const MANUAL = (() => {
+  const E = { pby: [2400, 155, 2100, 0], b24: [4800, 263, 7600, 1], b17: [4800, 256, 7600, 1], hud: [2400, 219, 4600, 1], well: [3470, 0, 0, 1], g3m: [2152, 202, 4200, 2], b5n: [1000, 204, 3600, 2], h6k: [4000, 184, 4000, 2] }, IDS = Object.keys(E);
+  const n = x => Math.round(x).toLocaleString(), c = '<i>계산</i>';
+  function show() {
+    const a = AIRCRAFT.T[man], e = E[man], v = a.v * 0.5144, t = Math.tan(a.bank * D);
+    $('mN').textContent = AC[man].ko; $('mT').innerHTML = [['엔진', n(e[0]) + '마력'], ['이륙 무게', (a.w * 0.4536 / 1000).toFixed(1) + '톤'], ['날개', (a.b * 0.3048).toFixed(1) + 'm · ' + n(a.s * 0.0929) + '㎡'], ['상승', '1분에 ' + n(a.roc * 0.3048) + 'm'], ['최고 속력', e[1] ? e[1] + '노트 · 고도 ' + n(e[2]) + 'm' : '기록 없음'], ['저속 · 순항 · 고속', a.spd.map(s => s.kt).join(' · ') + '노트' + (e[1] ? '' : '<i>추정</i>')], ['실속', n(a.vs) + '노트' + c], ['순항 선회', '1초에 ' + (9.81 * t / v / D).toFixed(1) + '°' + c], ['선회 반경', n(Math.round(v * v / 9.81 / t / 10) * 10) + 'm' + c]].map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('');
+  }
+  return { nat: () => E[man][3], open() { man = baseAt(war.me.base, FR.day).ac; page('B'); show(); }, step(d) { man = IDS[(IDS.indexOf(man) + d + IDS.length) % IDS.length]; show(); } };
+})();
 /* ══════════ 기장 ══════════
    전구(front.js)에서 오늘 일을 골라 출격하고, 결과를 전구에 돌려준다. 플레이어는 기장 한 사람 — 부르는 곳은 여럿이고 갈 수 있는 곳은 하나다.
    여섯 함장은 이터널 패트롤의 경쟁 함장들(RIVAL_POOLS.ATLANTIC)이다. 거기서는 내가 잠수함이고 여기서는 그 위를 도는 비행기다.
@@ -2655,7 +2690,7 @@ const wake = () => { audio(); if (ac && ac.state === 'suspended') ac.resume(); }
 /* ══ 단추 ══ */
 document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { diff = b.dataset.d; store.set({ diff }); document.querySelectorAll('[data-d]').forEach(e => e.classList.toggle('on', e === b)); });
 for (let i = 1; i < 8; i++) $('t' + i).onclick = () => { trn = i; page('T'); }; for (let i = 1; i < 5; i++) $('go' + i).onclick = () => { qkn = i; page('Q'); }; $('learn').onclick = () => page('T'); $('quick').onclick = () => page('Q'); document.querySelectorAll('.bk').forEach(b => b.onclick = () => page('')); $('tg').onclick = () => { wake(); TRN[trn](); }; $('qg').onclick = () => { wake(); QKN[qkn](); }; $('demo').onclick = () => { wake(); QKN[qkn](1); startAuto(); }; $('hs').onclick = () => { mute = !mute; wake(); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }; $('lt').onclick = () => { if (S.phase === 'SEARCH') { S.light = !S.light; blip('tune'); } ui(); }; $('rad').onclick = () => { if (S.phase === 'SEARCH') S.radar.on = !S.radar.on; ui(); }; $('quit').onclick = () => au ? stopAuto() : home(); $('au').onclick = () => au ? stopAuto() : startAuto();
-$('op').onclick = () => { wake(); if (window.WAR_LINK) { WAR_LINK.enter(TH); loadWar(); } brief(); }; $('ros').onclick = roster;
+$('op').onclick = () => { wake(); if (window.WAR_LINK) { WAR_LINK.enter(TH); loadWar(); } brief(); }; $('ros').onclick = roster; $('man').onclick = () => MANUAL.open(); $('mP').onclick = () => MANUAL.step(-1); $('mX').onclick = () => MANUAL.step(1);
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = b.dataset.t; ui(); });
 $('ts').onclick = () => { X = X === 1 ? 5 : X === 5 ? 15 : 1; ui(); }; $('fit').onclick = () => fit(); $('end').onclick = () => { if (mode === 'PLAY') judge(false); };
