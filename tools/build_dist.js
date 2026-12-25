@@ -5,7 +5,10 @@ const zlib = require('zlib');
 /* v7.21.1 — 옛 앱(7.21.0 까지)은 16MB 넘는 게임 파일을 못 연다. 글자가 대부분인 자료 스크립트를 압축해 담고,
    그래도 LIMIT 를 넘으면 배포본을 만들지 않는다. */
 const LIMIT = 16 * 1024 * 1024 - 256 * 1024;
-const PACK = ['coastlines', 'ep-geo-v720', 'uboat-learning', 'uboat-learning-i18n', 'uboat-live-i18n', 'ep-v659-i18n', 'ep-v667-i18n'];
+const PACK = ['coastlines', 'ep-geo-v720', 'uboat-learning', 'uboat-learning-i18n', 'uboat-live-i18n', 'ep-v659-i18n', 'ep-v667-i18n',
+  'ep-main', 'uboat-sim', 'campaign', 'automission'];   /* v7.26.0 — 형제 게임 둘을 담을 자리를 만든다 */
+const FLEET = { 'ep-fleet-LD': 'LAST_DATUM.html', 'ep-fleet-HT': 'HIGH_TEA.html' };   /* src/fleet/ — 혼자서도 도는 게임 파일을 통째로 압축해 담는다 */
+const pack = raw => { const head = Buffer.alloc(4); head.writeUInt32LE(raw.length); return Buffer.concat([head, zlib.deflateRawSync(raw, { level: 9 })]).toString('base64'); };
 const UNPACK = `window.EP_UNPACK=function(b64){var bin=atob(b64),n=bin.length,s=new Uint8Array(n),i;for(i=0;i<n;i++)s[i]=bin.charCodeAt(i);
 var size=s[0]|s[1]<<8|s[2]<<16|s[3]<<24,o=new Uint8Array(size),op=0,ip=4,bb=0,bc=0;
 function bits(k){while(bc<k){bb|=s[ip++]<<bc;bc+=8}var v=bb&((1<<k)-1);bb>>>=k;bc-=k;return v}
@@ -22,7 +25,7 @@ const terser = require(path.join(require('child_process').execSync('npm root -g'
   const [src, out] = process.argv.slice(2);
   let s = fs.readFileSync(src, 'utf8');
   const re = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g;
-  const parts = []; let last = 0, m, n = 0, saved = 0, fails = 0, packed = 0;
+  const parts = []; let last = 0, m, n = 0, saved = 0, fails = 0, packed = 0, fleet = 0;
   while ((m = re.exec(s))) {
     parts.push(s.slice(last, m.index));
     const attrs = m[1], body = m[2];
@@ -37,15 +40,16 @@ const terser = require(path.join(require('child_process').execSync('npm root -g'
     const id = (attrs.match(/\bid="([^"]+)"/) || [])[1];
     if (id === 'ep-build') code += UNPACK;
     if (PACK.includes(id)) {
-      const raw = Buffer.from(code, 'utf8'), head = Buffer.alloc(4); head.writeUInt32LE(raw.length);
-      code = 'EP_RUN("' + Buffer.concat([head, zlib.deflateRawSync(raw, { level: 9 })]).toString('base64') + '")'; packed++;
+      code = 'EP_RUN("' + pack(Buffer.from(code, 'utf8')) + '")'; packed++;
     }
+    if (FLEET[id]) { code = pack(fs.readFileSync(path.join(path.dirname(src), 'fleet', FLEET[id]))); fleet++; }
     parts.push('<script' + attrs + '>' + code + '</script>');
     last = re.lastIndex;
   }
   parts.push(s.slice(last));
   const outS = parts.join(''), size = Buffer.byteLength(outS);
   if (packed !== PACK.length) { console.error('압축할 자료를 못 찾음 ' + packed + '/' + PACK.length); process.exit(1); }
+  if (fleet !== 2) { console.error('형제 게임을 못 담음 ' + fleet + '/2'); process.exit(1); }
   if (size > LIMIT) { console.error('배포본이 너무 큼 ' + size + ' > ' + LIMIT); process.exit(1); }
   fs.writeFileSync(out, outS);
   console.log(JSON.stringify({ scripts: n, fails, savedKB: Math.round(saved / 1024), bytes: Buffer.byteLength(outS) }));

@@ -5,8 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<title>ETERNAL PATROL: Silent Seas — v7.25.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.25.0';</script>
+<title>ETERNAL PATROL: Silent Seas — v7.26.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.26.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -34694,7 +34694,7 @@ window.Lang.add('ja',{"0초": "0秒", "14 — 잠망경 심도 표적": "14 — 
 })();
 </script>
 
-<script>
+<script id="ep-main">
 /* ═══════════════════════════════════════════════════════════════
    U-BOAT 껍데기 — 화면과 조작
    시뮬은 host/uboat.js 가, 호위함 판단은 ai/escort-ai.js 가 한다.
@@ -41240,9 +41240,7 @@ window.EPSpeech = (function(){
       const el = document.createElement('button');
       el.className = 'th'; el.dataset.th = id;
       el.innerHTML = '<b>' + L(t.name) + '<i>' + L(t.year) + '</i></b>' +
-        '<u>' + L(b.name) + ' · ' + L(b.navy) + ' · ' + L('발사관') + ' ' + b.tubes +
-          (b.sternTubes ? '+' + b.sternTubes : '') + L('문(함수+함미)') + ' · ' +
-          L('최대 안전심도') + ' ' + (b.safeDepth || b.testDepth) + 'm</u>';   /* v6.39.11 — 전구 설명 문장은 뺐다 */
+        '<u>' + L(b.name) + ' · ' + L(b.navy) + '</u>';   /* v6.39.11 — 전구 설명 문장은 뺐다. v7.26.0 — 형제 게임처럼 배와 소속만 */
       el.addEventListener('click', () => {
         ui.theater = id;
         document.querySelectorAll('#thList .th').forEach(x => x.classList.toggle('on', x === el));
@@ -63033,6 +63031,78 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
   }
   window.EP_FRONT = { version: '7.21.0', give: give, take: take, onReport: onReport, onEncounter: onEncounter, unseen: unseen, met: met, sunk: sunk, air: air, dead: dead, book: () => book(camp()) };
   init();
+})();
+</script>
+<style id="ep-v726-fleet-style">
+/* 고르는 줄이 들어온 만큼 제목을 올려 「초계 개시」가 있던 자리에 그대로 있게 한다 */
+.epFleetOn #ovStart #ttl{ margin-top:max(calc(20vh - 67px), 62px); }
+</style>
+<!-- 배포본을 만들 때 src/fleet/ 의 두 게임을 압축해 여기에 담는다(tools/build_dist.js) -->
+<script type="text/plain" id="ep-fleet-LD"></script>
+<script type="text/plain" id="ep-fleet-HT"></script>
+<script id="ep-v726-fleet-script">
+window.Lang.add('en', { '잠수함': 'Submarine', '호위함': 'Escort', '항공기': 'Aircraft' });
+window.Lang.add('ja', { '잠수함': '潜水艦', '호위함': '護衛艦', '항공기': '航空機' });
+window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
+/* ══════════ 한 전쟁, 세 자리 — 첫 화면에서 잠수함·호위함·항공기를 고른다 ══════════
+   세 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 글자 하나 다르지 않게 함께 쓰는 파일. 고치면 셋을 같이 바꾼다.
+   window.EP_FLEET_ME = { id, box, before } 를 먼저 적어 두고 부른다. box: 줄을 넣을 상자, before: 그 앞에 넣을 것.
+   · 게임은 파일이 따로다. 다른 자리를 고르면 그 파일로 옮겨 가므로 한 번에 하나만 돌아간다.
+   · 본편에서 넘어갈 때 주소 뒤에 #from=본편파일 을 붙인다. LAST DATUM 과 HIGH TEA 를 혼자 열면 이 줄이 없다.
+   · 본편은 옆에 게임 파일이 정말 있을 때만 줄을 보인다. 옛 앱은 모르는 주소에 빈 글(text/plain)을 주므로 거기서는 안 나온다.
+   · 배포본은 두 게임을 압축해 본편 안(#ep-fleet-LD, #ep-fleet-HT)에 담는다. 그때는 옮겨 가는 대신 본편 위에 띄운다. 앱을 새로 깔지 않아도 게임 업데이트만으로 셋이 다 간다. */
+(function EP_FLEET() {
+  'use strict';
+  const me = window.EP_FLEET_ME; if (!me) return;
+  const FILE = { LD: 'LAST_DATUM.html', HT: 'HIGH_TEA.html' }, IDS = ['EP', 'LD', 'HT'], NAME = { EP: '잠수함', LD: '호위함', HT: '항공기' };
+  const ART = {
+    EP: 'M2 13h7l1-2h11V6h2V3h1v3h5v5h16l6 2-4 4H8z',
+    LD: 'M2 11h11V8h5V5h5v3h2V2h1v6h4V5h4v5h16l-5 7H6z',
+    HT: 'M24 1h4l1 5 21 2v3l-21 1-1 4 5 1v1H19v-1l5-1-1-4-21-1V8l21-2z' };
+  const file = p => (/^[\w.-]+\.html?$/.test(p) ? p : '');
+  let up = null; try { if (window.parent !== window && window.parent.EP_FLEET) up = window.parent.EP_FLEET; } catch (e) {}
+  const hash = /(?:^#|&)from=([^&]*)/.exec(location.hash), here = file(location.pathname.split('/').pop());
+  const home = me.id === 'EP' ? here : file(hash ? hash[1] : ''), packed = id => { const e = document.getElementById('ep-fleet-' + id); return e && e.textContent.trim() ? e : null; };
+  let row = null, frame = null;
+
+  function go(id) {
+    if (up) return up.open(id);
+    if (id === me.id && !frame) return;
+    if (me.id === 'EP' && (id === 'EP' || packed(id))) return float(id);
+    row.classList.add('go'); location.href = id === 'EP' ? home || './' : FILE[id] + '#from=' + home;
+  }
+  /* 한 파일 배포본 — 뜬 게임을 치우면 그 게임의 소리와 시계도 함께 멎는다. 그동안 본편 첫 화면은 쉰다 */
+  function float(id) {
+    if (frame) { frame.remove(); frame = null; }
+    const ov = document.getElementById('ovStart'); ov.classList.toggle('on', id === 'EP'); if (id === 'EP') return;
+    frame = document.createElement('iframe'); frame.id = 'epFleetGame'; frame.title = NAME[id]; frame.allow = 'autoplay; fullscreen';
+    frame.srcdoc = window.EP_UNPACK(packed(id).textContent.trim()); frame.onload = () => { try { frame.contentWindow.focus(); } catch (e) {} };
+    document.body.appendChild(frame);
+  }
+  function build() {
+    const box = document.querySelector(me.box); if (!box || row) return;
+    const st = document.createElement('style');
+    st.textContent = '#epFleet{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 0 9px;padding:3px;border-radius:10px;background:rgba(0,0,0,.34)}' +
+      '#epFleet button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto!important;min-width:0;min-height:50px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:#9fb0bc!important;font-size:13px!important;font-weight:600;line-height:1.1;letter-spacing:0}' +
+      '#epFleet svg{width:52px;height:19px;display:block;fill:currentColor}' +
+      '#epFleet button.on{background:#1d2b36!important;color:#f0b040!important}#epFleet.go{opacity:.45;pointer-events:none}' +
+      '@media(max-height:480px){#epFleet{margin-bottom:6px}#epFleet button{flex-direction:row;gap:7px;min-height:38px!important;min-width:0}#epFleet svg{width:38px;height:14px}}' +
+      '#epFleetGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#070a0c}';
+    document.head.appendChild(st);
+    row = document.createElement('div'); row.id = 'epFleet';
+    for (const id of IDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fleet = id; b.innerHTML = '<svg viewBox="0 0 52 19" aria-hidden="true"><path d="' + ART[id] + '"/></svg><span></span>';
+      b.lastChild.textContent = window.Lang && Lang.t ? Lang.t(NAME[id]) : NAME[id]; b.classList.toggle('on', id === me.id); b.setAttribute('aria-pressed', id === me.id); b.addEventListener('click', () => go(id)); row.appendChild(b); }
+    box.insertBefore(row, me.before ? box.querySelector(me.before) : box.firstChild); document.documentElement.classList.add('epFleetOn');
+  }
+  addEventListener('pageshow', () => row && row.classList.remove('go'));      /* 브라우저 「뒤로」로 되살아난 화면 */
+  async function there(id) { if (packed(id)) return true; if (location.protocol === 'file:') return true; if (!/^https?:$/.test(location.protocol)) return false;
+    try { const r = await fetch(FILE[id], { method: 'HEAD' }); return r.ok && /text\/html/.test(r.headers.get('content-type') || ''); } catch (e) { return false; } }
+  async function init() {
+    if (me.id !== 'EP') { if (up || hash) build(); return; }
+    window.EP_FLEET = { open: go, now: () => (frame ? frame.title : NAME.EP) };
+    if ((await Promise.all(['LD', 'HT'].map(there))).every(Boolean)) build();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();
 </script>
 </body>
