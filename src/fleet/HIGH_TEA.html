@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1317">
-<title>HIGH TEA — v0.24.0</title>
+<title>HIGH TEA — v0.25.0</title>
 <style>
 /* 색과 모양은 이터널 패트롤에서 그대로 — 초록=아군·선택, 호박=기장이 답할 것, 빨강=위험, 하늘=지금 연 것 */
 :root{--bg:#070a0c;--panel:#0d1317;--panel2:#121b21;--steel:#26343d;--ink:#cfdbe4;--dim:#8496a3;--amber:#f0b040;--green:#5ae0a6;--red:#ff6a5a;--blue:#8fd0ff;--btn:#16212a;--btnHi:#1d2b36;--pri-fg:#070a0c;--edge:rgba(255,255,255,.07);--pane:166px}
@@ -59,8 +59,8 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
 @media(max-height:500px) and (orientation:landscape){#tH{min-height:44px;padding:2px 10px}#tH button{min-height:38px}#tN{max-height:50px}#tA button{min-height:42px}}
 .night #mapWrap{background:#060f16}
 #dials{display:block;width:100%;height:100%}#dw{height:92px;flex:none}
-#dock{grid-row:6;display:grid;grid-template-columns:1fr 1fr 1fr .9fr;gap:5px;padding:6px 8px 5px;margin-top:7px;background:var(--panel);border-top:1px solid var(--steel)}
-#dock button{min-height:44px;padding:3px 8px;text-align:left;line-height:1.2}#dock .l{font-size:10.5px;color:var(--dim);margin-right:3px}#dock .v{font-size:15.5px;font-weight:600}#dock .o{display:block;font-size:11px;color:var(--amber);white-space:nowrap;overflow:hidden}#dock .fire{text-align:center;font-size:15px;padding:3px 2px}#dock .fire span{white-space:nowrap}@media(orientation:landscape) and (max-height:500px){#dock .fire{font-size:13px}}
+#dock{grid-row:6;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) 48px;gap:5px;padding:6px 8px 5px;margin-top:7px;background:var(--panel);border-top:1px solid var(--steel)}
+#dock button{min-height:44px;padding:3px 8px;text-align:left;line-height:1.2;white-space:nowrap}#dock .l{font-size:10.5px;color:var(--dim);margin-right:3px}#dock .v{font-size:15.5px;font-weight:600;white-space:nowrap}#dock .o{display:block;font-size:11px;color:var(--amber);white-space:nowrap;overflow:hidden}#dock #ts2{padding:3px 0;text-align:center;color:var(--amber);border-color:#5c4a2a}#ts2 b{display:block;font-size:15.5px;font-weight:600}#ts2 small{font-size:10.5px;color:var(--dim)}#dock .fire{text-align:center;font-size:15px;padding:3px 2px}#dock .fire span{white-space:nowrap}@media(orientation:landscape) and (max-height:500px){#dock .fire{font-size:12px;padding:2px 0}#dock .fire small{font-size:10.5px!important}}
 #tabs{grid-row:7;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel2);border-top:1px solid var(--steel);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{background:none;border:0;border-right:1px solid var(--steel);border-radius:0;min-height:52px;color:var(--dim);box-shadow:none;font-size:14px}#tabs button:last-child{border:0}#tabs button.on{color:var(--blue);background:#0d1720;box-shadow:inset 0 2px 0 var(--blue)}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#1b2835;border-top:1px solid #33454f;border-radius:12px 12px 0 0;box-shadow:0 -8px 22px rgba(0,0,0,.5);padding:13px 12px max(13px,env(safe-area-inset-bottom));max-height:66dvh;overflow:auto}
@@ -90,19 +90,20 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
 .home #app>:not(#mapWrap){display:none}.home #app{display:block}.home #mapWrap{height:100%;margin:0;border-radius:0}.home #mapWrap::after,.home #fit{display:none}.home #sea{filter:none}
 @media(max-height:680px) and (orientation:portrait){:root{--pane:150px}#start{padding-top:14px;padding-bottom:12px}#start.sub h2{margin:0 0 8px}#tr{gap:5px}}
 /* 좁은 폰 */
-@media(max-width:380px){#top .lb{display:none}#top{gap:5px}.chip{padding:4px 7px}}
+@media(max-width:420px){#dock button{padding:3px 6px}#dock .v{font-size:15px}#dock .l{margin-right:2px}#dock .fire{font-size:13px;padding:3px 0}}
+@media(max-width:380px){#dock{gap:4px;padding-left:5px;padding-right:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) 44px}#dock button{padding:3px 4px}#dock .v{font-size:14.5px}#dock .fire{font-size:12.5px}#top .lb{display:none}#top{gap:5px}.chip{padding:4px 7px}}
 /* 폰 가로 — 지도 왼쪽, 조작 오른쪽 */
 @media(max-height:500px) and (orientation:landscape){
-  #app{grid-template:46px auto auto minmax(0,1fr) auto auto/minmax(0,1fr) 330px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  #app{grid-template:46px auto auto minmax(0,1fr) auto auto/minmax(0,1fr) 364px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
   #top{grid-area:1/1/2/3;min-height:0}#top button{min-height:38px}#alarm{grid-area:2/1/3/3}#coach{grid-area:3/1/4/3;min-height:44px;padding-top:3px;padding-bottom:3px}#quit{min-height:38px}
-  #mapWrap{grid-area:4/1/7/2}#panes{grid-area:4/2/5/3;padding:7px 8px 0 0}#dock{grid-area:5/2/6/3;margin-top:5px;padding:4px 8px 4px 5px}#dock button{min-height:40px;padding:2px 6px}#tabs{grid-area:6/2/7/3}#tabs button{min-height:44px}
+  #mapWrap{grid-area:4/1/7/2}#panes{grid-area:4/2/5/3;padding:7px 8px 0 0}#dock{grid-area:5/2/6/3;margin-top:5px;padding:4px 8px 4px 5px}#dock{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) 44px;gap:4px}#dock button{min-height:40px;padding:2px 5px}#dock .v{font-size:14px}#dock .l{margin-right:2px}#dock .fire{padding:2px 0}#tabs{grid-area:6/2/7/3}#tabs button{min-height:44px}
   .sheet{left:auto;width:330px;top:46px;max-height:none;border-radius:0}#start{padding-top:12px;padding-bottom:12px;align-items:flex-end}#start h1{margin-top:0}#start h1,#start p{align-self:flex-start}#start{position:fixed}#start{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 340px;column-gap:16px;overflow:hidden}#start h1{grid-area:1/1}#start p{grid-area:2/1}#start.sub h2{grid-area:1/1;margin:4px 0 0;align-self:start}#start.sub #box,#box{grid-area:1/2/5/3;align-self:center;margin:0;max-height:100%;overflow:auto;padding:10px}#hs{grid-area:4/1;justify-self:start;margin:0}.pg{gap:6px}#ths{grid-template-columns:repeat(3,1fr)}#ths .on{grid-column:1/4;padding:7px 12px;order:-1}#ths .cd:not(.on){padding:0 4px;text-align:center}#ths .cd:not(.on) i{display:none}#tr{grid-template-columns:1fr 1fr}#tr .cd{padding:0 10px}#tr .cd i{display:none}.pg .go{min-height:46px}.pg button:not(.go):not(.cd),.cd{min-height:42px}
   #mT{font-size:12.5px}#mT th,#mT td{padding:2.5px 4px}#mT i{font-size:10.5px}
   #tC{max-height:none}
 }
 /* PC — 지도 왼쪽, 조작 오른쪽 */
 @media(min-width:850px) and (min-height:501px){
-  #app{grid-template:auto auto auto minmax(0,1fr) auto auto/minmax(0,1fr) 400px}#top{grid-area:1/1/2/3}#alarm{grid-area:2/1/3/3}#coach{grid-area:3/1/4/3}#mapWrap{grid-area:4/1/7/2}#panes{grid-area:4/2/5/3;padding:7px 8px 0 0}#dock{grid-area:5/2/6/3}#tabs{grid-area:6/2/7/3}
+  #app{grid-template:auto auto auto minmax(0,1fr) auto auto/minmax(0,1fr) 400px}#top{grid-area:1/1/2/3}#alarm{grid-area:2/1/3/3}#coach{grid-area:3/1/4/3}#mapWrap{grid-area:4/1/7/2}#panes{grid-area:4/2/5/3;padding:7px 8px 0 0}#dock{grid-area:5/2/6/3}#dock button{padding:3px 5px}#dock .v{font-size:14.5px}#dock .l{margin-right:2px}#dock .fire{font-size:13px;padding:3px 0}#tabs{grid-area:6/2/7/3}
   #inst{max-height:190px;grid-template-columns:130px minmax(0,1fr) 92px}#rep{overflow-y:auto}#dw{height:120px!important}
   .sheet{left:auto;right:0;width:408px;border-radius:12px 0 0 0;max-height:80dvh}
 }
@@ -125,7 +126,7 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
     <div class="pane" id="p-atk"><div class="kv"><div>침로<b id="aH">—</b></div><div>속력<b id="aV">—</b></div><div>해법<b id="aC">—</b></div><div>거리<b id="aD">—</b></div><div>도착<b id="aT">—</b></div></div><div id="atkRow"><button id="lt" hidden>탐조등</button><button class="fire" id="fF" data-f="FIDO"><i></i><span>FIDO 어뢰</span><small></small></button><button class="fire" id="fD" data-f="DC"><i></i><span>폭뢰 투하</span><small></small></button><button class="fire" id="fM" data-f="MAD" hidden><i></i><span>역추진 폭탄</span><small></small></button></div></div>
     <div class="pane" id="p-air"><div id="dw"><canvas id="dials"></canvas></div><div id="repAll"></div></div>
   </div>
-  <div id="dock"><button id="kA"><span class="l">고도</span><span class="v" id="dA"></span><span class="o" id="dAo"></span></button><button id="kS"><span class="l">속력</span><span class="v" id="dS"></span><span class="o" id="dSo"></span></button><button id="kH"><span class="l">침로</span><span class="v" id="dH"></span><span class="o" id="dHo"></span></button><button class="fire" id="kF" data-f="FIDO"><i></i><span>FIDO 어뢰</span><small></small></button></div>
+  <div id="dock"><button id="kA"><span class="l">고도</span><span class="v" id="dA"></span><span class="o" id="dAo"></span></button><button id="kS"><span class="l">속력</span><span class="v" id="dS"></span><span class="o" id="dSo"></span></button><button id="kH"><span class="l">침로</span><span class="v" id="dH"></span><span class="o" id="dHo"></span></button><button class="fire" id="kF" data-f="FIDO"><i></i><span>FIDO 어뢰</span><small></small></button><button id="ts2" aria-label="배속"><b id="ts2b"></b><small>배속</small></button></div>
   <div id="tabs"><button data-tab="situ" class="on">상황</button><button data-tab="ear">청음</button><button data-tab="atk">공격</button><button data-tab="air">기내</button></div>
 </div>
 <div id="theater" hidden><div id="tH"><b id="tD"></b><span>격침<i id="tK"></i></span><span>피해<i id="tT"></i></span><span>명성<i id="tF"></i></span><button id="tR">명부</button></div><canvas id="tM"></canvas><button id="tZ" aria-label="전체 보기">◎</button><div id="tN"></div><div id="tC"></div><div id="tA"><button id="tB">처음으로</button><button id="tV">기지 이동</button><button id="tG" class="go">출격</button></div></div>
@@ -2053,7 +2054,7 @@ const armed = () => S.queue.find(q => ARM[q.type]);
 function setT(id, v) { const e = $(id); if (e.textContent !== v) e.textContent = v; }
 function ui() {
   if (!S) return; const p = S.plane, s = sol(), c = conf(), q0 = armed(), left = t => S.stock[t] - S.queue.filter(q => q.type === t).length;
-  setT('fuel', mm(S.left)); $('fuel').classList.toggle('low', S.left < 600); setT('ts', '×' + (X < 1 ? 1 : X)); setT('cB', left('BUOY')); $('au').classList.toggle('on', !!au);
+  setT('fuel', mm(S.left)); $('fuel').classList.toggle('low', S.left < 600); setT('ts', '×' + (X < 1 ? 1 : X)); setT('ts2b', $('ts').textContent); setT('cB', left('BUOY')); $('au').classList.toggle('on', !!au);
   document.querySelectorAll('[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === tool); if (b.dataset.t === 'BUOY') b.disabled = left('BUOY') <= 0; });
   { const T = $('lt'), n = !!S.F.night; T.hidden = !n; $('fM').hidden = !S.F.mad; if (S.conv) { const e = S.phase === 'SEARCH' ? '귀환' : '판정'; if ($('end').textContent !== e) $('end').textContent = e; setT('cH', S.conv.name + (S.conv.lost ? ' · 상실 ' + S.conv.lost : '')); $('cH').classList.toggle('low', !!S.conv.lost); } else { const e = S.F.raft ? '귀환' : '판정'; if ($('end').textContent !== e) { $('end').textContent = e; $('cH').classList.remove('low'); } } $('atkRow').classList.toggle('three', n || !!S.F.mad); T.disabled = S.phase !== 'SEARCH'; T.classList.toggle('on', !!S.light); }
   { const nb = !S.F.buoy && !S.buoys.length, nf = !S.F.fido, k = $('kF'), a = $('app').classList; a.toggle('nb', nb && !tut); a.toggle('nf', nf && !tut); const f = nf && !tut ? 'DC' : 'FIDO'; if (k.dataset.f !== f) k.dataset.f = f; if (nb && !tut && tab === 'ear') return go('situ'); }
@@ -2435,7 +2436,7 @@ function tickAuto(now) {
 }
 function autoDraw() { if (!au || !au.pt) return; const X = sx(au.pt.x), Y = sy(au.pt.y), k = 0.5 + 0.5 * Math.sin(performance.now() / 130); g.strokeStyle = '#8fd0ff'; g.lineWidth = 3; ring(X, Y, 15 + k * 5); g.fillStyle = 'rgba(143,208,255,.3)'; g.beginPath(); g.arc(X, Y, 10, 0, 7); g.fill(); }
 /* 사람이 손대면 넘겨준다. 메뉴·배속·지도 이동·탭 보기는 괜찮다 */
-document.addEventListener('pointerdown', e => { if (!au || !e.isTrusted || mode !== 'PLAY') return; const b = e.target.closest('button'); if (e.target.closest('#coach') && !b) { au.end = 0; return; } if (b && !b.closest('#top,#coach,#tabs,#menu,#alarm') && b.id !== 'fit' || b && b.id === 'end') stopAuto(); }, true);
+document.addEventListener('pointerdown', e => { if (!au || !e.isTrusted || mode !== 'PLAY') return; const b = e.target.closest('button'); if (e.target.closest('#coach') && !b) { au.end = 0; return; } if (b && !b.closest('#top,#coach,#tabs,#menu,#alarm') && b.id !== 'fit' && b.id !== 'ts2' || b && b.id === 'end') stopAuto(); }, true);
 
 /* ══ 첫 화면 ══ 전적은 이 기기에만 남는다. 저장이 막힌 곳에서도 게임은 돌아간다 */
 const store = { get() { try { return JSON.parse(localStorage.getItem('hightea') || '{}'); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem('hightea', JSON.stringify(Object.assign(store.get(), o))); } catch (e) {} } };
@@ -2693,7 +2694,7 @@ for (let i = 1; i < 8; i++) $('t' + i).onclick = () => { trn = i; page('T'); }; 
 $('op').onclick = () => { wake(); if (window.WAR_LINK) { WAR_LINK.enter(TH); loadWar(); } brief(); }; $('ros').onclick = roster; $('man').onclick = () => MANUAL.open(); $('mP').onclick = () => MANUAL.step(-1); $('mX').onclick = () => MANUAL.step(1);
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = b.dataset.t; ui(); });
-$('ts').onclick = () => { X = X === 1 ? 5 : X === 5 ? 15 : 1; ui(); }; $('fit').onclick = () => fit(); $('end').onclick = () => { if (mode === 'PLAY') judge(false); };
+$('ts2').onclick = $('ts').onclick = () => { X = X === 1 ? 5 : X === 5 ? 15 : 1; ui(); }; $('fit').onclick = () => fit(); $('end').onclick = () => { if (mode === 'PLAY') judge(false); };
 $('kA').onclick = () => { S.plane.altSet ^= 1; ui(); }; $('kS').onclick = () => { S.plane.spd = (S.plane.spd + 1) % 3; ui(); }; $('kH').onclick = () => { go('situ'); tool = 'GO'; ui(); };
 const jink = s => { if (mode === 'PLAY' && !paused && S.ftr && AIR.dodge(S, s)) { blip('drop'); ui(); } }; $('jL').onclick = () => jink(-1); $('jR').onclick = () => jink(1); addEventListener('keydown', e => { if (tut) return; if (e.key === 'ArrowLeft') jink(-1); else if (e.key === 'ArrowRight') jink(1); });
 $('act').onclick = () => { const f = alarm && alarm.fn; calm(); if (f) f(); };
