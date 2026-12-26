@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.38.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.38.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.38.0';</script>
+<meta name="ep-build" content="7.39.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.39.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.39.0';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -2927,6 +2927,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <button class="mini" id="wSnork">스노클</button>
 <button class="mini" id="wCharge">전지 충전</button>
 <button class="mini" id="wDock">기항</button>
+<button class="mini" id="wEnd">초계 종료</button>
 <button class="mini" id="wHyDrill">청음 연습</button>
 <button class="mini" id="wAuto">항해사</button>
 <button class="mini" id="wMeet">접선</button>
@@ -3093,7 +3094,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 <div class="box">
 <div class="patrol-exit-note">
 <b>저장하고 메인메뉴</b> — 현재 위치·연료·손상·전과를 그대로 저장합니다. 시작 화면의 <b>이어하기</b>로 돌아올 수 있습니다.<br/>
-<b>초계 중단·정산</b> — 현재까지의 전과를 전역에 반영하고 이번 초계를 끝냅니다.
+<b>정산</b> — 현재까지의 전과를 전역에 반영하고 이번 초계를 끝냅니다.
     </div>
 <button class="go" id="patrolExitSave" style="width:100%">저장하고 메인메뉴</button>
 <button id="patrolExitEnd" style="width:100%;margin-top:7px">초계 중단·정산</button>
@@ -44080,7 +44081,7 @@ window.EPSpeech = (function(){
     if (C.alert > 0.05) {
       c.textAlign = 'left';
       c.fillStyle = C.alert > 0.5 ? '#ff6a5a' : '#ffb020';
-      c.fillText(LL('적 경계 ', 'Enemy alert ', '敵の警戒 ') + Math.round(C.alert * 100) + '%', 6, 14);
+      c.fillText(LL('적 경계 ', 'Enemy alert ', '敵の警戒 ') + Math.round(C.alert * 100) + '%', 8, 66);
     }
   }
 
@@ -44287,13 +44288,14 @@ window.EPSpeech = (function(){
   function mapCardEl() {
     let el = $('epMapCard'); if (el) return el;
     el = document.createElement('div'); el.id = 'epMapCard';
-    el.innerHTML = '<div class="hd"><b></b><span></span><button type="button" class="x" data-a="close">✕</button></div><div class="ship"><div class="sp"></div><div class="ac"></div></div><div class="port"><div class="ac"><button type="button" class="mini go" data-a="go"></button><button type="button" class="mini go" data-a="dock"></button></div></div>';
+    el.innerHTML = '<div class="hd"><b></b><span></span><button type="button" class="x" data-a="close">✕</button></div><div class="ship"><div class="sp"></div><div class="ac"></div></div><div class="port"><div class="ac"><button type="button" class="mini go" data-a="go"></button><button type="button" class="mini go" data-a="dock"></button><button type="button" class="mini" data-a="end"></button></div></div>';
     $('world').appendChild(el);
     for (const id of SHIP_BTN) el.querySelector('.ship .ac').appendChild($(id));
     el.querySelector('.port').prepend($('wPortInfo'));
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !mapCard) return;
       if (b.dataset.s) { Campaign.setSpeedMode(b.dataset.s); Campaign.save(); renderWorld(); renderWorldPanel(); return; }
       if (b.dataset.a === 'close') closeMapCard(true);
+      else if (b.dataset.a === 'end') { closeMapCard(false); openPatrolExit(); }
       else if (b.dataset.a === 'dock') { closeMapCard(false); $('wDock').click(); }
       else if (b.dataset.a === 'go') { const p = selectedWorldPort(), C = Campaign.state(); closeMapCard(false); if (!p || !C) return;
         const q = TH.portSeaPoint(TH.THEATERS[C.theater], p) || p, keep = C.route.slice(), ix = C.routeIndex, md = C.navMode, ch = C.chase;
@@ -44323,7 +44325,8 @@ window.EPSpeech = (function(){
       el.querySelector('.hd b').textContent = p ? L(p.name) : ''; el.querySelector('.hd span').textContent = $('wPortKind').textContent;
       const go = el.querySelector('[data-a=go]'), dk = el.querySelector('[data-a=dock]');
       go.textContent = LL('이곳으로 침로', 'Set course here', 'ここへ針路'); dk.textContent = LL('기항', 'Put in to port', '寄港');
-      go.style.display = p && !en && !near ? '' : 'none'; dk.style.display = near ? '' : 'none'; }
+      go.style.display = p && !en && !near ? '' : 'none'; dk.style.display = near ? '' : 'none';
+      const en2 = el.querySelector('[data-a=end]'); en2.textContent = LL('초계 종료', 'End patrol', '哨戒終了'); en2.style.display = near && (p.role || 'HOME') === 'HOME' ? '' : 'none'; }
   }
   /* 경유점을 누르면 그 점만 지운다. 육지를 피해 끼워 넣은 점은 다시 계산한다 */
   function dropWaypoint(wp) {
@@ -44405,6 +44408,8 @@ window.EPSpeech = (function(){
     const dockable = near.find(o => (o.port.role || 'HOME') !== 'ENEMY');
     dk.disabled = !!worldTimer || !dockable;
     dk.textContent = dockable ? ('기항 · ' + dockable.port.name) : '기항';
+    const home = near.find(o => (o.port.role || 'HOME') === 'HOME'), settled = !!home && C.dockedAt === home.port.id && C.hours < (C.restUntil || 0);
+    dk.style.display = settled ? 'none' : ''; $('wEnd').style.display = settled ? '' : 'none'; $('wEnd').disabled = !!worldTimer;
     const ch = $('wCharge');
     ch.disabled = !!worldTimer || (!C.surfaced && !C.snorkel) || C.battery >= 0.999;
     ch.textContent = C.battery >= 0.999 ? '전지 가득' : '전지 충전';
@@ -44837,6 +44842,10 @@ window.EPSpeech = (function(){
     const C = Campaign.state();
     if (!C || C.status === 'ENDED') return;
     stopVoyageTimer();
+    const end = $('patrolExitEnd'), sv = $('patrolExitSave'), home = Campaign.portsNear().some(o => (o.port.role || 'HOME') === 'HOME');
+    end.textContent = home ? LL('초계 종료·정산', 'End patrol · debrief', '哨戒終了・精算') : LL('초계 중단·정산', 'Abort patrol · debrief', '哨戒中断・精算');
+    end.classList.toggle('go', home); sv.classList.toggle('go', !home); end.style.marginTop = home ? '0' : '7px'; sv.style.marginTop = home ? '7px' : '0';
+    if (home) sv.before(end); else sv.after(end);
     $('ovPatrolExit').classList.add('on');
   }
   function savePatrolAndExit() {
@@ -44859,6 +44868,7 @@ window.EPSpeech = (function(){
     showPatrolReport();
   }
   $('wExitQuick').addEventListener('click', openPatrolExit);
+  $('wEnd').addEventListener('click', openPatrolExit);
   $('patrolExitSave').addEventListener('click', savePatrolAndExit);
   $('patrolExitEnd').addEventListener('click', endPatrolFromExit);
   $('patrolExitCancel').addEventListener('click', closePatrolExit);
@@ -44881,6 +44891,8 @@ window.EPSpeech = (function(){
     const r = Campaign.dock();
     if (!r.ok) { worldTip(r.err); return; }
     if(r.role==='HOME' && window.Snd&&Snd.event) Snd.event('arrival',{});
+    { const c = Campaign.state(), b = Campaign.portsNear().find(o => o.port.id === r.port.id), left = c.route.filter(p => !p.reached);
+      if (b && left.every(p => Math.hypot(p.x - b.berth.x, p.y - b.berth.y) * TH.THEATERS[c.theater].grid.nmPerCell < 30)) Campaign.clearRoute(); }
     worldTip(r.port.name + ' — ' + (r.role === 'HOME' ? '완전 보급·수리' : '연료·식량·어뢰 보충') +
       ' · 어뢰 +' + r.gained.torp + '발 · 선체 +' + r.gained.hull +
       (r.rescuedDropped ? ' · 구조 생존자 ' + r.rescuedDropped + '명 하선' : '') + ' · ' +
@@ -55003,7 +55015,7 @@ body.epMenuScene{ background:#030101; }
 (function EP_WORLD_UI(){
   'use strict';
   const $ = id => document.getElementById(id);
-  const PRI = ['wGo', 'wStop', 'wWait', 'wDive'], CTX = ['wDock', 'wMeet', 'wShore'];
+  const PRI = ['wGo', 'wStop', 'wWait', 'wDive'], CTX = ['wDock', 'wEnd', 'wMeet', 'wShore'];
   function setupCmd() {
     const cmd = $('wCmd'); if (!cmd || cmd.classList.contains('epCompact')) return !!cmd;
     cmd.classList.add('epCompact');
