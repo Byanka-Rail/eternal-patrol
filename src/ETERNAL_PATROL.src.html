@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.41.2-1">
-<title>ETERNAL PATROL: Silent Seas — v7.41.2 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.41.2';</script>
+<meta name="ep-build" content="7.42.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.42.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.42.0';</script>
 <script id="ep-v7412-hush">
 /* ══════════ V7.41.2 — 화면을 벗어나면 소리도 멈춘다 ══════════
    「이터널 패트롤 앱은 켜고 다른 창으로 넘어가도 계속 소리남」. 앱이 뒤로 가면 타이머는 서지만 오디오 장치는 따로 돌아서,
@@ -34,6 +34,20 @@
   const sync = () => all.forEach(settle);
   document.addEventListener('visibilitychange', sync); addEventListener('pageshow', sync);
 })();
+</script>
+<style id="epBootStyle">
+/* 켤 때 가림막. 이 파일은 옛 첫 화면 위에 뒤의 스크립트들이 새 모양을 덧입히는 구조라, 다 입힐 때까지 가려 둔다.
+   스크립트가 멈춰도 갇히지 않게 20초 뒤에는 저절로 걷힌다. */
+#epBoot{position:fixed;inset:0;z-index:2147483600;background:#05080c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .25s;animation:epBootEnd 1ms linear 20s forwards}
+#epBoot b{color:#f0b040;font:700 26px/1.2 system-ui,sans-serif;letter-spacing:.16em;margin-right:-.16em}
+#epBoot i{width:132px;height:2px;overflow:hidden;background:rgba(255,255,255,.12)}
+#epBoot i::after{content:"";display:block;width:40%;height:100%;background:#f0b040;animation:epBootRun 1.2s ease-in-out infinite alternate}
+@keyframes epBootRun{to{transform:translateX(150%)}}
+@keyframes epBootEnd{to{visibility:hidden}}
+</style>
+<script id="epBootScript">
+document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(function(){
+  var e=document.getElementById('epBoot');if(!e)return;e.style.opacity=0;e.style.pointerEvents='none';setTimeout(function(){e.remove()},300)})})},0)});
 </script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
@@ -2075,6 +2089,7 @@ html[data-lamp="day"] .sstt-modal,html[data-lamp="day"] .sstt-embedded{--sstt-wa
 </style>
 </head>
 <body>
+<div id="epBoot" aria-hidden="true"><b>ETERNAL PATROL</b><i></i></div>
 <div id="app">
 <!-- ═══ 한 줄짜리 계기 ═══
        핵심 전술 정보에 가로 스크롤을 쓰지 않는다. 평상시에는 다섯 값만 두고,
@@ -14217,7 +14232,7 @@ window.UBOAT = (function () {
       replay: { events: [], states: [], track: [], enemyTrack: [], convoyTrack: [],
                 clues: [], asw: [], step: 5,
                 /* v6.87 — 진실 기록(3D 복기). 판이 끝나기 전에는 아무도 읽지 않는다 */
-                truth: [], booms: [], torps: {} },
+                truth: [], booms: [], torps: {}, splash: [] },
       /* 되돌리기 장부는 G 밖에 있다 — 안에 두면 스스로를 적게 된다 */
       /* 세 개의 막 — 지금 어디쯤인가 */
       act: 'HUNT', actSince: 0, actLog: [{ act: 'HUNT', at: 0, why: null }],
@@ -21620,6 +21635,12 @@ window.UBOAT = (function () {
       R.booms.push([Math.round(bm.t), Math.round(bm.x), Math.round(bm.y), Math.round(bm.depth || 0), bm.big ? 1 : 0]);
       if (R.booms.length > 900) R.booms.shift();
     }
+    /* v7.42 — 포탄이 떨어진 자리 */
+    if (R.splash) for (const q of G.splashes) {
+      if (q._rec) continue; q._rec = true;
+      R.splash.push([+q.t.toFixed(1), Math.round(q.x), Math.round(q.y)]);
+      if (R.splash.length > 900) R.splash.shift();
+    }
     const gap = R.step || 5;
     if (G.time - (R._lastAt || -99) < gap) return;
     R._lastAt = G.time;
@@ -21646,6 +21667,7 @@ window.UBOAT = (function () {
              const r = d2r(c.bearing);
              return [c.id, c.unitId, Math.round(b.x + Math.sin(r) * c.rangeEstimate), Math.round(b.y + Math.cos(r) * c.rangeEstimate)];
            }) };
+      if (G.air && !G.air.gone) { const A = G.air; fr.a = [A.type || 'pv1', Math.round(A.x), Math.round(A.y), Math.round(A.hd), A.mode === 'ATTACK' || A.mode === 'HOMING' ? 1 : 0, A.side === 'DE' && /well|hud|sund|sword/.test(A.type) ? 'uk' : 'us']; }
       R.truth.push(fr);
     }
     if (R.track.length > REPLAY_MAX) {
@@ -63285,6 +63307,459 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
   setInterval(tick,250);
 })();
 </script>
+<script id="ep-v742-replay3d">
+/* v7.42.0 — 3D 복기의 입체 배·바다·물기둥. 배 60종은 전에 옆모습 그림을 구울 때 쓴 치수표(tools/subart)로 그 자리에서 깎는다 */
+(() => { 'use strict';
+/* ── 깎는 도구 ── 배 좌표: x 뱃머리, y 왼쪽, z 위(물금 0). 정점 하나 = 자리 3, 법선 3, 색 3, 재질 1 */
+const PI = Math.PI, hyp = Math.hypot, sgp = (v, q) => Math.sign(v) * Math.pow(Math.abs(v), q);
+class Mesh {
+  constructor() { this.v = []; this.i = []; this.n = 0; this.T = null; }
+  put(p, q, c, m) {
+    const T = this.T; if (T) { const [x, y, z, a, s] = T, C = Math.cos(a), S = Math.sin(a); p = [x + (p[0] * C - p[1] * S) * s, y + (p[0] * S + p[1] * C) * s, z + p[2] * s]; q = [q[0] * C - q[1] * S, q[0] * S + q[1] * C, q[2]]; }
+    this.v.push(p[0], p[1], p[2], q[0], q[1], q[2], c[0], c[1], c[2], m); return this.n++;
+  }
+  grid(R, col, mat, close) {
+    const b = this.n, m = R.length, n = R[0].length, N = R.map(r => r.map(() => [0, 0, 0])), add = (a, k) => { a[0] += k[0]; a[1] += k[1]; a[2] += k[2]; };
+    for (let i = 0; i < m - 1; i++) for (let j = 0; j < n - 1; j++) { const p = R[i][j], q = R[i + 1][j], r = R[i][j + 1], s = R[i + 1][j + 1], u = [s[0] - p[0], s[1] - p[1], s[2] - p[2]], w = [r[0] - q[0], r[1] - q[1], r[2] - q[2]], k = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; add(N[i][j], k); add(N[i + 1][j], k); add(N[i][j + 1], k); add(N[i + 1][j + 1], k); }
+    if (close) for (let i = 0; i < m; i++) { add(N[i][0], N[i][n - 1]); N[i][n - 1] = N[i][0]; }
+    for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const k = N[i][j], l = -(hyp(k[0], k[1], k[2]) || 1), q = [k[0] / l, k[1] / l, k[2] / l], c = typeof col === 'function' ? col(R[i][j], q) : col; this.put(R[i][j], q, c, c.length > 3 ? c[3] : mat); }
+    for (let i = 0; i < m - 1; i++) for (let j = 0; j < n - 1; j++) { const a = b + i * n + j; this.i.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); } return this;
+  }
+  fan(P, c, mat) { const u = P[1], o = P[0], w = P[(P.length * .6) | 0]; let k = [(u[1] - o[1]) * (w[2] - o[2]) - (u[2] - o[2]) * (w[1] - o[1]), (u[2] - o[2]) * (w[0] - o[0]) - (u[0] - o[0]) * (w[2] - o[2]), (u[0] - o[0]) * (w[1] - o[1]) - (u[1] - o[1]) * (w[0] - o[0])]; const l = hyp(...k) || 1; k = k.map(v => v / l); const b = this.n; for (const p of P) this.put(p, k, c, mat); for (let i = 1; i < P.length - 1; i++) this.i.push(b, b + i, b + i + 1); return this; }
+  box(c, s, col, mat, ry, rz) {
+    const C = Math.cos(ry || 0), S = Math.sin(ry || 0), D = Math.cos(rz || 0), E = Math.sin(rz || 0), P = [];
+    for (const z of [-.5, .5]) for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { const x = a * s[0], y = b * s[1], w = z * s[2], x1 = x * C + w * S, z1 = -x * S + w * C; P.push([c[0] + x1 * D - y * E, c[1] + x1 * E + y * D, c[2] + z1]); }
+    for (const f of [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) this.fan(f.map(i => P[i]), col, mat); return this;
+  }
+  cyl(a, b, r, col, mat, r1) {
+    if (r < .06) return this; const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = hyp(...d) || 1, u = d.map(v => v / l), k = Math.abs(u[2]) > .9 ? [1, 0, 0] : [0, 0, 1]; let s = [u[1] * k[2] - u[2] * k[1], u[2] * k[0] - u[0] * k[2], u[0] * k[1] - u[1] * k[0]]; const q = hyp(...s); s = s.map(v => v / q); const t = [u[1] * s[2] - u[2] * s[1], u[2] * s[0] - u[0] * s[2], u[0] * s[1] - u[1] * s[0]];
+    const n = r < .16 ? 4 : r < .45 ? 6 : r < 1.3 ? 9 : 14, R = [[a, r], [b, r1 == null ? r : r1]].map(([p, e]) => { const o = []; for (let j = 0; j <= n; j++) { const w = -j / n * 2 * PI; o.push([0, 1, 2].map(i => p[i] + e * (Math.cos(w) * s[i] + Math.sin(w) * t[i]))); } return o; });
+    this.grid(R, col, mat, true); if (r > .3) for (const o of R) this.fan(o.slice(0, n), col, mat); return this;
+  }
+  /* 위로 쌓는 통: [z, 가운데 x, 반길이, 반폭, 각짐] */
+  lz(S, col, mat, cy, open) {
+    const big = Math.max(S[0][2], S[0][3]), n = big < 1.2 ? 8 : big < 3 ? 12 : 18, R = S.map(([z, xc, a, b, e]) => { const o = []; for (let j = 0; j <= n; j++) { const w = (j + .5) / n * 2 * PI; o.push([xc + a * sgp(Math.cos(w), 2 / e), (cy || 0) + b * sgp(Math.sin(w), 2 / e), z]); } return o; });
+    for (let i = 0; i < R.length - 1; i++) this.grid([R[i], R[i + 1]], col, mat, true); if (!open) this.fan(R[R.length - 1].slice(0, n), col, mat); return this;
+  }
+  /* 앞뒤로 잇는 통: [x, 가운데 z, 반높이, 반폭, 각짐] */
+  lx(S, col, mat, oy, oz, n) { n = n || 10; const R = S.map(([x, zc, h, w, e]) => { const o = []; for (let j = 0; j <= n; j++) { const a = j / n * 2 * PI; o.push([x, (oy || 0) + Math.max(w, .001) * sgp(Math.cos(a), 2 / e), (oz || 0) + zc + h * sgp(Math.sin(a), 2 / e)]); } return o; }); this.grid(R, col, mat, true); this.fan(R[0].slice(0, n), typeof col === 'function' ? col(R[0][0], [-1, 0, 0]) : col, mat); return this.fan(R[R.length - 1].slice(0, n), typeof col === 'function' ? col(R[R.length - 1][0], [1, 0, 0]) : col, mat); }
+  dot(x, y, z, r) { const s = Math.sign(y) || 1; return this.fan([[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]].map(p => [p[0], p[1] + s * .03, p[2]]), HOLE, 5); }
+}
+const HOLE = [.03, .03, .035], GLASS = [.08, .11, .13], DARK = [.10, .11, .12];
+/* 재질: 1 칠 · 2 나무 갑판 · 3 유리 · 4 선체 · 5 무늬 없음 */
+const rgb = c => [c[0] / 255, c[1] / 255, c[2] / 255];
+/* 매끈한 보간(pchip) */
+function pch(P) {
+  const n = P.length, h = [], d = [], m = []; for (let i = 0; i < n - 1; i++) { h.push(P[i + 1][0] - P[i][0]); d.push((P[i + 1][1] - P[i][1]) / h[i]); }
+  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (() => { const a = 2 * h[i] + h[i - 1], b = h[i] + 2 * h[i - 1]; return (a + b) / (a / d[i - 1] + b / d[i]); })());
+  return x => { x = Math.max(P[0][0], Math.min(P[n - 1][0], x)); let i = 0; while (i < n - 2 && x > P[i + 1][0]) i++; const t = (x - P[i][0]) / h[i], u = 1 - t; return P[i][1] * (1 + 2 * t) * u * u + h[i] * m[i] * t * u * u + P[i + 1][1] * t * t * (3 - 2 * t) - h[i] * m[i + 1] * t * t * u; };
+}
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const LINES = {
+  dd: [[[-1, -.25], [-.95, -.55], [-.85, -.85], [-.7, -1], [.55, -1], [.75, -.92], [.88, -.7], [.96, -.35], [1, .25]], [[-1, .7], [-.95, .82], [-.85, .93], [-.6, 1], [.05, 1], [.35, .93], [.6, .74], [.8, .46], [.93, .2], [1, .02]], [[-1, 4], [-.85, 3], [-.4, 2.6], [.4, 2.4], [.8, 2], [1, 1.8]]],
+  whale: [[[-1, -.2], [-.92, -.6], [-.75, -.95], [-.55, -1], [.45, -1], [.7, -.9], [.88, -.6], [1, .3]], [[-1, .25], [-.92, .62], [-.78, .88], [-.55, 1], [.15, 1], [.45, .9], [.7, .62], [.88, .32], [1, .03]], [[-1, 2.3], [-.6, 2.6], [.4, 2.6], [1, 2]]],
+  mer: [[[-1, -.07], [-.975, -.355], [-.921, -.709], [-.847, -.946], [-.743, -1], [.743, -1], [.847, -.993], [.906, -.922], [.951, -.65], [.987, -.26], [1, .095]], [[-1, .064], [-.975, .393], [-.921, .728], [-.847, .925], [-.743, .994], [-.446, 1], [.446, 1], [.669, .977], [.773, .89], [.847, .728], [.906, .52], [.951, .289], [.987, .11], [1, .017]], [[-1, 2.3], [-.921, 3.2], [-.817, 6], [-.669, 9], [.669, 9], [.817, 5], [.906, 3], [1, 2.2]]],
+};
+function hull(m, c, ln, top, brk, col, deck, k0) {
+  const h = c.L / 2, hb = c.B / 2, ZB = pch(ln[0].map(p => [p[0] * h, p[1] * c.T])), HW = pch(ln[1].map(p => [p[0] * h, p[1] * hb])), NN = pch(ln[2].map(p => [p[0] * h, p[1]])), X = [];
+  for (let i = 0; i <= 26; i++) X.push(-h * Math.cos(i / 26 * PI)); for (const b of brk) X.push(b - .35, b + .35); X.sort((a, b) => a - b);
+  const TT = [-1, -.96, -.82, -.55, -.2, .15, .5, .8, 1], side = X.map(x => { const zt = top(x), zb = ZB(x), zc = (zt + zb) / 2, H = Math.max(.01, (zt - zb) / 2), n = NN(x), w = HW(x), k = typeof k0 === 'function' ? k0(x) : k0; return TT.map(t => { const a = Math.min(.965, Math.abs(t)), base = t === -1 ? 0 : Math.pow(1 - Math.pow(a, n), 1 / n); let y = w * (t > 0 ? base + (Math.pow(1 - Math.pow(a, 12), 1 / 12) - base) * k : base); if (c.snip && x > h * .55 && zc + H * t > .5) y *= 1 + c.snip * (x - h * .55) / (h * .45) * Math.min(1, (zc + H * t) / 4); return [x, y, zc + H * t]; }); });
+  for (const s of [1, -1]) m.grid(side.map(r => r.map(p => [p[0], p[1] * s, p[2]])), (p) => p[2] < .5 ? [.15, .13, .13, 4] : [...col, 4], 4);
+  const e = side.map(r => r[TT.length - 1]); m.grid(e.map(p => [[p[0], p[1], p[2]], [p[0], -p[1], p[2]]]), deck, 2);
+  const st = side[0]; m.fan(st.concat(st.slice().reverse().map(p => [p[0], -p[1], p[2]])), col, 4); return HW;
+}
+
+/* ── 군함의 부품 ── 전에 배 그림을 구울 때 쓴 부품을 그대로 옮겼다(tools/subart/warship.py · cruiser.py · battleship.py · carrier.py) */
+const rad = a => a * PI / 180, SG = [-1, 1];
+function radar(G, x, z, k, y) {
+  const m = G.m, S = G.sup; y = y || 0;
+  if (k === 'lantern') { m.cyl([x, y, z - .2], [x, y, z + .1], 1.25, S, 1); m.cyl([x, y, z + .1], [x, y, z + 1.6], .8, GLASS, 3); m.lz([[z + 1.6, x, .9, .9, 2], [z + 2, x, .5, .5, 2]], S, 1, y); }
+  else if (k === 'sc') m.box([x, y, z + 1], [.2, 4, 1.8], G.met, 1); else if (k === 'sg') m.cyl([x, y, z], [x, y, z + .9], .45, G.met, 1); else if (k === 'yard') m.cyl([x, y - 1.8, z - .6], [x, y + 1.8, z - .6], .07, S, 1);
+}
+const zat = (G, x, zb) => zb == null ? G.top(x) : zb === '+' ? G.lt : zb;
+const dirbox = (G, x, y, z, s, rf) => { G.m.lz([[z, x, 1.3 * s, 1.1 * s, 3], [z + 1.4 * s, x, 1.3 * s, 1.1 * s, 3], [z + 1.7 * s, x - .2 * s, s, .9 * s, 3]], G.sup, 1, y); G.m.cyl([x - .1, y - rf / 2, z + 1.05 * s], [x - .1, y + rf / 2, z + 1.05 * s], .22 * s, G.sup, 1); };
+const slight = (G, x, y, z) => { G.m.cyl([x, y, z], [x, y, z + .5], .3, G.sup, 1); G.m.cyl([x - .5, y, z + 1], [x + .5, y, z + 1], .55, G.met, 1); };
+const tub = (G, x, y, z, r, two) => { G.m.lz([[z, x, r, r, 2], [z + 1, x, r, r, 2], [z + 1, x, r * .9, r * .9, 2], [z + .4, x, r * .9, r * .9, 2]], G.sup, 1, y); for (const d of two ? [-.3, .3] : [0]) G.m.cyl([x, y + d, z + .9], [x + 1.6, y + d, z + 1.7], .07, DARK, 1); };
+const plat = (G, x, y, z, a, b) => G.m.box([x, y, z - .08], [a * 2, b * 2, .16], G.sup, 1);
+function lifeboat(G, x, y, z, s) { G.m.lx([[x - 3.2 * s, 0, .25, .18, 2], [x - 2.2 * s, 0, .45, .7 * s, 2.3], [x, 0, .5, .9 * s, 2.5], [x + 2.2 * s, 0, .45, .65 * s, 2.3], [x + 3.2 * s, .1, .3, .12, 2]], G.boat, 1, y, z, 8); }
+function floatplane(G, x, y, z, a, s) {
+  const m = G.m, S = G.sup, o = m.T; m.T = [x, y, z, a, s || 1]; m.lx([[-4.5, .5, .25, .25, 2.2], [-1, .75, .6, .55, 2.2], [2.5, .75, .6, .55, 2.2], [4.2, .6, .35, .4, 2.2]], S, 1, 0, 0, 8); m.box([.8, 0, 1.6], [1.8, 13.5, .18], S, 1); m.box([-4.2, 0, 1.1], [.9, 4, .12], S, 1); m.box([-4.3, 0, 1.7], [.9, .12, 1.4], S, 1);
+  m.lx([[-2.5, -.9, .3, .35, 2.2], [.5, -.9, .42, .45, 2.2], [3.2, -.75, .25, .3, 2.2]], S, 1, 0, 0, 6); m.T = o;
+}
+function tower2(G, x, z1, zb, l, w, style, span, legs, y0) {
+  const m = G.m, S = G.sup, z0 = zat(G, x, zb), H = z1 - z0, n = Math.max(4, Math.round(H / 2.7)), hh = H / n, rn = style === 'brit' || style === 'us' ? 0 : 3.8, fr = x + l / 2, bk = Math.floor(n * .62); y0 = y0 || 0; span = span || G.HW(x) * 1.55;
+  if (legs !== false) { for (const s of SG) m.cyl([x - l / 2 - 3, y0 + s * w * .9, z0], [x - l * .15, y0 + s * .4, z1 + 2], .35, S, 1); m.cyl([x - l * .1, y0, z0], [x - l * .1, y0, z1 + 6], .55, S, 1, .3); }
+  for (let k = 0; k < n; k++) {
+    const t = k / Math.max(1, n - 1); let ll = l * (1 - .3 * t), ww = w * (1 - .28 * t); if (k === n - 1 && style === 'jp') ll *= .8; const xc = fr - ll / 2, zk = z0 + k * hh, zt = zk + hh * .92;
+    if (rn) m.lz([[zk, xc, ll / 2, ww, rn], [zt, xc, ll / 2, ww, rn]], S, 1, y0); else m.box([xc, y0, zk + hh * .46], [ll, ww * 2, hh * .92], S, 1);
+    if (k === bk) { m.box([xc + ll / 2 + .02, y0, zk + hh * .6], [.08, ww * 1.85, hh * .32], GLASS, 3); m.box([xc + ll * .25, y0, zt], [ll * .5, span, .18], S, 1); for (const s of SG) { m.box([xc + ll * .25, y0 + s * (span / 2 - .08), zt + .55], [ll * .5, .12, 1.1], S, 1); slight(G, xc + ll * .15, y0 + s * (span / 2 - 1.2), zt); } m.box([xc + ll / 2 + .3, y0, zt + .6], [.1, ww * 2, 1.2], S, 1); }
+    else if (k === bk - 2 || (k === 1 && n > 6)) { const a = ll / 2 + 1.6, b = ww + 2.2; plat(G, xc, y0, zt, a, b); for (const s of SG) { tub(G, xc + a * .35, y0 + s * (b - 1.1), zt, 1.2, style !== 'brit'); if (style !== 'us') slight(G, xc - a * .42, y0 + s * (b - .9), zt); } }
+    else { m.box([xc, y0, zt + .06], [ll + .5, ww * 2 + .5, .12], S, 1); if (k > bk) m.box([xc + ll / 2 + .03, y0, zk + hh * .6], [.06, ww * 1.6, hh * .25], GLASS, 3); else for (const s of SG) for (let j = 0; j < Math.max(1, ll / 2 | 0); j++) m.dot(xc - ll / 2 + 1 + j * 2, y0 + s * (ww + .01), zk + hh * .55, .17); }
+    if (k === bk + 1 || (k === n - 2 && style !== 'jp')) for (const s of SG) dirbox(G, xc - ll * .1, y0 + s * (ww + .4), zt, .8, 3);
+  }
+  const z = z0 + n * hh; let tz;
+  if (style === 'jp') { m.lz([[z, fr - 3, 2.6, 2.4, 3], [z + 2.2, fr - 3, 2.6, 2.4, 3], [z + 2.6, fr - 3.2, 2.2, 2, 3]], S, 1, y0); m.cyl([fr - 3.4, y0 - 7.5, z + 1.4], [fr - 3.4, y0 + 7.5, z + 1.4], .45, S, 1); dirbox(G, fr - 3, y0, z + 2.6, 1, 4); tz = z + 4.4; }
+  else if (style === 'it') { m.lz([[z, fr - 3, 2.8, 2.8, 2.2], [z + 2.4, fr - 3, 2.8, 2.8, 2.2]], S, 1, y0); m.cyl([fr - 3, y0 - 6.5, z + 1.5], [fr - 3, y0 + 6.5, z + 1.5], .45, S, 1); m.lz([[z + 2.4, fr - 3.2, 2, 2, 2.2], [z + 4, fr - 3.2, 2, 2, 2.2]], S, 1, y0); tz = z + 4; }
+  else { dirbox(G, fr - 2.5, y0, z, 1.3, 5.2); if (style === 'us') m.box([fr - 2.7, y0, z + 3], [.3, 3.4, 1.4], G.met, 1); else m.cyl([fr - 4.6, y0, z], [fr - 4.6, y0, z + 2.4], .6, GLASS, 3); tz = z + 3; }
+  G.lt = tz;
+}
+const PART = {
+  block(G, xa, xb, hw, hh, zb, mat, win, round) {
+    const m = G.m, x = (xa + xb) / 2, z = zat(G, x, zb), c = mat === 'dark' ? DARK : G.sup; G.lt = z + hh; if (round) { const n = 2 + 6 * (1 - round); m.lz([[z, x, (xb - xa) / 2, hw, n], [z + hh, x, (xb - xa) / 2, hw, n]], c, 1); } else m.box([x, 0, z + hh / 2], [xb - xa, hw * 2, hh], c, 1);
+    if (hh >= 2.2 && xb - xa > 3 && !round) for (const s of SG) for (let j = 0; j < ((xb - xa - 1.2) / 2.2 | 0); j++) m.dot(xa + 1.1 + j * 2.2, s * (hw + .01), z + hh * .55, .17); if (win) m.box([xb + .02, 0, z + hh * .62], [.06, hw * 1.75, hh * .3], GLASS, 3);
+  },
+  wings(G, x, sp, z) { z = z === '+' ? G.lt : z; G.m.box([x, 0, z], [1.4, sp, .14], G.sup, 1); for (const s of SG) G.m.box([x, s * (sp / 2 - .06), z + .55], [1.4, .1, 1], G.sup, 1); },
+  funnel(G, x, z0, z1, rx, ry, rk, cap, y) { const m = G.m, xt = x - (rk || 0); y = y || 0; z0 = G.top(x) - .2; G.fun.push([xt, y, z1]); m.lz([[z0, x, rx, ry, 2.2], [z1 - .5, xt, rx * .97, ry * .97, 2.2]], G.sup, 1, y, 1); m.lz([[z1 - .5, xt, rx * .97, ry * .97, 2.2], [z1, xt, rx * .97, ry * .97, 2.2], [z1, xt, rx * .86, ry * .84, 2.2], [z1 - .4, xt, rx * .86, ry * .84, 2.2]], DARK, 5, y); if (cap) m.box([xt - rx * .1, y, z1 + .25], [rx * 2.1, ry * 2.1, .16], G.sup, 1, rad(-8)); },
+  gun(G, x, k, zb, d, y) {
+    const m = G.m, S = G.sup, z = zat(G, x, zb); y = y || 0; d = d == null ? (x > 0 ? 1 : -1) : d;
+    if (k === 'open' || k === 'twin_open' || k === 'small') { const sh = { open: [1.4, 2, 1.7], twin_open: [1.9, 3, 2], small: [.6, 1.5, 1.2] }[k]; m.cyl([x, y, z], [x, y, z + .45], { open: 1.5, twin_open: 2, small: 1.1 }[k], S, 1); m.box([x + d * .5, y, z + .45 + sh[2] / 2], sh, G.met, 1, rad(-d * 6)); for (const q of k === 'twin_open' ? [-.45, .45] : [0]) m.cyl([x + d, y + q, z + 1.2], [x + d * (k === 'small' ? 3 : 5), y + q, z + 1.3], .1, DARK, 1); }
+    else if (k === 'turret' || k === 'turret2') { const [L, W, H] = k === 'turret' ? [3.4, 2.8, 2.3] : [4.6, 3.6, 2.5]; m.lz([[z, x - d * .3, L / 2, W / 2, 3], [z + H * .85, x - d * .3, L / 2, W / 2, 3], [z + H, x - d * .45, L * .425, W * .45, 3]], S, 1, y); for (const q of k === 'turret' ? [0] : [-.65, .65]) m.cyl([x + d * L * .35, y + q, z + H * .5], [x + d * (L * .35 + 4.2), y + q, z + H * .55], .11, DARK, 1); }
+    else if (k === 'pompom') { m.cyl([x, y, z], [x, y, z + .6], 1.29, S, 1); m.box([x, y, z + 1.2], [1.8, 1.9, 1], G.met, 1); for (const q of [-.4, .4]) m.cyl([x + d * .8, y + q, z + 1.3], [x + d * 2.4, y + q, z + 1.5], .1, DARK, 1); }
+    else tub(G, x, y, z, k === 'bofors' ? 1.5 : .9, k === 'bofors');
+  },
+  tubes(G, x, n, zb, y, L, sh) { const m = G.m, z = zat(G, x, zb); y = y || 0; L = L || 7; m.cyl([x, y, z], [x, y, z + .5], 1.2, G.met, 1); for (let k = 0; k < n; k++) { const q = y + (k - (n - 1) / 2) * .62; m.cyl([x - L * .45, q, z + .95], [x + L * .55, q, z + .95], .3, G.sup, 1); } if (sh) m.box([x - L * .1, y, z + 1.15], [L * .7, n * .62 + .5, 1.2], G.sup, 1); },
+  pole(G, x, zt, zb, rk, yd, rd, nest) { const m = G.m, z = zat(G, x, zb === '+' ? null : zb); rk = rk || 0; m.cyl([x, 0, z], [x - rk, 0, zt], .24, G.sup, 1, .13); if (yd !== false) { const q = z + (zt - z) * .72; m.cyl([x - rk * .72, -2.4, q], [x - rk * .72, 2.4, q], .08, G.sup, 1); } if (nest) { const q = z + (zt - z) * .55; m.cyl([x - rk * .55, 0, q], [x - rk * .55, 0, q + 1.1], .6, G.sup, 1); } if (rd === 'lantern') radar(G, x - rk * .6, z + (zt - z) * .55, rd); else radar(G, x - rk, zt, rd); },
+  tripod(G, x, zt, zb, sp, bk, rd, pl) { const m = G.m, z = zat(G, x, zb === '+' ? null : zb), j = z + (zt - z) * .62; sp = sp || 2.4; bk = bk || 2.6; m.cyl([x, 0, z], [x, 0, zt], .32, G.sup, 1, .16); for (const s of SG) m.cyl([x - bk, s * sp, z], [x, 0, j], .18, G.sup, 1); if (pl !== false) m.cyl([x, 0, j], [x, 0, j + .25], .9, G.sup, 1); m.cyl([x, -2.6, j + 1.6], [x, 2.6, j + 1.6], .08, G.sup, 1); if (rd === 'lantern') radar(G, x, j + .25, rd); else radar(G, x, zt, rd); },
+  director(G, x, z, r) { z = z === '+' ? G.lt : z; r = r || 1.1; G.m.lz([[z, x, r, r, 2.4], [z + 1.4, x, r, r, 2.4], [z + 1.6, x, r * .9, r * .9, 2.4]], G.sup, 1); G.m.cyl([x, -r - .6, z + 1], [x, r + .6, z + 1], .15, G.sup, 1); },
+  searchlight(G, x, z, y) { slight(G, x, y || 0, z === '+' ? G.lt : z); },
+  dc(G, a, b) { const m = G.m; for (const s of SG) { m.box([(a + b) / 2, s * (G.HW(a) - 1), G.top(a) + .7], [b - a, .9, 1.4], G.met, 1); for (let x = a + .4; x < b - .3; x += .9) m.cyl([x, s * (G.HW(a) - 1) - .5, G.top(x) + 1.2], [x, s * (G.HW(a) - 1) + .5, G.top(x) + 1.2], .33, DARK, 1); m.cyl([b + 3, s * (G.HW(b + 3) - 1.5), G.top(b + 3)], [b + 3, s * (G.HW(b + 3) - 1), G.top(b + 3) + 1.1], .25, G.met, 1); } },
+  boat(G, x, z, y, s) { s = s || 1; const d = z == null || z < G.top(x) + 2 ? G.top(x) : z - 1; for (const q of y > 0 ? SG : [1]) { const w = q * Math.abs(y); lifeboat(G, x, w, d + .95, s); for (const e of [-1.8 * s, 1.8 * s]) { m2(G, x + e, w, d, q); } } },
+  hedgehog(G, x) { G.m.box([x, 0, G.top(x) + .6], [2.4, 3, 1.1], G.met, 1, rad(-25)); },
+  tur(G, x, n, w, zb, d, bl, l, h, y) {
+    const m = G.m, z = zat(G, x, zb); w = w || 4; bl = bl || 9; l = l || w * 1.45; h = h || 2.6; y = y || 0; d = d == null ? (x > 0 ? 1 : -1) : d; m.cyl([x, y, z - .6], [x, y, z + .4], w * .52, G.sup, 1); const xc = x - d * l * .1;
+    m.lz([[z + .35, xc, l / 2, w / 2, 7], [z + h * .8, xc, l / 2, w / 2, 7], [z + h, xc - d * l * .06, l * .44, w * .475, 7]], G.sup, 1, y); const sp = Math.min(1.25, w / (n + .6)); for (let k = 0; k < n; k++) { const q = y + (k - (n - 1) / 2) * sp * (w > 8 ? 1.7 : 1); m.cyl([x + d * l * .38, q, z + h * .52], [x + d * (l * .38 + bl), q, z + h * .58], w > 8 ? .42 : .18, DARK, 1, w > 8 ? .32 : .14); } G.lt = z + h;
+  },
+  cat(G, x, L, ang, zb, pl, y) { const m = G.m, z = zat(G, x, zb), a = rad(ang || 0); L = L || 17; y = y || 0; m.cyl([x, y, z], [x, y, z + 1], 1.2, G.met, 1); m.box([x + Math.cos(a) * L * .05, y + Math.sin(a) * L * .05, z + 1.4], [L, 1, .6], G.met, 1, 0, a); if (pl !== false) floatplane(G, x + Math.cos(a), y + Math.sin(a), z + 2.9, a); },
+  crane(G, x, y, h, j, ang, zb) { const m = G.m, z = zat(G, x, zb), a = rad(ang == null ? 150 : ang); h = h || 7; j = j || 10; m.cyl([x, y, z], [x, y, z + h], .45, G.sup, 1); m.cyl([x, y, z + h * .35], [x + Math.cos(a) * j, y + Math.sin(a) * j, z + h * .6], .22, G.met, 1, .12); },
+  casemate(G, x, y, zb, d) { const m = G.m, z = zb == null ? G.top(x) - 1.6 : zb === '+' ? G.lt - 1.2 : zb; d = d || 1; m.box([x, y, z], [2, .25, 1.4], HOLE, 5); m.cyl([x, y, z], [x + d * 6, y + Math.sign(y) * .4, z + .15], .13, DARK, 1); },
+  hangar(G, a, b, hw, hh, zb) { PART.block(G, a, b, hw, hh, zb); G.m.box([b + .02, 0, G.lt - hh * .55], [.08, hw * 1.4, hh * .75], HOLE, 5); },
+  plane(G, x, y, z, a) { floatplane(G, x, y, z == null ? G.top(x) + 1.8 : z + .9, rad(a || 0)); },
+  cage(G, x, zt, zb, r0, r1) { const m = G.m, z = zat(G, x, zb === '+' ? null : zb), t = zt - 3; r0 = r0 || 3.2; r1 = r1 || 1.6; for (let k = 0; k < 12; k++) for (const w of [.9, -.9]) { const a = 2 * PI * k / 12; m.cyl([x + r0 * Math.cos(a), r0 * Math.sin(a), z], [x + r1 * Math.cos(a + w), r1 * Math.sin(a + w), t], .1, G.met, 1); } m.lz([[t, x, 2.4, 2.4, 2.6], [t + 2.4, x, 2.2, 2.2, 2.6]], G.sup, 1); m.cyl([x, 0, t + 2.4], [x, 0, zt + 1.5], .16, G.sup, 1); },
+  tower2,
+  pagoda2(G, x, zt, zb, w0, l0, sp) {
+    const m = G.m, S = G.sup, z0 = zat(G, x, zb === '+' ? null : zb), H = zt - z0; w0 = w0 || 6.4; l0 = l0 || 11; sp = sp || G.HW(x) * 1.5; m.cyl([x, 0, z0], [x, 0, zt + 3], .7, S, 1, .35); for (const s of SG) m.cyl([x - 5, s * 3.6, z0], [x - .6, s * .5, z0 + H * .82], .45, S, 1);
+    const P = [[0, 'h', 1, 1], [.14, 'p', 1.15, 1.35], [.2, 'h', .85, .8], [.31, 's', .9, 1.55], [.37, 'h', .8, .72], [.48, 'b', .95, .85], [.58, 'p', .85, 1.1], [.63, 'h', .62, .6], [.72, 's', .7, 1.25], [.77, 'h', .55, .5], [.85, 'r', .5, .5], [.91, 't', .4, .4], [1]];
+    for (let i = 0; i < 12; i++) { const [f, k, lf, wf] = P[i], z = z0 + f * H, l = l0 * lf, w = w0 * wf, h = (P[i + 1][0] - f) * H; if (k === 'p') { plat(G, x, 0, z + .2, l / 2 + .5, w); for (const s of SG) tub(G, x + l * .25, s * (w - 1), z + .2, 1, 1); } else if (k === 's') { plat(G, x, 0, z + .2, l / 2, w); for (const s of SG) { slight(G, x + .5, s * (w - .8), z + .2); slight(G, x - 1.6, s * (w - .8), z + .2); } } else if (k === 't') dirbox(G, x + .4, 0, z, 1.2, 4.5); else { m.box([x + .6, 0, z + h * .45], [l, w * 2, h * .9], S, 1); if (k === 'r') m.cyl([x + .2, -5, z + h * .7], [x + .2, 5, z + h * .7], .38, S, 1); else m.box([x + .6 + l / 2 + .02, 0, z + h * .55], [.08, w * 1.6, h * .3], GLASS, 3); if (k === 'b') m.box([x + 1.6, 0, z + h * .9], [l * .5, sp, .18], S, 1); } }
+  },
+  ports(G, a, b, z, r, st) { for (let k = 0; k < (r || 2); k++) for (let x = a; x < b; x += st || 3) for (const s of SG) G.m.dot(x, s * (G.HW(x) + .05), z - k * 2.6, .22); },
+  fdeck(G, a, b, hw, z, kind, open, br, sr, gal) {
+    const m = G.m, D = { us: [.24, .27, .31], uk: [.36, .38, .39], jp: [.46, .38, .28] }[kind || 'us'], x = (a + b) / 2, h = (b - a) / 2, W = [.75, .76, .74]; m.lz([[z - .25, x, h, hw, 7], [z, x, h, hw, 7]], D, 2); for (const s of SG) m.box([x, s * (hw - .7), z + .03], [h * 1.8, .3, .04], W, 5); for (let k = 0; k < (h * 2 / 9 | 0); k++) m.box([a + 6 + k * 9, 0, z + .03], [4, .45, .04], W, 5);
+    for (let q = a + 3; q < b - 2; q += 8) if (open !== false || z - G.top(q) > 1.4) for (const s of SG) { const y = s * Math.min(hw - .6, Math.max(.5, G.HW(q) - .4)); m.cyl([q, y, G.top(q)], [q, y, z - .25], .28, G.sup, 1); }
+    if (open !== false) m.box([x, 0, (G.top(0) + z) / 2], [(b - a) * .82, (G.HW(0) - 2.4) * 2, z - G.top(0) - .3], [.13, .14, .15], 1); if (gal !== false) for (const s of SG) m.box([x, s * (hw + .6), z - 1.6], [(b - a) * .86, 1.4, .25], G.sup, 1); G.fdz = z;
+  },
+  island(G, x, l, w, h, y, fn, mast, rd, st) {
+    const m = G.m, z = G.fdz; y = y == null ? -(G.hb * .92 - w) : y; tower2(G, x, z + h, z, l, w, { us: 'us', uk: 'brit', jp: 'jp' }[st || 'us'], w * 2 + 3, false, y); const t = G.lt, mx = x - l * .15;
+    if (fn) { const [fx, fl, fw, fh, rk] = fn, a = fl / 2, X = x + fx, Q = z + h + fh; G.fun.push([X - rk, y, Q]); m.lz([[z - .3, X, a, fw, 2.6], [Q - .6, X - rk, a * .96, fw * .96, 2.6]], G.sup, 1, y, 1); m.lz([[Q - .6, X - rk, a * .96, fw * .96, 2.6], [Q, X - rk, a * .96, fw * .96, 2.6], [Q, X - rk, a * .84, fw * .8, 2.6], [Q - .4, X - rk, a * .84, fw * .8, 2.6]], DARK, 5, y); }
+    if (mast) { const e = mast === 'pole' ? 7 : 9; m.cyl([mx, y, t - 1], [mx, y, t + e], .3, G.sup, 1, .16); if (mast !== 'pole') for (const s of SG) m.cyl([mx - 2.5, y + s * 1.6, t - 2], [mx, y, t + 6], .16, G.sup, 1); m.cyl([mx, y - 2.4, t + 5.5], [mx, y + 2.4, t + 5.5], .08, G.sup, 1); radar(G, mx, t + e, rd, y); } for (const s of SG) tub(G, x + s * l * .62, y, z, 1.4, 1);
+  },
+  sfun(G, x, z, r, out, dn, n, gap) { r = r || 1.6; out = out || 4; const a = rad(dn == null ? 35 : dn); for (let i = 0; i < (n || 1); i++) { const q = x - i * (gap || 4), y = -(G.HW(q) - .5), p = [q, y - out, z - .5], e = [q, y - out - Math.cos(a) * 4, z - .5 - Math.sin(a) * 4]; G.fun.push([e[0], e[1], e[2]]); G.m.cyl([q, y, z], p, r, G.sup, 1); G.m.cyl(p, e, r, DARK, 5); } },
+  parked(G, a, b, rows, fold, s, gap) { const m = G.m, z = G.fdz; s = s || 1; rows = rows || 2; for (let x = b; x > a; x -= (gap || 10) * s) for (let r = 0; r < rows; r++) { m.T = [x, (r - (rows - 1) / 2) * 9 * s, z, 0, s]; const c = G.pl; m.lx([[-4.5, .9, .22, .22, 2.2], [-1, 1, .55, .5, 2.2], [2.6, 1, .6, .55, 2.2], [4.2, 1, .5, .5, 2.2]], c, 1, 0, 0, 6); m.box([.8, 0, .8], [1.9, 8.4, .16], c, 1); m.box([-4.2, 0, 1], [.9, 4, .1], c, 1); m.box([-4.3, 0, 1.6], [.9, .1, 1.3], c, 1); m.T = null; } },
+  sponson(G, x, y, k, z, d, w) { k = k || 'turret2'; w = w || 3.6; z = z == null ? (G.fdz == null ? G.top(x) : G.fdz) - 1.8 : z; const s = y > 0 ? 1 : -1, q = s * (G.HW(x) + Math.abs(y)); G.m.box([x, s * (G.HW(x) + Math.abs(y) / 2), z - .15], [w * 1.6, Math.abs(y) + 1, .3], G.sup, 1); if (k === 'tur') PART.tur(G, x, 2, w, z, d, 5.5, null, 2.2, q); else PART.gun(G, x, k === 'turret2' ? 'turret' : k, z, d, q); },
+  bigcrane(G, x, y, h, j, ang, zb) { const m = G.m, z = zat(G, x, zb), a = rad(ang || 0), t = [x + Math.cos(a) * j, y + Math.sin(a) * j, z + h + 6]; for (const p of SG) for (const q of SG) m.cyl([x + p, y + q, z], [x + p * .5, y + q * .5, z + h], .15, G.met, 1); for (let k = 0; k < 5; k++) m.box([x, y, z + h * (k + .5) / 5], [1.6 - k * .15, 1.6 - k * .15, .12], G.met, 1); m.box([x, y, z + h + .6], [2.4, 2, 1.4], G.sup, 1); for (const q of [-.5, .5]) m.cyl([x, y + q, z + h + .4], [t[0], t[1] + q * .3, t[2]], .16, G.met, 1); },
+  flyingboat(G, x, y, z, a, s) { const m = G.m, c = G.pl; m.T = [x, y, z == null ? G.top(x) + 1 : z, a || 0, s || 1]; m.lx([[-13, 2.4, .5, .4, 2.2], [-6, 1.8, 1.6, 1.2, 2.4], [4, 1.6, 2, 1.4, 2.4], [11, 1.6, 1.4, 1.1, 2.2], [14, 1.8, .4, .4, 2]], c, 1, 0, 0, 12); m.box([1.5, 0, 3.9], [3.4, 38, .4], c, 1); m.box([-12, 0, 3.2], [2.2, 9, .25], c, 1); m.box([-12.5, 0, 5], [2.4, .25, 3.6], c, 1); for (const e of [-9.5, -4, 4, 9.5]) m.cyl([.2, e, 3.7], [4.4, e, 3.7], .6, c, 1); m.T = null; },
+};
+const m2 = (G, x, y, d, q) => { G.m.box([x, y, d + .25], [.35, 1.4, .5], G.sup, 1); G.m.cyl([x * 1, y - q, d], [x, y - q, d + 2.2], .1, G.met, 1); };
+function warship(c) {
+  const m = new Mesh(), h = c.L / 2, [fa, ff] = c.fb, sf = c.sf || 0, [bx, br] = c.fc || [null, 0], col = rgb(c.col || [92, 99, 106]), jp = c.col && c.col[0] === 94, deck = c.jp ? [.33, .29, .235] : c.B > 14 ? [.34, .32, .28] : [.25, .27, .28];
+  const top = x => fa + (ff - fa) * Math.pow(Math.max(0, (x - sf) / (h - sf)), 1.6) + (bx == null ? 0 : br * ss(bx - .35, bx + .35, x)), HW = hull(m, c, LINES[c.whale ? 'whale' : 'dd'], top, bx == null ? [] : [bx], col, deck, c.whale ? 1 : .85);
+  const G = { m, top, HW, h, hb: c.B / 2, lt: 0, fun: [], sup: col.map(v => Math.min(1, v * 1.12)), met: [.34, .37, .39], boat: [.55, .55, .5], pl: jp || c.jp ? [.24, .32, .25] : [.33, .4, .48] };
+  for (let k = 0; k < (c.ports || 0); k++) for (const s of SG) { const x = (c.px || 0) + k * 1.8; m.dot(x, s * (HW(x) + .04), top(x) - 1, .16); }
+  for (const p of c.parts) if (PART[p[0]]) PART[p[0]](G, ...p.slice(1)); return { m, L: c.L, B: c.B, T: c.T, H: c.mast, fun: G.fun };
+}
+/* ── 상선·유조선 ── merch.py · liberty.py */
+function merchant(c) {
+  const m = new Mesh(), h = c.L / 2, hb = c.B / 2, [s1, s0] = c.sheer, isl = c.isl, hc = [.30, .33, .36], S = [.50, .53, .55], M = [.40, .42, .44], TARP = [.31, .32, .27], base = x => c.fb + (x > 0 ? s1 : s0) * (x / h) * (x / h);
+  const top = x => { let z = base(x); for (const [a, b, r] of isl) z += r * Math.min(ss(a - .4, a + .4, x), ss(b + .4, b - .4, x)); return z; }, HW = hull(m, c, LINES.mer, top, isl.flatMap(q => [q[0], q[1]]).filter(x => Math.abs(x) < h - 1), hc, [.25, .21, .185], x => x < 0 ? Math.max(0, Math.min(1, (x + h - 7) / 8)) : 1);
+  const G = { m, top, HW, sup: S, met: M, boat: [.72, .71, .66], fun: [] }; let sd = (c.seed || 3) * 9301; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (const s of SG) for (const [a, b, r] of isl) for (let x = a + 1.2; x < b - 1; x += 1.8) m.dot(x, s * (HW(x) + .04), base(x) + r * .45, .17);
+  (c.hat || []).forEach(([a, b], i) => { const x = (a + b) / 2, z = top(x), w = Math.min(c.B * .42, 7); m.box([x, 0, z + .45], [b - a, w, .9], S, 1); m.box([x, 0, z + .95], [b - a - .2, w - .2, .14], TARP, 2); if ((c.cargo || []).includes(i)) for (let q = a + .6; q < b - 1.4;) { const l = 1.8 + rnd() * 1.2, e = 1.2 + rnd(); m.box([q + l / 2, 0, z + 1 + e / 2], [l, w - .8, e], [.36, .33 - rnd() * .05, .26], 1); q += l + .3; } });
+  if (c.cat) { const [a, b] = c.cat; for (let i = 0; i < 16; i++) { const p = a + (b - a) * i / 16, q = a + (b - a) * (i + 1) / 16, z = (top(p) + top(q)) / 2; m.box([(p + q) / 2, 0, z + 2.25], [q - p, 1, .12], S, 1); m.cyl([p, 0, top(p)], [p, 0, top(p) + 2.2], .1, M, 1); for (const y of [-1.3, 1.3]) m.cyl([p, y, top(p) + .35], [q, y, top(q) + .35], .2, DARK, 1); } for (let x = a + 3; x < b - 2; x += 9) for (const s of SG) m.cyl([x, s * 3.6, top(x)], [x, s * 3.6, top(x) + .55], .7, S, 1); }
+  for (const [a, b, w, e, z0] of c.hs || []) { const z = z0 == null ? top((a + b) / 2) : z0; m.box([(a + b) / 2, 0, z + e / 2], [b - a, w * 2, e], S, 1); m.box([(a + b) / 2, 0, z + e], [b - a + .4, w * 2 + .5, .12], S, 1); if (e > 1.8) for (const s of SG) for (let x = a + 1; x < b - .6; x += 1.9) m.dot(x, s * (w + .01), z + e * .55, .18); }
+  if (c.wh) { const [x, l, w, z] = c.wh, sp = c.ws || c.B; m.box([x, 0, z + 1.2], [l, w * 2, 2.4], S, 1); m.box([x, 0, z + 2.5], [l + .6, w * 2 + .6, .18], S, 1); m.box([x + l / 2 + .02, 0, z + 1.5], [.06, w * 1.8, .7], GLASS, 3); m.box([x + l / 2 - .8, 0, z - .08], [1.6, sp, .16], S, 1); for (const s of SG) m.box([x + l / 2 - .8, s * (sp / 2 - .1), z + .5], [1.6, .12, 1.1], S, 1); }
+  for (const [x, y, z0, z1, rx, ry, rk] of c.fn || []) { const t = x - rk; G.fun.push([t, y, z1]); m.lz([[z0, x, rx, ry, 2], [z1 - 1, t, rx * .98, ry * .98, 2]], S, 1, y, 1); m.lz([[z1 - 1, t, rx * .98, ry * .98, 2], [z1, t, rx * .98, ry * .98, 2], [z1, t, rx * .87, ry * .85, 2], [z1 - .6, t, rx * .87, ry * .85, 2]], DARK, 5, y); }
+  for (const [x, y, z0, hg, r, f] of c.cw || []) { const z = (z0 == null ? top(x) : z0) + hg; m.cyl([x, y, z - hg], [x, y, z], r, S, 1); m.cyl([x, y, z], [x + f * r * 1.3, y, z + r * 1.1], r * 1.25, S, 1, r * 1.55); }
+  for (const [x, zt, bl, bo, ho, ne] of c.ma || []) { const z = top(x); if (ho !== 0) m.box([x, 0, z + 1.2], [3.6, 4.6, 2.4], S, 1); m.cyl([x, 0, z + (ho !== 0 ? 2.4 : 0)], [x, 0, zt], .36, S, 1, .18); m.cyl([x, -2, z + (zt - z) * .55], [x, 2, z + (zt - z) * .55], .11, S, 1); for (const d of bo || SG) for (const y of [-1.4, 1.4]) m.cyl([x + d * .6, y * .4, z + 3], [x + d * bl, y, z + 4.2], .18, M, 1, .11); if (ne) m.cyl([x, 0, zt - 4.5], [x, 0, zt - 3.1], .7, S, 1); }
+  for (const [x, zt, sp, cr, bo] of c.kp || []) { const z = top(x); for (const s of SG) m.cyl([x, s * sp, z], [x, s * sp, zt], .3, S, 1, .2); if (cr !== 0) m.box([x, 0, zt - .8], [.5, sp * 2 + .6, .5], S, 1); for (const d of bo || SG) for (const s of SG) m.cyl([x + d * .5, s * sp, z + 2.4], [x + d * 10, s * sp * .4, z + 3.6], .17, M, 1, .1); }
+  for (const [x, z, y] of c.bt || []) for (const s of SG) { lifeboat(G, x, s * (y + .6), z + 1, 1.05); for (const d of [-2.4, 2.4]) m.cyl([x + d, s * (y - .2), z], [x + d, s * (y - .2), z + 2.6], .1, M, 1); }
+  for (const [x, k] of c.gn || []) { const z = top(x), d = x > 0 ? 1 : -1; if (k === 'aa') for (const s of SG) tub(G, x, s * hb * .55, z, .95); else { const r = k === 'big' ? 2.8 : 2.2; m.lz([[z, x, r, r, 2], [z + 1.1, x, r, r, 2], [z + 1.1, x, r * .92, r * .92, 2], [z + .35, x, r * .92, r * .92, 2]], S, 1); m.box([x - d * .3, 0, z + 1.75], [1.6, 2, 1.3], M, 1); m.cyl([x, 0, z + 1.65], [x + d * (k === 'big' ? 4 : 3.2), 0, z + 1.8], .11, DARK, 1); } }
+  return { m, L: c.L, B: c.B, T: c.T, H: c.H || 20, fun: G.fun };
+}
+/* ── 잠수함 ── boats.py */
+function submarine(k) {
+  const c = SUBS[k], m = new Mesh(), P = c.col, D = pch(c.D), W = pch(c.W), TW = P.map(v => v * 1.12), WOOD = [.24, .225, .20], rk = (x, z) => x > c.rk[0] ? x - (c.rk[2] - z) * c.rk[3] * ss(c.rk[0], c.rk[1], x) : x;
+  const low = p => p[2] < -.2 ? [P[0] * .55, P[1] * .55, P[2] * .58, 4] : [...P, 4], R = []; const ip = [1, 2, 3, 4].map(i => pch(c.hull.map(s => [s[0], s[i]]))), x0 = c.hull[0][0], x1 = c.hull[c.hull.length - 1][0];
+  for (let i = 0; i <= 26; i++) { const x = x0 + (x1 - x0) * (.5 - .5 * Math.cos(i / 26 * PI)), [zc, hh, hw, n] = ip.map(f => f(x)), o = []; for (let j = 0; j <= 20; j++) { const a = j / 20 * 2 * PI, z = zc + hh * sgp(Math.sin(a), 2 / n); o.push([rk(x, z), Math.max(.02, hw) * sgp(Math.cos(a), 2 / n), z]); } R.push(o); } m.grid(R, low, 4, true);
+  if (c.sad) for (const s of SG) m.lx(c.sad, low, 4, s * 2.26, 0, 12);
+  const Q = []; for (let i = 0; i <= 30; i++) Q.push(c.D[0][0] + (c.D[c.D.length - 1][0] - c.D[0][0]) * i / 30); for (const s of SG) m.grid(Q.map(x => [[rk(x, D(x) - 1.3), s * W(x) * 1.03, D(x) - 1.3], [rk(x, D(x)), s * W(x), D(x)]]), TW, 4); m.grid(Q.map(x => [[rk(x, D(x)), W(x), D(x)], [rk(x, D(x)), -W(x), D(x)]]), WOOD, 2);
+  for (let x = c.holes[0]; x < c.holes[1]; x += 1.1) for (const s of SG) m.dot(x, s * W(x) * 1.03, D(x) - .5, .14);
+  for (const t of c.tw) m.lz(t, TW, 1); for (const [a, b, r, r1] of c.rods) m.cyl(a, b, r, r > .18 ? TW : [.17, .18, .19], 1, r1); for (const [p, s, k] of c.box) m.box(p, s, k ? TW : [.28, .29, .30], 1); if (c.hg) { m.lx(c.hg, TW, 1, 0, 0, 16); }
+  const [px, py, pz, pr] = c.prop; for (const s of SG) { m.cyl([px + 3, s * py, pz], [px, s * py, pz], .1, DARK, 1); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .3; m.box([px - .1, s * py + Math.cos(a) * pr * .5, pz + Math.sin(a) * pr * .5], [.1, Math.abs(Math.cos(a)) * pr + .2, Math.abs(Math.sin(a)) * pr + .2], [.47, .36, .22], 5); } m.box([px + .6, s * (py + .5), pz + .4], [1.6, 1.9, .1], P, 4); } m.box([px - 1.1, 0, pz + .3], [1.2, .12, 2.6], P, 4);
+  return { m, L: c.L, B: c.B, T: 5, H: c.H, fun: [] };
+}
+const SUBS = {
+  VIIC: { L: 67.1, B: 6.2, H: 7.2, col: [.50, .53, .54], rk: [24, 33.6, 2.7, .33], holes: [-27, -9.5], prop: [-31.8, .95, -2.36, .62], hull: [[-33.5, -1.4, .3, .06, 2], [-32, -1.35, .95, .35, 2], [-30, -1.45, 1.55, .72, 2.1], [-27, -1.6, 2.1, 1.25, 2.2], [-22, -1.8, 2.55, 1.85, 2.3], [-16, -1.92, 2.78, 2.3, 2.4], [-10, -1.92, 2.82, 2.45, 2.5], [8, -1.9, 2.85, 2.45, 2.5], [14, -1.85, 2.85, 2.3, 2.4], [19, -1.72, 2.87, 2.02, 2.3], [24, -1.42, 2.88, 1.5, 2.2], [28, -.88, 2.73, .98, 2.1], [31, -.2, 2.4, .55, 2], [33.1, .55, 1.8, .12, 2]],
+    sad: [[-20, -1.1, .2, .04, 2], [-13, -1.3, 1.45, .42, 2.1], [-5, -1.35, 1.7, .5, 2.2], [5, -1.35, 1.7, .5, 2.2], [12, -1.3, 1.45, .42, 2.1], [19, -1.1, .2, .04, 2]], D: [[-31.6, .78], [-28, 1], [-20, 1.15], [0, 1.25], [12, 1.3], [20, 1.5], [26, 1.92], [30, 2.36], [33.35, 2.72]], W: [[-31.6, .22], [-28, .7], [-20, 1.1], [-8, 1.3], [8, 1.3], [20, 1.12], [26, .82], [30, .48], [33.35, .07]],
+    tw: [[[1, -1.45, 4.95, 1.3, 2.1], [1.5, -1.45, 4.8, 1.2, 2.1], [2.6, -1.55, 4.45, 1.1, 2], [4.4, -1.72, 3.95, 1.02, 1.9], [4.62, -1.6, 4.22, 1.16, 1.9], [4.86, -1.58, 4.26, 1.18, 1.9], [4.86, -1.58, 4.1, 1.02, 1.9], [4.1, -1.58, 3.95, .96, 1.9]], [[1, -5.75, 2.05, 1.18, 3], [3.45, -5.75, 1.95, 1.02, 3], [3.52, -5.75, 2, 1.06, 3]]],
+    rods: [[[-6.3, 0, 3.52], [-6.3, 0, 4.25], .12], [[-6.1, 0, 4.42], [-4.9, 0, 4.92], .06], [[-.9, 0, 4.4], [-.9, 0, 6.1], .19], [[-.9, 0, 6.1], [-.9, 0, 7.15], .09], [[.35, 0, 4.4], [.35, 0, 5.7], .19], [[.35, 0, 5.7], [.35, 0, 6.45], .08], [[7.2, 0, 1.25], [7.2, 0, 1.95], .3], [[7.7, 0, 2.2], [11.95, 0, 2.33], .1], [[-4.2, .95, 4.45], [-7.6, .75, 4.45], .06], [[-4.2, -.95, 4.45], [-7.6, -.75, 4.45], .06], [[33.2, 0, 2.78], [2.2, 0, 5.75], .06], [[-4.6, 0, 4.45], [-31, 0, 1], .06]], box: [[[-6, 0, 4.45], [.12, 1, .55]], [[7.3, 0, 2.15], [1.25, .55, .42]]] },
+  GATO: { L: 95, B: 8.3, H: 11.6, col: [.23, .25, .27], rk: [36, 47.6, 3.6, .42], holes: [-43, 30], prop: [-44.7, 1.6, -2.9, .9], hull: [[-47.5, -1.6, .35, .08, 2], [-45.5, -1.7, 1.3, .6, 2], [-42, -1.9, 2.3, 1.45, 2.2], [-36, -2.1, 3, 2.6, 2.4], [-28, -2.25, 3.25, 3.65, 2.7], [-15, -2.3, 3.3, 4.1, 2.9], [10, -2.3, 3.3, 4.15, 2.9], [24, -2.2, 3.3, 3.75, 2.7], [33, -1.85, 3.35, 2.85, 2.4], [39, -1.3, 3.3, 1.85, 2.2], [43.5, -.55, 3.05, 1, 2], [46.6, .4, 2.4, .32, 2], [47.6, 1.2, 1.55, .08, 2]],
+    D: [[-46.6, .9], [-40, 1.55], [-28, 1.75], [0, 1.85], [20, 1.95], [32, 2.25], [40, 2.85], [47.6, 3.55]], W: [[-46.6, .25], [-40, 1], [-30, 1.65], [-10, 1.85], [15, 1.85], [30, 1.6], [40, 1], [47.6, .08]], tw: [[[1.6, -1, 7.2, 1.55, 3.2], [2.2, -1, 7, 1.48, 3.2], [4.6, -.6, 5.2, 1.35, 2.8], [5.4, -.5, 4.7, 1.35, 2.8], [5.4, -.5, 4.5, 1.2, 2.8], [4.7, -.5, 4.45, 1.18, 2.8]], [[1.6, 5.8, 1.9, 1.25, 3], [3.95, 5.8, 1.85, 1.18, 3]], [[1.6, -7.6, 1.9, 1.25, 3], [3.95, -7.6, 1.85, 1.18, 3]]],
+    rods: [[[5.8, 0, 3.95], [5.8, 0, 4.6], .12], [[5.8, 0, 4.7], [7.2, 0, 5.25], .06], [[-7.6, 0, 3.95], [-7.6, 0, 4.6], .12], [[-7.6, 0, 4.7], [-9, 0, 5.25], .06], [[1.1, 0, 5.4], [.75, 0, 10.6], .19], [[.1, 0, 5.4], [.45, 0, 10.6], .19], [[.6, 0, 5.4], [.6, 0, 11.6], .1], [[-1.1, 0, 5.4], [-1.45, 0, 10.2], .19], [[-2.1, 0, 5.4], [-1.75, 0, 10.2], .19], [[-1.6, 0, 5.4], [-1.6, 0, 11.2], .1], [[-2.25, 0, 8.2], [1.25, 0, 8.2], .08], [[-3.6, 0, 5.4], [-3.6, 0, 8.4], .1], [[-14.5, 0, 1.75], [-14.5, 0, 2.45], .32], [[-15.1, 0, 2.7], [-19.1, 0, 2.85], .1], [[47, 0, 3.6], [3, 0, 10.4], .06], [[-2, 0, 10], [-46, 0, 1.1], .06]], box: [[[5.95, 0, 4.75], [.1, .95, .5]], [[-7.75, 0, 4.75], [.1, .95, .5]], [[-3.6, 0, 8.55], [.25, .9, .35]], [[-14.7, 0, 2.65], [1.1, .5, .45]]] },
+  I15: { L: 108.7, B: 9.3, H: 9.4, col: [.20, .215, .225], rk: [42, 54.4, 4.1, .45], holes: [-49, 36], prop: [-51.5, 1.7, -2.7, .95], hull: [[-54.3, -1.5, .35, .08, 2], [-52, -1.6, 1.4, .65, 2], [-47, -1.85, 2.5, 1.7, 2.2], [-40, -2.05, 3.1, 2.95, 2.5], [-28, -2.2, 3.3, 4.35, 2.8], [-10, -2.25, 3.35, 4.62, 2.9], [12, -2.25, 3.35, 4.62, 2.9], [28, -2.1, 3.35, 4, 2.6], [38, -1.7, 3.35, 2.95, 2.3], [45, -1.05, 3.25, 1.85, 2.1], [50.5, -.15, 2.95, .85, 2], [53.4, .85, 2.25, .25, 2], [54.4, 1.6, 1.5, .07, 2]],
+    D: [[-53.2, .9], [-46, 1.5], [-30, 1.75], [0, 1.9], [24, 2.05], [38, 2.5], [47, 3.2], [54.4, 4.05]], W: [[-53.2, .25], [-46, 1], [-32, 1.7], [-10, 1.9], [20, 1.9], [36, 1.55], [46, .95], [54.4, .08]], tw: [[[1.7, -2, 6.6, 1.55, 2.6], [2.4, -2, 6.3, 1.45, 2.6], [5.2, -2.3, 4.4, 1.3, 2.3], [6.1, -2.4, 3.9, 1.28, 2.2], [6.1, -2.4, 3.75, 1.16, 2.2], [5.3, -2.4, 3.65, 1.12, 2.2]]], hg: [[-1.5, 3.7, 2.1, 1.3, 2.2], [1.5, 3.45, 1.85, 1.45, 2.1], [4.5, 3.3, 1.62, 1.55, 2], [10.6, 3.3, 1.6, 1.55, 2], [11.6, 3.28, 1.46, 1.42, 2], [12, 3.26, 1.1, 1.05, 2]],
+    rods: [[[12.2, .45, 2.3], [30.5, .45, 2.6], .09], [[12.2, -.45, 2.3], [30.5, -.45, 2.6], .09], [[-1, 0, 6.1], [-1, 0, 9], .1], [[-2.6, 0, 6.1], [-2.6, 0, 8.4], .1], [[-4.6, 0, 6.1], [-4.6, 0, 9.4], .08], [[-5.6, 0, 5.4], [-5.6, 0, 5.95], .12], [[-5.6, .12, 6], [-4.3, .12, 6.45], .06], [[-5.6, -.12, 6], [-4.3, -.12, 6.45], .06], [[-15, 0, 1.85], [-15, 0, 2.6], .38], [[-15.9, 0, 3], [-21.2, 0, 3.12], .12], [[54, 0, 4.1], [-1, 0, 8.9], .06], [[-4.6, 0, 9.3], [-52.5, 0, 1.1], .06]], box: [[[-15.1, 0, 2.95], [1.9, 1.3, .9]], [[16, 0, 2.15], [.2, 1.05, .3]], [[21, 0, 2.2], [.2, 1.05, .3]], [[26, 0, 2.3], [.2, 1.05, .3]]] },
+};
+/* ── 항공기 ── HIGH TEA 의 모델. 그 좌표(x 오른쪽, y 위, z 앞)를 배 좌표로 돌려 담는다 */
+class AMesh extends Mesh {
+  put(p, q, c, m) { return super.put([p[2], -p[0], p[1]], [q[2], -q[0], q[1]], c, m); }
+  loft(S, col, mat, cx, seg) { const n = Math.min(12, seg || 12); cx = cx || 0; return this.grid(S.map(([z, y, w, h, e]) => { const r = []; for (let j = 0; j <= n; j++) { const a = -j / n * PI * 2; r.push([cx + w * sgp(Math.cos(a), 2 / (e || 2)), y + h * sgp(Math.sin(a), 2 / (e || 2)), z]); } return r; }), col, mat, true); }
+  wing(S, col, mat) { return this.grid(S.map(([x, z, c, y, t]) => AF.map(([u, h]) => [x, y + h * t * c * .5, z - u * c])), col, mat); }
+  fin(S, col, mat) { return this.grid(S.map(([y, z, c, x, t]) => AF.map(([u, h]) => [x + h * t * c * .5, y, z - u * c]).reverse()), col, mat); }
+  rod(a, b, r, col, mat) { return this.cyl(a, b, r, col, mat); }
+  done() { return this; }
+}
+const AF = [[1, 0], [.45, .86], [.12, .8], [0, 0], [.12, -.48], [.6, -.3], [1, 0]];
+const camo = (p, n) => { const t = Math.max(0, Math.min(1, (n[1] - .05) * 2.2)); return [.80 - .37 * t, .82 - .35 * t, .83 - .31 * t, 1]; }, jpn = (p, n) => { const t = Math.max(0, Math.min(1, (n[1] - .02) * 3)); return [.60 - .42 * t, .63 - .36 * t, .62 - .42 * t, 1]; }, dark = DARK, glass = GLASS, steel = [.3, .32, .33];
+  function pby() {
+    const m = new AMesh();
+    m.loft([[9.3, 0.1, 0.05, 0.05], [9.05, 0.1, 0.62, 0.55], [8.3, 0.0, 1.12, 1.0], [7, -0.1, 1.42, 1.3, 2.4], [5, -0.15, 1.55, 1.5, 2.6], [2, -0.1, 1.56, 1.55, 2.6], [-1, 0.05, 1.5, 1.45, 2.5], [-4, 0.45, 1.22, 1.1, 2.3], [-7, 0.95, 0.72, 0.7], [-9.3, 1.3, 0.32, 0.4], [-10.1, 1.4, 0.04, 0.08]], camo, 1);
+    m.loft([[8.75, 0.75, 0.1, 0.1], [8.4, 0.9, 0.55, 0.42], [7.9, 0.95, 0.6, 0.45], [7.4, 0.95, 0.1, 0.1]], glass, 3);                                   
+    m.loft([[6.9, 1.05, 0.7, 0.1], [6.3, 1.3, 1.0, 0.62, 2.6], [5.2, 1.4, 1.05, 0.72, 2.6], [4.3, 1.35, 0.9, 0.5], [3.7, 1.2, 0.4, 0.1]], (p, n) => n[1] > 0.75 ? [...camo(p, n)] : [...glass, 3], 1);
+    for (const s of [-1, 1]) m.loft([[-1.3, 0.6, 0.05, 0.05], [-1.8, 0.65, 0.55, 0.6], [-2.7, 0.7, 0.72, 0.78], [-3.6, 0.72, 0.5, 0.58], [-4.1, 0.72, 0.05, 0.05]], glass, 3, s * 1.12, 14);
+    m.loft([[4.4, 1.9, 0.3, 0.9], [3.6, 1.95, 0.5, 1.0], [1.6, 1.95, 0.5, 1.0], [0.4, 1.9, 0.2, 0.9]], camo, 1);
+    m.wing([[-15.85, 3.6, 1.6, 3.1, 0.05], [-15.4, 4.15, 2.7, 3.1, 0.11], [-11, 4.55, 3.7, 3.08, 0.15], [-6.6, 4.9, 4.55, 3.0, 0.17], [0, 4.9, 4.6, 2.95, 0.18], [6.6, 4.9, 4.55, 3.0, 0.17], [11, 4.55, 3.7, 3.08, 0.15], [15.4, 4.15, 2.7, 3.1, 0.11], [15.85, 3.6, 1.6, 3.1, 0.05]], camo, 1);
+    for (const s of [-1, 1]) { m.loft([[7.0, 3.0, 0.25, 0.25], [6.85, 3.0, 0.72, 0.72], [5.6, 3.0, 0.8, 0.8], [4.2, 3.05, 0.76, 0.76], [2.4, 3.15, 0.5, 0.55], [0.9, 3.2, 0.08, 0.1]], (p, n) => p[2] > 6.7 ? [...dark, 4] : camo(p, n), 1, s * 2.55); m.rod([s * 2.55, 3, 6.9], [s * 2.55, 3, 7.5], 0.18, steel, 4); m.rod([s * 6.4, 2.8, 3.6], [s * 1.4, 0.2, 3.0], 0.10, [0.7, 0.72, 0.73], 1); m.rod([s * 6.4, 2.8, 1.6], [s * 1.4, 0.2, 1.4], 0.10, [0.7, 0.72, 0.73], 1); for (let i = 0; i < 4; i++) m.rod([s * (8.2 + i * 0.75), 2.72, 4.1], [s * (8.2 + i * 0.75), 2.72, 2.2], 0.09, dark, 4); }
+    m.wing([[-4.65, -7.6, 1.5, 2.75, 0.06], [-4.2, -7.15, 2.1, 2.75, 0.10], [0, -6.9, 2.5, 2.75, 0.12], [4.2, -7.15, 2.1, 2.75, 0.10], [4.65, -7.6, 1.5, 2.75, 0.06]], camo, 1);
+    m.fin([[0.9, -6.0, 3.6, 0, 0.12], [2.6, -6.5, 3.2, 0, 0.11], [4.2, -7.3, 2.4, 0, 0.09], [4.75, -7.9, 1.4, 0, 0.05]], camo, 1); m.rod([0, 1.45, -9.6], [0, 1.55, -12.2], 0.13, steel, 4);      
+    return m.done();
+  }
+  function b24() {
+    const m = new AMesh();
+    m.loft([[9.9, 0, 0.1, 0.1], [9.6, 0, 0.85, 0.85], [8.6, 0.05, 1.15, 1.35], [7, 0.1, 1.2, 1.55, 2.5], [3, 0.1, 1.2, 1.6, 2.6], [-1, 0.15, 1.2, 1.55, 2.6], [-5, 0.35, 1.1, 1.3, 2.4], [-8.4, 0.6, 0.85, 0.95], [-10.2, 0.7, 0.6, 0.65], [-10.6, 0.7, 0.1, 0.1]], camo, 1);
+    m.loft([[9.85, 0.55, 0.1, 0.1], [9.5, 0.6, 0.62, 0.6], [8.9, 0.75, 0.68, 0.62], [8.4, 0.8, 0.1, 0.1]], glass, 3); m.loft([[7.6, 1.3, 0.6, 0.1], [7.1, 1.55, 0.92, 0.5], [6.2, 1.65, 0.95, 0.55], [5.5, 1.55, 0.5, 0.1]], (p, n) => n[1] > 0.8 ? camo(p, n) : [...glass, 3], 1); m.loft([[5.2, 1.6, 0.1, 0.1], [4.9, 1.75, 0.55, 0.5], [4.2, 1.75, 0.55, 0.5], [3.9, 1.6, 0.1, 0.1]], glass, 3); m.loft([[-9.9, 0.8, 0.4, 0.4], [-10.6, 0.8, 0.55, 0.55], [-11.1, 0.8, 0.1, 0.1]], glass, 3);
+    m.wing([[-16.75, 1.9, 0.8, 1.95, 0.05], [-16.3, 2.3, 1.45, 1.93, 0.11], [-8, 3.2, 2.95, 1.6, 0.17], [0, 3.7, 4.25, 1.3, 0.2], [8, 3.2, 2.95, 1.6, 0.17], [16.3, 2.3, 1.45, 1.93, 0.11], [16.75, 1.9, 0.8, 1.95, 0.05]], camo, 1);
+    for (const [x, z, y] of [[-7.7, 5.0, 1.45], [-3.6, 5.5, 1.3], [3.6, 5.5, 1.3], [7.7, 5.0, 1.45]]) { m.loft([[z, y, 0.25, 0.25], [z - 0.15, y, 0.78, 0.66], [z - 1.4, y, 0.82, 0.72], [z - 3, y, 0.7, 0.6], [z - 5, y + 0.1, 0.1, 0.1]], (p, n) => p[2] > z - 0.3 ? [...dark, 4] : camo(p, n), 1, x); m.rod([x, y, z], [x, y, z + 0.55], 0.18, steel, 4); }
+    m.wing([[-3.95, -7.6, 2.2, 1.2, 0.1], [0, -7.4, 2.5, 1.2, 0.12], [3.95, -7.6, 2.2, 1.2, 0.1]], camo, 1); for (const s of [-1, 1]) m.fin([[-0.7, -8.0, 1.2, s * 3.95, 0.06], [-0.1, -7.4, 2.4, s * 3.95, 0.09], [1.2, -7.2, 2.7, s * 3.95, 0.1], [2.6, -7.4, 2.3, s * 3.95, 0.09], [3.2, -8.0, 1.1, s * 3.95, 0.05]], camo, 1);
+    m.loft([[2.6, 1.0, 0.1, 0.1], [2.3, 0.9, 0.42, 0.42], [1.2, 0.95, 0.38, 0.38], [0.7, 1, 0.1, 0.1]], [0.92, 0.95, 0.97], 3, 10.4);                    
+    return m.done();
+  }
+  function b17() {
+    const m = new AMesh();
+    m.loft([[10.6, 0, 0.1, 0.1], [10.3, 0, 0.75, 0.75], [9.2, 0.05, 1.05, 1.08], [6.5, 0.1, 1.15, 1.25], [2, 0.1, 1.17, 1.28], [-3, 0.15, 1.12, 1.2], [-7, 0.4, 0.85, 0.95], [-10.5, 0.7, 0.5, 0.6], [-11.6, 0.8, 0.12, 0.2]], camo, 1);
+    m.loft([[10.62, 0, 0.1, 0.1], [10.4, 0, 0.6, 0.6], [9.8, 0, 0.88, 0.88], [9.6, 0, 0.5, 0.5]], glass, 3); m.loft([[7.3, 1.15, 0.5, 0.1], [6.8, 1.4, 0.8, 0.45], [5.9, 1.5, 0.82, 0.5], [5.2, 1.4, 0.4, 0.1]], (p, n) => n[1] > 0.8 ? camo(p, n) : [...glass, 3], 1); m.loft([[4.9, 1.45, 0.1, 0.1], [4.6, 1.6, 0.52, 0.48], [3.9, 1.6, 0.52, 0.48], [3.6, 1.45, 0.1, 0.1]], glass, 3); m.loft([[-11.2, 0.75, 0.35, 0.35], [-11.9, 0.75, 0.4, 0.4], [-12.2, 0.75, 0.1, 0.1]], glass, 3);
+    m.wing([[-15.8, 0.4, 1.2, 0.95, 0.05], [-15.2, 1.1, 2.3, 0.9, 0.10], [-8, 3.0, 4.0, 0.2, 0.15], [0, 4.6, 5.8, -0.55, 0.17], [8, 3.0, 4.0, 0.2, 0.15], [15.2, 1.1, 2.3, 0.9, 0.10], [15.8, 0.4, 1.2, 0.95, 0.05]], camo, 1);
+    for (const [x, z, y] of [[-7.0, 4.9, 0.25], [-3.7, 5.9, -0.1], [3.7, 5.9, -0.1], [7.0, 4.9, 0.25]]) { m.loft([[z, y, 0.25, 0.25], [z - 0.15, y, 0.72, 0.72], [z - 1.3, y, 0.76, 0.76], [z - 2.6, y, 0.6, 0.6], [z - 4.4, y + 0.05, 0.1, 0.1]], (p, n) => p[2] > z - 0.3 ? [...dark, 4] : camo(p, n), 1, x); m.rod([x, y, z], [x, y, z + 0.5], 0.17, steel, 4); }
+    m.wing([[-6.5, -8.9, 1.1, 0.75, 0.06], [-5.9, -8.2, 2.0, 0.75, 0.10], [0, -7.0, 3.4, 0.75, 0.12], [5.9, -8.2, 2.0, 0.75, 0.10], [6.5, -8.9, 1.1, 0.75, 0.06]], camo, 1);
+    m.fin([[1.0, -1.6, 9.8, 0, 0.03], [1.7, -5.2, 6.2, 0, 0.05], [2.6, -7.2, 4.0, 0, 0.08], [4.2, -8.4, 2.6, 0, 0.09], [5.0, -9.2, 1.4, 0, 0.05]], camo, 1); return m.done();
+  }
+  function well() {
+    const m = new AMesh();
+    m.loft([[9.6, 0, 0.1, 0.1], [9.2, 0.05, 0.72, 0.85], [7.6, 0.1, 0.95, 1.3], [4, 0.15, 1.02, 1.5], [-1, 0.25, 1.0, 1.4], [-5.5, 0.55, 0.72, 1.0], [-8.6, 0.8, 0.45, 0.65], [-9.2, 0.85, 0.1, 0.2]], camo, 1);
+    m.loft([[9.7, 0.1, 0.1, 0.1], [9.45, 0.1, 0.6, 0.65], [8.8, 0.15, 0.74, 0.8], [8.5, 0.15, 0.4, 0.4]], glass, 3); m.loft([[7.4, 1.25, 0.4, 0.1], [6.8, 1.6, 0.62, 0.5], [5.6, 1.7, 0.62, 0.5], [4.4, 1.55, 0.35, 0.1]], glass, 3); m.loft([[-8.7, 0.8, 0.3, 0.3], [-9.4, 0.8, 0.5, 0.55], [-9.9, 0.8, 0.1, 0.1]], glass, 3);
+    m.loft([[9.0, -1.0, 0.1, 0.1], [8.6, -1.15, 0.6, 0.42], [7.8, -1.15, 0.6, 0.42], [7.3, -1.0, 0.1, 0.1]], camo, 1); m.loft([[-1.0, -1.35, 0.42, 0.1], [-1.4, -1.7, 0.42, 0.42], [-2.0, -1.7, 0.42, 0.42], [-2.4, -1.35, 0.3, 0.1]], [0.9, 0.93, 0.95], 3);
+    m.wing([[-13.1, 0.0, 0.8, 0.75, 0.05], [-12.6, 0.6, 1.5, 0.72, 0.10], [-6, 2.1, 3.0, 0.4, 0.15], [0, 3.2, 4.3, 0.1, 0.17], [6, 2.1, 3.0, 0.4, 0.15], [12.6, 0.6, 1.5, 0.72, 0.10], [13.1, 0.0, 0.8, 0.75, 0.05]], camo, 1);
+    for (const s of [-1, 1]) { const x = s * 2.95; m.loft([[5.2, 0.1, 0.25, 0.25], [5.05, 0.1, 0.72, 0.74], [3.8, 0.1, 0.78, 0.82], [1.5, 0.1, 0.66, 0.8], [-1.2, 0.15, 0.3, 0.4], [-2.2, 0.15, 0.06, 0.1]], (p, n) => p[2] > 4.9 ? [...dark, 4] : camo(p, n), 1, x); m.rod([x, 0.1, 5.2], [x, 0.1, 5.8], 0.2, steel, 4); }
+    m.wing([[-4.9, -7.6, 0.7, 0.9, 0.06], [-4.5, -7.1, 1.3, 0.9, 0.10], [0, -6.1, 2.4, 0.9, 0.12], [4.5, -7.1, 1.3, 0.9, 0.10], [4.9, -7.6, 0.7, 0.9, 0.06]], camo, 1);
+    m.fin([[0.9, -5.2, 3.6, 0, 0.08], [2.4, -6.4, 2.7, 0, 0.10], [4.0, -7.4, 1.8, 0, 0.09], [4.6, -7.9, 1.0, 0, 0.05]], camo, 1); return m.done();
+  }
+  function hud() {
+    const m = new AMesh();
+    m.loft([[6.6, 0, 0.1, 0.1], [6.3, 0, 0.6, 0.62], [5.3, 0.05, 0.92, 1.05], [3.2, 0.15, 1.02, 1.3], [0, 0.15, 1.0, 1.28], [-2.6, 0.25, 0.78, 1.0], [-5, 0.45, 0.42, 0.58], [-6.7, 0.6, 0.08, 0.14]], camo, 1);
+    m.loft([[6.65, 0.05, 0.1, 0.1], [6.4, 0.05, 0.5, 0.52], [5.7, 0.05, 0.8, 0.86], [5.5, 0.05, 0.4, 0.4]], glass, 3); m.loft([[4.5, 1.05, 0.5, 0.1], [4.0, 1.3, 0.78, 0.42], [3.1, 1.4, 0.78, 0.45], [2.4, 1.3, 0.4, 0.1]], (p, n) => n[1] > 0.8 ? camo(p, n) : [...glass, 3], 1); m.loft([[-1.7, 1.15, 0.1, 0.1], [-2.0, 1.5, 0.56, 0.58], [-3.0, 1.5, 0.56, 0.58], [-3.4, 1.1, 0.1, 0.1]], glass, 3); for (const s of [-0.12, 0.12]) m.rod([s, 1.75, -2.9], [s, 1.95, -4.1], 0.05, dark, 4);
+    m.wing([[-9.98, 0.5, 0.6, 0.35, 0.05], [-9.4, 1.1, 1.35, 0.3, 0.10], [-4.5, 2.35, 3.0, -0.2, 0.15], [0, 3.0, 4.1, -0.55, 0.17], [4.5, 2.35, 3.0, -0.2, 0.15], [9.4, 1.1, 1.35, 0.3, 0.10], [9.98, 0.5, 0.6, 0.35, 0.05]], camo, 1);
+    for (const s of [-1, 1]) { const x = s * 2.85; m.loft([[4.9, 0.0, 0.25, 0.25], [4.75, 0, 0.7, 0.7], [3.6, 0, 0.74, 0.74], [1.8, -0.1, 0.6, 0.62], [-0.6, -0.1, 0.22, 0.28], [-1.3, -0.1, 0.05, 0.08]], (p, n) => p[2] > 4.6 ? [...dark, 4] : camo(p, n), 1, x); m.rod([x, 0, 4.9], [x, 0, 5.5], 0.18, steel, 4); m.fin([[-0.3, -5.3, 0.7, s * 2.7, 0.06], [0.1, -4.9, 1.45, s * 2.7, 0.09], [1.0, -4.75, 1.75, s * 2.7, 0.10], [2.0, -5.0, 1.35, s * 2.7, 0.08], [2.4, -5.4, 0.6, s * 2.7, 0.05]], camo, 1); }
+    m.wing([[-3.5, -5.3, 0.9, 0.8, 0.06], [-3.1, -5.0, 1.4, 0.8, 0.1], [0, -4.8, 1.8, 0.8, 0.12], [3.1, -5.0, 1.4, 0.8, 0.1], [3.5, -5.3, 0.9, 0.8, 0.06]], camo, 1); return m.done();
+  }
+  function h6k() {
+    const m = new AMesh();
+    m.loft([[12.3, 0.2, 0.05, 0.05], [12.0, 0.2, 0.6, 0.55], [10.8, 0.05, 1.12, 1.05], [8.5, -0.1, 1.38, 1.42, 2.5], [4, -0.15, 1.45, 1.6, 2.6], [0, -0.1, 1.42, 1.55, 2.6], [-4, 0.25, 1.15, 1.2, 2.3], [-8, 0.75, 0.75, 0.8], [-11.3, 1.15, 0.45, 0.55], [-13.0, 1.3, 0.05, 0.1]], jpn, 1);
+    m.loft([[11.6, 0.8, 0.1, 0.1], [11.2, 1.0, 0.5, 0.42], [10.6, 1.0, 0.5, 0.42], [10.2, 0.9, 0.1, 0.1]], glass, 3); m.loft([[9.4, 1.1, 0.6, 0.1], [8.8, 1.4, 0.95, 0.5], [7.4, 1.5, 0.98, 0.55], [6.4, 1.35, 0.5, 0.1]], (p, n) => n[1] > 0.8 ? jpn(p, n) : [...glass, 3], 1); for (const s of [-1, 1]) m.loft([[-2.4, 0.7, 0.05, 0.05], [-2.9, 0.75, 0.5, 0.5], [-3.9, 0.8, 0.5, 0.5], [-4.4, 0.8, 0.05, 0.05]], glass, 3, s * 0.98, 12); m.loft([[-12.4, 1.25, 0.32, 0.32], [-13.1, 1.3, 0.42, 0.45], [-13.6, 1.3, 0.05, 0.05]], glass, 3);
+    m.wing([[-20.0, 2.6, 0.9, 3.75, 0.05], [-19.2, 3.3, 1.9, 3.7, 0.10], [-10, 4.5, 4.0, 3.35, 0.15], [0, 4.9, 5.0, 3.1, 0.17], [10, 4.5, 4.0, 3.35, 0.15], [19.2, 3.3, 1.9, 3.7, 0.10], [20.0, 2.6, 0.9, 3.75, 0.05]], jpn, 1);
+    for (const [x, z, y] of [[-7.6, 5.9, 3.2], [-3.5, 6.4, 3.05], [3.5, 6.4, 3.05], [7.6, 5.9, 3.2]]) { m.loft([[z, y, 0.22, 0.22], [z - 0.15, y, 0.62, 0.62], [z - 1.2, y, 0.68, 0.68], [z - 2.6, y, 0.52, 0.52], [z - 4.2, y + 0.05, 0.08, 0.08]], (p, n) => p[2] > z - 0.3 ? [...dark, 4] : jpn(p, n), 1, x); m.rod([x, y, z], [x, y, z + 0.5], 0.16, steel, 4); }
+    for (const s of [-1, 1]) { m.rod([s * 0.7, 1.3, 4.0], [s * 1.6, 3.0, 3.8], 0.12, [0.32, 0.40, 0.34], 1); m.rod([s * 0.7, 1.3, 1.2], [s * 1.6, 3.0, 1.2], 0.12, [0.32, 0.40, 0.34], 1); m.rod([s * 1.35, 0.2, 2.8], [s * 6.2, 3.1, 3.2], 0.10, [0.32, 0.40, 0.34], 1); m.loft([[4.4, 2.0, 0.05, 0.08], [3.8, 1.95, 0.32, 0.4], [1.6, 1.95, 0.32, 0.36], [0.2, 2.1, 0.05, 0.08]], jpn, 1, s * 14.2, 12); m.rod([s * 14.2, 2.2, 2.6], [s * 14.2, 3.4, 2.6], 0.09, [0.32, 0.40, 0.34], 1);
+      m.fin([[1.5, -10.4, 1.5, s * 3.6, 0.07], [2.0, -10.0, 2.7, s * 3.6, 0.09], [3.4, -9.9, 2.7, s * 3.6, 0.09], [4.6, -10.4, 1.9, s * 3.6, 0.08], [5.0, -10.9, 0.9, s * 3.6, 0.05]], jpn, 1); }
+    m.wing([[-5.0, -10.6, 1.2, 2.35, 0.06], [-4.5, -10.1, 2.0, 2.35, 0.1], [0, -9.8, 2.6, 2.35, 0.12], [4.5, -10.1, 2.0, 2.35, 0.1], [5.0, -10.6, 1.2, 2.35, 0.06]], jpn, 1); m.rod([0, 1.4, -10.8], [0, 2.4, -10.8], 0.3, [0.18, 0.27, 0.2], 1); return m.done();
+  }
+  function g3m() {
+    const m = new AMesh();
+    m.loft([[8.2, 0, 0.05, 0.05], [7.9, 0, 0.48, 0.5], [6.6, 0.05, 0.75, 0.82], [4, 0.1, 0.8, 0.95], [0, 0.1, 0.78, 0.92], [-4, 0.25, 0.58, 0.7], [-7, 0.45, 0.32, 0.4], [-8.3, 0.55, 0.05, 0.08]], jpn, 1);
+    m.loft([[8.25, 0.05, 0.05, 0.05], [8.0, 0.05, 0.42, 0.44], [7.3, 0.08, 0.6, 0.64], [7.1, 0.08, 0.3, 0.3]], glass, 3); m.loft([[5.9, 0.8, 0.4, 0.1], [5.4, 1.0, 0.6, 0.38], [4.4, 1.05, 0.6, 0.4], [3.6, 0.95, 0.3, 0.1]], (p, n) => n[1] > 0.85 ? jpn(p, n) : [...glass, 3], 1); m.loft([[-1.8, 0.9, 0.15, 0.1], [-2.4, 1.1, 0.45, 0.4], [-4.0, 1.05, 0.42, 0.36], [-4.7, 0.85, 0.1, 0.1]], glass, 3);
+    m.wing([[-12.5, 1.0, 0.6, 0.95, 0.05], [-11.9, 1.5, 1.4, 0.9, 0.10], [-6, 2.4, 2.7, 0.35, 0.14], [0, 3.1, 4.1, -0.2, 0.17], [6, 2.4, 2.7, 0.35, 0.14], [11.9, 1.5, 1.4, 0.9, 0.10], [12.5, 1.0, 0.6, 0.95, 0.05]], jpn, 1);
+    for (const s of [-1, 1]) { const x = s * 2.75; m.loft([[4.7, 0.05, 0.22, 0.22], [4.55, 0.05, 0.66, 0.66], [3.4, 0.05, 0.7, 0.7], [1.6, 0, 0.52, 0.56], [-0.8, 0, 0.12, 0.18]], (p, n) => p[2] > 4.4 ? [...dark, 4] : jpn(p, n), 1, x); m.rod([x, 0.05, 4.7], [x, 0.05, 5.3], 0.16, steel, 4); m.fin([[-0.2, -6.9, 0.7, s * 2.75, 0.06], [0.3, -6.5, 1.55, s * 2.75, 0.09], [1.3, -6.35, 1.8, s * 2.75, 0.10], [2.2, -6.6, 1.35, s * 2.75, 0.08], [2.6, -7.0, 0.6, s * 2.75, 0.05]], jpn, 1); }
+    m.wing([[-3.3, -7.0, 0.8, 0.6, 0.06], [-2.9, -6.7, 1.3, 0.6, 0.1], [0, -6.4, 1.8, 0.6, 0.12], [2.9, -6.7, 1.3, 0.6, 0.1], [3.3, -7.0, 0.8, 0.6, 0.06]], jpn, 1); return m.done();
+  }
+  function b5n() {
+    const m = new AMesh();
+    m.loft([[4.5, 0, 0.2, 0.2], [4.35, 0, 0.62, 0.64], [3.2, 0, 0.68, 0.72], [1.5, 0.05, 0.6, 0.78], [-1, 0.1, 0.5, 0.66], [-3.4, 0.25, 0.28, 0.38], [-5.3, 0.4, 0.04, 0.08]], (p, n) => p[2] > 4.2 ? [...dark, 4] : jpn(p, n), 1); m.rod([0, 0, 4.5], [0, 0, 5.1], 0.18, steel, 4);
+    m.loft([[2.4, 0.65, 0.2, 0.08], [1.8, 0.95, 0.42, 0.34], [-0.6, 0.95, 0.40, 0.32], [-2.3, 0.7, 0.15, 0.08]], glass, 3);
+    m.wing([[-7.75, 1.0, 0.5, 0.55, 0.05], [-7.2, 1.4, 1.25, 0.5, 0.1], [-3, 2.0, 2.5, -0.15, 0.14], [0, 2.3, 3.1, -0.35, 0.15], [3, 2.0, 2.5, -0.15, 0.14], [7.2, 1.4, 1.25, 0.5, 0.1], [7.75, 1.0, 0.5, 0.55, 0.05]], jpn, 1);
+    m.wing([[-3.0, -4.0, 0.6, 0.4, 0.05], [-2.6, -3.7, 1.1, 0.4, 0.09], [0, -3.4, 1.5, 0.4, 0.11], [2.6, -3.7, 1.1, 0.4, 0.09], [3.0, -4.0, 0.6, 0.4, 0.05]], jpn, 1); m.fin([[0.5, -3.3, 2.0, 0, 0.08], [1.4, -3.9, 1.6, 0, 0.08], [2.1, -4.5, 0.8, 0, 0.05]], jpn, 1); return m.done();
+  }
+/* 나머지 기종: 폭·길이·엔진 수와 꼬리 모양으로 깎는다. [폭, 길이, 엔진, 꼬리날개 수, 날개 높이, 비행정, 겹날개, 부주, 일본] */
+const GEN = { sund: [34.4, 26, 4, 1, 1.6, 1], pbm: [36, 24, 2, 2, 2, 1], pv1: [20, 15.7, 2, 2, 0], b18: [27.3, 17.6, 2, 1, -.4], tbf: [16.5, 12.2, 1, 1, 0], sword: [13.9, 10.9, 1, 1, -.4, 0, 1], e13a: [14.5, 11.3, 1, 1, -.5, 0, 0, 1, 1] };
+function genplane(k) {
+  const [B, L, E, F, wy, boat, bi, fl, jp] = GEN[k], m = new AMesh(), c = jp ? jpn : camo, h = B / 2, r = L * (E > 1 ? .062 : .066), ch = B * (E > 1 ? .15 : .17), f = L * .4; m.loft([[f, 0, .1, .1], [f - .3, 0, r * .75, r * .8], [f - L * .12, 0, r, r * 1.25, 2.4], [0, 0, r, r * (boat ? 1.7 : 1.3), 2.4], [-L * .3, r * .5, r * .6, r * .7], [-L * .6, r * 1.2, .08, .12]], c, 1); m.loft([[f - L * .1, r * 1.1, r * .5, .1], [f - L * .16, r * 1.35, r * .7, r * .45], [E > 1 ? f - L * .26 : -L * .1, r * 1.35, r * .6, r * .4], [E > 1 ? f - L * .3 : -L * .16, r, r * .2, .1]], glass, 3);
+  const W = y => m.wing([[-h, L * .06, ch * .4, y + .5, .06], [-h * .93, L * .09, ch * .55, y + .45, .1], [0, L * .15, ch, y, .15], [h * .93, L * .09, ch * .55, y + .45, .1], [h, L * .06, ch * .4, y + .5, .06]], c, 1); W(wy); if (bi) { W(wy + 2); for (const s of SG) for (const x of [2.4, 5.2]) m.rod([s * x, wy, 0], [s * x, wy + 2.3, 0], .08, steel, 1); }
+  const X = E === 1 ? [0] : E === 2 ? [-h * .27, h * .27] : [-h * .46, -h * .2, h * .2, h * .46]; for (const x of X) { const z = E === 1 ? f : L * .15 + 1.6, y = E === 1 ? 0 : wy + .15, q = E === 1 ? r * .9 : .75; if (E > 1) m.loft([[z, y, .2, .2], [z - .15, y, q, q], [z - 1.8, y, q, q], [z - 4.4, y, .1, .1]], (p, n) => p[2] > z - .3 ? [...dark, 1] : c(p, n), 1, x); m.rod([x, y, z], [x, y, z + .5], .18, steel, 1); }
+  const t = -L * .5, ty = r * 1.2, tw = B * .15; m.wing([[-tw, t - .6, ch * .3, ty, .08], [0, t + .5, ch * .5, ty, .11], [tw, t - .6, ch * .3, ty, .08]], c, 1); for (const x of F === 2 ? [-tw * .9, tw * .9] : [0]) m.fin([[F === 2 ? ty - .8 : ty * .8, t + .4, ch * .5, x, .1], [ty + L * .09, t - .4, ch * .4, x, .09], [ty + L * .13, t - .9, ch * .2, x, .05]], c, 1);
+  if (fl) for (const s of SG) { m.loft([[3.6, -2.4, .05, .05], [2.6, -2.5, .42, .4], [-1.5, -2.5, .4, .38], [-4, -2.3, .05, .05]], c, 1, s * 1.9); m.rod([s * 1.9, -2.2, 1.6], [s * 1, -.5, 1], .1, steel, 1); m.rod([s * 1.9, -2.2, -1], [s * 1, -.5, -.6], .1, steel, 1); } return m;
+}
+const AIRF = { pby, b24, b17, well, hud, h6k, g3m, b5n }, DEC = { pby: [11, 2.5, 3.5], b24: [11.5, 1.75, 2], b17: [11, 1.2, .9], well: [9, .7, .75], hud: [6.6, .3, .3], h6k: [14.6, 2.1, 3.9], g3m: [8.6, .9, .8], b5n: [4.6, .7, .45] };
+function aircraft(k, side) {
+  const m = AIRF[k] ? AIRF[k]() : genplane(GEN[k] ? k : 'pv1'), g = GEN[k], [dx, dz, dy] = DEC[k] || [g[0] * .33, g[1] * .07, g[4] + .75], jp = AIRF[k] ? ['h6k', 'g3m', 'b5n'].includes(k) : g[8], disc = (x, r, c, y) => { const P = []; for (let j = 0; j < 14; j++) P.push([x + Math.cos(j / 14 * 2 * PI) * r, y, dz + Math.sin(j / 14 * 2 * PI) * r]); m.fan(P, c, 5); }, R = Math.min(1.3, dx * .16);
+  for (const s of SG) { const x = s * dx, y = dy + .25; if (jp) disc(x, R, [.62, .12, .1], y); else if (side === 'uk') { disc(x, R, [.12, .17, .32], y); disc(x, R * .42, [.55, .14, .12], y + .05); } else { disc(x, R, [.11, .16, .28], y); const P = []; for (let j = 0; j < 10; j++) { const a = j * PI / 5, q = R * (j % 2 ? .37 : .94); P.push([x + Math.sin(a) * q, y + .05, dz + Math.cos(a) * q]); } const b = m.n; m.put([x, y + .05, dz], [0, 1, 0], [.86, .87, .85], 5); for (const p of P) m.put(p, [0, 1, 0], [.86, .87, .85], 5); for (let j = 0; j < 10; j++) m.i.push(b, b + 1 + j, b + 1 + (j + 1) % 10); } }
+  return { m, L: g ? g[1] : 20, B: 20, T: 0, H: 4, fun: [] };
+}
+
+/* 배 60종의 치수와 배치 */
+const WAR = {FLOWER:{L:62.5,B:10.1,T:3.5,fb:[2.6,6.2],mast:14,sf:-5,fc:[-4,1.9],whale:1,ports:4,px:12,parts:[["block",2,11,3.2,2.3],["block",4.5,10,2.6,2,"+","sup",!0],["wings",9,8.6,"+"],["pole",13.5,14,null,.4,!0,null,!0],["gun",24,"open"],["funnel",-2.5,6.4,12,1.5,1.3,.5],["block",-9,-5,2.6,1.6],["block",-16.5,-13.5,1.6,1.4],["gun",-15,"pompom","+"],["dc",-29,-24],["boat",-3,7.6,4.2,.85],["hedgehog",20.5],["searchlight",7,9.6]]},RIVER:{L:91.8,B:11.1,T:3.9,fb:[2.6,6],mast:15,fc:[-8,2.2],ports:5,px:16,parts:[["block",9,21,3.6,2.4],["block",12,20,3,2.2,"+","sup",!0],["wings",18.6,10,"+"],["director",16,"+"],["tripod",9.5,15,"+",1.6,2,"yard"],["gun",30,"twin_open"],["hedgehog",26],["funnel",.5,7,12.5,1.7,1.4,.8],["gun",-12,"open"],["block",-8,-3.5,2.4,2.2],["gun",-6,"pompom","+"],["dc",-44,-36],["boat",2,7.8,4.6]]},VW:{L:95.1,B:9,T:3.4,fb:[2.6,5.6],mast:17,sf:15,fc:[18,1.8],parts:[["gun",37,"open"],["block",27.5,32,1.9,1.3],["gun",29.8,"open","+"],["block",19,26.5,2.8,2.2],["block",21,26,2.4,2,"+","sup",!0],["director",22.5,"+"],["wings",25.2,8,"+"],["tripod",18,17,"+",1.8,2.2],["funnel",12.5,4.4,10.6,1.1,.9,.6],["funnel",2.5,4.4,10.6,1.7,1.2,.6],["tubes",-5,3],["block",-12.5,-9.5,1.3,1.6],["searchlight",-11,"+"],["tubes",-16,3],["block",-25,-21.5,1.8,1.3],["gun",-23.3,"open","+",-1],["gun",-31,"open",null,-1],["pole",-18,12,null,.3],["dc",-46,-40],["boat",8,5.8,3.4,.8]]},TOWN_DD:{L:95.8,B:9.4,T:2.8,fb:[2.4,5.8],mast:17,sf:20,fc:[33,1],col:[98,104,110],parts:[["gun",40,"open"],["block",28,33.6,2.2,2.3],["block",29.5,33.4,1.9,1.8,"+","sup",!0],["wings",32.6,7.6,"+"],["pole",28.5,17,"+",.6,!0,"lantern"],["hedgehog",35.5],["funnel",21,2.5,10,.95,.85,.4],["funnel",14.5,2.5,10,.95,.85,.4],["funnel",7.5,2.5,10,.95,.85,.4],["funnel",1,2.5,10,.95,.85,.4],["tubes",-6,3],["block",-14,-10,1.6,1.6],["searchlight",-12,"+"],["gun",-22,"open"],["pole",-16,11,null,.4],["dc",-46,-38],["boat",18,4,3.4,.8]]},CLEMSON:{L:95.8,B:9.4,T:2.8,fb:[2.4,5.8],mast:17,sf:20,fc:[33,1],col:[96,104,114],parts:[["gun",40.5,"open"],["block",28,33.6,2.2,2.3],["block",29.5,33.4,1.9,1.8,"+","sup",!0],["wings",32.6,7.6,"+"],["gun",30.5,"open","+"],["pole",27.5,17,"+",.8,!0,"sc"],["funnel",21,2.5,10.2,.95,.85,.4],["funnel",14.5,2.5,10.2,.95,.85,.4],["funnel",7.5,2.5,10.2,.95,.85,.4],["funnel",1,2.5,10.2,.95,.85,.4],["tubes",-4,3,null,2.8,6],["tubes",-4,3,null,-2.8,6],["tubes",-12,3,null,2.8,6],["tubes",-12,3,null,-2.8,6],["block",-21,-17,1.5,3],["searchlight",-19,"+"],["gun",-28,"open"],["pole",-16,12,null,.6],["dc",-46,-40],["boat",18,4,3.4,.8]]},BLACKSWAN:{L:91.3,B:11.6,T:3.4,fb:[2.8,5.8],mast:15,sf:5,fc:[-12,2.2],ports:6,px:12,parts:[["gun",31,"twin_open"],["block",21.5,26.5,2.2,1.4],["gun",24,"twin_open","+"],["block",11,20,4.2,2.3],["block",13,19.5,3.2,2.2,"+","sup",!0],["wings",18.4,10.6,"+"],["director",15,"+"],["tripod",9.5,15,"+",1.8,2.2,"lantern"],["funnel",1,6,12.6,1.8,1.4,.7],["block",-8.5,-3.5,2.6,1.6],["gun",-6,"pompom","+"],["block",-21.5,-16.5,2.2,1.4],["gun",-19,"twin_open","+",-1],["gun",-27,"twin_open",null,-1],["dc",-45,-38],["boat",3.5,7.6,5]]},JKN:{L:108.7,B:10.9,T:3.8,fb:[2.6,6],mast:18,sf:10,fc:[14,2],snip:.06,parts:[["gun",40,"twin_open"],["block",31,36,2,1.4],["gun",33.5,"twin_open","+"],["block",20,29.5,3.4,2.4],["block",22,29,2.8,2.3,"+","sup",!0],["wings",28,9.8,"+"],["director",24.5,"+"],["tripod",19,18,"+",1.8,2,"lantern"],["funnel",9,4.6,12.4,2.6,1.6,.9,!0],["block",-2,2,2,.6],["gun",0,"pompom","+"],["tubes",-8,5,null,0,7.6],["block",-18,-14,1.6,2],["searchlight",-16,"+"],["block",-30,-24,2.3,1.3],["gun",-27,"twin_open","+",-1],["gun",-36,"twin_open",null,-1],["dc",-53,-46],["boat",4,6,4.6,.9]]},HUNT:{L:85.3,B:9.6,T:3.2,fb:[3,5.8],mast:15,sf:8,fc:[10,1.9],parts:[["gun",31,"twin_open"],["block",23.5,28,1.9,1.3],["gun",25.8,"twin_open","+"],["block",13.5,22,3.2,2.3],["block",15.5,21.5,2.7,2.1,"+","sup",!0],["wings",20.6,9,"+"],["director",17.5,"+"],["tripod",12.5,15,"+",1.6,2,"lantern"],["funnel",3.5,5,11,1.8,1.3,.7],["block",-7.5,-2.5,2.2,1],["gun",-5,"pompom","+"],["block",-13.5,-10.5,1.3,1.8],["searchlight",-12,"+"],["gun",-25,"twin_open"],["dc",-42,-35],["boat",6.5,6.4,4,.85]]},TRIBAL:{L:114.9,B:11.1,T:3.9,fb:[2.6,6.1],mast:18,sf:12,fc:[16,2],snip:.06,parts:[["gun",43,"twin_open"],["block",34,39,2,1.4],["gun",36.5,"twin_open","+"],["block",22,32,3.4,2.4],["block",24,31.5,2.8,2.3,"+","sup",!0],["wings",30.5,10,"+"],["director",27,"+"],["tripod",21,18,"+",1.8,2.2,"lantern"],["funnel",13,4.6,12,2,1.4,.8],["funnel",3,4.6,11.4,1.6,1.2,.8],["tubes",-6,4],["block",-15,-11,2,1],["gun",-13,"pompom","+"],["block",-29,-24,2.2,1.3],["gun",-26.5,"twin_open","+",-1],["gun",-35,"twin_open",null,-1],["pole",-18,13,null,.5],["dc",-56,-50],["boat",8,6,4.6,.9]]},SOLDATI:{L:106.7,B:10.2,T:3.5,fb:[2.6,5.8],mast:18,sf:10,fc:[20,1.8],col:[110,112,114],parts:[["gun",40,"turret2"],["block",25,34,3,2.4],["block",27,33.5,2.6,2.2,"+","sup",!0,.6],["wings",32.5,8.8,"+"],["director",28.5,"+"],["tripod",24,18,"+",1.8,2.4],["funnel",14,4.4,12,2.6,1.6,1,!0],["tubes",2,3],["tubes",-10,3],["block",-18,-14,1.6,1.4],["searchlight",-16,"+"],["gun",-22,"small"],["block",-31,-26.5,2.2,1.4],["gun",-28.8,"turret2","+",-1],["gun",-37,"turret2",null,-1],["pole",-20,12,null,.3],["dc",-51,-46],["boat",8,6,4.2,.9]]},KAIBOKAN:{L:78,B:9.1,T:3.1,fb:[2.6,5.4],mast:13,col:[98,104,106],jp:1,parts:[["gun",31,"open"],["block",17,25,3,2.3],["block",19,24.5,2.5,2,"+","sup",!0],["wings",23.6,8,"+"],["pole",18,13,"+",.6,!0,"yard"],["funnel",6,3.6,10,1.6,1.2,.8],["block",-6,3,2.4,1.6],["gun",-2,"oerl","+"],["gun",-16,"twin_open",null,-1],["pole",-10,10.5,null,.3],["dc",-38,-30],["boat",9,4.8,3.8,.75]]},CH_SC:{L:51,B:6.7,T:2.4,fb:[1.9,4.2],mast:11,col:[98,104,106],jp:1,parts:[["gun",19.5,"small"],["block",8,14.5,2.2,2],["block",10,14,1.8,1.6,"+","sup",!0],["pole",9.5,11,"+",.5,!0,"yard"],["funnel",3,3.2,7.6,1,.8,.5],["block",-6,.5,1.8,1.2],["gun",-9,"oerl"],["dc",-24.5,-18]]},FUBUKI:{L:118.4,B:10.4,T:3.2,fb:[2.6,6.4],mast:18,sf:15,fc:[24,2],col:[94,100,104],snip:.12,jp:1,parts:[["gun",44.5,"turret2"],["block",29,37.5,3,2.6],["block",30.5,37.4,2.7,2.4,"+","sup",!1],["block",31,37.2,2.5,2.2,"+","sup",!1],["block",31.5,37,2.3,2,"+","sup",!0],["wings",35.6,8,"+"],["director",33.5,"+"],["tripod",27.5,18,"+",1.6,2],["funnel",20,3.8,11.6,2.4,1.5,1.4,!0],["funnel",8,3.8,10.8,1.7,1.2,1.4,!0],["tubes",14,3,null,0,8,!0],["tubes",1,3,null,0,8,!0],["tubes",-9,3,null,0,8,!0],["block",-21,-16,1.8,2.6],["pole",-18.5,14,"+",.6],["block",-30,-25.5,2.3,1.4],["gun",-27.5,"turret2","+",-1],["gun",-36,"turret2",null,-1],["dc",-57,-52],["boat",2,5.2,4.4,.9]]},KAGERO:{L:118.5,B:10.8,T:3.8,fb:[2.6,6.2],mast:18,sf:15,fc:[25,2],col:[94,100,104],snip:.12,jp:1,parts:[["gun",45,"turret2"],["block",30,38,3,2.4],["block",31,37.8,2.7,2.3,"+","sup",!1],["block",31.5,37.6,2.4,2.1,"+","sup",!0],["wings",36.6,8.4,"+"],["director",34,"+"],["tripod",28.5,18,"+",1.5,1.8],["funnel",21,3.8,11,2,1.4,1.2,!0],["funnel",8,3.8,10.6,1.8,1.3,1.2,!0],["tubes",14.5,4,null,0,8.4,!0],["tubes",-6,4,null,0,8.4,!0],["block",-2,2,1.6,2.4],["gun",0,"oerl","+"],["pole",-15,15,null,.4],["block",-30,-25.5,2.3,1.4],["gun",-27.5,"turret2","+",-1],["gun",-36,"turret2",null,-1],["dc",-57,-52],["boat",3,5.2,4.6,.9]]},YUGUMO:{L:119.2,B:10.8,T:3.8,fb:[2.6,6.2],mast:18,sf:15,fc:[25,2],col:[90,96,100],snip:.12,jp:1,parts:[["gun",45.5,"turret2"],["block",30,38,3,2.4],["block",30.8,37.9,2.8,2.4,"+","sup",!1],["block",31.2,37.8,2.6,2.2,"+","sup",!0],["wings",36.6,8.4,"+"],["director",34,"+"],["tripod",28.5,18,"+",1.5,1.8,"yard"],["funnel",21,3.8,11,2,1.4,1.2,!0],["funnel",8,3.8,10.6,1.8,1.3,1.2,!0],["tubes",14.5,4,null,0,8.4,!0],["tubes",-6,4,null,0,8.4,!0],["block",-2,2,1.6,2.4],["gun",0,"bofors","+"],["pole",-15,15,null,.4,!0,"yard"],["block",-30,-25.5,2.3,1.4],["gun",-27.5,"turret2","+",-1],["gun",-36,"turret2",null,-1],["dc",-57,-52],["boat",3,5.2,4.6,.9]]},SC_USN:{L:33.6,B:5.2,T:1.9,fb:[1.4,2.9],mast:8,sf:-5,col:[100,108,116],whale:1,parts:[["gun",11,"small"],["block",1.5,6.5,1.6,1.9],["block",3.5,6.4,1.3,1.1,"+","sup",!0],["pole",3,8,"+",.3,!0,"sg"],["gun",-3.5,"oerl"],["gun",-8,"oerl"],["dc",-16.2,-12.5]]},MAHAN:{L:104.1,B:10.4,T:3,fb:[2.6,5.6],mast:18,sf:15,col:[96,104,114],parts:[["gun",38.5,"turret"],["block",30,34.5,1.8,1.4],["gun",32,"turret","+"],["block",21,29.5,3.2,2.4],["block",23,29,2.8,2.2,"+","sup",!0],["wings",28,9.4,"+"],["director",25.5,"+"],["tripod",20.5,18,"+",1.6,1.8,"sc"],["funnel",13,4.4,11.4,1.7,1.3,.6,!0],["funnel",3,4.4,11.4,1.7,1.3,.6,!0],["tubes",8,4,null,0,7],["tubes",-6,4,null,2.2,7],["tubes",-6,4,null,-2.2,7],["block",-16,-12,2,1.6],["gun",-14,"turret","+",-1],["gun",-24,"open",null,-1],["gun",-32,"open",null,-1],["dc",-50,-45],["boat",18,5.6,4.4,.85]]},FLETCHER:{L:114.7,B:12,T:4.2,fb:[2.8,6.2],mast:18,sf:10,col:[84,92,102],snip:.05,parts:[["gun",42,"turret"],["block",34,38.5,1.9,1.6],["gun",36,"turret","+"],["block",22,32,3.6,2.6],["block",24,31.5,3.2,2.4,"+","sup",!0,.4],["wings",30,11.4,"+"],["director",27.5,"+"],["pole",22.5,18,"+",.5,!0,"sc"],["funnel",14,4.8,12.4,1.8,1.4,.9,!0],["funnel",1.5,4.8,12,1.8,1.4,.9,!0],["block",6,10,4.8,1.6],["gun",8,"bofors","+",null,3.6],["gun",8,"bofors","+",null,-3.6],["tubes",-4.5,5,null,0,7.2],["tubes",-14,5,null,0,7.2],["block",-24,-19,2.2,2.2],["gun",-21.5,"turret","+",-1],["block",-31,-27,1.9,1.4],["gun",-29,"turret","+",-1],["gun",-37,"turret",null,-1],["gun",-42,"bofors",null,-1],["dc",-56.5,-51.5],["boat",18,6,5.2,.9]]},DIDO:{L:156,B:15.4,T:5,fb:[4.6,8],mast:24,sf:20,fc:[-30,2.4],snip:.04,parts:[["tur",62,2,3.6,null,null,6],["block",52,58,2.4,1.6],["tur",55,2,3.6,"+",null,6],["block",44.5,50.5,2.4,3.2],["tur",47.5,2,3.6,"+",null,6],["block",31,43,5,2.6],["block",33,42.5,4.4,2.6,"+"],["block",35,42,3.4,2.4,"+","sup",!0],["wings",41,12,"+"],["director",38,"+"],["tripod",31.5,24,null,2.4,3,"lantern"],["funnel",20,0,17.5,2.6,2,.8,!0],["funnel",4,0,17.5,2.6,2,.8,!0],["block",-2,26,4,2.6],["gun",12,"pompom","+",null,3],["gun",12,"pompom","+",null,-3],["tubes",-8,3,null,5.6,6],["tubes",-8,3,null,-5.6,6],["pole",-16,21,null,.6,!0],["block",-30,-18,4,2.4],["director",-24,"+"],["block",-43.5,-37.5,2.4,1.6],["tur",-40.5,2,3.6,"+",-1,6],["tur",-49,2,3.6,null,-1,6],["boat",12,null,5.8,1.1]]},COUNTY:{L:192.9,B:20.8,T:6.3,fb:[7.6,10.2],mast:28,sf:40,parts:[["tur",70,2,5.2,null,null,10,null,3],["block",59.5,65.5,2.8,2.2],["tur",62.5,2,5.2,"+",null,10,null,3],["block",42,57,5.6,3],["block",44,56,4.6,2.6,"+"],["block",46,55,3.8,2.4,"+","sup",!0],["wings",54,14,"+"],["director",50.5,"+"],["tripod",41,28,null,2.4,3.4,"yard"],["funnel",30,0,26.5,2.2,1.9,.4],["funnel",18,0,26.5,2.2,1.9,.4],["funnel",6,0,26.5,2.2,1.9,.4],["block",-16,36,6,2.6],["gun",24,"twin_open","+",null,5],["gun",24,"twin_open","+",null,-5],["gun",12,"twin_open","+",null,5],["gun",12,"twin_open","+",null,-5],["gun",0,"pompom","+",null,4],["gun",0,"pompom","+",null,-4],["cat",-10,16,0,"+"],["crane",-6,5,9,12,200,"+"],["tripod",-24,25,null,2.2,3],["block",-36,-26,4,2.4],["director",-31,"+"],["block",-51.5,-45.5,2.8,2.2],["tur",-48.5,2,5.2,"+",-1,10,null,3],["tur",-58,2,5.2,null,-1,10,null,3],["boat",18,13,7.2,1.2]]},CROWN:{L:169.3,B:18.9,T:6,fb:[5,8],mast:26,sf:25,fc:[-38,2.4],snip:.04,parts:[["tur",62,3,5,null,null,8],["block",51.5,57.5,2.6,2],["tur",54.5,3,5,"+",null,8],["block",36,49,5,2.8],["block",38,48.5,4.2,2.6,"+"],["block",40,48,3.4,2.4,"+","sup",!0],["wings",47,12.6,"+"],["director",43.5,"+"],["tripod",36,26,null,2.4,3.2,"yard"],["funnel",26,0,20,2.8,2,2.4,!0],["hangar",6,20,6.2,4.6],["cat",13,16,90,"+"],["funnel",0,0,20,2.8,2,2.4,!0],["crane",10,7,7,10,160,"+"],["crane",10,-7,7,10,200,"+"],["block",-24,-6,5.4,2.6],["gun",-10,"twin_open","+",null,4.4],["gun",-10,"twin_open","+",null,-4.4],["tripod",-18,23,"+",2,2.6],["block",-36,-26,4,2.4],["director",-30.5,"+"],["block",-49.5,-43.5,2.6,2],["tur",-46.5,3,5,"+",-1,8],["tur",-56,3,5,null,-1,8],["boat",14,12.4,7.6,1.1]]},LEANDER:{L:169,B:17.3,T:5.8,fb:[4.8,8],mast:25,sf:25,fc:[-36,2.4],snip:.03,parts:[["tur",62,2,4.6,null,null,8],["block",51.5,57.5,2.6,2],["tur",54.5,2,4.6,"+",null,8],["block",36,49,4.8,2.8],["block",38,48.5,4,2.6,"+"],["block",40,48,3.2,2.4,"+","sup",!0],["wings",47,12,"+"],["director",43.5,"+"],["tripod",35.5,25,null,2.4,3.2,"yard"],["funnel",18,0,21,4.6,2.4,1.4,!0],["block",6,30,4,2.6],["gun",26,"twin_open","+",null,4],["gun",26,"twin_open","+",null,-4],["cat",-4,16,0],["crane",2,-5,8,11,210],["pole",-16,22,null,1,!0],["block",-34,-24,3.8,2.4],["director",-29,"+"],["block",-49.5,-43.5,2.6,2],["tur",-46.5,2,4.6,"+",-1,8],["tur",-56,2,4.6,null,-1,8],["boat",10,10,6.8,1.1]]},CONDOT:{L:182.8,B:17.5,T:6.5,fb:[4.6,7.6],mast:25,sf:25,fc:[-20,2],col:[112,114,116],parts:[["tur",70,2,4.8,null,null,8.4],["block",59.5,65.5,2.6,2],["tur",62.5,2,4.8,"+",null,8.4],["block",45,57,4.8,2.8,null,"sup",!1],["block",47,56,3.6,3,"+","sup",!1],["block",48.5,55,2.8,2.6,"+","sup",!0],["director",51.5,"+"],["tripod",46,25,null,2,2.8],["funnel",34,0,19,2.6,1.8,1,!0],["cat",14,16,0],["crane",20,5,7,10,150],["funnel",-2,0,18,2.6,1.8,1,!0],["block",-14,8,4.4,2.4],["gun",-6,"twin_open","+",null,4],["gun",-6,"twin_open","+",null,-4],["tubes",24,2,null,6,6],["tubes",24,2,null,-6,6],["pole",-22,21,null,.6,!0],["block",-40,-30,3.8,2.4],["director",-35,"+"],["block",-53.5,-47.5,2.6,2],["tur",-50.5,2,4.8,"+",-1,8.4],["tur",-60,2,4.8,null,-1,8.4],["boat",26,10,6.8,1.1]]},ZARA:{L:182.8,B:20.6,T:7.2,fb:[5,8.4],mast:29,sf:25,fc:[-30,2.4],col:[112,114,116],parts:[["cat",80,16,0],["tur",64,2,5.4,null,null,9.6,null,3],["block",53,59,2.8,2.2],["tur",56,2,5.4,"+",null,9.6,null,3],["block",38,51,5.4,3,null,"sup",!1],["block",40,50,4.4,3,"+","sup",!1],["block",41.5,49,3.6,3,"+","sup",!1],["block",43,48.5,2.8,2.6,"+","sup",!0],["director",46,"+"],["pole",44,30,"+",.4,!0],["funnel",26,0,20.5,2.6,2,1,!0],["funnel",8,0,20,2.6,2,1,!0],["block",-6,22,5.4,2.6],["gun",16,"twin_open","+",null,5],["gun",16,"twin_open","+",null,-5],["gun",0,"twin_open","+",null,5],["gun",0,"twin_open","+",null,-5],["crane",74,4,6,9,200],["pole",-14,22,null,.6,!0],["block",-32,-22,4,2.4],["director",-27,"+"],["block",-45.5,-39.5,2.8,2.2],["tur",-42.5,2,5.4,"+",-1,9.6,null,3],["tur",-52,2,5.4,null,-1,9.6,null,3],["boat",14,12,8,1.1]]},AGANO:{L:174.1,B:15.2,T:5.6,fb:[4.4,8],mast:25,sf:30,fc:[-10,2.2],col:[94,100,104],snip:.12,jp:1,parts:[["tur",62,2,4.4,null,null,7.6],["block",52,58,2.4,2],["tur",55,2,4.4,"+",null,7.6],["block",38,49,4,2.8],["block",39,48.8,3.6,2.6,"+"],["block",39.5,48.6,3.2,2.4,"+","sup",!0],["wings",47.6,10.4,"+"],["director",44,"+"],["tripod",36,25,null,2,2.8,"yard"],["funnel",22,0,18,3.4,2.2,2.6,!0],["tubes",6,4,null,0,8.4,!0],["cat",-10,18,0],["crane",-2,4,7,11,200],["pole",-22,21,null,1,!0],["block",-40,-32,3.6,2.4],["director",-36,"+"],["block",-51.5,-45.5,2.4,2],["tur",-48.5,2,4.4,"+",-1,7.6],["boat",10,10,6,1]]},MYOKO:{L:203.8,B:19,T:6.4,fb:[4.8,9],mast:30,sf:20,fc:[-20,2.6],col:[94,100,104],snip:.14,jp:1,parts:[["tur",80,2,5,null,null,9.6],["block",69,75,2.8,2.2],["tur",72,2,5,"+",null,9.6],["tur",63,2,5,null,null,9.6],["block",44,58,5.4,3],["block",44.5,58,5,2.8,"+"],["block",45.5,57.6,4.6,2.8,"+"],["block",46.5,57.2,4.2,2.6,"+"],["block",47.5,56.8,3.8,2.4,"+","sup",!0],["director",52,"+"],["pole",50,30,"+",.3,!0,"yard"],["funnel",34,0,21,4,2.4,3.4,!0],["funnel",16,0,18.5,2.6,1.8,2,!0],["block",0,28,5.4,2.6],["gun",22,"twin_open","+",null,5],["gun",22,"twin_open","+",null,-5],["gun",8,"twin_open","+",null,5],["gun",8,"twin_open","+",null,-5],["cat",-6,18,30,null,!0,5],["cat",-6,18,-30,null,!0,-5],["crane",-16,0,9,12,180],["tripod",-22,26,null,2.2,3],["block",-40,-30,3.8,2.4],["director",-35,"+"],["block",-53.5,-47.5,2.8,2.2],["tur",-50.5,2,5,"+",-1,9.6],["tur",-60,2,5,null,-1,9.6],["tubes",4,4,null,6.6,8,!0],["tubes",4,4,null,-6.6,8,!0],["boat",18,12,8,1.1]]},TONE:{L:201.6,B:19.4,T:6.2,fb:[4.4,9],mast:30,sf:20,fc:[-30,2.6],col:[94,100,104],snip:.14,jp:1,parts:[["tur",86,2,5,null,null,9.6],["block",75,81,2.8,2.2],["tur",78,2,5,"+",null,9.6],["tur",68,2,5,null,null,9.6],["block",56,62,2.8,2.2],["tur",59,2,5,"+",null,9.6],["block",36,51,5.4,3],["block",36.5,51,5,2.8,"+"],["block",37.5,50.6,4.6,2.8,"+"],["block",38.5,50.2,4,2.4,"+","sup",!0],["director",45,"+"],["pole",42,30,"+",.3,!0,"yard"],["funnel",22,0,20,4.2,2.6,3.6,!0],["block",2,30,5.4,2.6],["gun",20,"twin_open","+",null,5],["gun",20,"twin_open","+",null,-5],["gun",8,"twin_open","+",null,5],["gun",8,"twin_open","+",null,-5],["tripod",-8,26,null,2.2,3],["cat",-16,18,25,null,!0,5.5],["cat",-16,18,-25,null,!0,-5.5],["plane",-40,4.5,null,0],["plane",-40,-4.5,null,0],["plane",-62,0,null,0],["crane",-74,0,8,11,0],["tubes",10,3,null,7.2,8,!0],["tubes",10,3,null,-7.2,8,!0],["boat",22,11,8,1.1]]},OMAHA:{L:169.3,B:16.9,T:6.1,fb:[5,8.2],mast:25,sf:25,fc:[-38,2.4],col:[96,104,114],parts:[["tur",64,2,4.4,null,null,7.6],["block",44,56,4.4,2.8],["block",46,55,3.6,2.6,"+","sup",!0],["wings",54,11,"+"],["director",50,"+"],["tripod",44,25,null,2,3,"sc"],["funnel",32,0,21,1.5,1.3,.5],["funnel",22,0,21,1.5,1.3,.5],["funnel",12,0,21,1.5,1.3,.5],["funnel",2,0,21,1.5,1.3,.5],["casemate",50,8.2,null,1],["casemate",50,-8.2,null,1],["casemate",-44,8.2,null,-1],["casemate",-44,-8.2,null,-1],["cat",-8,16,30,null,!0,5.5],["cat",-8,16,-30,null,!0,-5.5],["crane",-16,0,8,10,180],["block",-24,-16,3.6,2.6],["tripod",-20,23,"+",2,2.6],["block",-40,-30,3.6,2.4],["tur",-52,2,4.4,null,-1,7.6],["gun",28,"open",null,null,6],["gun",28,"open",null,null,-6],["boat",18,11,7,1]]},NEWORL:{L:179.2,B:18.8,T:6.9,fb:[5,8.2],mast:29,sf:25,fc:[-30,2.4],col:[84,92,102],snip:.04,parts:[["tur",62,3,5.6,null,null,9.6,null,3],["block",51.5,57.5,3,2.4],["tur",54.5,3,5.6,"+",null,9.6,null,3],["block",34,49,5.6,3],["block",36,48.5,4.6,2.8,"+"],["block",38,48,3.8,2.6,"+","sup",!0],["wings",47,14,"+"],["director",43,"+"],["tripod",35,29,"+",2.2,3,"sc"],["funnel",24,0,20,2.6,2,.6,!0],["funnel",14,0,20,2.6,2,.6,!0],["block",2,30,5.4,2.6],["gun",24,"turret","+",null,6],["gun",24,"turret","+",null,-6],["gun",10,"turret","+",null,6],["gun",10,"turret","+",null,-6],["hangar",-14,2,6.4,5],["cat",-6,16,25,"+",!0,5],["cat",-6,16,-25,"+",!0,-5],["crane",-16,6,8,11,150],["pole",-22,25,null,.8,!0],["block",-36,-26,4,2.4],["director",-31,"+"],["tur",-46,3,5.6,null,-1,9.6,null,3],["boat",18,13,7.6,1.1]]},BROOKLYN:{L:185.4,B:18.6,T:6.9,fb:[4.8,8.4],mast:26,sf:25,fc:[-30,2.4],col:[84,92,102],snip:.04,parts:[["tur",70,3,5,null,null,8],["block",59.5,65.5,2.8,2.2],["tur",62.5,3,5,"+",null,8],["block",50,56,2.8,4],["tur",53,3,5,"+",null,8],["block",34,48,5.6,3],["block",36,47.5,4.6,2.8,"+"],["block",38,47,3.8,2.6,"+","sup",!0],["wings",46,14,"+"],["director",42,"+"],["tripod",33,26,"+",2.2,3,"sc"],["funnel",22,0,20,2.6,2,.4,!0],["funnel",8,0,20,2.6,2,.4,!0],["block",-6,28,5.4,2.6],["gun",20,"turret","+",null,6],["gun",20,"turret","+",null,-6],["gun",2,"turret","+",null,6],["gun",2,"turret","+",null,-6],["pole",-12,23,null,.8,!0],["block",-26,-16,4,2.4],["director",-21,"+"],["block",-41.5,-35.5,2.8,2.2],["tur",-38.5,3,5,"+",-1,8],["tur",-48,3,5,null,-1,8],["cat",-72,14,20,null,!0,5],["cat",-72,14,-20,null,!0,-5],["crane",-86,0,9,10,0],["boat",12,13,7.6,1.1]]},PENSA:{L:178.5,B:19.9,T:5.9,fb:[5,8.2],mast:29,sf:25,fc:[-30,2.4],col:[84,92,102],parts:[["tur",62,2,5,null,null,9.6],["block",51.5,57.5,3,2.4],["tur",54.5,3,5.6,"+",null,9.6,null,3],["block",36,49,5.4,3],["block",38,48.5,4.4,2.6,"+","sup",!0],["wings",47.5,13,"+"],["tripod",38,34,null,2.6,3.6,"sc"],["director",38,27.5],["funnel",24,0,19,2.6,2,.6,!0],["funnel",10,0,19,2.6,2,.6,!0],["block",-2,30,5.4,2.6],["gun",20,"turret","+",null,6],["gun",20,"turret","+",null,-6],["gun",4,"turret","+",null,6],["gun",4,"turret","+",null,-6],["cat",-8,16,25,null,!0,5.5],["cat",-8,16,-25,null,!0,-5.5],["crane",-16,0,8,11,180],["tripod",-24,31,null,2.4,3.2],["director",-24,24.5],["block",-40.5,-34.5,3,2.4],["tur",-37.5,3,5.6,"+",-1,9.6,null,3],["tur",-47,2,5,null,-1,9.6],["boat",16,12,7.6,1.1]]},KGV:{L:227.1,B:31.4,T:9.9,fb:[7,10],mast:36,sf:40,parts:[["tur",76,4,11,null,null,15,15,3.6],["block",63,70,5,3],["tur",66.5,2,9,"+",null,15,13,3.4],["block",38,58,10,3],["tower2",50,27,"+",12,7,"brit"],["pole",43,36,null,.4,!0,"yard"],["funnel",28,0,27,4.2,3,.4,!0],["hangar",8,22,9,6],["cat",15,18,90,"+"],["funnel",0,0,27,4.2,3,.4,!0],["crane",14,9,8,12,150,"+"],["crane",14,-9,8,12,210,"+"],["block",-30,-6,10,3],["tripod",-16,33,"+",3,4],["director",-24,"+",2],["tur",-60,4,11,null,-1,15,15,3.6],["tur",46,2,4,null,1,6,null,2.4,-11.5],["tur",46,2,4,null,1,6,null,2.4,11.5],["tur",36,2,4,null,1,6,null,2.4,-11.5],["tur",36,2,4,null,1,6,null,2.4,11.5],["tur",-26,2,4,null,-1,6,null,2.4,-11.5],["tur",-26,2,4,null,-1,6,null,2.4,11.5],["tur",-36,2,4,null,-1,6,null,2.4,-11.5],["tur",-36,2,4,null,-1,6,null,2.4,11.5],["gun",36,"pompom",null,null,7.5],["gun",36,"pompom",null,null,-7.5],["boat",4,13,12,1.3]]},RENOWN:{L:242,B:27.4,T:9,fb:[6.6,9.8],mast:35,sf:40,snip:.03,parts:[["tur",84,2,10,null,null,16,14,3.4],["block",70,78,4.8,3],["tur",74,2,10,"+",null,16,14,3.4],["block",46,64,9,3],["tower2",57,28,"+",13,7,"brit"],["pole",49,35,null,.4,!0,"yard"],["funnel",32,0,25,4,2.8,.4,!0],["hangar",10,24,8,6],["cat",17,18,90,"+"],["funnel",2,0,25,4,2.8,.4,!0],["crane",16,8,8,12,150,"+"],["block",-40,-8,9,3],["pole",-22,30,null,.6,!0],["director",-30,"+",2],["tur",-66,2,10,null,-1,16,14,3.4],["tur",42,2,3.6,null,1,5.5,null,2.4,-10.5],["tur",42,2,3.6,null,1,5.5,null,2.4,10.5],["tur",-14,2,3.6,null,-1,5.5,null,2.4,-10.5],["tur",-14,2,3.6,null,-1,5.5,null,2.4,10.5],["tur",-30,2,3.6,null,-1,5.5,null,2.4,-10.5],["tur",-30,2,3.6,null,-1,5.5,null,2.4,10.5],["boat",8,13,10.5,1.3]]},QE:{L:196.8,B:31.7,T:9.3,fb:[6,9.4],mast:34,sf:30,parts:[["tur",66,2,10,null,null,16,14,3.4],["block",52,60,4.8,3],["tur",56,2,10,"+",null,16,14,3.4],["block",30,48,9.6,3],["tower2",41,27,"+",12,7,"brit"],["pole",33,33,null,.4,!0,"yard"],["funnel",16,0,24,5.2,3.4,.6,!0],["hangar",-6,10,9,6],["cat",-12,20,90],["crane",2,9.5,8,12,150,"+"],["crane",2,-9.5,8,12,210,"+"],["tripod",-26,30,null,3,4],["block",-36,-26,6,2.8],["director",-31,"+",2],["block",-56,-48,4.8,3],["tur",-52,2,10,"+",-1,16,14,3.4],["tur",-64,2,10,null,-1,16,14,3.4],["casemate",40,15.6,null,1],["casemate",40,-15.6,null,1],["casemate",30,15.8,null,1],["casemate",30,-15.8,null,1],["casemate",20,15.8,null,1],["casemate",20,-15.8,null,1],["gun",24,"pompom",null,null,9],["gun",24,"pompom",null,null,-9],["boat",6,13,11,1.3]]},LITTORIO:{L:237.8,B:32.9,T:9.6,fb:[6.2,10.4],mast:36,sf:30,col:[112,114,116],snip:.05,parts:[["tur",74,3,11,null,null,17,15,3.6],["block",60,68,5,3.4],["tur",64,3,11,"+",null,17,15,3.6],["block",40,56,9.6,3],["tower2",49,31,"+",11,6,"it"],["pole",43,37,null,.4,!0],["funnel",26,0,24,3.8,2.6,1,!0],["funnel",6,0,23,3.8,2.6,1,!0],["block",-40,18,10,3],["pole",-16,30,"+",.6,!0],["director",-26,"+",2],["tur",-56,3,11,null,-1,17,15,3.6],["cat",-104,20,0],["crane",-96,6,7,10,180],["tur",34,3,5,null,1,8,null,2.4,-13],["tur",34,3,5,null,1,8,null,2.4,13],["tur",-18,3,5,null,-1,8,null,2.4,-13],["tur",-18,3,5,null,-1,8,null,2.4,13],["boat",6,13,12,1.3]]},KONGO:{L:222,B:31,T:9.7,fb:[6,10],mast:36,sf:20,fc:[-10,1.6],col:[94,100,104],snip:.12,jp:1,parts:[["tur",78,2,9,null,null,15,13,3.2],["block",64,72,4.8,3],["tur",68,2,9,"+",null,15,13,3.2],["pagoda2",50,36,null,6.4,11],["funnel",32,0,24,4,2.8,2.6,!0],["tur",14,2,9,null,-1,15,13,3.2],["funnel",-2,0,21,3.6,2.6,1.4,!0],["tripod",-16,30,null,3,4],["cat",-30,18,40,null,!0,7],["crane",-24,0,9,12,180],["block",-60,-50,4.8,3],["tur",-55,2,9,"+",-1,15,13,3.2],["tur",-68,2,9,null,-1,15,13,3.2],["casemate",44,15,null,1],["casemate",44,-15,null,1],["casemate",36,15.2,null,1],["casemate",36,-15.2,null,1],["casemate",22,15.4,null,1],["casemate",22,-15.4,null,1],["boat",4,14,12,1.3]]},YAMATO:{L:263,B:38.9,T:11,fb:[6.6,11],mast:39,sf:10,col:[94,100,104],snip:.16,jp:1,parts:[["tur",84,3,14,null,null,20,20,4.4],["block",68,78,6,3.8],["tur",73,3,14,"+",null,20,20,4.4],["block",54,64,5,3.8],["tur",59,3,6.4,"+",null,10,9,3],["block",24,50,13,3.4],["tower2",41,35,"+",13,6.6,"jp"],["funnel",14,0,27,5.6,4,4,!0],["pole",0,34,null,.6,!0,"yard"],["block",-40,10,13,3],["tur",-30,3,6.4,"+",-1,10,9,3],["tur",-58,3,14,null,-1,20,20,4.4],["cat",-110,19,20,null,!0,8],["cat",-110,19,-20,null,!0,-8],["crane",-124,0,10,14,0],["plane",-92,6,null,0],["plane",-92,-6,null,0],["gun",30,"bofors",null,null,-15],["gun",30,"bofors",null,null,15],["gun",18,"bofors",null,null,-15],["gun",18,"bofors",null,null,15],["gun",6,"bofors",null,null,-15],["gun",6,"bofors",null,null,15],["boat",0,14,14,1.4]]},COLORADO:{L:190.2,B:29.7,T:9.1,fb:[5.6,8.8],mast:34,sf:30,col:[96,104,114],parts:[["tur",64,2,10,null,null,16,14,3.4],["block",50,58,4.8,3],["tur",54,2,10,"+",null,16,14,3.4],["block",30,46,9,3],["block",33,45,6.4,3,"+","sup",!0],["cage",38,34,"+",3.4,1.8],["funnel",16,0,22,3.4,2.6,0,!0],["block",-6,26,8,2.8],["gun",22,"turret","+",null,7],["gun",22,"turret","+",null,-7],["gun",6,"turret","+",null,7],["gun",6,"turret","+",null,-7],["cage",-14,31,null,3.2,1.7],["crane",-4,0,9,12,180],["block",-52,-44,4.8,3],["tur",-48,2,10,"+",-1,16,14,3.4],["tur",-60,2,10,null,-1,16,14,3.4],["casemate",40,14.6,null,1],["casemate",40,-14.6,null,1],["casemate",30,14.8,null,1],["casemate",30,-14.8,null,1],["cat",-84,18,25,null,!0,6],["boat",2,12,10,1.2]]},NC:{L:222.1,B:33,T:10,fb:[6,10],mast:36,sf:30,col:[84,92,102],snip:.04,parts:[["tur",76,3,12,null,null,17,16,3.8],["block",62,70,5.4,3.4],["tur",66,3,12,"+",null,17,16,3.8],["block",34,56,12,3],["tower2",47,29,"+",12,6.4,"us"],["pole",40,36,null,.2,!0,"sc"],["funnel",26,0,25,3.6,2.8,1,!0],["funnel",8,0,24,3.6,2.8,1,!0],["block",-30,2,11,3],["tower2",-13,21,"+",8,4.2,"us",null,!1],["pole",-14,30,"+",.2,!0,"sg"],["tur",-56,3,12,null,-1,17,16,3.8],["cat",-100,18,20,null,!0,7],["cat",-100,18,-20,null,!0,-7],["crane",-108,0,9,12,0],["tur",40,2,3.8,null,1,5.5,null,2.4,-13.5],["tur",40,2,3.8,null,1,5.5,null,2.4,13.5],["tur",30,2,3.8,null,1,5.5,null,2.4,-13.5],["tur",30,2,3.8,null,1,5.5,null,2.4,13.5],["tur",18,2,3.8,null,1,5.5,null,2.4,-13.5],["tur",18,2,3.8,null,1,5.5,null,2.4,13.5],["tur",-18,2,3.8,null,-1,5.5,null,2.4,-13.5],["tur",-18,2,3.8,null,-1,5.5,null,2.4,13.5],["tur",-30,2,3.8,null,-1,5.5,null,2.4,-13.5],["tur",-30,2,3.8,null,-1,5.5,null,2.4,13.5],["gun",58,"bofors",null,null,0],["boat",0,13,11.5,1.3]]},ILLUST:{L:230,B:29.2,T:8.5,fb:[16.6,16.9],mast:30,sf:40,snip:.03,parts:[["fdeck",-106,104,14.2,18.4,"uk",!1],["ports",-90,90,14,3],["island",22,28,3.4,11,null,[-5,9,2.2,4,.4],"lattice","lantern","uk"],["sponson",84,2.6,"tur"],["sponson",84,-2.6,"tur"],["sponson",62,2.6,"tur"],["sponson",62,-2.6,"tur"],["sponson",-60,2.6,"tur"],["sponson",-60,-2.6,"tur"],["sponson",-84,2.6,"tur"],["sponson",-84,-2.6,"tur"],["sponson",40,-3,"pompom"],["sponson",0,3,"pompom"],["parked",-100,-40,3,!0,1,10],["boat",-20,9,14,1.3]]},BOGUE:{L:151.1,B:21.2,T:7.9,fb:[6,8],mast:24,sf:30,col:[84,92,102],parts:[["fdeck",-66,68,12,16,"us",!0],["island",34,10,2.2,5.6,null,null,"pole","sc","us"],["sponson",66,2,"bofors"],["sponson",66,-2,"bofors"],["sponson",-30,2.4,"bofors"],["sponson",-30,-2.4,"bofors"],["gun",-70,"turret",null,-1],["sponson",10,2,"oerl"],["sponson",-10,-2,"oerl"],["parked",-62,-20,2,!0,.9,10]]},ATTACKER:{L:150,B:21.2,T:7.6,fb:[6,8],mast:24,sf:30,col:[98,102,104],parts:[["fdeck",-64,66,12,16,"uk",!0],["island",30,12,2.4,6,null,null,"lattice","lantern","uk"],["sponson",62,2,"twin_open"],["sponson",62,-2,"twin_open"],["sponson",-40,2.4,"bofors"],["sponson",-40,-2.4,"bofors"],["sponson",0,2,"oerl"],["sponson",0,-2,"oerl"],["parked",-60,-24,2,!0,.9,10]]},SHOKAKU:{L:257.5,B:26,T:8.9,fb:[13.4,9],mast:32,sf:40,col:[94,100,104],snip:.14,jp:1,parts:[["fdeck",-122,104,14,15.4,"jp",!1],["ports",-100,60,10.6,2],["island",50,10,2.4,5.2,null,null,"pole","yard","jp"],["sfun",4,12,1.8,4.6,32,2,6],["sponson",80,2.6,"tur"],["sponson",80,-2.6,"tur"],["sponson",40,2.6,"tur"],["sponson",40,-2.6,"tur"],["sponson",-70,2.6,"tur"],["sponson",-70,-2.6,"tur"],["sponson",-100,2.6,"tur"],["sponson",-100,-2.6,"tur"],["sponson",20,2.6,"bofors"],["sponson",-30,-2.6,"bofors"],["parked",-116,-60,3,!1,.9,11],["gun",116,"oerl"],["boat",-10,8,13.2,1.2]]},HIYO:{L:219.3,B:26.7,T:8.2,fb:[15.4,13],mast:30,sf:40,col:[94,100,104],snip:.1,jp:1,parts:[["fdeck",-104,96,13.4,17.4,"jp",!1],["ports",-90,70,13,3],["island",30,11,2.6,6,null,null,"pole","yard","jp"],["sponson",70,2.6,"tur"],["sponson",70,-2.6,"tur"],["sponson",-60,2.6,"tur"],["sponson",-60,-2.6,"tur"],["sponson",0,-2.6,"bofors"],["sponson",-30,2.6,"bofors"],["parked",-100,-50,3,!1,.9,11],["boat",-20,9,13.4,1.2]]},ZUIHO:{L:205.5,B:18.2,T:6.6,fb:[12.6,8.4],mast:27,sf:40,col:[94,100,104],snip:.12,jp:1,parts:[["fdeck",-100,86,11.6,14.6,"jp",!1],["ports",-86,50,9.8,2],["sfun",4,11.6,1.7,4,32,1],["block",86,90,6,2.2,12.4,"sup",!0],["sponson",60,2.4,"tur"],["sponson",60,-2.4,"tur"],["sponson",-50,2.4,"tur"],["sponson",-50,-2.4,"tur"],["sponson",20,-2.4,"bofors"],["pole",70,27,14.6,0,!0],["parked",-96,-50,2,!1,.9,11],["boat",0,8,10,1.1]]},LEXINGTON:{L:270.7,B:32.2,T:9.3,fb:[17,17.2],mast:34,sf:40,col:[84,92,102],snip:.03,parts:[["fdeck",-126,126,16,18.8,"us",!1],["ports",-110,110,14.4,3],["island",32,16,3.4,8,null,[-22,30,3.4,14,0],"tripod","sc","us"],["tur",56,2,5.4,18.8,null,9,null,2.8,-13],["tur",26,2,5.4,18.8,1,9,null,2.8,-13],["tur",-24,2,5.4,18.8,-1,9,null,2.8,-13],["tur",-42,2,5.4,18.8,-1,9,null,2.8,-13],["sponson",90,2.6,"turret"],["sponson",90,-2.6,"turret"],["sponson",-90,2.6,"turret"],["sponson",-90,-2.6,"turret"],["parked",-120,-60,3,!1,.9,11]]},YORKTOWN:{L:246.7,B:25.3,T:7.9,fb:[6.6,9.6],mast:31,sf:40,col:[84,92,102],snip:.03,parts:[["fdeck",-112,112,13.6,17,"us",!0],["island",20,22,2.8,10,null,[-6,11,2.4,6,0],"tripod","sc","us"],["sponson",80,2.6,"open"],["sponson",80,-2.6,"open"],["sponson",70,2.6,"open"],["sponson",70,-2.6,"open"],["sponson",-80,2.6,"open"],["sponson",-80,-2.6,"open"],["sponson",-90,2.6,"open"],["sponson",-90,-2.6,"open"],["sponson",50,-2.6,"bofors"],["sponson",-40,2.6,"bofors"],["parked",-108,-40,3,!1,.9,11],["boat",0,8,12,1.2]]},CHITOSE:{L:192.5,B:18.8,T:7.2,fb:[4.6,8],mast:24,sf:20,fc:[30,3],col:[94,100,104],snip:.12,jp:1,parts:[["tur",80,2,4.2,null,null,6],["block",56,72,7,2.6],["tower2",64,18,"+",9,5,"jp",15],["tripod",56,24,null,2,2.6,"yard"],["block",32,52,8,7],["funnel",40,0,21,3,2,1.6,!0],["tur",36,2,4.2,"+",-1,6],["block",-80,30,8.4,.6],["cat",-20,20,0,"+",!0,4],["cat",-20,20,0,"+",!0,-4],["cat",-50,20,0,"+",!0,4],["cat",-50,20,0,"+",!0,-4],["plane",0,4,null,0],["plane",0,-4,null,0],["plane",12,0,null,0],["crane",-82,6,10,14,160],["crane",-82,-6,10,14,200]]},NISSHIN:{L:174,B:19.7,T:7,fb:[4.6,8],mast:24,sf:20,fc:[30,3],col:[94,100,104],snip:.12,jp:1,parts:[["tur",74,2,4.2,null,null,6],["block",60,68,3,2.4],["tur",64,2,4.2,"+",null,6],["block",44,58,7,2.6],["tower2",52,18,"+",9,5,"jp",15],["tripod",44,24,null,2,2.6,"yard"],["block",22,40,7.4,6],["funnel",30,0,20,3.2,2.2,1.6,!0],["tur",26,2,4.2,"+",-1,6],["block",-72,20,8.2,.6],["cat",-10,20,0,"+",!0,4],["cat",-10,20,0,"+",!0,-4],["plane",-36,4,null,0],["plane",-36,-4,null,0],["bigcrane",-70,0,9,16,0]]},AKITSU:{L:114.8,B:15.8,T:5.4,fb:[3.6,6.8],mast:19,sf:10,fc:[14,2.4],col:[94,100,104],jp:1,parts:[["tur",46,2,3.6,null,null,5.4],["block",22,36,5.6,2.4],["tower2",30,15,"+",8,4.2,"jp",12],["pole",22,19,null,.4,!0,"yard"],["funnel",10,0,15,2.4,1.8,1.2,!0],["block",0,16,5,2.4],["tur",-4,2,3.6,null,-1,5.4],["block",-56,-10,7,.8],["bigcrane",-14,0,13,24,180],["flyingboat",-42,0,null,3.141592653589793,1]]},CURTISS:{L:160.6,B:21.1,T:6.4,fb:[5,8.6],mast:22,sf:20,fc:[-20,2.4],col:[84,92,102],parts:[["gun",70,"turret"],["block",58,64,2.6,2.2],["gun",61,"turret","+"],["block",10,54,8.6,3],["block",14,52,7.6,3,"+"],["tower2",44,20,"+",10,5.6,"us",18],["pole",36,24,null,.4,!0,"sc"],["funnel",22,0,20,3.4,2.4,.4,!0],["block",0,10,6,2.6],["bigcrane",-12,6,10,18,200],["bigcrane",-12,-6,10,18,160],["plane",-40,4,null,0],["plane",-40,-4,null,0],["plane",-58,0,null,0],["gun",-74,"turret",null,-1]]},TANGIER:{L:150.3,B:21.2,T:7.3,fb:[4.4,7.6],mast:22,sf:25,fc:[40,2.5],col:[84,92,102],parts:[["gun",66,"turret"],["block",-6,20,8,2.6],["tower2",12,16,"+",9,5.4,"us",17],["pole",22,22,null,.4,!0,"sc"],["funnel",-4,0,18,3.2,2.2,1,!0],["bigcrane",-26,6,9,16,200],["bigcrane",-26,-6,9,16,160],["plane",-46,4,null,0],["plane",-46,-4,null,0],["gun",-68,"turret",null,-1],["pole",44,20,null,0,!0]]}};
+const MER = {COASTER:{L:78,B:12.2,T:5,fb:1.6,sheer:[1.6,.8],seed:1,isl:[[28.5,39,2.2],[-8,6,2.2],[-39,-29,2.1]],hs:[[-6.5,4.5,4.3,2.3],[-3,4,3.2,2.3,6.1]],wh:[2.6,2.6,2.6,8.4],ws:10,fn:[[-3.6,0,6.1,12.8,1.2,.95,.9]],cw:[[-.2,2.2,6.1,2.4,.35,1],[-.2,-2.2,6.1,2.4,.35,1]],bt:[[-3,6.1,4]],gn:[[-35,"small"],[-2,"aa"]],hat:[[18,25],[9,15.5],[-19,-12],[-27,-22]],cargo:[1],ma:[[21,13,8,[-1,1],1,0],[-17,12,8,[-1,1],1,0]],kp:[],H:13},TRAMP:{L:112,B:15.6,T:7,fb:2,sheer:[2.2,1.1],seed:2,isl:[[43,56,2.4],[-14,13,2.4],[-56,-42,2.3]],hs:[[-10,9,5.8,2.5],[-1,8,4.2,2.4,6.9]],wh:[6.2,3.2,3.4,9.3],ws:13.4,fn:[[-5.2,0,6.9,17.5,1.45,1.25,1.2]],cw:[[-1.8,3,6.9,3.4,.45,1],[-1.8,-3,6.9,3.4,.45,1],[-8.8,2.4,6.9,2.8,.4,-1],[-8.8,-2.4,6.9,2.8,.4,-1]],bt:[[-7,6.9,5.2],[.5,6.9,5.2]],gn:[[-50,"big"],[50,"small"],[-8,"aa"]],hat:[[32,40],[20,29],[-26,-18],[-38,-30]],cargo:[2],ma:[[30.5,18,10,[-1,1],1,1],[-28,17,10,[-1,1],1,0]],kp:[],H:18},C3:{L:149.3,B:21.2,T:8.8,fb:2.6,sheer:[2.6,1.2],seed:4,isl:[[52,74.6,2.6],[-12,16,2.5]],hs:[[-10,15,8,2.6],[-7.5,13,7.2,2.5,7.6],[3,12,6,2.5,10.1]],wh:[9.5,4,4.6,12.6],ws:18,fn:[[-6,0,10.1,19.5,3.4,2.3,1.4]],cw:[[-1,4,10.1,2.6,.5,1],[-1,-4,10.1,2.6,.5,1]],bt:[[-6,7.6,7.4],[3,7.6,7.4]],gn:[[-70,"big"],[68,"small"],[-12,"aa"],[60,"aa"]],hat:[[42,50],[26,36],[18.5,24],[-24,-16],[-40,-30],[-56,-46]],cargo:[1,4],ma:[[56,23,10,[-1],1,1],[-62,20,9,[1],1,0]],kp:[[38,19,3.8,1,[-1,1]],[22,17.5,3.8,1,[1]],[-28,17.5,3.8,1,[-1,1]],[-44,17.5,3.8,1,[-1,1]]],H:23},REEFER:{L:136,B:18,T:7.6,fb:2.5,sheer:[2.4,1.1],seed:5,isl:[[50,68,2.5],[-16,18,2.5],[-68,-56,2.3]],hs:[[-14,17,7,2.6],[-9,15,6.2,2.5,7.6],[6,14,5,2.4,10.1]],wh:[12,3.4,4,12.5],ws:16,fn:[[-5,0,10.1,18.5,2.7,2,2.2]],cw:[[-10.5,3,7.6,3,.45,-1],[-10.5,-3,7.6,3,.45,-1]],bt:[[-10,7.6,6.4],[-2,7.6,6.4]],gn:[[-62,"big"],[60,"small"],[-14,"aa"]],hat:[[38,46],[24,33],[-28,-20],[-44,-34]],cargo:[],ma:[[36,22,10,[-1,1],1,1],[-36,20,10,[-1,1],1,0]],kp:[[22,12,3,0,[1]],[-22,12,3,0,[-1]]],H:22},SMALLTANK:{L:109,B:15.2,T:6.6,fb:1.5,sheer:[1.8,.8],seed:6,isl:[[44,54.5,2.3],[2,14,2.3],[-54.5,-37,2.3]],hs:[[3,12.5,5.2,2.3,3.8],[5.5,12,4,2.3,6.1],[-53,-40,6.2,2.3,3.8]],wh:[10.2,2.6,3,8.4],ws:12,fn:[[-47,0,6,16,1.9,1.5,1]],cw:[[-41,3,3.8,3,.45,1],[-41,-3,3.8,3,.45,1]],bt:[[-47,3.8,5.6]],gn:[[-52,"big"],[50,"aa"]],cat:[-38,44],ma:[[40,18,7,[-1],1,0],[-30,16,6,[1],1,0]],kp:[],H:18},T2:{L:159.2,B:20.7,T:9.2,fb:2.2,sheer:[2,.9],seed:7,isl:[[60,79.6,2.6],[6,24,2.5],[-79.6,-55,2.6]],hs:[[8,22,6.8,2.5,4.7],[11,21,5.6,2.4,7.2],[-78,-57,8.8,2.6,5],[-76,-60,7.6,2.4,7.6]],wh:[18.6,3,4,9.6],ws:17,fn:[[-68,0,7.6,18.5,3,2.3,1.6]],cw:[[-61,4,7.6,3.2,.55,1],[-61,-4,7.6,3.2,.55,1],[-73,3.6,7.6,2.8,.5,-1],[-73,-3.6,7.6,2.8,.5,-1]],bt:[[-66,7.6,8],[-58,7.6,8]],gn:[[-76,"big"],[74,"small"],[-70,"aa"],[68,"aa"]],cat:[-56,60],ma:[[56,23,8,[-1],1,1],[-50,21,8,[1],1,0]],kp:[],H:23},FLEETTANK:{L:170,B:22.9,T:9.5,fb:2.6,sheer:[2.2,.9],seed:8,isl:[[52,85,2.6],[-85,-57,2.6]],hs:[[54,64,7,2.5,null],[55,63,6,2.4,8.7],[-83,-60,9.6,2.5,5.2],[-80,-63,8.6,2.4,7.7]],wh:[61,3.4,4.4,11.1],ws:17,fn:[[-72,-3.3,7.7,20,1.7,1.5,1.2],[-72,3.3,7.7,20,1.7,1.5,1.2]],cw:[[-64,4.6,7.7,2.8,.5,1],[-64,-4.6,7.7,2.8,.5,1]],bt:[[-76,10.1,8.6],[-68,10.1,8.6]],gn:[[-82,"big"],[80,"big"],[-66,"aa"],[66,"aa"],[48,"aa"]],cat:[-58,52],ma:[[70,24,7,[],0,1],[-60,22,8,[1],1,0]],kp:[[30,16,5,1,[-1,1]],[0,16,5,1,[-1,1]],[-30,16,5,1,[-1,1]]],H:24},LIBERTY:{L:134.6,B:17.3,T:8.46,fb:2.9,sheer:[2.2,1.1],seed:7,isl:[[51.6,67,2.5],[-67,-51.6,2.3]],hat:[[44,50],[28,38],[12,22],[-26,-16],[-44,-34]],cargo:[1,3],hs:[[-12,8,7.4,2.6,2.9],[-10,6,6,2.5,5.5],[.5,7.5,5.5,2.5,8],[-62.9,-56.7,3,2.5,null]],wh:[5.6,4.2,3.5,10.5],ws:17,fn:[[-4.5,0,8,18.5,2,1.45,1.45]],cw:[[-1.9,3.4,8,4.2,.55,1],[-1.9,-3.4,8,4.2,.55,1],[-7.5,3.6,8,3.6,.45,-1],[-7.5,-3.6,8,3.6,.45,-1]],bt:[[-7.5,5.6,7],[.5,5.6,7]],gn:[[-60.2,"big"],[62.4,"small"],[57,"aa"],[-55,"aa"]],ma:[[40.6,26.5,13,[-1,1],1,1],[24.8,26.5,13,[-1,1],1,0],[-30.4,24.5,13,[-1,1],1,0]],kp:[],H:26.5}};
+/* ── 그리는 쪽 ── 세계: x 동, y 북, z 위. 배는 (sin h, cos h) 쪽을 본다 */
+const NOISE = 'float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}';
+const FOG = 'uniform vec3 uC,uFog,uDeep;uniform float uFd;vec3 fog(vec3 c,vec3 w){float d=length(w-uC);if(w.z<0.){float k=1.-exp(w.z*.006);c=mix(c*vec3(.62,.86,.92),uDeep*1.7,k*.55);}if(uC.z<0.)return mix(c*1.25,uDeep*(1.25+smoothstep(-.4,.9,(w.z-uC.z)/d)*2.1),1.-exp(-d*.0007));return mix(c,uFog,1.-exp(-d*d*uFd*uFd));}';
+const VS = 'precision highp float;attribute vec3 aP,aN,aK;attribute float aM;uniform mat4 uVP;uniform mat4 uM;uniform mat3 uR;varying vec3 vW,vN,vK,vL;varying float vM;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vL=aP;vN=uR*aN;vK=aK;vM=aM;gl_Position=uVP*w;}';
+const FS = 'precision highp float;varying vec3 vW,vN,vK,vL;varying float vM;uniform vec3 uSun,uSc,uSky,uGnd;uniform float uBurn,uA;' + NOISE + FOG +
+  'void main(){vec3 n=normalize(vN),v=normalize(uC-vW);if(dot(n,v)<0.)n=-n;vec3 k=vK;float g=vn(vL.xz*vec2(.7,2.4)+vL.y*.6);' +
+  'if(vM<1.5)k*=.9+.2*g;else if(vM<2.5){k*=.84+.3*vn(vec2(vL.x*.35,floor(vL.y*4.)*7.3));}else if(vM>3.5&&vM<4.5){k*=.86+.24*vn(vL.xz*vec2(.35,1.6));float z=vL.z;if(z<.5)k=mix(vec3(.05,.05,.055),vK.r<.3&&vK.r>.12&&vK.b<.2?vec3(.24,.10,.08):vK,step(z,-.4));}' +
+  'float d=max(dot(n,uSun),0.);vec3 c=k*(mix(uGnd,uSky,n.z*.5+.5)+uSc*d);float s=pow(max(dot(reflect(-uSun,n),v),0.),vM>2.5&&vM<3.5?60.:18.);c+=uSc*s*(vM>2.5&&vM<3.5?.5:.07);c*=1.-uBurn*.55*smoothstep(.3,.8,vn(vL.xy*.12+vL.z*.2));if(uA<1.)c=c*.75+vec3(.05,.16,.13);gl_FragColor=vec4(uA<1.?c:fog(c,vW),uA);}';
+const SV = 'precision highp float;attribute vec2 aP;uniform mat4 uVP;uniform vec3 uO;varying vec3 vW;void main(){vW=vec3(uO.xy+aP,0.);gl_Position=uVP*vec4(vW,1.);}';
+const SF = 'precision highp float;varying vec3 vW;uniform vec3 uSun,uSc,uSky,uZen,uSea;uniform float uT,uAmp,uFoam;' + NOISE + FOG +
+  'vec3 wv(vec2 p,float t){vec2 e=vec2(.06,0.);float a=vn(p+vec2(t*.5,t*.2)),b=vn(p+e.xy+vec2(t*.5,t*.2)),c=vn(p+e.yx+vec2(t*.5,t*.2));float d=vn(p*2.3-vec2(t*.4,t*.7)),f=vn((p+e.xy)*2.3-vec2(t*.4,t*.7)),g=vn((p+e.yx)*2.3-vec2(t*.4,t*.7));return vec3((a-b)+(d-f)*.55,(a-c)+(d-g)*.55,a*.6+d*.4)/vec3(e.x,e.x,1.);}' +
+  'void main(){vec3 r=uC-vW;float d=length(r);vec3 v=r/d;float l=max(log2(d/220.),0.),i=floor(l),f=l-i,s=.07/exp2(i);vec3 a=wv(vW.xy*s,uT*exp2(-i*.5)*.8),b=wv(vW.xy*s*.5+7.,uT*exp2(-i*.5-.5)*.8);vec3 w=mix(a,b,f);float am=uAmp*(.75+.25*exp(-d*.0002));vec3 n=normalize(vec3(w.xy*am*.42,1.));' +
+  'if(uC.z<0.){float q=pow(max(-v.z,0.),3.);gl_FragColor=vec4(mix(uDeep*(1.25+smoothstep(-.4,.9,-v.z)*2.1),uSky*.6+uSc*.25,q*(.7+.6*w.z)*exp(-d*.0007)),1.);return;}' +
+  'float c=max(dot(n,v),0.),F=.03+.97*pow(1.-c,5.);vec3 R=reflect(-v,n);R.z=abs(R.z);vec3 sk=mix(uFog,uZen,pow(R.z,.5));vec3 k=mix(uSea*(.75+.5*w.z),sk,min(F*.85,.8));k+=uSc*pow(max(dot(R,uSun),0.),70.)*.42*(1.-exp(-d*.004));float fo=step(.01,uFoam)*smoothstep(1.-uFoam,1.02,w.z+.12*vn(vW.xy*s*9.));k=mix(k,(uSky+uSc)*.62,fo*.55);' +
+  'gl_FragColor=vec4(fog(k,vW),mix(.70,.97,clamp(F*2.2+fo,0.,1.)));}';
+const YV = 'attribute vec2 aP;varying vec2 v;void main(){v=aP;gl_Position=vec4(aP,.9999,1.);}';
+const YF = 'precision highp float;varying vec2 v;uniform vec3 uF,uR,uU,uFog,uZen,uSun,uSc,uDeep;uniform vec4 uP;uniform float uCl,uCz;' + NOISE + 'void main(){vec3 d=normalize(uF+uR*(v.x-uP.z)*uP.x+uU*(v.y-uP.w)*uP.y);if(uCz<0.){gl_FragColor=vec4(uDeep*(1.25+smoothstep(-.4,.9,d.z)*2.1),1.);return;}float h=max(d.z,0.);vec3 c=mix(uFog,uZen,pow(h,.55));vec2 q=d.xy/(h+.12);float n=vn(q*1.3)*.6+vn(q*3.1+4.)*.3+vn(q*7.)*.1;c=mix(c,uFog*1.12+uSc*.05,smoothstep(.62-uCl*.4,.95,n)*smoothstep(0.,.2,h)*.7);float s=max(dot(d,uSun),0.);c+=uSc*(pow(s,300.)*.6+pow(s,9.)*.07);if(d.z<0.)c=mix(c,uDeep,min(1.,-d.z*6.));gl_FragColor=vec4(c,1.);}';
+const XV = 'precision highp float;attribute vec3 aP;attribute vec4 aK;attribute vec3 aQ;uniform mat4 uVP;varying vec4 vK;varying vec3 vQ,vW;void main(){vK=aK;vQ=aQ;vW=aP;gl_Position=uVP*vec4(aP,1.);}';
+const XF = 'precision highp float;varying vec4 vK;varying vec3 vQ,vW;uniform float uT;uniform vec3 uLit;' + NOISE + FOG + 'void main(){float a=vK.a;vec3 c=vK.rgb;float t=vQ.z;if(t<1.){float n=vn(vQ.xy*3.+t*97.)*.6+vn(vQ.xy*7.+t*53.)*.4,r=length(vQ.xy);a*=smoothstep(1.,.35,r+(n-.5)*.9);c*=(.78+.4*n)*uLit;}else if(t<2.){float n=vn(vec2(vQ.x*2.2,vQ.y*.09))*.55+vn(vec2(vQ.x*6.,vQ.y*.28))*.45;a*=smoothstep(1.,.55,abs(vQ.x))*(.35+.65*smoothstep(.25,.65,n+.1));c*=uLit;}else{float r=length(vQ.xy);a*=pow(max(1.-r,0.),1.6);gl_FragColor=vec4(c*a,0.);return;}c=fog(c,vW);gl_FragColor=vec4(c*a,a);}';
+
+function create(cv) {
+  let gl = null; try { gl = cv.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.EP_R3D_KEEP }); } catch (e) { } if (!gl) return null;
+  const prog = (v, f, at) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) || 'shader'); gl.attachShader(p, o); } at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link'); const u = {}; return { p, u: n => n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n)) }; };
+  let PS, PW, PY, PX; try { PS = prog(VS, FS, ['aP', 'aN', 'aK', 'aM']); PW = prog(SV, SF, ['aP']); PY = prog(YV, YF, ['aP']); PX = prog(XV, XF, ['aP', 'aK', 'aQ']); } catch (e) { console.warn('replay3d', e); return null; }
+  const buf = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; }, AB = gl.ARRAY_BUFFER, EB = gl.ELEMENT_ARRAY_BUFFER;
+  /* 바다: 가까이 촘촘하고 멀수록 성긴 원판 */
+  const sp = [0, 0], si = []; { const N = 48, Q = [60, 200, 600, 1800, 5000, 14000, 40000, 90000]; Q.forEach((r, k) => { for (let j = 0; j < N; j++) sp.push(Math.cos(j / N * 2 * PI) * r, Math.sin(j / N * 2 * PI) * r); for (let j = 0; j < N; j++) { const a = 1 + k * N + j, b = 1 + k * N + (j + 1) % N; if (!k) si.push(0, a, b); else si.push(a - N, a, b, a - N, b, b - N); } }); }
+  const seaV = buf(AB, new Float32Array(sp)), seaI = buf(EB, new Uint16Array(si)), full = buf(AB, new Float32Array([-1, -1, 3, -1, -1, 3])), fxV = gl.createBuffer(), cache = {}; let E, VP, cam, fxd = [];
+  const on = (n) => { for (let i = 0; i < 4; i++) i < n ? gl.enableVertexAttribArray(i) : gl.disableVertexAttribArray(i); };
+  const common = p => { gl.uniform3fv(p.u('uC'), cam.C); gl.uniform3fv(p.u('uFog'), E.fog); gl.uniform3fv(p.u('uDeep'), E.deep); gl.uniform1f(p.u('uFd'), E.fd); gl.uniform3fv(p.u('uSun'), E.sun); gl.uniform3fv(p.u('uSc'), E.sc); gl.uniform3fv(p.u('uSky'), E.sky); gl.uniformMatrix4fv(p.u('uVP'), false, VP); };
+  const R = {
+    gl, lost: false, a: 1,
+    mesh(key, make) { let o = cache[key]; if (o) return o; const d = make(), m = d.m; o = cache[key] = { L: d.L, B: d.B, T: d.T, H: d.H, fun: d.fun, n: m.i.length, v: buf(AB, new Float32Array(m.v)), i: buf(EB, new Uint16Array(m.i)), tris: m.i.length / 3 }; return o; },
+    /* cam: {C, f, r, u, foc, W, H, cy} · 겹쳐 그리는 2D 화면과 똑같은 투영 */
+    begin(c, env) {
+      cam = c; E = env; const { C, f, r, u, foc, W, H, cy } = c, near = c.near || 4, far = 1.2e5, sx = 2 * foc / W, sy = 2 * foc / H, oy = 1 - 2 * cy / H, dt = a => -(a[0] * C[0] + a[1] * C[1] + a[2] * C[2]), A = (far + near) / (far - near), B = -2 * far * near / (far - near), F = [f[0], f[1], f[2], dt(f)], X = [r[0], r[1], r[2], dt(r)], Y = [u[0], u[1], u[2], dt(u)];
+      VP = new Float32Array(16); for (let k = 0; k < 4; k++) { VP[k * 4] = X[k] * sx; VP[k * 4 + 1] = Y[k] * sy + F[k] * oy; VP[k * 4 + 2] = F[k] * A + (k === 3 ? B : 0); VP[k * 4 + 3] = F[k]; }
+      gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthMask(false); gl.useProgram(PY.p); common(PY); gl.uniform3fv(PY.u('uF'), f); gl.uniform3fv(PY.u('uR'), r); gl.uniform3fv(PY.u('uU'), u); gl.uniform4f(PY.u('uP'), W / 2 / foc, H / 2 / foc, 0, oy); gl.uniform3fv(PY.u('uZen'), E.zen); gl.uniform1f(PY.u('uCl'), E.cloud); gl.uniform1f(PY.u('uCz'), C[2]); gl.bindBuffer(AB, full); on(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.depthMask(true); gl.useProgram(PS.p); common(PS); gl.uniform3fv(PS.u('uGnd'), E.gnd); on(4); fxd = [];
+    },
+    /* 배 하나. hd 도, pitch 뱃머리 드는 각, roll 오른쪽으로 기우는 각(라디안), zs 세로 배율 */
+    solid(o, x, y, z, hd, pitch, roll, s, zs, burn) {
+      const h = rad(hd), sh = Math.sin(h), ch = Math.cos(h), cp = Math.cos(pitch || 0), sq = Math.sin(pitch || 0), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0); zs = zs || s;
+      /* 앞, 왼쪽, 위 */
+      const F = [sh * cp, ch * cp, sq], P0 = [-ch, sh, 0], U0 = [-sh * sq, -ch * sq, cp], P = [0, 1, 2].map(i => P0[i] * cr + U0[i] * sr), U = [0, 1, 2].map(i => U0[i] * cr - P0[i] * sr);
+      gl.uniformMatrix4fv(PS.u('uM'), false, new Float32Array([F[0] * s, F[1] * s, F[2] * zs, 0, P[0] * s, P[1] * s, P[2] * zs, 0, U[0] * s, U[1] * s, U[2] * zs, 0, x, y, z, 1])); gl.uniformMatrix3fv(PS.u('uR'), false, new Float32Array([...F, ...P, ...U])); gl.uniform1f(PS.u('uBurn'), burn || 0); gl.uniform1f(PS.u('uA'), R.a);
+      gl.bindBuffer(AB, o.v); gl.bindBuffer(EB, o.i); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 40, 24); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 40, 36); gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_SHORT, 0);
+      const T = (a, b, c) => [x + F[0] * s * a + P[0] * s * b + U[0] * s * c, y + F[1] * s * a + P[1] * s * b + U[1] * s * c, z + F[2] * zs * a + P[2] * zs * b + U[2] * zs * c]; return T;
+    },
+    sea(t) { gl.useProgram(PW.p); common(PW); gl.uniform3f(PW.u('uO'), cam.C[0], cam.C[1], 0); gl.uniform3fv(PW.u('uZen'), E.zen); gl.uniform3fv(PW.u('uSea'), E.sea); gl.uniform1f(PW.u('uT'), t); gl.uniform1f(PW.u('uAmp'), E.amp); gl.uniform1f(PW.u('uFoam'), E.foam); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(AB, seaV); gl.bindBuffer(EB, seaI); on(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, si.length, gl.UNSIGNED_SHORT, 0); gl.depthMask(true); },
+    /* 연기·물보라 한 덩이. 늘 화면을 본다. rx·ry 반지름, kind 0 덩이, 2 빛 */
+    puff(x, y, z, rx, ry, c, a, seed, kind) { if (a < .01) return; const d = (x - cam.C[0]) * cam.f[0] + (y - cam.C[1]) * cam.f[1] + (z - cam.C[2]) * cam.f[2]; if (d < 2) return; const { r, u } = cam, q = kind === 2 ? 2.5 : (seed || 0) % .98, p = (i, j) => [x + r[0] * i * rx + u[0] * j * ry, y + r[1] * i * rx + u[1] * j * ry, z + r[2] * i * rx + u[2] * j * ry, c[0], c[1], c[2], a, i, j, q]; fxd.push([d, [p(-1, -1), p(1, -1), p(1, 1), p(-1, -1), p(1, 1), p(-1, 1)]]); },
+    /* 물 위의 띠(항적). pts: [x, y, 반폭, 진하기, 길이 눈금] */
+    ribbon(pts, z, c, seed) { const E2 = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, m = k => [p[0] + nx * p[2] * k, p[1] + ny * p[2] * k, z, c[0], c[1], c[2], p[3], k, p[4] + (seed || 0), 1.5]; return [m(-1), m(1)]; }), v = []; for (let i = 0; i < E2.length - 1; i++) v.push(E2[i][0], E2[i][1], E2[i + 1][1], E2[i][0], E2[i + 1][1], E2[i + 1][0]); if (v.length) fxd.push([1e7, v]); },
+    flush(t) {
+      if (!fxd.length) return; fxd.sort((a, b) => b[0] - a[0]); let n = 0; for (const f of fxd) n += f[1].length; const d = new Float32Array(n * 10); let k = 0; for (const f of fxd) for (const v of f[1]) { d.set(v, k); k += 10; }
+      gl.useProgram(PX.p); common(PX); gl.uniform1f(PX.u('uT'), t); gl.uniform3fv(PX.u('uLit'), E.lit); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindBuffer(AB, fxV); gl.bufferData(AB, d, gl.STREAM_DRAW); on(3); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 40, 28); gl.drawArrays(gl.TRIANGLES, 0, n); gl.depthMask(true); fxd = [];
+    },
+    /* 물에 가린 자함을 옅게 비춰 보인다 */
+    ghost(f, a) { R.resume(); R.a = a; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); f(); gl.colorMask(true, true, true, true); gl.depthFunc(gl.EQUAL); f(); gl.depthFunc(gl.LESS); R.a = 1; gl.disable(gl.BLEND); },
+    resume() { gl.useProgram(PS.p); gl.disable(gl.BLEND); on(4); },
+    free() { try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { } },
+  };
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R.lost = true; }); return R;
+}
+/* 날씨와 밤에 맞는 빛 */
+function environ(night, wx, sea) {
+  const n = .8 * Math.max(0, Math.min(1, night || 0)), M = (a, b) => a.map((v, i) => v + (b[i] - v) * n), g = { clear: 0, haze: .45, fog: .8, gale: .75, squall: .9 }[wx] || 0, G = (a, b) => a.map((v, i) => v + (b[i] - v) * g), a = 4, el = .5, l = Math.cos(el);
+  return { sun: [Math.cos(a) * l, Math.sin(a) * l, Math.sin(el)], sc: M(G([.86, .79, .66], [.24, .25, .25]), [.52, .60, .70]), sky: M(G([.78, .86, .94], [.80, .84, .86]), [.95, 1.06, 1.2]), gnd: M([.44, .50, .53], [.46, .53, .60]), fog: M(G([.56, .64, .69], [.50, .54, .56]), [.17, .235, .295]), zen: M(G([.24, .37, .50], [.38, .43, .46]), [.045, .075, .115]), sea: M(G([.045, .15, .19], [.08, .15, .165]), [.03, .085, .115]), deep: M([.03, .125, .165], [.02, .078, .108]), lit: M([1, 1, 1], [.5, .57, .64]), fd: { clear: 2.6e-5, haze: 6e-5, fog: 1.4e-4, gale: 7e-5, squall: 1e-4 }[wx] || 3e-5, cloud: .35 + g * .6, amp: .35 + Math.min(1.2, (sea || 2) * .16), foam: Math.min(.42, Math.max(0, (sea || 2) - 2) * .1) };
+}
+
+const ship = (R, id) => SUBS[id] ? R.mesh(id, () => submarine(id)) : WAR[id] ? R.mesh(id, () => warship(WAR[id])) : MER[id] ? R.mesh(id, () => merchant(MER[id])) : null;
+const plane = (R, k, side) => R.mesh('air' + k + side, () => aircraft(k, side));
+/* ── 장면 ── 모든 연출은 복기 시각 t 하나로 정해진다. 앞뒤로 끌어도 그 순간이 그대로 나온다 */
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), WHITE = [.86, .91, .93], SMOKE = [.13, .13, .135], FIRE = [1, .52, .16];
+const rn = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+/* 솟았다 무너지는 물기둥. a 나이(초), H 높이, w 굵기, life 수명 */
+function column(R, x, y, a, H, w, life, sd, n) {
+  const k = a / life; if (k < 0 || k >= 1) return; const up = Math.min(1, a / (life * .22)), h = H * (1 - (1 - up) * (1 - up)) * (1 - ss(.45, 1, k) * .75), al = 1 - ss(.5, 1, k);
+  for (let i = 0; i < n; i++) { const q = i / (n - 1), e = w * (.55 + .9 * k + q * .35) * (.85 + .3 * rn(sd, i)); R.puff(x + (rn(sd + 3, i) - .5) * w * .7, y + (rn(sd + 5, i) - .5) * w * .7, h * q * .92 + e * .3, e, e * (1.5 - k * .4), WHITE, al * (.9 - q * .25), sd + i * .37); }
+  for (let i = 0; i < 7; i++) { const g = i / 7 * 6.283 + sd, r = w * (.6 + 2.4 * Math.sqrt(k)), e = w * (.6 + k); R.puff(x + Math.cos(g) * r, y + Math.sin(g) * r, e * .35, e * 1.15, e * .7, WHITE, al * .6, sd + 9 + i * .61); }
+}
+function patch(R, x, y, r, a, c, sd) { if (a < .02 || r < 1) return; const P = []; for (let i = 0; i < 9; i++) { const q = i / 8 * 2 - 1; P.push([x + q * r, y, r * Math.sqrt(Math.max(.03, 1 - q * q)), a * Math.min(1, (1 - Math.abs(q)) * 3), q * r]); } R.ribbon(P, 0, c, sd); }
+function peri() { const m = new Mesh(); m.cyl([0, 0, 0], [0, 0, 1], .3, [.2, .22, .23], 1, .18); return { m, L: 1, B: 1, T: 0, H: 1, fun: [] }; }
+function torpedo() { const m = new Mesh(); m.lx([[-3.5, 0, .05, .05, 2], [-2.6, 0, .2, .2, 2], [-1.6, 0, .27, .27, 2], [2.8, 0, .27, .27, 2], [3.3, 0, .2, .2, 2], [3.55, 0, .05, .05, 2]], [.42, .43, .42], 1, 0, 0, 10); m.box([-3, 0, 0], [.7, 1, .04], [.3, .28, .2], 1); m.box([-3, 0, 0], [.7, .04, 1], [.3, .28, .2], 1); return { m, L: 7, B: .6, T: 0, H: .3, fun: [] }; }
+/* 섬과 해안을 물가 선(게임 규칙과 같은 식)에서 쌓는다. 위쪽은 거칠게 흔들어 산처럼 보이게 */
+const EARTH = (z, h, q) => { const n = .85 + .3 * q; if (z < 0) return [.20 * n, .22 * n, .17 * n]; if (z < 5) return [.47 * n, .43 * n, .33 * n]; const k = cl(z / h, 0, 1); return [(.20 + .16 * k) * n, (.235 + .09 * k) * n, (.145 + .12 * k) * n]; };
+function isleMesh(I, isleR) {
+  const m = new Mesh(), N = 72, S = [[1000, -88], [600, -45], [300, -22], [120, -9], [0, 0], [-.03, 4], [-.1, .10], [-.2, .24], [-.34, .45], [-.5, .66], [-.66, .85], [-.84, .96], [-1, 1]], sd = I.hp || 1;
+  m.grid(S.map(([o, z], i) => { const r = []; for (let j = 0; j <= N; j++) { const a = j % N / N * 2 * PI, r0 = isleR(I, a), e = o > 0 ? r0 + o : r0 * (1 + o), g = i > 5 && i < 12 ? .82 + .36 * rn(sd * 7 + i, j % N >> 1) : 1; r.push([Math.sin(a) * e, Math.cos(a) * e, (i > 5 ? z * I.h : z) * g]); } return r; }), p => EARTH(p[2], I.h, rn(p[0] * .01, p[1] * .013)), 5); return { m, L: 1, B: 1, T: 0, H: 1, fun: [] };
+}
+function coastMesh(C, s0, s1, coastF) {
+  const m = new Mesh(), S = [[1000, -88], [600, -45], [300, -22], [120, -9], [0, 0], [-25, 5], [-160, 22], [-420, 48], [-800, 82], [-1300, 118], [-2200, 150], [-3600, 120]], K = []; for (let s = s0; s <= s1; s += 200) K.push(s);
+  for (let b = 0; b < K.length - 1; b += 120) { const Q = K.slice(b, b + 121); m.grid(S.map(([o, z], i) => Q.map(s => { const v = coastF(C, s) + o, g = i > 5 ? .55 + .55 * Math.abs(Math.sin(s / 900 + i * .5) * .6 + Math.sin(s / 370 + i) * .4) + .22 * rn(i, Math.round(s / 200)) : 1; return [C.x + C.t[0] * s + C.n[0] * v, C.y + C.t[1] * s + C.n[1] * v, z * g]; })), p => EARTH(p[2], 150, rn(p[0] * .01, p[1] * .013)), 5); }
+  return { m, L: 1, B: 1, T: 0, H: 1, fun: [] };
+}
+/* S = {t, wt(물결 시계), sp(배속), ex(배를 키우는 배율), zx(깊이 배율), land, boat, ships, torps, booms, splash, air} */
+function scene(R, cam, env, S) {
+  const K = cl(S.sp / 4, 1, 20), { zx, t } = S; let ex = S.ex; const E0 = ex, C = cam.C, near = (x, y) => hyp(x - C[0], y - C[1]), us = cam.C[2] < 0;
+  R.begin(cam, env);
+  if (S.land) { const { isles, coasts, isleR, coastF, box } = S.land; (isles || []).forEach((I, i) => R.solid(R.mesh('isle' + i, () => isleMesh(I, isleR)), I.x, I.y, 0, 90, 0, 0, 1, 1)); (coasts || []).forEach((c, i) => { const m = (box[0] - c.x) * c.t[0] + (box[1] - c.y) * c.t[1]; R.solid(R.mesh('coast' + i, () => coastMesh(c, m - 13000, m + 13000, coastF)), 0, 0, 0, 90, 0, 0, 1, 1); }); }
+  const B = S.boat, sway = (sd, a) => Math.sin(S.wt * .7 + sd) * a, wakes = [];
+  /* 자함 */
+  { ex = B.k; const o = ship(R, B.id) || ship(R, 'VIIC'), z = -Math.max(0, B.d - 5) * zx, surf = B.d < 7, roll = surf ? sway(1, .03 * env.amp) : 0;
+    B.draw = () => R.solid(o, B.x, B.y, z, B.h, surf ? sway(2, .008) : 0, roll, B.k, B.k); B.draw(); if (B.lost > 0) B.z = z;
+    if (B.peri && B.d > 7 && B.d < 22) { const top = z + 7 * ex, h = rad(B.h), px = B.x + Math.sin(h) * .4 * ex, py = B.y + Math.cos(h) * .4 * ex; if (top < 1.4 * ex) R.solid(R.mesh('peri', peri), px, py, top - ex, B.h, 0, 0, ex, 2.6 * ex - top + ex); if (B.kn > .8) wakes.push([[px, py, .3 * ex, .7, 0], [px - Math.sin(h) * 9 * ex, py - Math.cos(h) * 9 * ex, 1.1 * ex, .3, 9 * ex], [px - Math.sin(h) * 26 * ex, py - Math.cos(h) * 26 * ex, 1.6 * ex, 0, 26 * ex]]); }
+    if (surf && B.trk) wakes.push(wake(B.trk, B, o.L * ex, o.B * ex, .8)); }
+  /* 배 */
+  for (const s of S.ships) { ex = s.k;
+    if (s.sink >= 1) { const a = 1 - cl((s.since - 240) / 900, 0, .75); patch(R, s.x, s.y, 70 * ex, .38 * a, [.05, .05, .05], s.sd); continue; }
+    const o = ship(R, s.cls) || ship(R, s.esc ? 'FLOWER' : 'TRAMP'); if (!o) continue; const k = cl(s.sink || 0, 0, 1), d = near(s.x, s.y), L = o.L * ex; let z = 0, pt = sway(s.sd, .007 * env.amp), rl = sway(s.sd * 1.7, .022 * env.amp);
+    if (s.sink >= 0) { const q = ss(0, .4, k), w = ss(.3, 1, k), dir = rn(s.sd, 1) < .5 ? 1 : -1; rl += (rn(s.sd, 2) - .5) * 1.1 * q; pt += dir * (.05 * q + (.25 + .75 * rn(s.sd, 3)) * w); z = -(o.H * .18 * q + (o.H * .75 + o.L * .5 * Math.sin(Math.abs(pt)) + 6) * w * w) * ex; }
+    const T = R.solid(o, s.x, s.y, z, s.h, pt, rl, ex, ex, s.hit != null ? 1 : 0); s.top = z + o.H * ex;
+    if (!(s.sink >= 0) && s.trk) wakes.push(wake(s.trk, s, L, o.B * ex, cl(s.kn / 9, 0, 1.2)));
+    /* 굴뚝 연기, 맞은 배의 불과 검은 연기 */
+    if (d < 9000) { const h = rad(s.h), bx = -Math.sin(h) * .8 + .35, by = -Math.cos(h) * .8 + .15;
+      if (!(s.sink >= 0)) for (const f of o.fun) { const p = T(...f); for (let i = 0; i < 4; i++) { const q = ((i + S.wt * .25) % 4) / 4, e = (2 + 9 * q) * ex; R.puff(p[0] + bx * q * 55 * ex, p[1] + by * q * 55 * ex, p[2] + (2 + 9 * q) * ex, e, e * .8, [.34, .34, .35], .20 * (1 - q) * Math.min(1, q * 6), s.sd + i * .3); } }
+      if (s.hit != null) { const a = t - s.hit, f = (s.sink >= 0 ? 1 - ss(.55, .95, k) : 1 - ss(300, 900, a)) * cl(a / 6, 0, 1); if (f > .02) { const p = T((rn(s.sd, 5) - .5) * o.L * .35, 0, o.T * .5 + 3); if (p[2] > -4) { p[2] = Math.max(p[2], 1); for (let i = 0; i < 9; i++) { const q = ((i + S.wt * .5) % 9) / 9, e = (4 + 26 * q) * ex; R.puff(p[0] + (14 + bx * 30) * q * q * 5 * ex, p[1] + (8 + by * 30) * q * q * 5 * ex, p[2] + (3 + 78 * q) * ex, e, e, SMOKE, .78 * f * (1 - q) * Math.min(1, q * 8), s.sd + i * .29); } for (let i = 0; i < 3; i++) { const g = .7 + .3 * Math.sin(S.wt * (9 + i * 3) + i * 2); R.puff(p[0] + (i - 1) * 3 * ex, p[1], p[2] + 3 * ex, 9 * ex * g, 9 * ex * g, FIRE, .5 * f, 0, 2); } } } } }
+    if (s.sink >= 0) patch(R, s.x, s.y, L * (.3 + .25 * k), .55 * ss(.05, .4, k), [.62, .68, .70], s.sd);
+  }
+  /* 어뢰 */
+  ex = E0;
+  for (const q of S.torps) { const P = q.pts, n = P.length, e = P[n - 1]; if (q.run) R.solid(R.mesh('torp', torpedo), e[0], e[1], -2 * zx, q.h, 0, 0, ex * 1.6, ex * 1.6); const W = [], M = 70 * Math.max(1, K * .6); let l = 0; for (let i = n - 1; i >= 0; i--) { if (i < n - 1) l += hyp(P[i][0] - P[i + 1][0], P[i][1] - P[i + 1][1]); const a = 1 - (t - P[i][2]) / M; W.push([P[i][0], P[i][1], (q.wake ? .9 + (1 - a) * 1.6 : .7) * ex, cl(a, 0, 1) * (q.wake ? .95 : .22), l]); if (a <= 0) break; } if (W.length > 1) R.ribbon(W, 0, WHITE, 3); }
+  /* 폭발 */
+  const over = [];
+  for (const b of S.booms) { const [bt, x, y, dp, big] = b, a = (t - bt) / K; if (a < 0 || a > 26) continue; const sd = rn(x, y) * 60, e = Math.pow(ex, .85);
+    if (dp > 6) { const z = -dp * zx; if (a < 1.6) { const g = 1 - a / 1.6; R.puff(x, y, z, (16 + 30 * a) * e, (16 + 30 * a) * e, [.75, .92, 1], g * .9, 0, 2); } if (a < 4) for (let i = 0; i < 6; i++) { const q = (12 + 14 * Math.sqrt(a)) * e; R.puff(x + (rn(sd, i) - .5) * q * 1.6, y + (rn(sd, i + 9) - .5) * q * 1.6, z + (rn(sd, i + 5) - .3) * q + a * 9 * zx, q * .8, q * .8, [.50, .68, .74], .42 * (1 - a / 4), sd + i); }
+      const w = dp / 60; if (a > w) over.push(() => { const c = a - w, H = cl(46 - dp * .16, 14, 46); patch(R, x, y, (14 + 9 * Math.sqrt(c)) * e, .8 * (1 - ss(3, 14, c)), WHITE, sd); column(R, x, y, c, H * e, 9 * e, 5.5, sd, 7); }); }
+    else if (big) over.push(() => { column(R, x, y, a, 72 * e, 9 * e, 7, sd, 12); if (a < .8) R.puff(x, y, 8 * e, 34 * e * (1 - a * .6), 30 * e * (1 - a * .6), FIRE, 1.1 * (1 - a / .8), 0, 2); patch(R, x, y, (16 + 10 * Math.sqrt(a)) * e, .7 * (1 - ss(6, 22, a)), WHITE, sd); if (a > .3) for (let i = 0; i < 7; i++) { const q = cl((a - .3) / 20, 0, 1), g = (7 + 24 * q) * e * (.7 + .6 * rn(sd, i)); R.puff(x + (rn(sd, i + 3) - .3) * 60 * q * e, y + (rn(sd, i + 6) - .4) * 50 * q * e, (8 + 70 * q * (.5 + i / 9)) * e, g, g, SMOKE, .7 * (1 - q) * cl(a - .3, 0, 1), sd + i * .7); } });
+    else if (a < 6) over.push(() => { if (a < .5) R.puff(x, y, 6 * e, 12 * e, 12 * e, FIRE, 1 - a * 2, 0, 2); for (let i = 0; i < 3; i++) { const g = (3 + 6 * a / 2) * e; R.puff(x + (i - 1) * 3 * e, y, (6 + a * 4) * e, g, g, SMOKE, .6 * (1 - a / 6), sd + i); } });
+  }
+  for (const s of S.splash) { const a = (t - s[0]) / K; if (a >= 0 && a < 4) over.push(() => { const e = Math.pow(ex, .85); column(R, s[1], s[2], a, 26 * e, 3.4 * e, 4, rn(s[1], s[2]) * 60, 6); }); }
+  if (S.air) { const A = S.air, m = plane(R, A.type, A.side); R.solid(m, A.x, A.y, A.z, A.h, A.pitch || 0, A.bank || 0, A.k, A.k); }
+  R.flush(S.wt); R.sea(S.wt);
+  for (const w of wakes) if (w && w.length > 1) R.ribbon(w, 0, WHITE, 1); for (const f of over) f(); R.flush(S.wt);
+  if (B.d > 7 && !us) R.ghost(B.draw, .5); R.resume();
+}
+/* 배가 실제로 지나온 자리로 만드는 항적 */
+function wake(trk, s, L, B, a) {
+  if (a < .06 || !trk.length) return null; const h = rad(s.h), sx = Math.sin(h), sy = Math.cos(h), W = [[s.x + sx * L * .5, s.y + sy * L * .5, B * .08, .75 * a, 0], [s.x + sx * L * .3, s.y + sy * L * .3, B * .62, .8 * a, L * .2], [s.x, s.y, B * .66, .85 * a, L * .5]], M = L * 3.6; let l = L * .5, px = W[2][0], py = W[2][1];
+  const put = (x, y) => { const d = hyp(x - px, y - py); if (d < L * .12) return false; l += d; px = x; py = y; const q = cl((l - L) / (M - L), 0, 1); W.push([x, y, B * (.66 + q * .9), .72 * a * Math.max(0, 1 - q), l]); return q >= 1; };
+  for (const p of trk) { const d = hyp(p[0] - px, p[1] - py), n = Math.max(1, Math.ceil(d / (L * .5))), x0 = px, y0 = py; let e = false; for (let i = 1; i <= n && !e; i++) e = put(x0 + (p[0] - x0) * i / n, y0 + (p[1] - y0) * i / n); if (e) break; } return W;
+}
+
+window.EP_R3D = { create, environ, ship, plane, WAR, MER, SUBS, Mesh, scene };
+})();
+</script>
 <script id="ep-v687-debrief">
 /* v6.87 — 결과 화면: 격침한 배와 추적한 배의 사진, 그리고 「실제로 일어난 일」 3D 복기.
    전투 중에는 아무것도 하지 않는다. 판이 끝나 결과 화면이 열릴 때만 G.replay.truth 를 읽는다.
@@ -63498,61 +63973,82 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     let ov = $('epTruth3D');
     if (!ov) { ov = document.createElement('div'); ov.id = 'epTruth3D'; document.body.appendChild(ov); }
     ov.innerHTML =
-      '<canvas id="epT3c"></canvas>' +
+      '<canvas id="epT3g"></canvas><canvas id="epT3c"></canvas>' +
       '<div class="top"><b>' + T('3D 복기 — 실제로 일어난 일', '3D replay — what really happened', '3D再現 — 実際に起きたこと') + '</b>' +
       '<span id="epT3t">0:00</span><button type="button" id="epT3x">' + T('닫기', 'Close', '閉じる') + '</button></div>' +
       '<div class="ev" id="epT3ev"></div>' +
       '<div class="bot"><input type="range" id="epT3s" min="0" max="1000" value="0">' +
       '<div class="btns"><button type="button" id="epT3p">▶</button>' +
-      '<button type="button" data-sp="10">×10</button><button type="button" data-sp="30" class="on">×30</button><button type="button" data-sp="90">×90</button>' +
+      '<button type="button" data-sp="3">×3</button><button type="button" data-sp="10">×10</button><button type="button" data-sp="30" class="on">×30</button><button type="button" data-sp="90">×90</button>' +
       '<button type="button" id="epT3b" class="on">' + T('우리가 믿은 자리', 'What we believed', '我々の推定') + '</button>' +
       '<button type="button" id="epT3f" class="on">' + T('자함 따라가기', 'Follow boat', '自艦追従') + '</button></div>' +
-      '<div class="leg">' + T('드래그 = 돌리기 · 두 손가락/휠 = 확대 · 깊이는 4배로 늘려 그렸습니다 · 노란 ■ = 그때 우리가 추정한 자리, 점선 = 실제와의 차이',
-        'Drag to orbit · pinch/wheel to zoom · depth drawn ×4 · yellow ■ = where we thought it was, dashed = the error',
-        'ドラッグで回転 · ピンチ/ホイールで拡大 · 深度は4倍 · 黄■ = 推定位置') + '</div></div>';
+      '</div>';
     ov.classList.add('on');
     const t0 = R.truth[0].t, t1 = R.truth[R.truth.length - 1].t;
-    V = { g: g, R: R, t: t0, t0: t0, t1: t1, play: true, sp: 30, yaw: d2r(200), pitch: 0.36, dist: 2600,
+    V = { g: g, R: R, t: t0, t0: t0, t1: t1, play: true, sp: 30, yaw: d2r(200), pitch: 0.36, dist: 2600, wt: 0, tz: 0, zx: 4, gs: 1, slow: [],
           belief: true, follow: true, tx: R.truth[0].b[0], ty: R.truth[0].b[1], last: performance.now(), drag: null };
     const cv = $('epT3c');
+    /* v7.42 — 입체 배와 바다는 아래 장(WebGL)에, 이름과 선은 위 장(2D)에. WebGL이 없거나 3D 배를 꺼 두면 예전 그림으로 */
+    const g3 = $('epT3g'); try { V.gl = window.EP_R3D && !(window.EP_SHIP3D && EP_SHIP3D.enabled === false) ? EP_R3D.create(g3) : null; } catch (e) { V.gl = null; }
+    if (V.gl) { V.dist = 1100; V.pitch = 0.3; prep3d(V); } else g3.style.display = 'none';
     /* v6.91.1 — 렉: 고해상도 폰에서 화면 밀도 그대로(약 2.6배) 그리면 픽셀이 너무 많다. 1.5배로 묶는다 */
-    const fit = () => { if (!V) return; const r = Math.min(1.5, window.devicePixelRatio || 1); V.dpr = r; cv.width = Math.round(cv.clientWidth * r); cv.height = Math.round(cv.clientHeight * r); V.dirty = true; };
+    const fit = () => { if (!V) return; const r = Math.min(1.5, window.devicePixelRatio || 1); V.dpr = r; cv.width = Math.round(cv.clientWidth * r); cv.height = Math.round(cv.clientHeight * r); if (V.gl) { g3.width = Math.max(2, Math.round(cv.width * V.gs)); g3.height = Math.max(2, Math.round(cv.height * V.gs)); } V.dirty = true; };
     fit(); V.fit = fit; window.addEventListener('resize', fit);
     $('epT3x').onclick = closeTruth;
     $('epT3p').onclick = () => { V.play = !V.play; if (V.play && V.t >= V.t1) V.t = V.t0; };
     ov.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { V.sp = +b.dataset.sp; ov.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); });
     $('epT3b').onclick = e => { V.dirty = true; V.belief = !V.belief; e.currentTarget.classList.toggle('on', V.belief); };
-    $('epT3f').onclick = e => { V.dirty = true; V.settle = 60; V.follow = !V.follow; e.currentTarget.classList.toggle('on', V.follow); };
+    $('epT3f').onclick = e => { V.dirty = true; V.settle = 60; V.follow = !V.follow || !!V.fid; V.fid = null; e.currentTarget.classList.toggle('on', V.follow); };
     $('epT3s').oninput = e => { V.dirty = true; V.settle = 60; V.t = V.t0 + (V.t1 - V.t0) * (+e.target.value / 1000); V.play = false; };
     const pts = new Map();
-    cv.onpointerdown = e => { V.dirty = true; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); V.pinch = null; };
+    cv.onpointerdown = e => { V.dirty = true; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); V.pinch = null; V.tap = pts.size === 1 ? [e.clientX, e.clientY, e.timeStamp] : null; };
     cv.onpointermove = e => {
       const p = pts.get(e.pointerId); if (!p) return; V.dirty = true;
       if (pts.size >= 2) {
-        const a = [...pts.values()]; const d0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+        V.zoom = 0; const a = [...pts.values()]; const d0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
         p.x = e.clientX; p.y = e.clientY;
         const b = [...pts.values()]; const d1 = Math.hypot(b[0].x - b[1].x, b[0].y - b[1].y);
-        if (d0 > 0 && d1 > 0) V.dist = clamp(V.dist * d0 / d1, 600, 30000);
+        if (d0 > 0 && d1 > 0) V.dist = clamp(V.dist * d0 / d1, V.gl ? 90 : 600, 30000);
         return;
       }
-      V.yaw -= (e.clientX - p.x) * 0.006; V.pitch = clamp(V.pitch + (e.clientY - p.y) * 0.004, 0.08, 1.45);
+      V.yaw -= (e.clientX - p.x) * 0.006; V.pitch = clamp(V.pitch + (e.clientY - p.y) * 0.004, V.gl ? -0.3 : 0.08, 1.45);
       p.x = e.clientX; p.y = e.clientY;
     };
     const up = e => pts.delete(e.pointerId);
-    cv.onpointerup = up; cv.onpointercancel = up;
-    cv.onwheel = e => { e.preventDefault(); V.dirty = true; V.dist = clamp(V.dist * Math.exp(e.deltaY * 0.0012), 600, 30000); };
+    /* 배를 누르면 그 배를 따라간다 */
+    cv.onpointerup = e => { up(e); const q = V && V.tap; if (!q || !V.gl || Math.hypot(e.clientX - q[0], e.clientY - q[1]) > 8 || e.timeStamp - q[2] > 400) return;
+      const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * V.dpr, y = (e.clientY - r.top) * V.dpr; let best = null, bd = 34 * V.dpr;
+      for (const h of V.hits || []) { const d = Math.hypot(h[0] - x, h[1] - y) - h[3]; if (d < bd) { bd = d; best = h[2]; } }
+      if (best) { V.follow = true; V.fid = best === 'boat' ? null : best; if (V.fid && V.dist > 700) V.zoom = 280; V.settle = 60; V.dirty = true; $('epT3f').classList.toggle('on', !V.fid); } }; cv.onpointercancel = up;
+    cv.onwheel = e => { e.preventDefault(); V.dirty = true; V.zoom = 0; V.dist = clamp(V.dist * Math.exp(e.deltaY * 0.0012), V.gl ? 90 : 600, 30000); };
     requestAnimationFrame(loop);
   }
-  function closeTruth() { const ov = $('epTruth3D'); if (ov) ov.classList.remove('on'); if (V && V.fit) window.removeEventListener('resize', V.fit); V = null; }
+  function closeTruth() { const ov = $('epTruth3D'); if (ov) ov.classList.remove('on'); if (V && V.fit) window.removeEventListener('resize', V.fit); if (V && V.gl) { V.gl.free(); const g3 = $('epT3g'); if (g3) g3.remove(); } V = null; }
   function loop(now) {
     if (!V) return;
     const dt = Math.min(0.1, (now - V.last) / 1000); V.last = now;
-    if (V.play) { V.t += dt * V.sp; if (V.t >= V.t1) { V.t = V.t1; V.play = false; } V.dirty = true; }
+    if (V.zoom) { V.dist += (V.zoom - V.dist) * 0.12; V.dirty = true; if (Math.abs(V.dist - V.zoom) < 8) V.zoom = 0; }
+    if (V.play) { V.wt += dt; V.t += dt * V.sp; if (V.t >= V.t1) { V.t = V.t1; V.play = false; } V.dirty = true; }
     /* 멈춰 있고 아무도 만지지 않으면 다시 그리지 않는다 (자함 따라가기로 카메라가 아직 미끄러지는 중이면 그린다) */
-    if (V.dirty || (V.follow && V.settle > 0)) { V.dirty = false; V.settle = Math.max(0, (V.settle || 0) - 1); try { render(); } catch (e) { console.warn(e); } }
+    if (V.dirty || (V.follow && V.settle > 0)) { V.dirty = false; V.settle = Math.max(0, (V.settle || 0) - 1); try { render(); } catch (e) { console.warn(e); }
+      /* 폰이 버거워하면 바다와 배의 해상도만 낮춘다 */
+      if (V.gl && V.play && V.gs > 0.5) { V.slow.push(dt); if (V.slow.length >= 24) { const m = V.slow.slice().sort((a, b) => a - b)[12]; V.slow = []; if (m > 0.036) { V.gs = V.gs > 0.8 ? 0.72 : 0.5; V.fit(); } } } }
     requestAnimationFrame(loop);
   }
-  const ZX = 4;       /* 깊이 과장 */
+  /* v7.42 — 3D 장면에 넘길 것: 배마다 맞은 때, 가라앉은 때, 섬 */
+  function prep3d(V) {
+    const R = V.R, g = V.g, F = R.truth; V.meta = {}; let n = 0;
+    for (const u of unitsAll(g)) { const M = V.meta[u.id] = { sd: 3.7 + 11.3 * n++, hit: null, sink: null }; if (u.kind !== 'escort') M.sink = u.sinkT != null ? u.sinkT : null;
+      if (M.sink == null) for (const f of F) { const r = (f.s || []).find(z => z[0] === u.id) || (f.e || []).find(z => z[0] === u.id); if (r && !r[4]) { M.sink = f.t; break; } } }
+    for (const b of R.booms || []) { if (!b[4] || b[3] > 6) continue; const f = frameAt(R, b[0]); if (!f) continue; let q = null, d = 170;
+      for (const [a, c] of [[f.f.s || [], f.n.s || []], [f.f.e || [], f.n.e || []]]) for (const r of a) { const w = lerpRow(r, c.find(z => z[0] === r[0]), f.k), e = Math.hypot(w[1] - b[1], w[2] - b[2]); if (e < d) { d = e; q = r[0]; } }
+      if (q && V.meta[q] && V.meta[q].hit == null) V.meta[q].hit = b[0]; }
+    const L = window.UBOAT.landOf && UBOAT.landOf(), m = F[F.length >> 1].b; V.land = L ? { isles: L.isles, coasts: L.coasts, isleR: UBOAT.isleR, coastF: UBOAT.coastF, box: [m[0], m[1]] } : null;
+    const wx = (g.weather || {}).id, id = (g.spec || {}).id; V.env = EP_R3D.environ(g.night, wx, (g.weather || {}).sea); { const b = F[0].b, q = (F[0].s && F[0].s.length ? F[0].s : F[0].e || []); if (q.length) V.yaw = Math.atan2(b[0] - q[0][1], b[1] - q[0][2]) + .35; } V.boatId = id === 'GATO' ? 'GATO' : id === 'I_15' ? 'I15' : 'VIIC';
+  }
+  /* 지나온 자리(최근부터) */
+  function back(R, t, id, key, max) { const F = R.truth, o = []; let l = 0, r = F.length; while (l < r) { const m = (l + r) >> 1; if (F[m].t <= t) l = m + 1; else r = m; } let len = 0;
+    for (let i = l - 1; i >= 0 && len < max; i--) { const q = key === 'b' ? F[i].b : (F[i][key] || []).find(z => z[0] === id); if (!q) break; const p = key === 'b' ? [q[0], q[1]] : [q[1], q[2]]; if (o.length) len += Math.hypot(p[0] - o[o.length - 1][0], p[1] - o[o.length - 1][1]); o.push(p); } return o; }
   function render() {
     const cv = $('epT3c'); if (!cv || !V) return;
     const c = cv.getContext('2d'), W = cv.width, H = cv.height, DPR = V.dpr || 1;
@@ -63561,10 +64057,14 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     const bf = fa.f.b, bn = fa.n.b;
     const B = { x: bf[0] + (bn[0] - bf[0]) * fa.k, y: bf[1] + (bn[1] - bf[1]) * fa.k, d: bf[2] + (bn[2] - bf[2]) * fa.k,
                 h: bf[3] + adiff(bf[3], bn[3]) * fa.k };
-    if (V.follow) { V.tx += (B.x - V.tx) * 0.12; V.ty += (B.y - V.ty) * 0.12; }
+    const G3 = V.gl && !V.gl.lost ? V.gl : null, ex = G3 ? clamp(V.dist / 450, 1, 6) : clamp(V.dist / 1300, 1.5, 8), ZX = G3 ? Math.min(4, ex) : 4;
+    const dz = d => G3 ? -Math.max(0, d - 5) * ZX : -d * ZX;      /* 3D에서는 물금이 0이라 잠망경 심도의 선체가 수면 바로 밑에 온다 */
+    { let F = B, z = 0; if (V.fid) { const r = row(fa.f.s, fa.n.s, V.fid) || row(fa.f.e, fa.n.e, V.fid); if (r) F = { x: r[1], y: r[2] }; } else if (G3) z = dz(B.d) * clamp(1 - (V.dist - 500) / 1600, 0, 1);
+      if (V.follow) { const q = V.play ? 1 - Math.exp(-V.sp * .012 - .12) : 0.12; V.tx += (F.x - V.tx) * q; V.ty += (F.y - V.ty) * q; V.tz += (z - V.tz) * 0.12; } }
     /* 카메라 */
-    const cp = Math.cos(V.pitch), C = { x: V.tx + V.dist * cp * Math.sin(V.yaw), y: V.ty + V.dist * cp * Math.cos(V.yaw), z: V.dist * Math.sin(V.pitch) };
-    let fx = V.tx - C.x, fy = V.ty - C.y, fz = -C.z; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+    const cp = Math.cos(V.pitch), C = { x: V.tx + V.dist * cp * Math.sin(V.yaw), y: V.ty + V.dist * cp * Math.cos(V.yaw), z: V.tz + V.dist * Math.sin(V.pitch) };
+    if (G3 && Math.abs(C.z) < 6) C.z = C.z < 0 ? -6 : 6;
+    let fx = V.tx - C.x, fy = V.ty - C.y, fz = V.tz - C.z; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
     let rx = fy, ry = -fx, rz = 0; const rl = Math.hypot(rx, ry) || 1; rx /= rl; ry /= rl;
     const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
     const foc = Math.min(W, H) * 0.95;
@@ -63573,24 +64073,25 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     const line = (pts, col, w, dash) => { c.strokeStyle = col; c.lineWidth = w * DPR; c.setLineDash(dash ? dash.map(v => v * DPR) : []); c.beginPath(); let on = false;
       for (const q of pts) { const s = P(q[0], q[1], q[2]); if (!s) { on = false; continue; } if (on) c.lineTo(s[0], s[1]); else { c.moveTo(s[0], s[1]); on = true; } } c.stroke(); c.setLineDash([]); };
     /* 바탕 */
-    const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0d1a24'); bg.addColorStop(1, '#03080c'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    if (G3) { c.clearRect(0, 0, W, H); draw3d(G3, { C: [C.x, C.y, C.z], f: [fx, fy, fz], r: [rx, ry, 0], u: [ux, uy, uz], foc, W, H, cy: H * 0.46, near: clamp(V.dist * .02, 2, 30) }, ex, ZX, B, fa, row); }
+    else { const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0d1a24'); bg.addColorStop(1, '#03080c'); c.fillStyle = bg; c.fillRect(0, 0, W, H); }
     const big = 9000, step = 1000;
     const gx0 = Math.round(V.tx / step) * step, gy0 = Math.round(V.ty / step) * step;
     /* 수온약층 */
     const th = g.thermo && g.thermo.depth ? g.thermo.depth : null;
-    if (th) { const z = -th * ZX, r = 5000;
+    if (th) { const z = dz(th), r = G3 ? 1500 : 5000;
       line([[gx0 - r, gy0 - r, z], [gx0 + r, gy0 - r, z], [gx0 + r, gy0 + r, z], [gx0 - r, gy0 + r, z], [gx0 - r, gy0 - r, z]], 'rgba(95,208,255,.28)', 1, [6, 6]); }
     /* 물속 — 우리 배의 자취와 몸 */
     /* 잠망경 심도와 30m 사이를 오르내린 자취가 톱니가 되지 않게 깊이만 다섯 점 평균 */
     /* v6.91.1 — 다듬은 자취는 한 번만 계산해 둔다(예전엔 매 프레임 전부 다시 셌다) */
     if (!V.trkAll || V.trkAll.n !== R.truth.length) {
       const T = R.truth, a = T.map((f, i) => { let sd = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(T.length - 1, i + 2); j++) { sd += T[j].b[2]; n++; }
-        return [f.b[0], f.b[1], -(sd / n) * ZX, f.t]; }); a.n = T.length; V.trkAll = a; }
+        return [f.b[0], f.b[1], sd / n, f.t]; }); a.n = T.length; V.trkAll = a; }
     let hi = 0, lo = V.trkAll.length; { let l = 0, r = V.trkAll.length; while (l < r) { const m = (l + r) >> 1; if (V.trkAll[m][3] <= V.t) l = m + 1; else r = m; } hi = l; }
-    const trk = V.trkAll.slice(0, hi); trk.push([B.x, B.y, -B.d * ZX]);
+    const trk = V.trkAll.slice(0, hi).map(q => [q[0], q[1], dz(q[2])]); trk.push([B.x, B.y, dz(B.d)]);
     /* v7.2 섬 — 바닥 등심선부터 산마루까지 아래에서 위로 쌓는다 */
     const EL = window.UBOAT.landOf && window.UBOAT.landOf();
-    if (EL && EL.coasts) { const UE = window.UBOAT; for (const [off, z, fill, edge] of [[1600, -155, 'rgba(40,70,80,.10)', .16], [1000, -88, 'rgba(50,80,85,.14)', .22], [300, -22, 'rgba(80,100,84,.24)', .36], [0, 0, 'rgba(58,64,52,.95)', .9], [-500, 40, 'rgba(66,74,58,.95)', .4], [-1300, 95, 'rgba(78,86,68,.95)', .4]])
+    if (!G3 && EL && EL.coasts) { const UE = window.UBOAT; for (const [off, z, fill, edge] of [[1600, -155, 'rgba(40,70,80,.10)', .16], [1000, -88, 'rgba(50,80,85,.14)', .22], [300, -22, 'rgba(80,100,84,.24)', .36], [0, 0, 'rgba(58,64,52,.95)', .9], [-500, 40, 'rgba(66,74,58,.95)', .4], [-1300, 95, 'rgba(78,86,68,.95)', .4]])
       for (const C of EL.coasts) { const s0 = Math.round(UE.coastS(C, V.tx, V.ty) / 500) * 500, pt = (s, v) => P(C.x + C.t[0] * s + C.n[0] * v, C.y + C.t[1] * s + C.n[1] * v, z < 0 ? z * ZX : z);
         for (let s = s0 - 11000; s < s0 + 11000; s += 500) {
           const f0 = UE.coastF(C, s) + off, f1 = UE.coastF(C, s + 500) + off, q = [pt(s, f0), pt(s + 500, f1), pt(s + 500, Math.min(f1 - 2600, -3200)), pt(s, Math.min(f0 - 2600, -3200))];
@@ -63598,7 +64099,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
           c.fillStyle = fill; c.beginPath(); q.forEach((w, i) => i ? c.lineTo(w[0], w[1]) : c.moveTo(w[0], w[1])); c.closePath(); c.fill();
           c.strokeStyle = 'rgba(150,160,125,' + edge + ')'; c.lineWidth = DPR; c.beginPath(); c.moveTo(q[0][0], q[0][1]); c.lineTo(q[1][0], q[1][1]); c.stroke();
         } } }
-    if (EL) for (const I of EL.isles) for (const [off, z, fill, edge] of [[1600, -155, 'rgba(40,70,80,.10)', .16], [1000, -88, 'rgba(50,80,85,.14)', .22], [600, -45, 'rgba(60,88,84,.18)', .28], [300, -22, 'rgba(80,100,84,.24)', .36],
+    if (!G3 && EL) for (const I of EL.isles) for (const [off, z, fill, edge] of [[1600, -155, 'rgba(40,70,80,.10)', .16], [1000, -88, 'rgba(50,80,85,.14)', .22], [600, -45, 'rgba(60,88,84,.18)', .28], [300, -22, 'rgba(80,100,84,.24)', .36],
         [0, 0, 'rgba(58,64,52,.95)', .9], [-0.34, I.h * 0.45, 'rgba(66,74,58,.95)', .5], [-0.66, I.h * 0.85, 'rgba(78,86,68,.95)', .5]]) {
       const pts = []; for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, r0 = window.UBOAT.isleR(I, a), r = off < 0 ? r0 * (1 + off) : r0 + off, q = P(I.x + Math.sin(a) * r, I.y + Math.cos(a) * r, z < 0 ? z * ZX : z); if (!q) break; pts.push(q); }
       if (pts.length < 48) continue;
@@ -63611,7 +64112,7 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
       c.stroke(); }
     line(trk, 'rgba(61,255,160,.55)', 1.4);
     /* 폭발 — 물속(폭뢰)은 수면 아래에 */
-    for (const bm of R.booms || []) {
+    if (!G3) for (const bm of R.booms || []) {
       const age = V.t - bm[0]; if (age < 0 || age > 8) continue;
       const s = P(bm[1], bm[2], -bm[3] * ZX); if (!s) continue;
       const rr = (bm[4] ? 26 : 14) * DPR * (0.4 + age / 5) * clamp(4000 / s[2], 0.4, 3);
@@ -63621,25 +64122,25 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     }
     /* 우리 배 */
     {
-      const L = 67 * clamp(V.dist / 1300, 1.5, 8), hr = d2r(B.h), z = -B.d * ZX;
+      const L = 67 * ex, hr = d2r(B.h), z = dz(B.d);
       const hx = Math.sin(hr), hy = Math.cos(hr), sx = hy, sy = -hx;
-      const ring = [];
+      if (!G3) { const ring = [];
       for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2; ring.push([B.x + hx * Math.cos(a) * L / 2 + sx * Math.sin(a) * L * 0.06, B.y + hy * Math.cos(a) * L / 2 + sy * Math.sin(a) * L * 0.06, z]); }
       const sc = ring.map(q => P(q[0], q[1], q[2]));
       if (sc.every(Boolean)) { c.fillStyle = 'rgba(12,42,32,.9)'; c.strokeStyle = '#3dffa0'; c.lineWidth = 1.6 * DPR;
         c.beginPath(); sc.forEach((s, i) => i ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1])); c.closePath(); c.fill(); c.stroke(); }
-      line([[B.x, B.y, z], [B.x, B.y, z + L * 0.12]], '#3dffa0', 2);
-      line([[B.x, B.y, z], [B.x, B.y, 0]], 'rgba(61,255,160,.55)', 1.2);
+      line([[B.x, B.y, z], [B.x, B.y, z + L * 0.12]], '#3dffa0', 2); }
+      if (B.d > 20 || !G3) line([[B.x, B.y, z + (G3 ? 6 * ex : 0)], [B.x, B.y, 0]], 'rgba(61,255,160,.55)', 1.2);
       /* 깊이 눈금 — 수면에서 자함까지 25m 마다 짧은 가로 눈금, 50m 마다 숫자 */
       { const tk = L * 0.18; c.font = (9 * DPR) + 'px system-ui'; c.textAlign = 'left';
-        for (let dd = 25; dd < B.d - 4; dd += 25) { const zz = -dd * ZX, a = P(B.x - sx * tk, B.y - sy * tk, zz), b2 = P(B.x + sx * tk, B.y + sy * tk, zz); if (!a || !b2) continue;
+        for (let dd = 25; dd < B.d - 4; dd += 25) { const zz = dz(dd), a = P(B.x - sx * tk, B.y - sy * tk, zz), b2 = P(B.x + sx * tk, B.y + sy * tk, zz); if (!a || !b2) continue;
           c.strokeStyle = 'rgba(61,255,160,' + (dd % 50 ? '.35' : '.6') + ')'; c.lineWidth = 1 * DPR; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
           if (dd % 50 === 0) { c.fillStyle = 'rgba(61,255,160,.6)'; c.fillText(dd + '', Math.max(a[0], b2[0]) + 4 * DPR, (a[1] + b2[1]) / 2 + 3 * DPR); } } }
       const s = P(B.x, B.y, z);
       if (s) { c.fillStyle = '#3dffa0'; c.font = (11 * DPR) + 'px system-ui'; c.textAlign = 'center'; c.fillText(Math.round(B.d) + 'm', s[0], s[1] + 16 * DPR); }
     }
     /* 수면 — 반투명 판과 격자 */
-    {
+    if (!G3) {
       const q = [[gx0 - big, gy0 - big, 0], [gx0 + big, gy0 - big, 0], [gx0 + big, gy0 + big, 0], [gx0 - big, gy0 + big, 0]].map(v => P(v[0], v[1], v[2]));
       if (q.every(Boolean)) { c.fillStyle = 'rgba(40,90,120,.22)'; c.beginPath(); q.forEach((s, i) => i ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1])); c.closePath(); c.fill(); }
       for (let k = -9; k <= 9; k++) {
@@ -63653,10 +64154,10 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
       const a = R.torps[k]; const pts = a.p.filter(p => p[0] <= V.t);
       if (!pts.length) continue;
       const done = a.p[a.p.length - 1][0] < V.t - 30;
-      line(pts.map(p => [p[1], p[2], 2]), a.wake ? 'rgba(255,240,220,' + (done ? '.25' : '.85') + ')' : 'rgba(255,106,90,' + (done ? '.25' : '.85') + ')', a.wake ? 2.2 : 1.4);
+      line(pts.map(p => [p[1], p[2], 2]), a.wake ? 'rgba(255,240,220,' + (G3 ? '.22' : done ? '.25' : '.85') + ')' : 'rgba(255,106,90,' + (done ? '.25' : G3 ? '.5' : '.85') + ')', a.wake ? 2.2 : 1.4);
     }
     /* 배들 — 먼 것부터 */
-    const items = [];
+    const items = [], tags = []; V.hits = []; { const q = P(B.x, B.y, dz(B.d)); if (q) V.hits.push([q[0], q[1], 'boat', 0]); }
     const all = unitsAll(g);
     for (const r of fa.f.s || []) { const q = row(fa.f.s, fa.n.s, r[0]); items.push({ q: q, u: all.find(z => z.id === r[0]), esc: false }); }
     for (const r of fa.f.e || []) { const q = row(fa.f.e, fa.n.e, r[0]); items.push({ q: q, u: all.find(z => z.id === r[0]), esc: true }); }
@@ -63671,11 +64172,12 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
       if (!alive) { const since = sinkT != null ? V.t - sinkT : 999; if (since > 240) { c.strokeStyle = 'rgba(255,176,32,.5)'; c.lineWidth = 1.5 * DPR;
           c.beginPath(); c.moveTo(s[0] - 5 * DPR, s[1] - 5 * DPR); c.lineTo(s[0] + 5 * DPR, s[1] + 5 * DPR); c.moveTo(s[0] + 5 * DPR, s[1] - 5 * DPR); c.lineTo(s[0] - 5 * DPR, s[1] + 5 * DPR); c.stroke(); continue; }
         sinkK = clamp(since / 240, 0, 1); }
-      const ex = clamp(V.dist / 1300, 1.5, 8);
-      const ppm = ppmBase(s) * ex;
+      const ppm = ppmBase(s) * (G3 ? grow([C.x, C.y, C.z], [fx, fy, fz], foc, ex, q[1], q[2], (u.classRef && u.classRef.len) || (it.esc ? 90 : 130), it.esc ? 48 : 62) : ex);
       const bc = norm(Math.atan2(C.x - q[1], C.y - q[2]) * 180 / Math.PI);
       const aob = adiff(q[3], bc);
-      const sp = spriteFor(u.classRef && u.classRef.id, aob);
+      const lenM = (u.classRef && u.classRef.len) || (it.esc ? 90 : 130), low = G3 ? 12 * DPR + clamp(lenM * .5 * ppm * Math.abs(Math.cos(d2r(aob))) * Math.max(0, Math.sin(V.pitch)), 0, 60 * DPR) : 14 * DPR;
+      if (alive) V.hits.push([s[0], s[1], u.id, clamp(lenM * .3 * ppm, 0, 80 * DPR)]);
+      if (!G3) { const sp = spriteFor(u.classRef && u.classRef.id, aob);
       c.save();
       c.globalAlpha = 1 - sinkK * 0.75;
       if (sp && ready(sp.im)) {
@@ -63693,15 +64195,16 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
         const len = ((u.classRef && u.classRef.len) || (it.esc ? 90 : 130)) * ppm;
         lineShip(c, s[0], s[1] + sinkK * len * 0.15, Math.max(10 * DPR, len * Math.abs(Math.sin(d2r(aob))) + len * 0.15), it.esc ? 'esc' : 'mer', aob > 0 ? 1 : -1, '#2a3338', it.esc ? '#ff6a5a' : '#8fd0ff');
       }
-      c.restore();
+      c.restore(); }
       /* 호위의 눈 — 우리를 쥐고 있으면 붉은 고리 */
       if (it.esc && alive && q[5]) {
         c.strokeStyle = q[5] === 2 ? 'rgba(255,106,90,.85)' : 'rgba(255,176,32,.6)'; c.lineWidth = 1.5 * DPR;
-        c.beginPath(); c.ellipse(s[0], s[1], 16 * DPR, 6 * DPR, 0, 0, 7); c.stroke();
+        c.beginPath(); const er = G3 ? Math.max(16 * DPR, lenM * .62 * ppm) : 16 * DPR; c.ellipse(s[0], s[1], er, G3 ? Math.max(4 * DPR, er * Math.abs(Math.sin(V.pitch))) : 6 * DPR, 0, 0, 7); c.stroke();
       }
-      if (V.dist < 9000) { c.fillStyle = it.esc ? 'rgba(255,150,140,.9)' : 'rgba(190,220,240,.85)'; c.font = (10 * DPR) + 'px system-ui'; c.textAlign = 'center';
-        c.fillText((u.name || u.id) + (alive ? '' : ' †'), s[0], s[1] + 14 * DPR); }
+      if (V.dist < 9000) tags.push([(u.name || u.id) + (alive ? '' : ' †'), s[0], s[1] + low, it.esc, u.id === V.fid]);
     }
+    /* 이름 — 가까운 배부터 적고, 겹치는 먼 배의 이름은 뺀다 */
+    { c.font = (10 * DPR) + 'px system-ui'; c.textAlign = 'center'; const put = []; for (const q of tags.reverse().sort((a, b) => b[4] - a[4])) { const w = c.measureText(q[0]).width / 2 + 3 * DPR, h = 11 * DPR; if (put.some(o => Math.abs(o[0] - q[1]) < o[2] + w && Math.abs(o[1] - q[2]) < h)) continue; put.push([q[1], q[2], w]); c.lineWidth = 2.5 * DPR; c.strokeStyle = 'rgba(3,10,14,.55)'; c.strokeText(q[0], q[1], q[2]); c.fillStyle = q[3] ? 'rgba(255,160,150,.95)' : 'rgba(205,228,242,.92)'; c.fillText(q[0], q[1], q[2]); } }
     /* 우리가 믿은 자리 */
     if (V.belief) {
       for (const r of fa.f.c || []) {
@@ -63720,6 +64223,21 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     $('epT3p').textContent = V.play ? '❚❚' : '▶';
     const evs = (R.events || []).filter(e => e.t <= V.t && e.t > V.t - 45).slice(-3);
     $('epT3ev').innerHTML = evs.map(e => '<div>' + mmss(e.t) + ' · ' + esc(e.text) + '</div>').join('');
+  }
+
+  /* 멀리 있는 배도 화면에서 이만큼(px)은 되게 키운다 */
+  function grow(C, f, foc, ex, x, y, len, px) { const zc = (x - C[0]) * f[0] + (y - C[1]) * f[1] - C[2] * f[2]; return zc < 10 ? ex : clamp(px * (V.dpr || 1) * zc / (foc * len), ex, Math.max(ex, 7)); }
+  function draw3d(G3, cam, ex, zx, B, fa, row) {
+    const big = (x, y, len, px) => grow(cam.C, cam.f, cam.foc, ex, x, y, len, px);
+    const R = V.R, t = V.t, ships = [], torps = [], id = V.boatId, sp = ((fa.n.b[0] - fa.f.b[0]) ** 2 + (fa.n.b[1] - fa.f.b[1]) ** 2) ** .5 / Math.max(1, fa.n.t - fa.f.t) / .514;
+    const boat = { x: B.x, y: B.y, d: B.d, h: B.h, id, peri: !!fa.f.b[4], kn: sp, k: big(B.x, B.y, 75, 46), trk: B.d < 8 ? back(R, t, null, 'b', 330 * ex) : null };
+    for (const [k, esc] of [['s', false], ['e', true]]) for (const r of fa.f[k] || []) { const u = V.byId ? V.byId[r[0]] : (V.byId = Object.fromEntries(unitsAll(V.g).map(z => [z.id, z])))[r[0]], q = row(fa.f[k], fa.n[k], r[0]), M = V.meta[r[0]]; if (!u || !q || !M) continue;
+      const c = u.classRef || {}, sunk = M.sink != null && t >= M.sink, n = (fa.n[k] || []).find(z => z[0] === r[0]) || r;
+      const kk = big(q[1], q[2], c.len || 130, esc ? 48 : 62); ships.push({ k: kk, x: q[1], y: q[2], h: q[3], cls: c.id, esc, sd: M.sd, since: sunk ? t - M.sink : 0, sink: sunk ? (t - M.sink) / 240 : -1, hit: M.hit != null && t >= M.hit ? M.hit : null, kn: Math.hypot(n[1] - r[1], n[2] - r[2]) / Math.max(1, fa.n.t - fa.f.t) / .514, trk: sunk || V.dist > 14000 ? null : back(R, t, r[0], k, 3.6 * (c.len || 130) * kk) }); }
+    for (const k in R.torps || {}) { const a = R.torps[k], P = a.p; if (!P.length || P[0][0] > t) continue; let i = 0; while (i < P.length - 1 && P[i + 1][0] <= t) i++; const pts = P.slice(Math.max(0, i - 200), i + 1).map(p => [p[1], p[2], p[0]]), n = P[i + 1], e = P[i]; let h = 0;
+      if (n) { const q = (t - e[0]) / Math.max(1, n[0] - e[0]); pts.push([e[1] + (n[1] - e[1]) * q, e[2] + (n[2] - e[2]) * q, t]); } const w = n || P[i - 1]; if (w) h = Math.atan2(n ? w[1] - e[1] : e[1] - w[1], n ? w[2] - e[2] : e[2] - w[2]) * 180 / Math.PI; torps.push({ pts, wake: a.wake, h, run: !!n }); }
+    let air = null; if (fa.f.a) { const a = fa.f.a, b = fa.n.a || a, k = fa.k, low = a[4] + (b[4] - a[4]) * k, tn = adiff(a[3], b[3]); air = { type: a[0], side: a[5], x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, h: a[3] + tn * k, z: (330 - 265 * low) * (.6 + .4 * ex), bank: clamp(tn / Math.max(1, fa.n.t - fa.f.t) * .12, -.7, .7) }; air.k = big(air.x, air.y, 25, 34); }
+    V.air = air; EP_R3D.scene(G3, cam, V.env, { t, wt: V.wt, sp: V.sp, ex, zx, land: V.land, boat, ships, torps, booms: R.booms || [], splash: R.splash || [], air });
   }
 
   /* ─────────── 한 장 요약 이미지 ───────────
@@ -64117,15 +64635,17 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     '#epSummary #epSumShare{border-color:#ffb020;color:#ffb020}' +
     '#epSummary .epSumImgBox{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 10px calc(16px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}#epSummary .epSumImgBox img{width:100%;display:block;border-radius:6px}' +
     '#epTruth3D{position:fixed;inset:0;z-index:9800;background:#03080c;display:none;touch-action:none}#epTruth3D.on{display:block}' +
-    '#epTruth3D canvas{position:absolute;inset:0;width:100%;height:100%}' +
+    '#epTruth3D canvas{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:none}' +
     '#epTruth3D .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#03080cee,#03080c00);color:#cfe6f2;font:13px system-ui}' +
-    '#epTruth3D .top b{flex:1;font-weight:600}#epTruth3D .top span{font-variant-numeric:tabular-nums;color:#8fd0ff}' +
+    '#epTruth3D .top,#epTruth3D .ev{pointer-events:none}#epTruth3D .top button{pointer-events:auto}#epTruth3D .top b{flex:1;font-weight:600}#epTruth3D .top span{font-variant-numeric:tabular-nums;color:#8fd0ff}' +
     '#epTruth3D button{background:#122029;color:#cfe6f2;border:1px solid #2b4250;border-radius:8px;padding:7px 10px;font:12px system-ui}' +
     '#epTruth3D button.on{border-color:#3dffa0;color:#3dffa0}' +
     '#epTruth3D .ev{position:absolute;left:12px;right:12px;top:46px;font:11.5px system-ui;color:#ffcf7a;text-shadow:0 1px 2px #000}' +
-    '#epTruth3D .bot{position:absolute;left:0;right:0;bottom:0;padding:8px 12px 14px;background:linear-gradient(#03080c00,#03080cf2 30%)}' +
+    '#epTruth3D .bot{position:absolute;left:0;right:0;bottom:0;padding:8px 12px 14px;background:linear-gradient(#03080c00,#03080cb8 45%)}' +
+    '@media (orientation:portrait) and (max-width:520px){#epTruth3D .btns button{flex:1 1 13%}#epTruth3D .btns #epT3b,#epTruth3D .btns #epT3f{flex:1 1 40%}}' +
+    '@media (orientation:landscape) and (max-height:560px){#epTruth3D .bot{display:flex;flex-direction:row-reverse;align-items:center;gap:12px;padding:6px 12px 8px}#epTruth3D .bot input{flex:1;min-width:0;width:auto}#epTruth3D .btns{margin-top:0;flex-wrap:nowrap}#epTruth3D .btns button{white-space:nowrap;padding:6px 8px}}' +
     '#epTruth3D .bot input{width:100%}#epTruth3D .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}' +
-    '#epTruth3D .leg{margin-top:6px;font:10.5px/1.4 system-ui;color:#7d8d9a}';
+    '';
   css.textContent +=
     '#epCaptainOpt .epCapRow{display:flex;gap:10px;align-items:center}' +
     '#epCaptainOpt .epCapPic{flex:0 0 64px;height:64px;border-radius:8px;border:1px solid var(--steel,#2b4250);background:#122029 center/cover no-repeat;' +
