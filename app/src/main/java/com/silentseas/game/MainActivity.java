@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private static final int FALLBACK_VERSION_CODE = BuildConfig.VERSION_CODE;
     /* 켤 때마다·다시 앞으로 올 때마다 확인한다. 30분 안에 거듭 켠 경우만 건너뛴다(예전 6시간). */
     private static final long UPDATE_INTERVAL_MS = 30L * 60L * 1000L;
+    private static final int BACKUP_LIMIT = 64 * 1024 * 1024;   /* 한글이 많은 저장은 8MB 를 넘을 수 있다 */
     private static final int REQ_BACKUP = 401;
     private static final int REQ_RESTORE = 402;
     private static final int REQ_PICK_IMAGE = 403;   /* 옵션 — 함장 프로필 사진 */
@@ -65,7 +66,6 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private String pendingBackupJson;
     private EternalVoiceBridge voiceBridge;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         enterImmersive();
         cleanupStaleOverride();
+        hookBack();
         createWebView(savedInstanceState);
         main.postDelayed(() -> checkForUpdates(false), 1800);
     }
@@ -304,7 +305,7 @@ public class MainActivity extends Activity {
 
     private void saveGameNow() {
         if (webView == null) return;
-        webView.evaluateJavascript("try{if(window.Campaign&&Campaign.save)Campaign.save();if(window.War&&War.save)War.save();}catch(e){}", null);
+        webView.evaluateJavascript("try{if(window.Campaign&&Campaign.save)Campaign.save();if(window.War&&War.save)War.save();var f=document.getElementById('epFleetGame'),w=f&&f.contentWindow;if(w&&w.LD&&w.LD.saveOps)w.LD.saveOps();}catch(e){}", null);
     }
 
     private void requestBackup() {
@@ -315,7 +316,8 @@ public class MainActivity extends Activity {
                 String decoded = decodeJsString(value);
                 JSONObject check = new JSONObject(decoded);
                 if (check.has("error")) throw new IllegalStateException(check.optString("error"));
-                pendingBackupJson = decoded;
+                /* 파일 고르개가 떠 있는 동안 앱이 메모리에서 내려가도 백업이 비지 않게 파일로 둔다 */
+                try (FileOutputStream fos = new FileOutputStream(backupTemp())) { fos.write(decoded.getBytes(StandardCharsets.UTF_8)); }
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("application/json");
@@ -326,6 +328,21 @@ public class MainActivity extends Activity {
         });
     }
 
+    private File backupTemp() { return new File(getCacheDir(), "backup.tmp.json"); }
+
+    /** 백업 파일이면 그대로, 옛 앱이 사진첩에 저장한 그림(PNG)이면 epSv 칸의 글을 돌려준다. */
+    private static String backupText(byte[] b) {
+        java.nio.ByteBuffer v = java.nio.ByteBuffer.wrap(b);
+        if (b.length < 8 || v.getInt(0) != 0x89504E47) return new String(b, StandardCharsets.UTF_8);
+        for (int p = 8; p + 12 <= b.length; ) {
+            int n = v.getInt(p);
+            if (n < 0 || n > b.length - p - 12) break;
+            if (v.getInt(p + 4) == 0x65705376) return new String(b, p + 8, n, StandardCharsets.UTF_8);
+            p += 12 + n;
+        }
+        return "";
+    }
+
     private String decodeJsString(String value) throws Exception {
         if (value == null || "null".equals(value)) throw new IllegalStateException("빈 결과");
         return new JSONArray("[" + value + "]").getString(0);
@@ -334,7 +351,7 @@ public class MainActivity extends Activity {
     private void requestRestore() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("application/json");
+        i.setType("*/*");   /* .json 을 다른 형식으로 알리는 파일 앱에서도 고를 수 있게 */
         startActivityForResult(i, REQ_RESTORE);
     }
 
@@ -349,17 +366,18 @@ public class MainActivity extends Activity {
         }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
-        if (requestCode == REQ_BACKUP && pendingBackupJson != null) {
+        if (requestCode == REQ_BACKUP) {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                 if (out == null) throw new IllegalStateException("출력 스트림 없음");
-                out.write(pendingBackupJson.getBytes(StandardCharsets.UTF_8));
-                pendingBackupJson = null;
+                out.write(readAll(new FileInputStream(backupTemp()), BACKUP_LIMIT));
+                out.flush();
+                backupTemp().delete();
                 Toast.makeText(this, "세이브 백업 완료", Toast.LENGTH_SHORT).show();
             } catch (Exception e) { Toast.makeText(this, "백업 저장 실패", Toast.LENGTH_LONG).show(); }
         } else if (requestCode == REQ_RESTORE) {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in == null) throw new IllegalStateException("입력 스트림 없음");
-                String json = new String(readAll(in, 8 * 1024 * 1024), StandardCharsets.UTF_8);
+                String json = backupText(readAll(in, BACKUP_LIMIT));
                 JSONObject root = new JSONObject(json);
                 JSONObject ls = root.optJSONObject("localStorage");
                 if (ls == null) throw new IllegalStateException("localStorage 없음");
@@ -373,9 +391,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* 불러온 뒤 화면이 닫힐 때 게임이 옛 상태를 자동 저장해 덮지 않도록, 다시 불러올 때까지 저장을 막는다. */
     private void applyRestore(String json) {
         String quoted = JSONObject.quote(json);
-        String js = "(function(){try{var b=JSON.parse(" + quoted + ");var d=b.localStorage||{};localStorage.clear();Object.keys(d).forEach(function(k){if(typeof d[k]==='string')localStorage.setItem(k,d[k]);});return 'OK';}catch(e){return 'ERR:'+e;}})()";
+        String js = "(function(){try{var b=JSON.parse(" + quoted + ");var d=b.localStorage||{};var f=document.getElementById('epFleetGame');if(f)f.remove();localStorage.clear();Object.keys(d).forEach(function(k){if(typeof d[k]==='string')localStorage.setItem(k,d[k]);});Storage.prototype.setItem=Storage.prototype.removeItem=Storage.prototype.clear=function(){};return 'OK';}catch(e){return 'ERR:'+e;}})()";
         webView.evaluateJavascript(js, value -> {
             if (value != null && value.contains("OK")) {
                 Toast.makeText(this, "세이브 복원 완료", Toast.LENGTH_SHORT).show();
@@ -396,6 +415,12 @@ public class MainActivity extends Activity {
                 }).show();
     }
 
+    /* 안드로이드 16 에서는 targetSdk 36 앱의 onBackPressed 가 불리지 않고 앱이 꺼진다. 새 통로에도 같은 일을 건다. */
+    private void hookBack() {
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+    }
+
     /** v6.91.0 — 게임 위에 결과 이미지·3D 복기 같은 창이 떠 있으면 그것부터 닫는다. 없을 때만 앱 메뉴. */
     @Override public void onBackPressed() {
         if (webView == null) { showAppMenu(); return; }
@@ -408,6 +433,8 @@ public class MainActivity extends Activity {
     /** 게임(HTML)에서 부르는 앱 기능 — 업데이트 확인과 버전 조회만 연다. */
     public class AppBridge {
         @android.webkit.JavascriptInterface public void checkUpdate() { main.post(() -> checkForUpdates(true)); }
+        /* 새 앱인지도 이 함수가 있는지로 가린다(게임의 ep-v7410-app-script) */
+        @android.webkit.JavascriptInterface public void restoreSaves() { main.post(MainActivity.this::requestRestore); }
         @android.webkit.JavascriptInterface public String gameVersion() { return currentGameVersion(); }
         /* 결과 한 장 이미지 — 사진첩(Pictures/EternalPatrol)에 넣고 공유 창을 연다 */
         @android.webkit.JavascriptInterface public boolean shareImage(String base64Png, String name) {

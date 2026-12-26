@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.40.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.40.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.40.0';</script>
+<meta name="ep-build" content="7.41.1-1">
+<title>ETERNAL PATROL: Silent Seas — v7.41.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.41.1';</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
@@ -54785,6 +54785,87 @@ body.epMenuScene{ background:#030101; }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, { once: true }); else build();
   window.EP_V6395_UPDATE = { version: '6.39.5', check };
+})();
+</script>
+<style id="ep-v7410-app-style">
+#ovStart #epAppBtn, #ovStart #epLoadBtn{ width:100%; min-height:44px; margin-top:6px; }
+#ovStart #epAppBtn.move{ color:var(--amber) !important; border-color:rgba(255,176,32,.55) !important; }
+#epMove{ position:fixed; inset:0; z-index:950; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(4,8,11,.82); }
+#epMove>div{ box-sizing:border-box; width:100%; max-width:440px; max-height:100%; overflow:auto; padding:18px; border-radius:10px; background:#101a21; border:1px solid rgba(80,100,115,.6); color:var(--ink); font-size:14px; line-height:1.6; }
+#epMove h2{ margin:0 0 8px; font-size:17px; } #epMove ol{ margin:10px 0; padding-left:20px; } #epMove li{ margin:7px 0; } #epMove b{ color:var(--amber); font-weight:600; } #epMove .u{ word-break:break-all; user-select:text; -webkit-user-select:text; }
+#epMove p{ margin:6px 0; } #epMove .m:empty{ display:none; } #epMove .m{ color:var(--amber); }
+#epMove button{ width:100%; min-height:44px; margin-top:6px; }
+</style>
+<script id="ep-v7410-app-script">
+/* ══════ V7.41.0 — 새 서명 키로 만든 앱으로 옮기기 ══════
+   새 앱은 옛 앱 위에 깔리지 않는다(서명이 다르다). 세 게임의 저장은 모두 localStorage 에 있다.
+   안드로이드 16 에서는 옛 앱이 뒤로 가기를 못 받아 「세이브 백업」 메뉴를 열 수 없다. 옛 앱이 파일을 내보내는 길은 사진첩 저장(shareImage) 하나라서,
+   기록을 그림(PNG) 한 장의 덧붙임 칸(epSv)에 실어 내보낸다. 새 앱과 웹판은 그 그림과 「세이브 백업」 파일을 모두 읽는다.
+   · 옛 앱: 「새 앱으로 옮기기」. 옛 앱은 바깥 주소를 열지 못해서 주소를 글로 보인다. 처음 한 번은 저절로 뜬다.
+   · 새 앱(EternalApp.restoreSaves 가 있다): 저장이 하나도 없을 때만 「기록 불러오기」.
+   · 웹판: 「기록 불러오기」는 먼저 무엇이 들어 있는지 보여 준다. 옛 앱을 지우기 전에 그림이 온전한지 확인하는 데 쓴다. 저장소 맨 위 apk.json 의 주소로 「안드로이드 앱 받기」. 파일이 없거나 우리 릴리스 주소가 아니면 안 보인다. 아이폰과 내려받아 연 파일에서도 안 보인다. */
+(function EP_APP_MOVE(){
+  'use strict';
+  const $ = id => document.getElementById(id), SEEN = 'ep.appMove.v1', WEB = 'byanka-rail.github.io/eternal-patrol';
+  const APK = 'https://raw.githubusercontent.com/Byanka-Rail/eternal-patrol/main/apk.json', OK = /^https:\/\/github\.com\/Byanka-Rail\/eternal-patrol\/releases\/download\/[\w.\-]+\/[\w.\-]+\.apk$/;
+  const T = (ko, en, ja) => { const g = window.Lang && Lang.get ? Lang.get() : 'ko'; return g === 'en' ? en : g === 'ja' ? ja : ko; };
+  const app = window.EternalApp || window.EternalVoice, fresh = !!(window.EternalApp && typeof EternalApp.restoreSaves === 'function');
+  const LOAD = ['기록 불러오기', 'Load records', '記録を読み込む'];
+  const saved = () => { try { return ['uboatWar1', 'uboatWarArchive1', 'hightea', 'lastdatum.warOps'].some(k => localStorage.getItem(k)); } catch (e) { return true; } };
+  function button(names, fn, cls, id = 'epAppBtn') {
+    const at = $('epAppBtn') || $('epUpdBtn') || $('btnOptions'); if (!at || $(id)) return; const b = document.createElement('button'); b.id = id; b.type = 'button'; if (cls) b.className = cls;
+    const paint = () => { const s = T(...names); if (b.textContent !== s) b.textContent = s; }; paint(); b.addEventListener('click', fn); at.insertAdjacentElement('afterend', b); setInterval(() => { if ($('ovStart').classList.contains('on')) paint(); }, 1500);
+  }
+  function sheet() {
+    if ($('epMove')) return; try { localStorage.setItem(SEEN, '1'); } catch (e) {}
+    const d = document.createElement('div'); d.id = 'epMove'; d.setAttribute('role', 'dialog');
+    const go = typeof (window.EternalApp || {}).shareImage === 'function';
+    d.innerHTML = '<div>' + T(
+      '<h2>새 앱으로 옮기기</h2>새 앱은 이 앱 위에 설치되지 않으니 기록을 먼저 저장하십시오. 세 게임의 기록이 모두 옮겨집니다.<ol>' + (go ? '<li>아래 <b>기록 저장하기</b>를 누릅니다. 사진첩의 EternalPatrol에 그림 한 장으로 저장됩니다. 공유 창은 닫아도 됩니다.</li>' : '<li>휴대폰의 뒤로 가기를 누르고 <b>세이브 백업</b>을 골라 파일을 저장합니다.</li>') + '<li>브라우저에서 <b class="u">' + WEB + '</b>을 열고 <b>기록 불러오기</b>로 저장한 것을 골라, 기록이 들어 있는지 확인합니다.</li><li>같은 화면에서 <b>안드로이드 앱 받기</b>를 누릅니다.</li><li>이 앱을 지우고 새 앱을 설치합니다.</li><li>새 앱의 첫 화면에서 <b>기록 불러오기</b>를 누르고 같은 것을 고릅니다.</li></ol>저장한 그림을 편집하거나 메신저로 보내면 기록이 빠질 수 있습니다. 승조원 음성팩은 새 앱에서 다시 받아야 합니다.',
+      '<h2>Move to the new app</h2>The new app cannot be installed over this one, so save your records first. Records from all three games are moved.<ol>' + (go ? '<li>Tap <b>Save records</b> below. They are saved as one picture in the EternalPatrol album. You can close the share window.</li>' : '<li>Press your phone\'s Back button, choose <b>세이브 백업</b> (save backup) and save the file.</li>') + '<li>Open <b class="u">' + WEB + '</b> in a browser, tap <b>Load records</b>, pick what you saved and check that your records are in it.</li><li>On the same page tap <b>Get the Android app</b>.</li><li>Uninstall this app and install the new one.</li><li>On the new app\'s title screen tap <b>Load records</b> and pick the same item.</li></ol>Editing the picture or sending it through a messenger can remove the records. The crew voice pack must be downloaded again.',
+      '<h2>新しいアプリへ移る</h2>新しいアプリはこのアプリの上に入らないので、先に記録を保存してください。三つのゲームの記録がすべて移ります。<ol>' + (go ? '<li>下の<b>記録を保存する</b>を押します。アルバムEternalPatrolに画像一枚で保存されます。共有画面は閉じてかまいません。</li>' : '<li>端末の戻るボタンを押し、<b>세이브 백업</b>(セーブのバックアップ)を選んでファイルを保存します。</li>') + '<li>ブラウザで<b class="u">' + WEB + '</b>を開き、<b>記録を読み込む</b>で保存したものを選び、記録が入っているか確かめます。</li><li>同じ画面で<b>Androidアプリを入手</b>を押します。</li><li>このアプリを削除し、新しいアプリを入れます。</li><li>新しいアプリの最初の画面で<b>記録を読み込む</b>を押し、同じものを選びます。</li></ol>画像を編集したりメッセンジャーで送ると記録が消えることがあります。乗員の音声パックは入れ直してください。') + '<p class="m"></p></div>';
+    const add = (t, f, c) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (c) b.className = c; b.addEventListener('click', f); d.firstChild.appendChild(b); };
+    if (go) add(T('기록 저장하기', 'Save records', '記録を保存する'), async () => { const m = d.querySelector('.m'); let ok = false; try { ok = EternalApp.shareImage(await picture(collect()), 'ETERNAL_PATROL_RECORDS_' + Date.now() + '.png') !== false; } catch (e) {} m.textContent = ok ? T('사진첩에 저장했습니다.', 'Saved to your gallery.', 'アルバムに保存しました。') : T('저장하지 못했습니다. 이 앱을 지우지 마십시오.', 'Could not save. Do not uninstall this app.', '保存できませんでした。このアプリを削除しないでください。'); }, 'go');
+    add(T('닫기', 'Close', '閉じる'), () => d.remove()); document.body.appendChild(d);
+  }
+  /* ── 기록 묶음 ── 앱의 「세이브 백업」과 같은 모양 */
+  const FMT = 'ETERNAL_PATROL_ANDROID_BACKUP', MINE = /^(uboat|ep\.|EP_|ETERNAL_|lastdatum|hightea|ww2\.|learnProgress|historicalScenario)/;
+  function collect() { try { if (window.Campaign && Campaign.save) Campaign.save(); if (window.War && War.save) War.save(); } catch (e) {}
+    const o = { format: FMT, schema: 2, gameVersion: window.EP_BUILD || '', createdAt: new Date().toISOString(), localStorage: {} }; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o.localStorage[k] = localStorage.getItem(k); } return JSON.stringify(o); }
+  const crc = b => { let c = -1; for (let i = 0; i < b.length; i++) { c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xEDB88320 : c >>> 1; } return (c ^ -1) >>> 0; };
+  async function picture(json) {
+    const c = document.createElement('canvas'); c.width = 720; c.height = 400; const g = c.getContext('2d'); g.fillStyle = '#0b1319'; g.fillRect(0, 0, 720, 400); g.textAlign = 'center'; g.fillStyle = '#f0b040'; g.font = '600 46px sans-serif'; g.fillText('ETERNAL PATROL', 360, 170); g.fillStyle = '#cfd8de'; g.font = '30px sans-serif'; g.fillText(T('기록', 'Records', '記録') + ' ' + new Date().toLocaleString(), 360, 235);
+    const raw = atob(c.toDataURL('image/png').split(',')[1]), end = raw.length - 12, text = new TextEncoder().encode(json), body = new Uint8Array(4 + text.length); body.set([101, 112, 83, 118]); body.set(text, 4);
+    const out = new Uint8Array(raw.length + 12 + text.length), v = new DataView(out.buffer); for (let i = 0; i < end; i++) out[i] = raw.charCodeAt(i); v.setUint32(end, text.length); out.set(body, end + 4); v.setUint32(end + 4 + body.length, crc(body)); for (let i = 0; i < 12; i++) out[out.length - 12 + i] = raw.charCodeAt(end + i);
+    let s = ''; for (let i = 0; i < out.length; i += 8192) s += String.fromCharCode.apply(null, out.subarray(i, i + 8192)); return btoa(s);
+  }
+  async function readFile(f) {
+    const b = new Uint8Array(await f.arrayBuffer()), v = new DataView(b.buffer); let part = b;
+    if (b.length > 8 && v.getUint32(0) === 0x89504E47) { part = null; for (let p = 8; p + 12 <= b.length;) { const n = v.getUint32(p); if (v.getUint32(p + 4) === 0x65705376) { part = b.subarray(p + 8, p + 8 + n); break; } p += 12 + n; } }
+    const o = part && JSON.parse(new TextDecoder().decode(part)); if (!o || o.format !== FMT || !o.localStorage) throw new Error('format'); return o;
+  }
+  /* 웹판 — 고른 것에 무엇이 들어 있는지 먼저 보이고, 누르면 바꾼다. 같은 주소를 쓰는 다른 게임의 저장은 건드리지 않는다 */
+  function pick() { const i = document.createElement('input'); i.type = 'file'; i.id = 'epSaveFile'; i.style.display = 'none'; document.body.appendChild(i); i.addEventListener('change', async () => { const f = i.files[0]; i.remove(); if (f) { let o = null; try { o = await readFile(f); } catch (e) {} found(o); } }); i.click(); }
+  function found(o) {
+    if ($('epMove')) $('epMove').remove(); const d = document.createElement('div'); d.id = 'epMove'; d.setAttribute('role', 'dialog'); const box = document.createElement('div'); d.appendChild(box); const line = (tag, t) => { const e = document.createElement(tag); e.textContent = t; box.appendChild(e); };
+    const add = (t, f, c) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (c) b.className = c; b.addEventListener('click', f); box.appendChild(b); };
+    if (!o) line('p', T('기록이 들어 있지 않습니다.', 'There are no records in it.', '記録が入っていません。'));
+    else {
+      const L = o.localStorage, have = k => (L[k] ? T('있음', 'found', 'あり') : T('없음', 'none', 'なし')), at = new Date(o.createdAt);
+      line('h2', T('기록', 'Records', '記録') + (isNaN(at) ? '' : ' · ' + at.toLocaleString())); line('p', 'ETERNAL PATROL — ' + have('uboatWar1')); line('p', 'LAST DATUM — ' + have('lastdatum.warOps')); line('p', 'HIGH TEA — ' + have('hightea'));
+      line('p', T('불러오면 이 브라우저에 있던 기록은 바뀝니다.', 'Loading replaces the records in this browser.', '読み込むと、このブラウザの記録は置き換わります。'));
+      add(T('불러오기', 'Load', '読み込む'), () => { try { for (const k of Object.keys(localStorage)) if (MINE.test(k)) localStorage.removeItem(k); for (const k in L) if (typeof L[k] === 'string') localStorage.setItem(k, L[k]); } catch (e) {} Storage.prototype.setItem = Storage.prototype.removeItem = function () {}; location.reload(); }, 'go');
+    }
+    add(T('닫기', 'Close', '閉じる'), () => d.remove()); document.body.appendChild(d);
+  }
+  function build() {
+    if (fresh) { if (!saved()) button(LOAD, () => EternalApp.restoreSaves()); return; }
+    if (app) { button(['새 앱으로 옮기기', 'Move to the new app', '新しいアプリへ移る'], sheet, 'move'); try { if (!localStorage.getItem(SEEN)) sheet(); } catch (e) {} return; }
+    button(LOAD, pick, '', 'epLoadBtn');
+    if (location.protocol !== 'https:' || /iPhone|iPad|iPod/i.test(navigator.userAgent) || /; wv\)/.test(navigator.userAgent)) return;
+    fetch(APK, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { const u = j && String(j.url || ''); if (u && OK.test(u)) button(['안드로이드 앱 받기', 'Get the Android app', 'Androidアプリを入手'], () => { location.href = u; }); }).catch(() => {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(build), { once: true }); else build();
 })();
 </script>
 <style id="ep-v6396-music-style">

@@ -2,17 +2,11 @@ name: Build Android APK - FP32 Voice Safe
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'ETERNAL_PATROL.html'
-      - 'app/**'
-      - 'build.gradle'
-      - 'settings.gradle'
-      - 'gradle.properties'
-      - '.github/workflows/android-build.yml'
 
+# 서명 키는 저장소에 없다. Settings > Secrets > Actions 의 EP_KEYSTORE_B64(키 파일을 base64 로)와 EP_KEYSTORE_PASSWORD 를 쓴다.
+# 손으로 돌릴 때만 만들고 릴리스에는 올리지 않는다. 게임만 바뀌면 APK 없이 update.json 으로 간다.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -49,7 +43,6 @@ jobs:
           grep -q '"gameVersion": "'"$GAME"'"' update.json
           grep -q "versionName gameVersion" app/build.gradle
           grep -q "BuildConfig.GAME_VERSION" app/src/main/java/com/silentseas/game/MainActivity.java
-          test -f app/debug.keystore
           grep -q "onnxruntime-android:1.29.0" app/build.gradle
           test -f app/src/main/java/com/silentseas/game/voice/EternalVoiceBridge.java
           test -f app/src/main/java/com/silentseas/game/voice/SupertonicEngine.java
@@ -75,23 +68,17 @@ jobs:
           grep -q "THIRD PARTY SOFTWARE NOTICES" app/src/main/assets/licenses/ONNXRUNTIME_ThirdPartyNotices.txt
           test $(wc -c < app/src/main/assets/licenses/ONNXRUNTIME_ThirdPartyNotices.txt) -gt 10000
 
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+      - name: Build release APK
+        env:
+          KEYSTORE_B64: ${{ secrets.EP_KEYSTORE_B64 }}
+          EP_KEYSTORE_PASSWORD: ${{ secrets.EP_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "서명 키가 등록되지 않았습니다."; exit 1; }
+          export EP_KEYSTORE="$RUNNER_TEMP/release.p12"
+          echo "$KEYSTORE_B64" | base64 -d > "$EP_KEYSTORE"
+          gradle --no-daemon :app:assembleRelease
 
       - uses: actions/upload-artifact@v5
         with:
-          name: ETERNAL_PATROL_debug_apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-
-      # 폰에서 로그인 없이 받을 수 있게 — 늘 같은 주소의 릴리스(apk-latest)에 최신 APK를 덮어 올린다.
-      #   https://github.com/Byanka-Rail/eternal-patrol/releases/download/apk-latest/ETERNAL_PATROL.apk
-      - name: Publish APK to release apk-latest
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          GAME=$(grep -o "window.EP_BUILD='[0-9.]*'" ETERNAL_PATROL.html | head -1 | grep -o "[0-9][0-9.]*")
-          cp app/build/outputs/apk/debug/app-debug.apk ETERNAL_PATROL.apk
-          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "최신 APK" --notes "자동으로 덮어 올리는 최신 안드로이드 APK"
-          gh release edit apk-latest --title "최신 APK — 게임 v$GAME" --notes "게임 v$GAME 이 들어 있는 APK. 아래 ETERNAL_PATROL.apk 를 받아 설치하면 됩니다(기존 앱 위에 그대로 덮어 설치)."
-          gh release upload apk-latest ETERNAL_PATROL.apk --clobber
+          name: ETERNAL_PATROL_APK
+          path: app/build/outputs/apk/release/app-release.apk
