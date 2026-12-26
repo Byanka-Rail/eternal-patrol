@@ -5,9 +5,36 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.41.1-1">
-<title>ETERNAL PATROL: Silent Seas — v7.41.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.41.1';</script>
+<meta name="ep-build" content="7.41.2-1">
+<title>ETERNAL PATROL: Silent Seas — v7.41.2 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.41.2';</script>
+<script id="ep-v7412-hush">
+/* ══════════ V7.41.2 — 화면을 벗어나면 소리도 멈춘다 ══════════
+   「이터널 패트롤 앱은 켜고 다른 창으로 넘어가도 계속 소리남」. 앱이 뒤로 가면 타이머는 서지만 오디오 장치는 따로 돌아서,
+   이어지던 엔진·바다 소리와 첫 화면 음악이 그대로 남았다. 소리 장치가 여러 곳(전투, 첫 화면, 음악, 경보, 청음, 자이로)에
+   따로 있으므로 만드는 자리에서 모두 적어 두고 한꺼번에 재운다. 돌아오면 그때 울리던 것만 멈춘 자리에서 다시 잇는다.
+   화면이 가려진 동안에는 다른 장치가 깨우려 해도 깨지 않고, 돌아온 뒤에 깬다. 다른 소리 코드보다 먼저 있어야 한다. */
+(() => {
+  const Base = window.AudioContext || window.webkitAudioContext; if (!Base) return;
+  const all = new Set(), call = (c, on) => Promise.resolve(Base.prototype[on ? 'resume' : 'suspend'].call(c)).catch(() => {});
+  /* on: 게임이 바라는 상태, did: 마지막으로 시킨 상태. 재우기와 깨우기를 겹쳐 시키면 「울리는 중」이라면서 멈춰 버리므로 하나가 끝난 뒤에 다음을 시킨다 */
+  async function settle(c) {
+    if (c.epBusy) return; c.epBusy = true;
+    try { for (let on; all.has(c) && (on = c.epOn && !document.hidden) !== c.epDid;) { c.epDid = on; await call(c, on); } } finally { c.epBusy = false; }
+  }
+  class Ctx extends Base {
+    constructor(...a) { super(...a); this.epOn = this.epDid = true; this.epBusy = false; all.add(this); settle(this); }
+    resume() { this.epOn = true; if (document.hidden) return Promise.resolve();
+      if (this.epBusy && !this.epDid) return settle(this);
+      this.epDid = true; return super.resume(); }   /* 손가락이 닿은 그 순간에 바로 깨워야 열리는 브라우저가 있다 */
+    suspend() { if (!document.hidden) this.epOn = false; return settle(this); }   /* 가려진 동안의 재우기는 위에서 이미 했다 */
+    close() { all.delete(this); return super.close(); }
+  }
+  window.AudioContext = Ctx; if (window.webkitAudioContext) window.webkitAudioContext = Ctx;
+  const sync = () => all.forEach(settle);
+  document.addEventListener('visibilitychange', sync); addEventListener('pageshow', sync);
+})();
+</script>
 <script id="ep-v674-domguard">
 /* ══════════ V6.74 화면 갱신 절약 ══════════
    전투 화면은 초당 스물 몇 번씩 글자를 다시 써 넣는다. 값이 그대로여도 브라우저는 매번 배치를 다시 계산했다.
