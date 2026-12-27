@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.36.1 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.36.2 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -2966,7 +2966,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   function chatTick(now) {
     if (S.tut) return; const e = S.echoes[S.echoes.length - 1], calm = !S.track && !(S.torps && S.torps.length) && !(e && S.t - e.t < 40) && !S.w.queue.length && !S.w.sinking.length;
     if (!calm) { chat.q = []; chat.at = Math.max(chat.at, now + 12e3); return; } if (now < chat.at) return;
-    if (!chat.q.length) { chat.used = chat.used || []; let i; do i = Math.floor(Math.random() * CHAT.length); while (chat.used.includes(i)); chat.used.push(i); if (chat.used.length > 9) chat.used.shift(); chat.q = CHAT[i].slice(); }
+    if (!chat.q.length) { chat.used = chat.used || []; const L = CHAT.any.concat(CHAT.sea).filter(s => !/[{]/.test(s) && !chat.used.includes(s)), s = L[Math.floor(Math.random() * L.length)]; chat.used.push(s); if (chat.used.length > 9) chat.used.shift(); chat.q = s.split('|').map(x => [CHAT_WHO[x[0]], x.slice(2)]); }
     const [w, t] = chat.q.shift(); say(S, w, t, 0); chat.at = now + (chat.q.length ? 4200 : 35e3 + Math.random() * 25e3);
   }
   /* ── 진행 ── */
@@ -3276,7 +3276,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.36.1',
+  window.LASTDATUM_FRONT = { version: '0.36.2',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },
