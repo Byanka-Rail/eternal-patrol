@@ -9,7 +9,8 @@ const PACK = ['coastlines', 'ep-geo-v720', 'uboat-learning', 'uboat-learning-i18
   'ep-main', 'uboat-sim', 'campaign', 'automission', 'ep-v730-crew3d', 'war', 'ep-v663-decide-script', 'ep-v667-aft-data',
   /* v7.42 — 3D 복기의 배 60종 자리 */ 'ep-v742-replay3d', 'ep-v687-debrief', 'sstt-script', 'v620CrewHistoryScript', 'theaters',
   /* v7.47 — 미국·일본 함급 31종 자리 */ 'warships', 'uboat-lang-ja', 'uboat-sound',
-  /* v7.48 — 북대서양 후반기 자리 */ 'ep-v748-late-script', 'ep-v648-track-script', 'ep-v664-hydro-script', 'uboat-lang-en', 'escort-ai'];   /* v7.26.0 — 형제 게임 둘을 담을 자리를 만든다 */
+  /* v7.48 — 북대서양 후반기 자리 */ 'ep-v748-late-script', 'ep-v648-track-script', 'ep-v664-hydro-script', 'uboat-lang-en', 'escort-ai',
+  /* v7.51 — 서태평양 후반기와 시기별 대사 자리 */ 'ep-v634-voyage-script', 'ep-v631-perifx-script', 'ep-v668-shippaint-script', 'ep-v668-captain-script', 'ep-v670-dc-script', 'ep-v657-watch-script'];   /* v7.26.0 — 형제 게임 둘을 담을 자리를 만든다 */
 const FLEET = { 'ep-fleet-LD': 'LAST_DATUM.html', 'ep-fleet-HT': 'HIGH_TEA.html' };   /* src/fleet/ — 혼자서도 도는 게임 파일을 통째로 압축해 담는다 */
 const pack = raw => { const head = Buffer.alloc(4); head.writeUInt32LE(raw.length); return Buffer.concat([head, zlib.deflateRawSync(raw, { level: 9 })]).toString('base64'); };
 const UNPACK = `window.EP_UNPACK=function(b64){var bin=atob(b64),n=bin.length,s=new Uint8Array(n),i;for(i=0;i<n;i++)s[i]=bin.charCodeAt(i);
