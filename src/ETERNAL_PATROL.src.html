@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.51.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.51.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.51.0';</script>
+<meta name="ep-build" content="7.52.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.52.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.52.0';</script>
 <script id="ep-v7412-hush">
 /* ══════════ V7.41.2 — 화면을 벗어나면 소리도 멈춘다 ══════════
    「이터널 패트롤 앱은 켜고 다른 창으로 넘어가도 계속 소리남」. 앱이 뒤로 가면 타이머는 서지만 오디오 장치는 따로 돌아서,
@@ -7784,7 +7784,7 @@ window.EVENTS = (function () {
 
   function warEventsFor(theaterId) { return (WAR_EVENTS[theaterId] || []).slice(); }
   function patrolEventsFor(theaterId) {
-    return PATROL_EVENTS.filter(e => (!e.theaters || e.theaters.indexOf(theaterId) >= 0) && !(e.id === 'SUPPLY_SUB' && /ATL|MED|PAC/.test(theaterId) && theaterId !== 'EASTPAC' && window.EP_LATE && EP_LATE.on()));      /* 1944년에는 보급 잠수함이 거의 다 가라앉았다 */
+    return PATROL_EVENTS.filter(e => (!e.theaters || e.theaters.indexOf(theaterId) >= 0) && !(e.id === 'SUPPLY_SUB' && window.EP_LATE && EP_LATE.on()));      /* 1944년에는 보급 잠수함이 거의 다 가라앉았다 */
   }
 
   return {
@@ -13825,7 +13825,7 @@ window.UBOAT = (function () {
       const WS = window.WARSHIPS;
       const pool = WS.classesFor(theaterId, opts.rare.type,
                                  opts.escalation != null ? opts.escalation : 0.5, opts.airDate);
-      const cls = pool.length ? WS.pickClass(pool, rnd()) : null;
+      const picked = pool.length ? WS.pickClass(pool, rnd()) : null, cls = opts.rare.cls && WS.CLASSES.find(c => c.id === opts.rare.cls) || picked;      /* v7.52 — 역사 사건의 배는 함급이 정해져 있다 */
       const val = WS.VALUE[opts.rare.type] || WS.VALUE.DESTROYER;
       const mk = WS.MISSION_KILL[opts.rare.type] || null;
       const tons = cls ? cls.tons : 8000;
@@ -24070,6 +24070,7 @@ window.Campaign = (function () {
       if (cue) w *= 1.8;
       if (nearEnemyPort()) w *= 1.6;
       w *= (0.6 + esc2 * 0.8);
+      if (window.EP_LATE) w *= EP_LATE.rareMul(r.type);
       cands.push({ r: r, w: w });
     }
     if (!cands.length) return null;
@@ -25233,6 +25234,7 @@ window.Campaign = (function () {
         });
       }
     }
+    if (window.EP_LATE) C.blow = (C.blow || 0) + EP_LATE.worth(e, aar);      /* v7.52 동태평양 후반기의 목표 */
     /* ── 희귀 전투함 ──
        지시서1 §5.11 — 격침하지 못해도 임무를 끊었으면 성과다.
        그리고 **쏘지 않고 식별해서 보고만 해도** 정보 성과를 준다.
@@ -25373,7 +25375,7 @@ window.Campaign = (function () {
       gates: (C.gates || []).slice(),
       interdicted: C.interdicted || 0, escortsSunk: C.escortsSunk || 0,
       tankers: C.tankers || 0, tankerTons: C.tankerTons || 0,
-      disruption: Math.round(C.disruption || 0),
+      disruption: Math.round(C.disruption || 0), blow: C.blow || 0,
       orders: C.orders ? { text: C.orders.text, textEn:C.orders.textEn||null, textJa:C.orders.textJa||null,
                            kind: C.orders.kind, code:C.orders.code||null, special:!!C.orders.special,
                            title:C.orders.title||null, targetName:C.orders.targetName||null,
@@ -26933,6 +26935,7 @@ window.War = (function () {
     W.sideObjective = makeSideObjective(th, W);
     W.lastSideId = W.sideObjective.id;
     ensureSeaActivityV6252(0);
+    if (W.chapter === 2) for (const d of EV().warEventsFor(W.theater)) if (d.at === 0) fireEvent(d);      /* v7.52 */
     return W;
   }
 
@@ -27059,6 +27062,7 @@ window.War = (function () {
       escortBonus: Math.round(e * 2) + mods.escortBonus,   /* 호위 척수 가산 */
       airMul: (1 + e * 1.6) * mods.airMul,
       label: window.EP_LATE && EP_LATE.key(W) === 'PACIFIC_44' ? (W.warDay < 187 ? '말기 — 호위는 많으나 서툴다' : '말기 — 띄울 배가 모자란다')
+           : window.EP_LATE && EP_LATE.key(W) === 'EASTPAC_44' ? '말기 — 하늘과 바다가 모두 적의 것이다'
            : e < 0.25 ? '초기 — 아직 허술하다'
            : e < 0.55 ? '중기 — 호위가 붙기 시작했다'
            : e < 0.8 ? '후기 — 사냥당하는 쪽이 바뀌고 있다'
@@ -27326,7 +27330,7 @@ window.War = (function () {
     W.score.interdicted += report.interdicted || 0;
     W.score.tankers += report.tankers || 0;
     W.score.tankerTons = (W.score.tankerTons || 0) + (report.tankerTons || 0);
-    W.score.disruption += report.disruption || 0;
+    W.score.disruption += report.disruption || 0; W.score.blow = (W.score.blow || 0) + (report.blow || 0);
     W.captain.tonnage += report.tonnage || 0;
     for (const h of (report.shoreHits || [])) if (!W.shoreDone.includes(h.id)) W.shoreDone.push(h.id);
 
@@ -34599,6 +34603,7 @@ SILENT SEAS — 최종 전역보고|SILENT SEAS — final campaign report|SILENT
 초계 # · @ · #톤 · @|Patrol @1 · @2 · @3 t · @4|哨戒@1・@2・@3トン・@4
 ── 전대 최종 전과 ──|── Flotilla final score ──|── 戦隊最終戦果 ──
 @ · #척 #톤 · @|@1 · @2 ships, @3 t · @4|@1・@2隻@3トン・@4
+초계 #회 · 경과 #개월 / #개월. 이 해안에는 처음부터 끝까지 비행기가 많고, 배는 드물게 다닙니다.|@1 patrols · @2 of @3 months. From first to last this coast is thick with aircraft, and ships are few and far between.|哨戒@1回・経過@2か月／@3か月。この海岸は初めから終わりまで飛行機が多く、船はまばらです。
 초계 #회 · 경과 #개월 / #개월. 시간이 갈수록 배와 호위가 줄고 하늘도 비어 갑니다.|@1 patrols · @2 of @3 months. As time passes ships, escorts and aircraft all grow fewer.|哨戒@1回・経過@2か月／@3か月。時とともに船も護衛も減り、空も空いていきます。
 초계 #회 · 경과 #개월 / #개월. 시간이 갈수록 호위가 능숙해지고 하늘이 두꺼워집니다.|@1 patrols · @2 of @3 months. As time passes the escorts grow skilled and the sky fills.|哨戒@1回・経過@2か月／@3か月。時とともに護衛は熟練し空は厚くなります。
 @ (#대)|@1 (No. @2)|@1（第@2代）
@@ -36066,7 +36071,7 @@ return {face, mount, navyOf, ROLES, _: {build, ROSTER, bones, poseAt, NB, lod: v
   $('joinNew').addEventListener('click', () => { $('ovJoin').classList.remove('on'); first('new'); });
   $('joinNo').addEventListener('click', () => { $('ovJoin').classList.remove('on'); $('ovStart').classList.add('on'); });
   window.EP_LINK_NEWS = o => { $('hqLink').textContent = LL('그동안 ' + o.days + '일이 지났습니다.', o.days + (o.days > 1 ? ' days' : ' day') + ' have passed.', 'その間に' + o.days + '日が過ぎました。') + (o.ton >= 1000 ? ' ' + LL('상선 ' + o.ton.toLocaleString() + '톤을 잡았습니다.', o.ton.toLocaleString() + ' t of shipping was sunk.', '商船' + o.ton.toLocaleString() + 'トンを沈めました。') : ''); };
-  /* v7.48 — 북대서양, 지중해, 서태평양은 시작하는 해를 고른다 */
+  /* v7.48 — 시작하는 해를 고른다 */
   function first(how) { const th = ui.theater; if (!EP_LATE.late(th)) return startWar(how); $('ovStart').classList.remove('on'); EP_LATE.ask(th, (ch, c) => { EP_LATE.start(th, ch, c, !!how && !c); openWar(); }, () => $('ovStart').classList.add('on')); }
   function openWar() { ui.inCampaign = true; $('ovStart').classList.remove('on'); showHQ(true); War.save(); }
   function startWar(how) {
@@ -42810,7 +42815,7 @@ window.EPSpeech = (function(){
 
     $('hqWarBar').style.width = Math.round(War.escalation() * 100) + '%';
     $('hqWar').textContent = '초계 ' + w.patrols + '회 · 경과 ' + w.months.toFixed(1) +
-      '개월 / ' + w.maxMonths + '개월. ' + (window.EP_LATE && EP_LATE.key(w) === 'PACIFIC_44' ? '시간이 갈수록 배와 호위가 줄고 하늘도 비어 갑니다.' : '시간이 갈수록 호위가 능숙해지고 하늘이 두꺼워집니다.');
+      '개월 / ' + w.maxMonths + '개월. ' + (window.EP_LATE && EP_LATE.key(w) === 'PACIFIC_44' ? '시간이 갈수록 배와 호위가 줄고 하늘도 비어 갑니다.' : window.EP_LATE && EP_LATE.key(w) === 'EASTPAC_44' ? '이 해안에는 처음부터 끝까지 비행기가 많고, 배는 드물게 다닙니다.' : '시간이 갈수록 호위가 능숙해지고 하늘이 두꺼워집니다.');
 
     const mem=War.routeMemory ? War.routeMemory() : (w.routeMemory||{});
     const memRows=Object.values(mem).sort((a,b)=>(b.pressure||0)-(a.pressure||0));
@@ -44728,7 +44733,7 @@ window.EPSpeech = (function(){
   }
 
   function handleWorldEvent(e) {
-    if (e.kind === 'CEASEFIRE') {      /* 북대서양 1945-05-04, 지중해 1944-09-18, 서태평양 1945-08-15. 바다에 있던 초계는 여기서 끝난다 */
+    if (e.kind === 'CEASEFIRE') {      /* 북대서양 1945-05-04, 지중해 1944-09-18, 서태평양과 동태평양 1945-08-15. 바다에 있던 초계는 여기서 끝난다 */
       setTimeout(() => { const C = Campaign.state(); if (!C || C.status === 'ENDED') return; stopVoyageTimer(); Campaign.endPatrol(EP_LATE.stop()); Campaign.save(); War.save(); showPatrolReport(); }, 0);
     } else if (e.kind === 'CREW_CHAT') {
       queueWorldCrewChat(e.chat);
@@ -50812,6 +50817,8 @@ function joinEvent(e){
     return;
   }
   var enc=Campaign._makeEncounter?Campaign._makeEncounter(e.kind):null;if(!enc)return;
+  /* v7.52 — 이 사건의 배는 정해져 있다: [함종, 함급, 호위 수] */
+  if(e.rare&&window.WARSHIPS){var rr=WARSHIPS.RARE.find(function(z){return z.type===e.rare[0];})||{};enc.kind='WARSHIP';enc.ships=0;enc.escorts=e.rare[2];enc.speedKn=15;enc.rare={type:e.rare[0],cls:e.rare[1],ko:rr.ko,note:rr.note,label:WARSHIPS.TYPES[e.rare[0]].label,escorts:e.rare[2]};}
   enc.historicalEventId=e.id;enc.historicalTitle=evTitle(e);enc.historicalBranch=true;enc.from=tx('역사 이벤트 · ','Historical event · ','史実イベント・')+evTitle(e);
   st.joined=true;st.tracking=false;Campaign.save();closeSheet();
   var go=document.getElementById('encGo');if(go)setTimeout(function(){go.click();},0);
@@ -56428,7 +56435,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
       s.packStage = 1; const mean = P.n * (0.55 + 0.7 * pack.q); let n = 0; for (let i = 0; i < 6; i++) if (Math.random() < mean / 6) n++;
       if (!n) { pack.done = true; say('통신병', '사령부 — 근처 보트들이 선단에 닿지 못했다고 합니다. 우리뿐입니다.'); return; }
       const used = new Set();
-      for (let i = 0; i < n; i++) { const a = norm(s.est.crs + rnd(-110, 110)) * d2r, r = rnd(35, 55); let num; do { num = P.pre === 'I-' ? Math.round(rnd(8, 58)) : Math.round(rnd(84, 690)); } while (used.has(num)); used.add(num);
+      for (let i = 0; i < n; i++) { const a = norm(s.est.crs + rnd(-110, 110)) * d2r, r = rnd(35, 55); let num; do { num = P.pre === 'I-' ? (window.EP_LATE && EP_LATE.hulls('EASTPAC') ? +EP_LATE.hulls('EASTPAC')[Math.floor(Math.random() * 14)].slice(2) : Math.round(rnd(8, 58))) : Math.round(rnd(84, 690)); } while (used.has(num)); used.add(num);
         s.boats.push({ id: P.pre + num, x: s.cv.x + Math.sin(a) * r, y: s.cv.y + Math.cos(a) * r, state: 'IN', wait: 0 }); }
       say('통신병', '사령부 — ' + s.boats.map(b => b.id).join(' · ') + ', ' + n + '척이 이 선단으로 옵니다. 계속 보고하라는 지시입니다.');
     }
@@ -58289,6 +58296,21 @@ html[data-lamp="day"][data-skin="film"] :is(.zbtn, #wExitQuick, .chartBig){ back
   X({ id: 'kiska', n: 'JP', from: '1943-07-29', news: 14, newsL: [
       ['r|전문입니다. 키스카 수비대가 안개 속에서 전원 철수했습니다.', 'x|안개가 그 사람들을 살렸군.', 'n|미군이 아직 모르고 상륙 준비를 한다는 소문입니다.'] ] });
 
+  X({ id: 'formosa44', n: 'JP', from: '1944-10-19', news: 12, newsL: [
+      ['r|대본영 발표입니다. 대만 앞바다에서 항공모함 열한 척을 가라앉혔답니다.', 't|그럼 우리가 잡을 건 남았습니까.', 'x|어제 퓨젓사운드에 들어간 배는 뭐였을까.'] ] });
+  X({ id: 'leyte_jp', n: 'JP', from: '1944-10-29', news: 14, newsL: [
+      ['r|방송입니다. 비행기가 폭탄을 안고 적함에 그대로 들어갔답니다.', 'x|몇 대가.', 'r|이름을 하나씩 읽고 있습니다.'] ] });
+  X({ id: 'tokyo45', n: 'JP', from: '1945-03-11', news: 14, newsL: [
+      ['r|본토 방송입니다. 도쿄가 밤새 탔답니다.', 's|어느 동네입니까.', 'r|다 읽지를 못합니다.'] ] });
+  X({ id: 'okinawa_jp', n: 'JP', from: '1945-04-02', news: 9, newsL: [
+      ['r|방송입니다. 적이 오키나와에 상륙했습니다.', 'n|남은 배는 모두 그리로 갔답니다.', 'x|우리는 여기 있고.'] ] });
+  X({ id: 'fdr_jp', n: 'JP', from: '1945-04-13', news: 12, newsL: [
+      ['r|샌프란시스코 방송이 음악만 내보냅니다. 대통령이 죽었답니다.', 's|그럼 전쟁은 어떻게 됩니까.', 'r|다음 사람이 벌써 연설했습니다.'] ] });
+  X({ id: 've_jp', n: 'JP', from: '1945-05-09', news: 14, newsL: [
+      ['r|독일이 항복했답니다.', 'e|그쪽 배들도 이쪽으로 오겠군요.', 'x|자리가 있으려나 모르겠군.'] ] });
+  X({ id: 'hiroshima_jp', n: 'JP', from: '1945-08-08', news: 7, newsL: [
+      ['r|방송입니다. 히로시마에 신형 폭탄이 떨어졌습니다. 피해가 상당하답니다.', 'n|방송이 상당하다고 한 적이 있었습니까.', 'x|없었지.'] ] });
+  
   /* ── 고르기 ── */
   const W = () => window.EP_V657_WATCH;
   function memory() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -65235,14 +65257,14 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
 <script type="text/plain" id="ep-fleet-HT"></script>
 <script type="application/json" id="ep-fleet-art">{"EP": "data:image/webp;base64,UklGRrgOAABXRUJQVlA4WAoAAAAQAAAA7wAAKgAAQUxQSCkGAAARBnro/y+KtBkYEQaRQBgWReQYERQUXBFEQZ+u6+7u7q7luru7u90nrjv3une5LmEvZC8EkRnQKcd7nH+/34iA4LaRI6m8odPdVXtc1QH3AvgfgoJm3QgKSEIzgdCiR85AS61xp5xFhQ0kaKH1Hk1Q5HxaqpMUQbPs0LXc2PE6QauNMeql+dUKxkkZO3AZoKyaJcy/x33dgtFYPIbhgKeezUJTmsA4CQgESkGHhy5TyPIBKuIwNwsTOegMVjvrDYZjcYhFgj6X3WrUEQClN8yk2JGjaP8FAqxpltD9GlnfltDJiI42lzk9gVBebJGQ3+1kTHTJDTPDxMp/byYqpZBIphJ4ijubOHTh7OfqxSQo5I/UG60Oly8YEYaZl7VZDIrEVlp+ryXi85bbp97gC0NbwR6gQAJ1BouN9QbCArEFfW5H6citMvMl9dFuDRq3r1jZL52VAweIyGMOGb5GJsgKZ5ykTYzT7ReEGYYCHmeZ+X+aW2VmpzOWsf5w7Mdoq04xr/NyHPgsKAZCVSGsFDpYZ7TahWEGsXC5l7VblYUZfNf8krTV6Q1F81r3Oq00RbgiNrP16I8jCjHg0E2QRdGufG6t5wmExbnVwZi+vzCT81xvsrkDkfzz9bNlRrGukWz/ugbx68uPPMcX8lVRrD288tzKONx+odhEuVU2zIorJDQw9XyhWBwiAY/Dopd9CBT05lUAxz/Vy02eEkB1rSnPreUSYnOWmQ1U0fgF2uLwlEfjgCGvkzFQSp1DGMpluDwKfTUgZR69xK8rlvgVME7qDRbG7nS5PT5/MOpTPwO6/OFYPmBcNpNOYVRJ2ng+q8IXQkKuI16/QdPW7SWoRx1dFO3Li5O2+X/vVrHxxNMqtTKgwer0BvNCCnodVppUKCQlNl0V4yDNSr1IYjGfw43b4/oNHjp8xKjReTAEqY4aKCURaHKGmw2ev/tszQcxAbMLzoBmuzuQ31mFfJIZEFSSOMJCVQwQphKUlO3OpB+utNtcrMPGWEwGfZ43UhYoB3kK9BY2VL9Hxfqjd5MZyQUIETPpgOIMaCxjfeHYjygjJJLS5YCqQY9r1TGOf05TKGYQ6Ld8gFAR0gEe/LlV34mLt5+4+fRjVo5eFOUuhNukREnkLyMMmEhQkOmLjfXqGCDUl1bjW96nROsU6vS00WRlbA7W4w9G4n82bd2l79BxU+ev3Lz/2KXbT5Kf81NUQq+cM6+7SUnQwDjdPr/Pw9osQh3paBNjd7L5fFoeikTjP/76e/0GjZs2awVt23fCbtijZ+++/QZCLr4FAT5uPE6sgClTcTrMnI1zYf5CrOE5VYyDJ4mj/x5FPHYih7MZ/saZCzlcuozXqm7Azdt49/7D6pqnz18naz/WfU1nuQL8RzG7oPyBiiMWGXePwcNHT5w6f9XWA0fPVt2tfiqaViY3r9IDLgfZgwAAqBGwSSMJwuzkSmWxsImJgGoD1OMNJSHtBigEXywgtzX3LTQPD4XMj9cKIDQlBUbqyHpZDaBTjfoHM0ESJIUEQIzjtc+y3C5R3dC+8jPHg/YZtM7XPZ1GP+U1ERykrARJwNY85aiF32lICOpZRE4by3xNWLDopwReaF4py8Nik/B0VyHcW2tbAQGq4oToMNsvZ7WCzRRo2IjUaB0hPo8P5tMwtFmqWvjHtKmEG1kCKACxfc32C3Gm+ltrhVtZ0JzS9nJC1CqqAEwJHKAJsLba+JQXdYE2tCAPn9f6ZUoABl+D4fUF95AAoA+PSryVOCoBlPoWeDqVFZYUXFwgAaIdPJgig7ff/Sx5QCy1JzMOhH3wcX8rg6ISCSjli4QPtmiP+ZUP6+QPxgAAJYpaALmj/tPNrRlC2QhlGkMUecCUNxu16t+7yYzstBTfAXyvJCqCzIUKL4sPNzcPDNICAkHVf32QVJvRGazfbfT8zZWXHr5OZUrRd7ou+fz+5aO7Vk4d3PZnr4UAAKAkW1T+UUTpS0uj3ROp337gxPlrd1eeuXzzfv7+7uXrt8naDx9TdfgZv+aQBlQVmTyyCgAAafwKn+tSHz/UJt++fvn8SfXDuzerLl84dbTywK7Na5bOnTpuaN8uzf6MBT0Oq0GGnYJaAABWUDggaAgAABAnAJ0BKvAAKwA+YSSPRSQiIZn434RABgSzlpBfswJalCSElpoG8T3652w/3jxF8t3sT2/5iLTHGy/sfyI9E/ixkz8or4P8TfKx0f/C+LL9M/xH28/GpNWvP+Ny8y9gD+Kf2L/n+np/k/c57nvoX/ue4Z/Of6x/yf757Wfsi/bn2Pf1YaBAtY7kB3WlJT0aixRD38xoRHtKux06NZgFmkXnUCCtYiiflX1P2Kn7rQl2Bkt+JFbCUJd7yIpXi2H655R5OFCjdFbo4U55v/Ryr+9RcLLFOGVZsTbvp1NiUL3rdbiFc9ityg8qwyQRB/icd8SoClkv1TiV0Jo3SvvGKG0OtaTraDrCifuVx4ekM5Tf8CyQJGiqIzEJ0XZYZjMMvvVLzt9V3YnjehGe4sg4fnNmNVYDD3zIAAGH6czLT9/zAAD+/gbQBM6xS9kiStkeC0rn55ZI0raqwb1Eksp5U/bZmaX1ucZTwF8Boe1SLQDdgS+rALqNUrkKcqysjTWiGEQ9BUdnvJrwyV4K1EH7SKePX1W8Ubzv0m+Wt70H/gTivasUI6VJOQdKCdWqYX5gMfR2RLwfXpAPDF+RsGjEUVkPWbpQKGJrKHJpkP1VVzbsNAJ2jJ/R/fjVExSa/EA98vH4ZmjvnXeocKT/s0PmKHwLn9UayXYDyd5pFEZbgPBKS5J55FI1Q+uabKZm6v/9F7dQySSNLjxtl7s5/FvHJWR16iW90+qREwTvLyI/8pdwwA1/fiGo/f861X6Xdyj3fYXO55+YoB4fjG+nry4qUvZe+6OtFuIJZpDOMqBF/fNX1sj/jZf4gos5qta0u8cohv+eKU9HLokgRB/LxlRrDAZ7q8wYuOexiAk8gKQokox8kqtl0BZAA01nu86sKT7ya496ikaWHOm5TjxUVrtEsKpEEPRPB+EWOISN8DNug2EYCkrnTjB3WkwuHYCcumgzBLnlPrVcJJ+z7SFM/uVQIkqxb/n2t/TkE/4GCTrMln3IKAFAistv0Kd6TMHyUrCXHpryzQ32cBCpTevKCPufcROrJmH2Q70eYajP10UfGnDiG5I5JWi/GCj3WiVPo4VnAQeRkWcDbnIWrHq/FgAFgPii13be3UEpZSOa8yaeEGvXgYOBlgBKt+iwrNTXq1uCa6SPVW+dEHqGJbWlWTPoh1Qdg+G8j1NwGR/B5ExmskUznqHe3tfOGzhUH7Bw9emdB/AAtMki9loGwvwm+RKJ4EW8TBc3YR66XtfflMv+dRz2VxhSDrDcSAKGnYRgR+Dgtlfn/m6b9sxVWjpiXk5vmLX/MhEvJB7qsVGvdBNVeb6p4nH/1BJjDx2sD/vot/mdlsk8pze72TCd/+u+wSX45LiiL+vP7CB0JAOPJP8wat4OAC6sr7fxcqQTujnN8SCbYvm5uQArcGY8AT7WkYLNwDgWJjvEwjUqxUZxT+z5i5/P+DhXdoSRe5V/qUYZ96uflcGQnUZfL0s2rfi3fWmB+YreQawgKhScaI94suWjSAkC1uEyJ5lsw4QAqNNbq0d2P292S8RVwdlkenEbs/k9o9p6CKcelY8wlDB0y4Ltb1qldVqBky8mvhAlNrrMJXQVWyWHtxLuzfXYGMK84mdsRc/jVrgPQopDtnc4b9TwXP+mpuPG7LElmyTx0Lv8GMHsvhEj8VOktUeLXCpu4XImjcQcoQ1GY+Mu5D53+01Bx1YPK+Yho5E3LKgeu2RGe5P+veFlXuB+tBkUBTV3n+r74V+DiPTKsEUgFhjXMifD8EHF0pnLmhjjnEEFCAY7rPf6OdIs4XoZTo/YjynMUYhilJkalX3Bslwa6+lGuhuEygR6kB7DqYvY2aLe7ZbRZ2rYyT1x175lj1ZEmJRltdbRUUyif61lZYMgxg9zhrQkHm7T3K0FkplWEEoLdzk3VkXVo5H49QTxP/sLvEFfcvn1k402vrxe64osvV/Up6pP9G1DTC9TxWDa3FP8ILgY6y+vewGxRUaZDyIydcQ+/qAlz6tzJ6W2nqxtg+H86M63BSUChHn6qb4Fr0V/AbRB1yHT4OX0beaupNoYZvMmyj3NvgzK9H4EFaopXPXE67C2aq+4Nf35FPODyXfenX0KysXfTXqbjzGzOz+V3ylZgLhYBGB9TEfzZl18Udd7Il1WYQX58ISI0TttzvO9sWekLaJkrFbK/PITffp+LzYAJ3lOpmGeimTG7bQoE/dTj/96dkk82hNVKLMSt1mvF9+CuVR4hg7QPCgwY/7qDcZJsd3pNAChChmzhOC/Cm72p5tfp4IfsKpLqxfLEPZXTtnHMwbGYy/sldPQLnusjyaMflaKQHXECPewVogjzvqI+SlIE7VN8vKh55GZq9jW9oidozKKeZZTn1o5Sz6+KPC512M1a+CrCqLVDXgZNqbj+1Rwdgxw0q9EKB6FFt5LbkSNsMak3RD0j643H+rPabLZvzaFP9njJ3PvU9eVkP+9/fEET0JG/r/BqReQiHGZB78dHUm9g416hmSeQG1e9g8QdDOcukz0TFzFnvgaRQmrUgxUj1l0u2//P/NwNphzjm3KJnp8ANyC93Vo9asDc1HayEm53H9U9EIk3HFZpIqB0T24l5ldUi6NhYGMEOY2bjBN5VfE9W7gGMcQ/z9vfGRKfGnsRSs73/oNrqtCKOXxVK7mcls0NR+SuFmVaubWkUFWqm/kbvK1KTfEL743T8djsnZEn/2UcZdy+kSp9b5U8evKG9PtM0NyKOOfdrnWhREFUTvflIUjZsG0Sn/OOhbKAy+aQDr0ZszIR+JR1MQberhPRKH707273NQHAGZhfaPU0FiW7A8jAp2rgf5V+L6BNN1adP3d0Sf98XIpK8vdvDWVFM4+v2KtKBtkAAA=", "LD": "data:image/webp;base64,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", "HT": "data:image/webp;base64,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"}</script>
 <script id="ep-v748-late-script">
-/* ══════════ 후반기 ══════════ v7.48.0 북대서양, v7.49.0 지중해, v7.51.0 서태평양과 시기별 대사
+/* ══════════ 후반기 ══════════ v7.48.0 북대서양, v7.49.0 지중해, v7.51.0 서태평양과 시기별 대사, v7.52.0 동태평양
    Byanka(2026-12-27): 「대전후반기의 장비나 초계대랑 싸울일이 없지않나」, 「대서양부터 후반기 넣기」, 「정산하는건 1년마다하는걸로. 그리고 시간이 다되면 실제역사를 소개하고 총결산하고 간단한 결말대화와함께 종료」, 「각자 승조원의 후일담도 보여주고」
    전구는 그대로 'ATLANTIC' 이고 W.chapter 가 2 면 1944-02-24 부터 1945-05-08 까지다. 전쟁 장부(WAR_LINK)에서는 ATLANTIC_44 라고 부른다. 첫날, 선단 번호, 함장, 역사 사건은 LAST DATUM 의 49_late.js 와 같다. 어긋나면 셋을 같이 고친다.
-   지중해는 1943-05-27 부터 1944-09-19 까지(MEDITERRANEAN_43)이고 짝은 LAST DATUM 의 49_med.js, HIGH TEA 의 42e_med.js 다. 서태평양은 1944-08-26 부터 1945-08-15 까지(PACIFIC_44)이고 짝은 49_pac.js, 42f_pac.js 다. 바다마다 다른 것은 SEAS 에 모았다. chapter 2 인 바다가 cur 다.
+   지중해는 1943-05-27 부터 1944-09-19 까지(MEDITERRANEAN_43)이고 짝은 LAST DATUM 의 49_med.js, HIGH TEA 의 42e_med.js 다. 서태평양은 1944-08-26 부터 1945-08-15 까지(PACIFIC_44)이고 짝은 49_pac.js, 42f_pac.js 다. 동태평양은 1944-10-01 부터 1945-08-15 까지(EASTPAC_44)이고 짝은 49_east.js, 42g_east.js 다. 날짜는 실제 역사이고 서해안으로 가는 잠수함대 「동진대」 하나만 지어냈다. 바다마다 다른 것은 SEAS 에 모았다. chapter 2 인 바다가 cur 다.
    장이 바뀌면 sync() 가 북대서양의 표(첫날, 항구, 목표, 함장, 사건)를 그 장의 것으로 바꿔 끼운다(항로, 선단 크기, 함급도). 날짜는 확인한 것이고, 비율과 목표 숫자는 임시 값. */
 window.EP_LATE = (function () {
   'use strict';
-  const A = 'ATLANTIC', M = 'MEDITERRANEAN', P = 'PACIFIC', YEAR = 360;
+  const A = 'ATLANTIC', M = 'MEDITERRANEAN', P = 'PACIFIC', E = 'EASTPAC', YEAR = 360;
   const $ = id => document.getElementById(id), lang = () => (window.Lang && Lang.get ? Lang.get() : 'ko');
   const say = a => (Array.isArray(a) ? a[{ ko: 0, en: 1, ja: 2 }[lang()] || 0] : a);
   const TX = [
@@ -65403,9 +65425,56 @@ window.EP_LATE = (function () {
     ['수비크만은 루손을 되찾은 뒤 미국 잠수함의 전진 기지가 되었다.', 'Subic Bay became a forward base for U.S. submarines after Luzon was retaken.', 'スービック湾はルソン奪還後、米潜水艦の前進基地となった。'],
     ['1945년에 남중국해로 가는 길을 줄이기 위해 선정했다.', 'Chosen to shorten the road to the South China Sea in 1945.', '1945年に南シナ海への道を縮めるために選んだ。'],
   ];
-  TX.push(...TM, ...TP);
+  const TE = [
+    ['동진대', 'The Eastward Force', '東進隊'],
+    ['제6함대에서 배 열댓 척을 떼어 동진대라 이름 붙였다. 미국 서해안으로 가서 항공모함을 노린다. 한 척이면 뒤집힌다고 사령부는 말한다.', 'Some fifteen boats have been taken from the 6th Fleet and named the Eastward Force. We go to the American west coast to hunt carriers. One would turn the war, command says.', '第六艦隊から艦を十数隻割いて東進隊と名付けた。米西海岸へ行き、空母を狙う。一隻で戦局は覆ると司令部は言う。'],
+    ['이 부대는 지어낸 것이다. 1944년 가을 미국 본토와 하와이 사이까지 온 것으로 확인된 일본 잠수함은 I-12 한 척이었다. 이 장의 다른 날짜와 사건은 실제 기록을 따른다.', 'This force is fiction. In the autumn of 1944 the only Japanese submarine known to have come between the U.S. mainland and Hawaii was I-12. Every other date and event in this chapter follows the record.', 'この部隊は創作である。1944年秋、米本土とハワイの間まで来たと確認されている日本潜水艦は伊12一隻だった。この章のほかの日付と出来事は実際の記録に従う。'],
+    ['**항공모함을 비롯한 큰 군함**이 가장 크게 셈에 든다. 상선은 한 척이 1점이다.', '**Carriers and other large warships** count for the most. A merchant ship is worth 1 point.', '**空母などの大型艦**が最も大きく数えられる。商船は一隻で1点。'],
+    ['다시 켜진 해안', 'The lights are back on', '再び灯った海岸'],
+    ['해안의 불이 켜져 있다. 유원지까지 보인다. 저쪽은 이 바다의 전쟁이 끝난 줄 안다.', 'The coast is lit. You can make out the amusement piers. Over there they think the war on this sea is finished.', '海岸に灯がともっている。遊園地まで見える。向こうはこの海の戦争が終わったと思っている。'],
+    ['서해안은 1943년 11월 1일에 등화 제한을 풀었다. 일본 잠수함이 1942년 10월 뒤로 오지 않았기 때문이다.', 'The west coast lifted its dimout on 1 November 1943. No Japanese submarine had come since October 1942.', '西海岸は1943年11月1日に灯火制限を解いた。1942年10月以後、日本潜水艦が来なかったからである。'],
+    ['**배를 만나는 일이 는다.**', 'You **find ships more often.**', '**船と出会うことが増える。**'],
+    ['종이 기구', 'Paper balloons', '紙の気球'],
+    ['본토에서 폭탄을 매단 종이 기구를 띄운다. 바람을 타고 우리보다 먼저 미국에 닿는다고 한다.', 'At home they are launching paper balloons with bombs hung beneath. They ride the wind and reach America before we do.', '内地で爆弾を吊った紙の気球を飛ばしている。風に乗って、われわれより先に米国へ着くという。'],
+    ['일본은 1944년 11월부터 이듬해 4월까지 풍선폭탄 9천여 개를 띄웠다. 미국은 보도를 막았다. 1945년 5월 5일 오리건에서 소풍 나온 어린이 다섯 명과 임신부 한 명이 죽었다.', 'From November 1944 to the following April Japan released more than 9,000 balloon bombs. The U.S. kept it out of the papers. On 5 May 1945 five children on a picnic and a pregnant woman were killed in Oregon.', '日本は1944年11月から翌年4月まで風船爆弾を9千余り飛ばした。米国は報道を抑えた。1945年5月5日、オレゴンで遠足に来ていた子供五人と妊婦一人が亡くなった。'],
+    ['비행선이 돈다', 'Blimps on patrol', '飛行船が回る'],
+    ['해안을 따라 비행선이 돈다. 느리지만 하루 종일 떠 있다. 엔진을 멈추고도 떠 있다.', 'Blimps patrol the coast. They are slow, but they stay up all day. They stay up with the engines stopped.', '海岸に沿って飛行船が回る。遅いが一日中浮いている。機関を止めても浮いている。'],
+    ['미국 해군은 캘리포니아 모펫 기지를 비롯한 서해안에서 전쟁 내내 비행선을 띄웠다.', 'The U.S. Navy flew blimps from Moffett Field and other west coast stations throughout the war.', '米海軍は戦争中ずっと、カリフォルニアのモフェット基地など西海岸から飛行船を飛ばした。'],
+    ['적의 **항공 초계가 는다.**', 'Enemy **air patrols increase.**', '敵の**航空哨戒が増える。**'],
+    ['또 한 척', 'Another one', 'また一隻'],
+    ['미국이 항공모함을 또 취역시켰다. 지난달에도 한 척이었다. 통신사가 이름을 받아 적다가 줄이 모자란다고 했다.', 'America has commissioned another carrier. There was one last month too. The radioman taking down the names says he has run out of lines.', '米国がまた空母を就役させた。先月も一隻だった。名前を書き取っていた電信員が、行が足りないと言った。'],
+    ['1944년 한 해에 에식스급 항공모함 일곱 척이 취역했다. 11월 26일 본험 리처드가 그해의 마지막이었다.', 'Seven Essex-class carriers were commissioned in 1944. The last of the year was Bon Homme Richard, on 26 November.', '1944年の一年間にエセックス級空母七隻が就役した。11月26日のボノム・リシャールがその年の最後だった。'],
+    ['접선점이 비었다', 'No one at the rendezvous', '会合点に誰もいない'],
+    ['보급 잠수함이 이제 오지 않는다. 남은 배는 모두 오키나와 쪽으로 불려 갔다. 싣고 온 것으로 버텨야 한다.', 'The supply submarines come no more. Every boat left has been called to Okinawa. We live on what we carry.', '補給潜水艦はもう来ない。残った艦はみな沖縄のほうへ呼ばれた。積んできた物でしのぐしかない。'],
+    ['1945년 봄 일본 잠수함 부대는 오키나와로 나갔다. 나간 배는 대부분 돌아오지 못했다.', 'In the spring of 1945 the Japanese submarine force was sent to Okinawa. Most of the boats that went did not return.', '1945年春、日本の潜水艦部隊は沖縄へ出た。出た艦の大半は帰らなかった。'],
+    ['**보급 잠수함 접선점을 쓸 수 없다.**', '**The supply rendezvous is closed.**', '**補給潜水艦との会合点が使えない。**'],
+    ['네 척째', 'The fourth one', '四隻目'],
+    ['항공모함 복서가 취역했다. 우리가 이 일을 맡은 뒤로 네 척째다. 우리가 한 척을 노리는 동안 저쪽은 또 한 척을 띄운다.', 'The carrier Boxer has been commissioned, the fourth since we were given this job. While we stalk one, they float another.', '空母ボクサーが就役した。この任務を受けてから四隻目だ。われわれが一隻を狙う間に、向こうはまた一隻を浮かべる。'],
+    ['에식스급 항공모함은 전쟁이 끝나기 전까지 열일곱 척이 취역했다. 싸움에서 가라앉은 배는 한 척도 없다.', 'Seventeen Essex-class carriers were commissioned before the war ended. Not one was ever sunk in action.', 'エセックス級空母は終戦までに十七隻が就役した。戦闘で沈んだ艦は一隻もない。'],
+    ['운하 이야기가 사라졌다', 'No more talk of the canal', '運河の話が消えた'],
+    ['비행기를 싣는 큰 잠수함으로 파나마 운하를 친다던 계획이 없어졌다. 배들은 다른 곳으로 갔다.', 'The plan to strike the Panama Canal with the big aircraft-carrying submarines is gone. The boats have been sent elsewhere.', '航空機を積む大型潜水艦でパナマ運河を叩くという計画がなくなった。艦は別の所へ行った。'],
+    ['일본 해군은 I-400급의 공격기로 파나마 운하를 치려고 훈련하다가 1945년 6월에 그만두고 목표를 울리티로 바꿨다. 전쟁은 그 전에 끝났다.', 'The Japanese navy trained to strike the Panama Canal with aircraft from the I-400 class, then dropped the plan in June 1945 and turned to Ulithi. The war ended first.', '日本海軍は伊400型の攻撃機でパナマ運河を叩く訓練をしていたが、1945年6月に取りやめ、目標をウルシーに変えた。戦争はその前に終わった。'],
+    ['일발역전', 'One shot to turn it', '一発逆転'],
+    ['전역 목표 — 일발역전', 'Campaign objective — one shot to turn it', '戦役目標 — 一発逆転'],
+    ['항공모함을 가라앉혀라. **항공모함 10점, 다른 큰 군함 4점, 상선 1점**이다. 가라앉히지 못해도 싸울 수 없게 만들면 반을 친다. 미국 항공모함은 퓨젓사운드와 샌프란시스코에 고치러 들어온다.', 'Sink a carrier. **A carrier is 10 points, another large warship 4, a merchant ship 1.** Knocking one out of action counts for half. American carriers come in to Puget Sound and San Francisco for repairs.', '空母を沈めよ。**空母10点、ほかの大型艦4点、商船1点。** 沈められなくても戦えなくすれば半分に数える。米空母はピュージェット湾とサンフランシスコへ修理に入る。'],
+    ['이 바다에서 항공모함을 한 척 가라앉혀도 다음 달이면 새 배가 나왔다. 전쟁이 끝나는 날은 바뀌지 않는다.', 'Sink one carrier here and a new one came out the next month. The day the war ends does not change.', 'この海で空母を一隻沈めても、翌月には新しい艦が出てきた。戦争の終わる日は変わらない。'],
+    ['1944년 10월', 'October 1944', '1944年10月'],
+    ['1942년 2월', 'February 1942', '1942年2月'],
+    ['전쟁이 끝났다는 방송', 'The broadcast that ended the war', '終戦の放送'],
+    ['접선점에 보급 잠수함이 더는 나오지 않습니다. 본토로 바로 돌아오랍니다.', 'The supply submarine no longer comes to the rendezvous. We are to go straight home.', '会合点に補給潜水艦はもう来ません。まっすぐ内地へ帰れとのことです。'],
+    ['말기 — 하늘과 바다가 모두 적의 것이다', 'Final phase — sea and sky both belong to the enemy', '末期・海も空も敵のものだ'],
+    ['구로다 시게루', 'Kuroda Shigeru', '黒田 茂'],
+    ['구로다', 'Kuroda', '黒田'],
+    ['하야미 준', 'Hayami Jun', '速水 潤'],
+    ['하야미', 'Hayami', '速水'],
+    ['니시오 도시로', 'Nishio Toshiro', '西尾 敏郎'],
+    ['니시오', 'Nishio', '西尾'],
+    ['아키야마 신지', 'Akiyama Shinji', '秋山 真二'],
+    ['아키야마', 'Akiyama', '秋山'],
+  ];
+  TX.push(...TM, ...TP, ...TE);
   if (window.Lang && Lang.add) { Lang.add('en', Object.fromEntries(TX.map(a => [a[0], a[1]]))); Lang.add('ja', Object.fromEntries(TX.map(a => [a[0], a[2]]))); }
-  const X = i => TX[i][0], Y = i => TM[i][0], Z = i => TP[i][0];
+  const X = i => TX[i][0], Y = i => TM[i][0], Z = i => TP[i][0], V = i => TE[i][0];
 
   /* ── 장마다 바뀌는 표 ── */
   const cap = (name, shortName, style, aggr, skill, focus, rank) => ({ name, shortName, rank: rank || 'Kptlt.', style, aggr, skill, focus });
@@ -65444,6 +65513,18 @@ window.EP_LATE = (function () {
       { id: 'Q_BARNEY', at: 9.57, kind: 'BOON', hist: true, title: Z(32), text: Z(33), fact: Z(34), game: Z(35), months: 1 },
     ].concat(base[P].ev.filter(e => /^P_(TYPHOON|LIFEGUARD)$/.test(e.id)));
   }
+  function eventsE() {
+    return [
+      { id: 'V_LIGHTS', at: 0, kind: 'BOON', hist: true, title: V(4), text: V(5), fact: V(6), game: V(7), effect: { encounterMul: 1.15 }, months: 99 },
+      { id: 'V_FORCE', at: 0, kind: 'NOTICE', title: V(0), text: V(1), fact: V(2), game: V(3), months: 1 },      /* 지어낸 것이라 「실제로 있었던 일」이 붙지 않는다. 첫날 이것부터 본다 */
+      { id: 'V_FUGO', at: 1.1, kind: 'NOTICE', hist: true, title: V(8), text: V(9), fact: V(10), game: null, months: 1 },
+      { id: 'V_BLIMP', at: 1.6, kind: 'NOTICE', hist: true, title: V(11), text: V(12), fact: V(13), game: V(14), effect: { airMul: 1.15 }, months: 99 },
+      { id: 'V_ESSEX', at: 1.9, kind: 'NOTICE', hist: true, title: V(15), text: V(16), fact: V(17), game: null, months: 1 },
+      { id: 'V_ALONE', at: 6, kind: 'NOTICE', title: V(18), text: V(19), fact: V(20), game: V(21), months: 1 },
+      { id: 'V_BOXER', at: 6.6, kind: 'NOTICE', hist: true, title: V(22), text: V(23), fact: V(24), game: null, months: 1 },
+      { id: 'V_CANAL', at: 8.5, kind: 'NOTICE', hist: true, title: V(25), text: V(26), fact: V(27), game: null, months: 1 },
+    ].concat(base[E].ev.filter(e => e.id === 'E_PATROLLINE'));
+  }
   const geo = L => L.map(p => { const g = COASTLINES.fromGeo(P, p[0], p[1]); return [+g.x.toFixed(3), +g.y.toFixed(3)]; });
   const SOUTH = geo([[104.6, 1.6], [106.8, 5.6], [109.9, 11.4], [110.2, 15.6], [114, 19], [118.7, 22.2], [119.7, 24.3], [122, 26.9], [125.6, 30.6], [128.6, 33.1], [130.4, 34.2]]);
   const WEST = [[2.05, 6.8], [3.56, 6.94], [6.56, 6.19], [9.781, 6.156], [11.656, 5.969], [12.06, 5.94], [13.531, 7.094], [16.56, 8.06], [20.56, 8.19], [24.45, 9.7]];
@@ -65473,17 +65554,26 @@ window.EP_LATE = (function () {
       pick: [['1943년 9월', 'September 1943', '1943年9月'], ['1944년 8월', 'August 1944', '1944年8月']],
       cargo: [['콩', 'soybeans', '大豆'], ['석탄', 'coal', '石炭'], ['쌀', 'rice', '米'], ['소금', 'salt', '塩'], ['항공유 드럼통', 'drums of aviation fuel', '航空燃料のドラム缶']],
       dest: [['모지', 'Moji', '門司'], ['다카오', 'Takao', '高雄'], ['상하이', 'Shanghai', '上海'], ['니가타', 'Niigata', '新潟']] },
+    /* 지어낸 것은 동진대 하나뿐이다. 배 번호는 짓기로 했다가 그만둔 I-57, 59, 62, 64, 65, 66 과 끝내 없던 700번대. 선단, 하늘, 레이더, 점수는 임시 값 */
+    [E]: { key: 'EASTPAC_44', carry: 'uboatCarry1E', start: { y: 1944, m: 10, d: 1 }, last: 318 /* 1945-08-15 */, days: 318, max: 10.6, snort: 1e9, esc: .72, escTo: .95, target: 30, label: V(28), goal: w => Math.floor(w.score.blow || 0), brief: V(30), history: V(31), year: V(32), end: X(28), stop: V(34), events: eventsE,
+      port: { RDV: [0, 6] }, shut: { RDV: V(35) },
+      convoy: { ships: [1, 3], escorts: [0, 1], doctrines: ['veteran', 'rookie', 'hound'] }, radar: { from: 0, share: .95, quality: .9 }, hedgehog: { from: 0, share: .85 }, air: .34, rare: { CARRIER: 6, BATTLESHIP: 3, HEAVY_CRUISER: 1.6, LIGHT_CRUISER: 1.6 },
+      pool: () => [cap('구로다 시게루', '구로다', '공격적', 0.8, 0.71, 'TONNAGE', '소좌'), cap('하야미 준', '하야미', '특수임무형', 0.6, 0.76, 'VALUE', '소좌'), cap('니시오 도시로', '니시오', '신중', 0.38, 0.76, 'SURVIVE', '소좌'), cap('아키야마 신지', '아키야마', '신중', 0.44, 0.74, 'SURVIVE', '소좌')],
+      pick: [['1942년 2월', 'February 1942', '1942年2月'], ['1944년 10월', 'October 1944', '1944年10月']],
+      cargo: [['항공유', 'aviation fuel', '航空燃料'], ['탄약', 'ammunition', '弾薬'], ['목재', 'lumber', '木材'], ['통조림', 'canned goods', '缶詰'], ['조립식 막사', 'prefabricated huts', '組立式の兵舎']],
+      dest: [['호놀룰루', 'Honolulu', 'ホノルル'], ['샌프란시스코', 'San Francisco', 'サンフランシスコ'], ['시애틀', 'Seattle', 'シアトル'], ['마닐라', 'Manila', 'マニラ'], ['울리티', 'Ulithi', 'ウルシー']],
+      fleet: { merchants: ['JOHN A. JOHNSON', 'PETER WHITE', 'JAMES LYKENS', 'MARIPOSA', 'FORT ROSS', 'JOHN MUIR', 'SACRAMENTO', 'LELAND STANFORD', 'JOHN SUTTER', 'WILLIAM S. CLARK', 'MERIWETHER LEWIS', 'PIO PICO', 'JOAQUIN MILLER', 'HENRY VILLARD', 'MISSION PURISIMA', 'MISSION DOLORES', 'FORT MERCER'], escorts: ['USS ARDENT', 'USS ROCKFORD', 'USS PUEBLO'], tons: [7200, 10600], masts: [26, 38] } },
   };
   const seaOf = w => w && w.chapter === 2 && SEAS[w.theater] || null;
   function sync(w) {
     const E = window.EVENTS, TT = window.THEATERS && THEATERS.THEATERS, W = window.War; if (!E || !TT || !W) return;
-    if (!base) { base = {}; for (const id in SEAS) { const T = TT[id]; base[id] = { start: E.START[id], ev: E.WAR_EVENTS[id], obj: W.OBJECTIVES[id], pool: W.RIVAL_POOLS[id], year: T.year, medals: W.MEDALS[id], routes: T.routes, convoy: T.convoy, radar: T.radar, air: T.airPatrol, ports: Object.fromEntries(T.ports.map(p => [p.id, { role: p.role, home: p.home, from: p.availableFrom, to: p.availableUntil }])) }; } }
+    if (!base) { base = {}; for (const id in SEAS) { const T = TT[id]; base[id] = { start: E.START[id], ev: E.WAR_EVENTS[id], obj: W.OBJECTIVES[id], pool: W.RIVAL_POOLS[id], year: T.year, medals: W.MEDALS[id], routes: T.routes, convoy: T.convoy, radar: T.radar, hh: T.hedgehog, air: T.airPatrol, ports: Object.fromEntries(T.ports.map(p => [p.id, { role: p.role, home: p.home, from: p.availableFrom, to: p.availableUntil }])) }; } }
     cur = seaOf(w); const set = (p, k, v) => { if (v == null) delete p[k]; else p[k] = v; };
     for (const id in SEAS) {
       const S = SEAS[id], T = TT[id], b = base[id], L = cur === S;
       E.START[id] = L ? S.start : b.start; E.WAR_EVENTS[id] = L ? S.events() : b.ev; T.year = L ? S.year : b.year;
       W.OBJECTIVES[id] = L ? Object.assign({}, b.obj, { target: S.target, brief: S.brief, history: S.history }, S.goal ? { label: S.label, progress: S.goal } : {}) : b.obj; W.RIVAL_POOLS[id] = L ? b.pool.concat(S.pool()) : b.pool;
-      if (L && S.routes) S.routes.forEach(r => THEATERS.normalizeRouteGeometry(T, r)); T.routes = L && S.routes || b.routes; T.convoy = L && S.convoy || b.convoy; T.radar = L && S.radar || b.radar; T.airPatrol = b.air;
+      if (L && S.routes) S.routes.forEach(r => THEATERS.normalizeRouteGeometry(T, r)); T.routes = L && S.routes || b.routes; T.convoy = L && S.convoy || b.convoy; T.radar = L && S.radar || b.radar; T.hedgehog = L && S.hedgehog || b.hh; T.airPatrol = L && S.air || b.air;
       for (const p of T.ports) { const q = L && S.port[p.id], o = b.ports[p.id]; set(p, 'availableFrom', q ? q[0] || null : o.from); set(p, 'availableUntil', q ? q[1] : o.to); p.role = q && q[2] || o.role; set(p, 'home', q && q[2] ? true : o.home); }
       for (const e of window.HISTORICAL_SEA_EVENTS_V620 || []) if (e.theater === id) delete e._dayRange;
     }
@@ -65506,11 +65596,13 @@ window.EP_LATE = (function () {
   /* 선단 번호 — [쉬는 날, 다시 떠나는 날, 그때의 번호] */
   const NAMES = { [A]: [[/^HX/, 'HX', 281, 6.8], [/^SC/, 'SC', 154, 14], [/^ON/, 'ON', 226, 6.8, 'ONS', 30, 14], [/^OS/, 'OS', 69, 11]],
     [M]: [[/지브롤터 → /, 'UGS', 5, 10.15, 'KMS', 14, 10], [/→ 지브롤터/, 'GUS', 4, 10.1, 'MKS', 13, 10], [/바리/, 'HA', 4, 5.5]],
-    /* 짝수는 돌아오는 배, 홀수는 나가는 배 */ [P]: [[/^남방.*→ 모지/, 'HI', 71, 8, null, 0, 0, 0], [/→ 싱가포르/, 'HI', 71, 8, null, 0, 0, 1], [/마닐라/, 'MATA', 26, 13], [/→ 다카오/, 'MOTA', 24, 9], [/상하이/, 'SHIMO', 11, 8], [/라신/, 'RANI', 1, 7], [/무로란/, 'MURO', 1, 7]] }, REST = { HA: [0, 143, 4], SC: [54, 223, 158], ONS: [52, 212, 34], RANI: [0, 196, 1], MURO: [0, 180, 1] };
+    /* 짝수는 돌아오는 배, 홀수는 나가는 배 */ [P]: [[/^남방.*→ 모지/, 'HI', 71, 8, null, 0, 0, 0], [/→ 싱가포르/, 'HI', 71, 8, null, 0, 0, 1], [/마닐라/, 'MATA', 26, 13], [/→ 다카오/, 'MOTA', 24, 9], [/상하이/, 'SHIMO', 11, 8], [/라신/, 'RANI', 1, 7], [/무로란/, 'MURO', 1, 7]],
+    [E]: [[/시애틀/, 'SN', 127, 8], [/로스앤젤레스/, 'SL', 127, 8], [/파나마/, 'PN', 84, 9], [/오아후/, 'PW', 160, 6], [/남태평양/, 'PS', 84, 9]] }, REST = { HA: [0, 143, 4], SC: [54, 223, 158], ONS: [52, 212, 34], RANI: [0, 196, 1], MURO: [0, 180, 1] };
   function number(p, from, gap, day) { const r = on() && REST[p]; return r && day >= r[0] ? r[2] + Math.floor(Math.max(0, day - r[1]) / gap) : from + Math.floor(day / gap); }
   const HULLS = { [A]: ['U-671', 'U-244', 'U-247', 'U-296', 'U-325', 'U-327', 'U-400', 'U-681', 'U-722', 'U-772', 'U-905', 'U-1021'],
     [M]: ['U-617', 'U-431', 'U-375', 'U-409', 'U-458', 'U-561', 'U-450', 'U-343', 'U-969', 'U-952', 'U-586', 'U-642', 'U-421', 'U-471', 'U-466', 'U-960'],
-    [P]: ['Queenfish', 'Pampanito', 'Redfish', 'Atule', 'Razorback', 'Segundo', 'Sterlet', 'Hammerhead', 'Crevalle', 'Tinosa', 'Parche', 'Threadfin', 'Blenny', 'Torsk'] };
+    [P]: ['Queenfish', 'Pampanito', 'Redfish', 'Atule', 'Razorback', 'Segundo', 'Sterlet', 'Hammerhead', 'Crevalle', 'Tinosa', 'Parche', 'Threadfin', 'Blenny', 'Torsk'],
+    [E]: ['I-57', 'I-59', 'I-62', 'I-64', 'I-65', 'I-66', 'I-701', 'I-702', 'I-703', 'I-704', 'I-705', 'I-706', 'I-707', 'I-708', 'I-709', 'I-710'] };
   /* 선단에 든 상선의 수 — 앞의 둘은 지브롤터를 지나는 큰 선단 */
   const SIZE = { UGS: [46, 74], GUS: [40, 66], KMS: [28, 46], MKS: [24, 42], HA: [8, 18] };
   /* 바다에서 하루가 흐를 때 — 닫힌 항구를 알리고, 마지막 날이 오면 'CEASEFIRE' */
@@ -65624,6 +65716,32 @@ window.EP_LATE = (function () {
     ['exec', ['항해등은 켤까요.', 'Running lights, sir?', '航海灯はつけますか。']],
     ['captain', ['다 켜. 안 돌아온 배들 몫까지.', 'All of them. For the boats that aren\'t coming back, too.', '全部つけろ。帰らない艦の分まで。']],
   ] });
+  Object.assign(SEAS[E], { last4: ['1945년 8월', 'August 1945', '1945年8月'], real: [
+    [['1942년 10월', 'October 1942', '1942年10月'], ['일본 잠수함이 서해안을 떠났다. 그 뒤로 본토와 하와이 사이까지 온 것으로 확인된 배는 I-12 한 척이다.', 'Japanese submarines left the west coast. After that the only one known to have come between the mainland and Hawaii was I-12.', '日本潜水艦が西海岸を離れた。その後、本土とハワイの間まで来たと確認されているのは伊12一隻である。']],
+    [['1944년 10월 29일', '29 October 1944', '1944年10月29日'], ['I-12가 하와이로 가던 상선 존 A. 존슨호를 가라앉혔다. 물에 뜬 사람들에게 총을 쏘았다. 일흔 명 가운데 예순 명이 살아서 구조되었다.', 'I-12 sank the Hawaii-bound John A. Johnson and fired on the men in the water. Sixty of the seventy aboard were rescued.', '伊12がハワイへ向かう商船ジョン・A・ジョンソン号を沈めた。海に浮かぶ人々に銃を撃った。七十人のうち六十人が救助された。']],
+    [['11월 13일', '13 November', '11月13日'], ['미국 소해정 어든트와 프리깃 록퍼드가 I-12를 가라앉혔다. 아무도 살아남지 못했다.', 'The minesweeper USS Ardent and the frigate USS Rockford sank I-12. No one survived.', '米掃海艇アーデントとフリゲートのロックフォードが伊12を沈めた。生存者はいなかった。']],
+    [['1945년 6월', 'June 1945', '1945年6月'], ['일본 해군이 큰 잠수함 I-400급으로 파나마 운하를 치려던 계획을 그만두었다.', 'The Japanese navy gave up its plan to strike the Panama Canal with the big I-400-class submarines.', '日本海軍が大型潜水艦、伊400型でパナマ運河を叩く計画を取りやめた。']],
+    [['8월 15일', '15 August', '8月15日'], ['정오에 천황의 방송이 나갔다. 전쟁이 끝났다.', 'At noon the Emperor\'s broadcast went out. The war was over.', '正午に天皇の放送が流れた。戦争が終わった。']],
+    [['1946년 봄', 'Spring 1946', '1946年春'], ['미국 해군이 I-400과 I-401을 하와이 앞바다에서 가라앉혔다.', 'The U.S. Navy sank I-400 and I-401 off Hawaii.', '米海軍が伊400と伊401をハワイ沖で沈めた。']],
+    [['이 게임의 동진대', 'The Eastward Force in this game', 'このゲームの東進隊'], ['지어낸 부대다. 짓기로 했다가 그만둔 배의 번호를 썼다.', 'It is fiction. It uses the numbers of boats that were ordered and never built.', '創作の部隊である。建造が取りやめになった艦の番号を使った。']],
+  ], toll: ['일본이 전쟁에 쓴 잠수함 174척 가운데 128척이 돌아오지 못했다. 미국은 전쟁이 끝나기 전까지 에식스급 항공모함 열일곱 척을 취역시켰고 한 척도 가라앉지 않았다.', 'Of the 174 submarines Japan sent to war, 128 did not come back. The United States commissioned seventeen Essex-class carriers before the end, and none was sunk.', '日本が戦争に使った潜水艦174隻のうち128隻が帰らなかった。米国は終戦までにエセックス級空母十七隻を就役させ、一隻も沈まなかった。'], talk: [
+    ['radio', ['정오 방송을 받았습니다. 잡음이 심합니다.', 'I picked up the noon broadcast. A lot of static.', '正午の放送を受けました。雑音がひどいです。']],
+    ['exec', ['내용은.', 'What did it say?', '内容は。']],
+    ['radio', ['어려운 말이 많습니다. ……끝났다는 뜻 같습니다.', 'Hard words, most of it. ... I think it means it\'s over.', '難しい言葉が多くて。……終わったという意味だと思います。']],
+    ['captain', ['다시 들려줘.', 'Play it again.', 'もう一度聞かせろ。']],
+    ['radio', ['한 번뿐이었습니다.', 'It only came the once.', '一度きりでした。']],
+    ['hydro', ['위에서 기적 소리가 납니다. 한두 척이 아닙니다.', 'Whistles above us. More than one or two.', '上で汽笛が鳴っています。一隻や二隻ではありません。']],
+    ['captain', ['잠망경.', 'Up scope.', '潜望鏡。']],
+    ['observer', ['해안에 불꽃이 올라갑니다. 저쪽은 다 아는 모양입니다.', 'Fireworks along the coast. They all seem to know over there.', '海岸に花火が上がっています。向こうはみんな知っているようです。']],
+    ['tdc', ['발사관에 네 발이 있습니다.', 'Four in the tubes.', '発射管に四本あります。']],
+    ['captain', ['빼.', 'Take them out.', '抜け。']],
+    ['engine', ['본토까지 갈 기름이 될지 모르겠습니다.', 'I\'m not sure we have the oil to get home.', '内地まで油が持つか分かりません。']],
+    ['captain', ['천천히 가면 돼. 이제 급할 것 없어.', 'Then we go slowly. There\'s no hurry now.', 'ゆっくり行けばいい。もう急ぐことはない。']],
+    ['damage', ['쌀이 엿새분 남았습니다. 오늘은 흰밥을 하겠습니다.', 'Six days of rice left. I\'ll cook it white today.', '米が六日分残っています。今日は白い飯を炊きます。']],
+    ['nav', ['초계 {n}번째입니다. 일지에 뭐라고 적습니까.', 'Patrol number {n}. What do I write in the log?', '哨戒{n}回目です。日誌に何と書きますか。']],
+    ['captain', ['전원 이상 없음.', 'All hands well.', '総員異状なし。']],
+    ['exec', ['침로 서. 부상하겠습니다.', 'Course west. Surfacing.', '針路西。浮上します。']],
+  ] });
   SEAS[A].last4 = ['1945년 5월', 'May 1945', '1945年5月'];
   /* 승조원의 그 뒤 — 자리마다 셋. 바다에 맞지 않는 것은 AFTER_M 이 대신한다 */
   const AFTER = {
@@ -65648,9 +65766,19 @@ window.EP_LATE = (function () {
     damage: [['소방서에 들어갔다. 불난 집에서도 물부터 잠갔다는 이야기가 있다.', 'He joined the fire department. They say that even in a burning house he shut off the water first.', '消防署に入った。火事の家でもまず水を止めたという話がある。'], ['배관공이 되었다. 트럭 옆에 「안 샙니다」라고만 적었다.', 'He became a plumber. All it said on his truck was "It won\'t leak."', '配管工になった。トラックには「漏れません」とだけ書いた。'], ['수영장 관리인을 했다. 물이 한 뼘 줄면 밤에도 나와 봤다.', 'He looked after a swimming pool. If the water dropped a hand\'s width he came out even at night.', 'プールの管理人をした。水が手の幅ほど減ると夜でも見に来た。']],
     radio: [['동네 라디오 방송국에서 야구를 중계했다. 전보가 끊기면 지어내서 이었다.', 'He called ball games on local radio. When the wire went dead he made up the innings.', '町のラジオ局で野球を中継した。電報が途切れると作って続けた。'], ['아마추어 무선을 했다. 어느 날 일본에서 답이 왔고, 둘은 서른 해 동안 날씨 이야기를 했다.', 'He took up ham radio. One day an answer came from Japan. The two of them talked about the weather for thirty years.', 'アマチュア無線をやった。ある日、日本から返事が来た。二人は三十年、天気の話をした。'], ['백화점에서 텔레비전을 팔았다. 손님이 없으면 소리를 끄고 화면만 봤다.', 'He sold televisions in a department store. When there were no customers he watched with the sound off.', '百貨店でテレビを売った。客がいないと音を消して画面だけ見ていた。']],
   };
+  const AFTER_E = {
+    exec: [['고향에서 면사무소에 다녔다. 복원 서류에 도장을 찍으며 이름마다 한 번씩 소리 내어 읽었다.', 'He worked at the village office back home. Stamping the discharge papers, he read each name aloud once.', '故郷の村役場に勤めた。復員の書類に判を押しながら、名前を一つずつ声に出して読んだ。'], ['여관을 물려받았다. 손님이 몇 시에 깨워 달라고 하면 틀린 적이 없었다.', 'He took over the family inn. When a guest asked to be woken, he was never a minute off.', '旅館を継いだ。客に何時に起こせと言われて、狂ったことがなかった。'], ['책을 냈다. 한 척만 더 있었으면 하는 말은 쓰지 않았다.', 'He wrote a book. Nowhere in it did he say that one more boat would have done it.', '本を出した。あと一隻あればという言葉は書かなかった。']],
+    nav: [['참치 배의 항해사가 되었다. 같은 바다에서 같은 별을 보고 자리를 잡았다.', 'He became the navigator of a tuna boat, fixing his place on the same sea by the same stars.', 'まぐろ漁船の航海士になった。同じ海で同じ星を見て位置を出した。'], ['중학교에서 수학을 가르쳤다. 교실 벽에 태평양 지도를 걸었고 자는 대지 못하게 했다.', 'He taught mathematics. A map of the Pacific hung in his classroom, and no one was allowed to put a ruler to it.', '中学校で数学を教えた。教室に太平洋の地図を掛け、定規は当てさせなかった。'], ['1960년에 손님으로 샌프란시스코에 갔다. 어귀의 물 깊이를 묻지도 않았는데 말했다.', 'In 1960 he went to San Francisco as a visitor. He told people the depth of the harbor mouth without being asked.', '1960年、客としてサンフランシスコへ行った。湾口の水深を聞かれもしないのに言った。']],
+    hydro: [['피아노 조율을 배웠다. 도쿄에 남은 피아노가 몇 대 없어서 첫해에는 풍금을 고쳤다.', 'He learned to tune pianos. So few were left in Tokyo that the first year he mended reed organs.', 'ピアノの調律を習った。東京に残ったピアノが少なく、最初の年はオルガンを直した。'], ['라디오에서 정오 시보가 울리면 하던 일을 멈췄다. 이유는 말하지 않았다.', 'When the radio gave the noon signal he stopped whatever he was doing. He never said why.', 'ラジオの正午の時報が鳴ると手を止めた。わけは言わなかった。'], ['고래를 찾는 배에서 일했다. 두 해 만에 그만두고 두부 가게를 열었다.', 'He found work listening for whales on a whaling ship. After two years he quit and opened a tofu shop.', '捕鯨船で鯨を探した。二年で辞めて豆腐屋を開いた。']],
+    observer: [['등대에서 일했다. 불을 켜는 일이라 좋다고 했다.', 'He worked at a lighthouse. He liked it, he said, because the job was to put the light on.', '灯台で働いた。灯をともす仕事だからいいと言った。'], ['오징어 배를 탔다. 밤바다에 불을 잔뜩 켜고 앉아 있는 것이 한동안 이상했다고 한다.', 'He went out on squid boats. It felt strange for a while, he said, to sit on the night sea with every lamp lit.', 'いか釣り船に乗った。夜の海で灯をいっぱいにつけて座っているのが、しばらく妙だったという。'], ['사진관을 열었다. 웃으라는 말을 하지 않고 웃을 때까지 기다렸다.', 'He opened a photo studio. He never told people to smile. He waited until they did.', '写真館を開いた。笑えとは言わず、笑うまで待った。']],
+    tdc: [['시계 공장에 들어갔다. 산소어뢰보다 시계가 정직하다고 했다.', 'He went to work in a watch factory. Watches, he said, were more honest than torpedoes.', '時計工場に入った。酸素魚雷より時計のほうが正直だと言った。'], ['가라앉힌 배의 이름을 도서관에서 찾았다. 탄 사람의 수까지 공책에 옮겨 적었다.', 'He looked up the ships they had sunk in a library and copied into a notebook how many had been aboard.', '沈めた船の名を図書館で調べた。乗っていた人の数まで帳面に書き写した。'], ['고향에서 감을 길렀다. 덜 익은 것은 따지 않았다.', 'He grew persimmons back home. He never picked one before it was ready.', '故郷で柿を育てた。熟していないものは採らなかった。']],
+    engine: [['암시장에서 발동기를 고쳤다. 삯은 쌀로 받았다.', 'He mended engines on the black market and took his pay in rice.', '闇市で発動機を直した。手間賃は米でもらった。'], ['어선의 디젤을 고쳤다. 소리만 듣고 어디가 나쁜지 맞혔다.', 'He fixed the diesels of fishing boats. He could tell what was wrong by the sound alone.', '漁船のディーゼルを直した。音だけでどこが悪いか当てた。'], ['버스를 몰았다. 기름이 떨어지기 전에 꼭 채웠다. 반이 남아도 채웠다.', 'He drove a bus. He always filled the tank in time, even when it was half full.', 'バスを運転した。油が切れる前に必ず入れた。半分あっても入れた。']],
+    damage: [['목수가 되었다. 불탄 동네에 판잣집을 지었고 비가 오는 날이면 돌아보러 갔다.', 'He became a carpenter and put up huts in the burned-out streets. On rainy days he went round to check them.', '大工になった。焼けた町にバラックを建て、雨の日は見に回った。'], ['목욕탕을 했다. 물이 새는 곳은 그날 안에 막았다.', 'He ran a bathhouse. Any leak was stopped the same day.', '銭湯をやった。水漏れはその日のうちに止めた。'], ['전기 밥솥을 처음 산 집이었다. 흰밥이 남으면 화를 냈다.', 'His was the first house on the street with an electric rice cooker. Leftover white rice made him angry.', '近所で最初に電気釜を買った。白い飯が残ると怒った。']],
+    radio: [['신문사에 들어갔다. 종이 기구 이야기를 처음 기사로 읽은 날 집에 일찍 갔다.', 'He joined a newspaper. The day he first read about the balloons in print, he went home early.', '新聞社に入った。気球の話を初めて記事で読んだ日、早く家に帰った。'], ['우체국에서 전보를 쳤다. 합격과 결혼 소식은 웃돈 없이 빨리 보냈다.', 'He sent telegrams at the post office. Exam results and weddings went out first, at no extra charge.', '郵便局で電報を打った。合格と結婚の知らせは割増なしで急いで送った。'], ['아마추어 무선을 했다. 캘리포니아 사람이 거기 날씨를 알려 주면 이미 안다고 답할 뻔했다.', 'He took up ham radio. When a Californian described the weather there, he nearly answered that he knew.', 'アマチュア無線をやった。カリフォルニアの人が向こうの天気を教えてくれると、知っていると答えかけた。']],
+  };
   const face = (r, id) => (window.CREW3D && CREW3D.face(r, id)) || '<i></i>';
   function pages(w, p, done) {
-    const S0 = SEAS[w.theater], AF = S0 === SEAS[M] ? AFTER_M : S0 === SEAS.PACIFIC ? AFTER_P : {}, after = (r, i) => (AF[r] && AF[r][i]) || AFTER[r][i], Y = w.yrs || [], S = Object.fromEntries(SUM.map(k => [k, Y.reduce((a, y) => a + (y[k] || 0), 0)])), lost = (w.rivalHistory || []).map(h => tr(h.name)), n = (w.fame + w.captains.length * 7) | 0;
+    const S0 = SEAS[w.theater], AF = S0 === SEAS[M] ? AFTER_M : S0 === SEAS.PACIFIC ? AFTER_P : S0 === SEAS[E] ? AFTER_E : {}, after = (r, i) => (AF[r] && AF[r][i]) || AFTER[r][i], Y = w.yrs || [], S = Object.fromEntries(SUM.map(k => [k, Y.reduce((a, y) => a + (y[k] || 0), 0)])), lost = (w.rivalHistory || []).map(h => tr(h.name)), n = (w.fame + w.captains.length * 7) | 0;
     const P = [
       [['실제 역사', 'What happened', '実際の歴史'], () => S0.real.map(r => '<p class="yr"><b>' + say(r[0]) + '</b>' + say(r[1]) + '</p>').join('') + '<p class="yr">' + say(S0.toll) + '</p>'],
       [['총결산', 'The whole war', '総決算'], () => '<table class="yt"><tr><th></th><th>' + [['초계', 'Patrols', '哨戒'], ['귀항', 'Returned', '帰港'], ['격침', 'Sunk', '撃沈'], ['톤수', 'Tons', 'トン数']].map(say).join('</th><th>') + '</th></tr>' + Y.concat([S]).map(y => '<tr><td>' + (y.a ? ym(y.a) + '<small>~ ' + ym(y.b) + '</small>' : say(['모두', 'Total', '合計'])) + '</td><td>' + [y.n, y.home, y.sunk, num(y.ton)].join('</td><td>') + '</td></tr>').join('') + '</table><table>' + row(say(['해낸 명령', 'Orders fulfilled', '達成した命令']), S.md + ' / ' + S.n) + meTable(w) + (S.lost ? row(say(['잃은 배', 'Boats lost', '失った艦']), S.lost) : '') + '</table>' + (lost.length ? '<p class="yr"><b>' + say(['돌아오지 못한 전대 함장', 'Flotilla captains who did not return', '帰らなかった戦隊の艦長']) + '</b>' + lost.join(', ') + '</p>' : '')],
@@ -65672,7 +65800,7 @@ window.EP_LATE = (function () {
   }
 
   /* ── 역사 사건 ── 날짜, 자리, id 는 세 게임이 같다(shared-events/history.json). 우리 배가 낄 수 없는 것은 ABSTRACT */
-  const H = (id, date, lon, lat, r, kind, abs, n, f, src, th) => ({ id, theater: th || A, monthOffset: 12, date, lon, lat, radiusNm: r, kind, mode: abs ? 'ABSTRACT' : undefined, op: abs ? 'TRANSIT' : undefined, ko: n[0], en: n[1], ja: n[2], factKo: f[0], factEn: f[1], factJa: f[2], source: src || 'uboat.net' });
+  const H = (id, date, lon, lat, r, kind, abs, n, f, src, th, rare) => ({ id, rare, theater: th || A, monthOffset: 12, date, lon, lat, radiusNm: r, kind, mode: abs ? 'ABSTRACT' : undefined, op: abs ? 'TRANSIT' : undefined, ko: n[0], en: n[1], ja: n[2], factKo: f[0], factEn: f[1], factJa: f[2], source: src || 'uboat.net' });
   if (window.HISTORICAL_SEA_EVENTS_V620) HISTORICAL_SEA_EVENTS_V620.push(
     H('HX300', '1944-07-17~08-03', -33, 51.5, 190, 'CONVOY', 0, ['HX 300 선단', 'Convoy HX 300', 'HX 300船団'], ['1944년 7월 17일 뉴욕을 떠난 HX 300은 상선 166척으로 이 전쟁에서 가장 큰 선단이었습니다. 한 척도 잃지 않고 8월 3일 도착했습니다.', 'HX 300 left New York on 17 July 1944 with 166 merchant ships, the largest convoy of the war. It arrived on 3 August without losing one.', '1944年7月17日にニューヨークを出たHX 300は商船166隻、この戦争最大の船団でした。一隻も失わず8月3日に到着しました。'], 'Wikipedia'),
     H('LOCH_KILLIN_U333', '1944-07-31', -7.5, 49.6, 110, 'PATROL', 0, ['로크킬린함과 스퀴드', 'HMS Loch Killin and Squid', 'ロック・キリンとスキッド'], ['1944년 7월 31일 실리 제도 서쪽에서 영국 프리깃 로크킬린이 스퀴드로 U-333을 가라앉혔습니다.', 'On 31 July 1944, west of the Scillies, the frigate HMS Loch Killin sank U-333 with Squid.', '1944年7月31日、シリー諸島の西で英フリゲート「ロック・キリン」がスキッドでU-333を撃沈しました。']),
@@ -65705,7 +65833,18 @@ window.EP_LATE = (function () {
     H('AWA_MARU', '1945-04-01~02', 120.1, 25.4, 100, 'CONVOY', 1, ['아와마루', 'Awa Maru', '阿波丸'], ['1945년 4월 1일 밤 퀸피시가 안개 속에서 아와마루를 가라앉혔습니다. 안전 통항을 약속받은 배였습니다. 2천 명 넘게 탔고 한 명만 살았습니다. 함장은 군법회의에 넘겨졌습니다.', 'On the night of 1 April 1945 Queenfish sank the Awa Maru in fog. The ship had been promised safe passage. More than 2,000 were aboard and one man lived. The captain was court-martialled.', '1945年4月1日の夜、クイーンフィッシュが霧の中で阿波丸を沈めました。安全通航を約束された船でした。2千人以上が乗り、生存者は一人でした。艦長は軍法会議にかけられました。'], 'NHHC, Wikipedia', P),
     H('YAMATO', '1945-04-07', 128.1, 30.4, 120, 'WARSHIP', 1, ['전함 야마토', 'Battleship Yamato', '戦艦大和'], ['1945년 4월 6일 밤 스레드핀과 해클백이 분고 수도를 나온 야마토를 발견해 알렸습니다. 이튿날 야마토는 비행기에 가라앉았습니다.', 'On the night of 6 April 1945 Threadfin and Hackleback sighted Yamato leaving the Bungo Channel and reported her. Aircraft sank her the next day.', '1945年4月6日の夜、スレッドフィンとハックルバックが豊後水道を出た「大和」を見つけて報告しました。翌日、「大和」は航空機に沈められました。'], 'NHHC, Wikipedia', P),
     H('HELLCATS', '1945-06-09~20', 137.2, 38.2, 170, 'PATROL', 1, ['동해의 잠수함들', 'Hellcats in the Sea of Japan', '日本海の潜水艦'], ['1945년 6월 미국 잠수함 아홉 척이 쓰시마 해협의 기뢰밭을 지나 동해로 들어갔습니다. 배 27척과 잠수함 한 척을 가라앉혔고 본피시를 잃었습니다.', 'In June 1945 nine U.S. submarines passed through the Tsushima minefields into the Sea of Japan. They sank 27 ships and a submarine and lost Bonefish.', '1945年6月、米潜水艦九隻が対馬海峡の機雷原を抜けて日本海に入りました。27隻と潜水艦一隻を沈め、ボーンフィッシュを失いました。'], 'NHHC, Wikipedia', P),
-    H('TORSK_LAST', '1945-08-14', 134.6, 35.9, 90, 'WARSHIP', 1, ['마지막 어뢰', 'The last torpedoes', '最後の魚雷'], ['1945년 8월 14일 토스크가 가스미 앞에서 해방함 두 척을 가라앉혔습니다. 이 전쟁에서 미국 잠수함이 마지막으로 가라앉힌 군함입니다.', 'On 14 August 1945 Torsk sank two escort ships off Kasumi, the last warships sunk by U.S. submarines in the war.', '1945年8月14日、トースクが香住沖で海防艦二隻を沈めました。この戦争で米潜水艦が最後に沈めた軍艦です。'], 'NHHC, Wikipedia', P));
+    H('TORSK_LAST', '1945-08-14', 134.6, 35.9, 90, 'WARSHIP', 1, ['마지막 어뢰', 'The last torpedoes', '最後の魚雷'], ['1945년 8월 14일 토스크가 가스미 앞에서 해방함 두 척을 가라앉혔습니다. 이 전쟁에서 미국 잠수함이 마지막으로 가라앉힌 군함입니다.', 'On 14 August 1945 Torsk sank two escort ships off Kasumi, the last warships sunk by U.S. submarines in the war.', '1945年8月14日、トースクが香住沖で海防艦二隻を沈めました。この戦争で米潜水艦が最後に沈めた軍艦です。'], 'NHHC, Wikipedia', P),
+    H('JOHN_A_JOHNSON', '1944-10-29~30', -141.4, 29.9, 140, 'CONVOY', 1, ['존 A. 존슨호', 'SS John A. Johnson', 'ジョン・A・ジョンソン号'], ['1944년 10월 29일 밤 I-12가 하와이로 가던 상선 존 A. 존슨호를 가라앉히고 물에 뜬 사람들에게 총을 쏘았습니다. 일흔 명 가운데 예순 명이 구조되었습니다.', 'On the night of 29 October 1944 I-12 sank the Hawaii-bound John A. Johnson and fired on the men in the water. Sixty of the seventy aboard were rescued.', '1944年10月29日の夜、伊12がハワイへ向かう商船ジョン・A・ジョンソン号を沈め、海に浮かぶ人々に銃を撃ちました。七十人のうち六十人が救助されました。'], 'Wikipedia', E),
+    H('FUGO', '1944-11-04~05', -119.3, 33.2, 90, 'PATROL', 1, ['바다에 뜬 종이', 'Paper on the water', '海に浮く紙'], ['1944년 11월 4일 미국 경비정이 샌피드로 남서쪽 바다에서 일본의 풍선폭탄을 처음 건졌습니다.', 'On 4 November 1944 a U.S. patrol boat recovered the first Japanese balloon bomb from the sea southwest of San Pedro.', '1944年11月4日、米哨戒艇がサンペドロの南西の海で日本の風船爆弾を初めて引き揚げました。'], 'Oregon Encyclopedia', E),
+    H('I12_LOST', '1944-11-13~14', -139.75, 31.9, 130, 'PATROL', 0, ['I-12의 마지막', 'The loss of I-12', '伊12の最期'], ['1944년 11월 13일 하와이와 본토 사이에서 소해정 어든트와 프리깃 록퍼드가 I-12를 가라앉혔습니다. 아무도 살아남지 못했습니다.', 'On 13 November 1944, between Hawaii and the mainland, USS Ardent and USS Rockford sank I-12 with all hands.', '1944年11月13日、ハワイと本土の間で掃海艇アーデントとフリゲートのロックフォードが伊12を沈めました。生存者はいませんでした。'], 'Wikipedia', E),
+    H('BUNKER_HILL', '1944-12-05~06', -125.3, 48.3, 100, 'WARSHIP', 0, ['벙커힐', 'USS Bunker Hill', 'バンカー・ヒル'], ['1944년 12월 6일 항공모함 벙커힐이 정비를 받으러 브레머턴에 들어왔습니다. 1945년 1월 21일에 다시 떠났습니다.', 'On 6 December 1944 the carrier Bunker Hill reached Bremerton for overhaul. She left again on 21 January 1945.', '1944年12月6日、空母バンカー・ヒルが整備のためブレマートンに入りました。1945年1月21日に再び出港しました。'], 'NHHC DANFS', E, ['CARRIER', 'ESSEX', 4]),
+    H('INTREPID', '1944-12-19~20', -123.6, 37.6, 100, 'WARSHIP', 0, ['인트레피드', 'USS Intrepid', 'イントレピッド'], ['1944년 11월 25일 특공기 두 대에 맞은 항공모함 인트레피드가 12월 20일 샌프란시스코에 들어왔습니다. 이듬해 2월에 다시 바다로 나갔습니다.', 'Hit by two kamikazes on 25 November 1944, the carrier Intrepid reached San Francisco on 20 December. She was back at sea in February.', '1944年11月25日に特攻機二機を受けた空母イントレピッドが、12月20日にサンフランシスコへ入りました。翌年2月には再び海へ出ました。'], 'NHHC DANFS', E, ['CARRIER', 'ESSEX', 4]),
+    H('RANDOLPH', '1944-12-30~31', -122.9, 36.6, 100, 'WARSHIP', 0, ['랜돌프', 'USS Randolph', 'ランドルフ'], ['1944년 10월에 취역한 항공모함 랜돌프가 파나마 운하를 지나 12월 31일 샌프란시스코에 닿았습니다. 1945년 1월 20일 전선으로 떠났습니다.', 'The carrier Randolph, commissioned in October 1944, came through the Panama Canal and reached San Francisco on 31 December. She left for the front on 20 January 1945.', '1944年10月に就役した空母ランドルフがパナマ運河を通り、12月31日にサンフランシスコへ着きました。1945年1月20日に前線へ向かいました。'], 'Wikipedia', E, ['CARRIER', 'ESSEX', 4]),
+    H('TICONDEROGA', '1945-02-14~15', -125.3, 48.3, 100, 'WARSHIP', 0, ['타이콘데로가', 'USS Ticonderoga', 'タイコンデロガ'], ['1945년 1월 21일 특공기 두 대에 맞은 항공모함 타이콘데로가가 2월 15일 퓨젓사운드에 들어왔습니다. 4월에 다시 떠났습니다.', 'Hit by two kamikazes on 21 January 1945, the carrier Ticonderoga reached Puget Sound on 15 February. She left again in April.', '1945年1月21日に特攻機二機を受けた空母タイコンデロガが、2月15日にピュージェット湾へ入りました。4月に再び出港しました。'], 'NHHC DANFS', E, ['CARRIER', 'ESSEX', 4]),
+    H('SARATOGA', '1945-03-15~16', -125.3, 48.3, 100, 'WARSHIP', 0, ['새러토가', 'USS Saratoga', 'サラトガ'], ['1945년 2월 21일 이오지마 앞에서 크게 부서진 항공모함 새러토가가 3월 16일 브레머턴에 돌아왔습니다.', 'Badly damaged off Iwo Jima on 21 February 1945, the carrier Saratoga returned to Bremerton on 16 March.', '1945年2月21日に硫黄島沖で大破した空母サラトガが、3月16日にブレマートンへ戻りました。'], 'NHHC DANFS', E, ['CARRIER', 'LEXINGTON', 4]),
+    H('SF_CONFERENCE', '1945-04-25~28', -123.6, 37.6, 90, 'PATROL', 1, ['샌프란시스코 회의', 'San Francisco Conference', 'サンフランシスコ会議'], ['1945년 4월 25일 여러 나라의 대표가 샌프란시스코에 모였습니다. 두 달 뒤 쉰 나라가 유엔 헌장에 서명했습니다.', 'On 25 April 1945 delegates from many nations met in San Francisco. Two months later fifty of them signed the United Nations Charter.', '1945年4月25日、各国の代表がサンフランシスコに集まりました。二か月後、五十か国が国連憲章に署名しました。'], 'Wikipedia', E),
+    H('BUNKER_HILL_JUNE', '1945-06-01~03', -125.3, 48.3, 100, 'WARSHIP', 0, ['돌아온 벙커힐', 'Bunker Hill returns', '戻ってきたバンカー・ヒル'], ['1945년 5월 11일 오키나와 앞에서 특공기 두 대에 맞은 벙커힐이 6월 초 퓨젓사운드로 돌아왔습니다. 이 공격으로 390명 넘게 죽었습니다.', 'Hit by two kamikazes off Okinawa on 11 May 1945, Bunker Hill came back to Puget Sound in early June. More than 390 men had died.', '1945年5月11日に沖縄沖で特攻機二機を受けたバンカー・ヒルが、6月初めにピュージェット湾へ戻りました。この攻撃で390人以上が亡くなりました。'], 'NHHC DANFS', E, ['CARRIER', 'ESSEX', 4]),
+    H('INDIANAPOLIS', '1945-07-16', -124.4, 37.3, 90, 'WARSHIP', 1, ['순양함 인디애나폴리스', 'USS Indianapolis', '巡洋艦インディアナポリス'], ['1945년 7월 16일 순양함 인디애나폴리스가 원자폭탄의 부품을 싣고 샌프란시스코를 떠났습니다. 짐을 내려놓은 뒤 7월 30일 필리핀해에서 I-58에 가라앉았습니다.', 'On 16 July 1945 the cruiser Indianapolis left San Francisco carrying parts of the atomic bomb. After delivering them she was sunk by I-58 in the Philippine Sea on 30 July.', '1945年7月16日、巡洋艦インディアナポリスが原子爆弾の部品を積んでサンフランシスコを出ました。荷を降ろした後、7月30日にフィリピン海で伊58に沈められました。'], 'NHHC', E));
 
   /* 바다에서 하는 이야기의 번역 — 원문은 ep-v658-hist-script */
   const NEWS = [
@@ -65720,6 +65859,29 @@ window.EP_LATE = (function () {
   /* ── 시기별 대사 ── Byanka(2026-12-27): 「시기가 변하면서 승조원들 대사도 추가되거나 없어지거나」
      [바다, 부터, 까지, 줄들, 조건]. 항해 대화 은행(ep-v634)이 era() 로 받아 간다. 원문만 두고 번역은 ERA_TR 에 있다 */
   const ERA = [
+    /* 동태평양 — 1942년의 들뜸, 1944년의 일발역전, 1945년의 지침 */
+    [E, null, '1942-06-10', ['s|금문교가 보이면 저도 한 번 보게 해 주십시오.', 'x|줄 서. 열두 명이 먼저 말했다.']],
+    [E, null, '1942-06-10', ['t|어뢰가 모자랄 것 같습니다. 표적이 너무 많습니다.', 'x|그런 걱정은 처음 해 보는군.']],
+    [E, null, '1942-08-31', ['r|샌프란시스코 방송이 잡힙니다. 우리 이야기를 합니다.', 'x|뭐라고 하나.', 'r|수백 척이랍니다.']],
+    [E, '1942-07-01', '1943-01-31', ['n|이 해안에 남은 우리 배가 몇 척인지 세어 봤습니다.', 'x|몇 척인데.', 'n|이 배까지 두 척입니다.']],
+    [E, '1944-10-01', '1945-01-31', ['t|항공모함 한 척이면 된다고 했습니다.', 'x|누가.', 't|안 와 본 사람이요.']],
+    [E, '1944-10-01', '1945-02-28', ['x|한 발에 다 걸자는 이야기는 도박장에서도 말린다.', 'e|돈을 다 잃은 사람은 안 말립니다.']],
+    [E, '1944-10-01', '1945-04-30', ['r|샌프란시스코 방송입니다. 광고가 나옵니다. 비누랍니다.', 'd|어떤 비누입니까.', 'x|그만 들어.']],
+    [E, '1944-10-01', '1945-03-31', ['d|배에 쥐가 없습니다. 출항 전부터 없었습니다.', 'x|좋은 일 아닌가.', 'd|쌀을 보고 갔답니다.']],
+    [E, '1944-10-15', '1945-03-31', ['o|유원지에 불이 켜져 있습니다. 바퀴가 돌아갑니다.', 'x|사람은.', 'o|많습니다. 줄을 섰습니다.'], C => C.x > 11],
+    [E, '1944-11-10', '1945-04-30', ['r|종이 기구 말입니다. 풀은 곤약이랍니다. 여학생들이 붙인답니다.', 'd|곤약이 있었습니까.', 'x|이제 없어.']],
+    [E, '1944-11-25', '1945-03-31', ['r|6함대에 사람이 타는 어뢰가 생겼답니다.', 'x|이 배에는 없다.', 'r|다행입니다.', 'x|못 들은 걸로 하지.']],
+    [E, '1944-12-01', '1945-06-30', ['r|취역한 항공모함 이름을 받아 적었습니다. 종이가 모자랍니다.', 'x|뒷면에 써.', 'r|여기가 뒷면입니다.']],
+    [E, '1944-10-01', null, ['r|저번에 잡은 큰 배가 본토 방송에 나왔습니다.', 'x|뭐라던가.', 'r|세 척으로 늘었습니다.'], C => War.state() && War.state().score.blow >= 10],
+    [E, '1944-11-01', null, ['s|큰 배를 잡았는데 왜 안 끝납니까.', 'x|저쪽에 물어봐.', 'r|저쪽은 새 배 진수식을 중계하고 있습니다.'], C => War.state() && War.state().score.blow >= 10],
+    [E, '1945-01-10', null, ['e|신참이 셋 탔습니다. 하나는 전차 차장이었답니다.', 'x|배는 타 봤다나.', 'e|갈아타는 곳을 물었습니다.']],
+    [E, '1945-02-20', null, ['h|밤새 스크루 소리가 이어졌습니다. 센 것만 마흔입니다.', 'x|어느 쪽으로.', 'h|전부 서쪽입니다.']],
+    [E, '1945-03-15', null, ['d|편지를 모아 왔는데 부칠 데가 없습니다. 주소가 다 탄 동네입니다.', 'x|가지고 있어.']],
+    [E, '1945-04-01', null, ['n|돌아갈 길을 셋 그렸습니다. 셋 다 기름이 모자랍니다.', 'x|제일 덜 모자란 걸로 해.']],
+    [E, '1945-04-20', null, ['s|한 척만 잡으면 정말 뒤집힙니까.', 'x|자네 생각은.', 's|집에 가고 싶습니다.', 'x|그건 맞는 답이군.'], C => !(War.state() && War.state().score.blow >= 10)],
+    [E, '1945-05-15', null, ['t|발사관 문을 닦았습니다. 쏠 일이 없어서 반짝입니다.', 'x|면도할 때 쓰지.']],
+    [E, '1945-06-10', null, ['o|비행기가 지나갔습니다. 우리를 봤는데도 그냥 갔습니다.', 'x|왜.', 'o|고래인 줄 안 모양입니다.']],
+    [E, '1945-07-01', null, ['d|간장이 떨어졌습니다. 매실은 하나씩 돌아갑니다.', 'x|씨는 버리지 마.', 'd|벌써 다들 물고 있습니다.']],
     [A, 0, '1943-05-15', ['t|격침 표시를 그릴 자리를 벽에 비워 뒀습니다.', 'x|몇 개나.', 't|여섯 개요.', 'x|욕심이 크군. 좋아.']],
     [A, 0, '1943-05-20', ['n|이번 선단에는 보트가 마흔 척 붙는답니다.', 'x|줄 서서 쏘겠군.']],
     [A, 0, '1943-05-20', ['e|이번에 돌아가면 군악대가 무슨 곡을 합니까.', 'x|늘 같은 곡이지.', 'e|그래도 듣고 싶습니다.']],
@@ -65773,6 +65935,89 @@ window.EP_LATE = (function () {
     [P, '1945-06-01', 0, ['e|집에 가면 뭘 할지 돌아가며 말했습니다. 여덟이 잔답니다.', 'x|나머지는.', 'e|벌써 자고 있었습니다.']],
   ];
   const ERA_TR = [
+    ['금문교가 보이면 저도 한 번 보게 해 주십시오.', 'If we see the Golden Gate, let me have a look too.', '金門橋が見えたら、私にも一度見せてください。'],
+    ['줄 서. 열두 명이 먼저 말했다.', 'Get in line. Twelve men asked before you.', '並べ。十二人が先に言った。'],
+    ['어뢰가 모자랄 것 같습니다. 표적이 너무 많습니다.', 'I think we\'ll run short of torpedoes. There are too many targets.', '魚雷が足りなくなりそうです。標的が多すぎます。'],
+    ['그런 걱정은 처음 해 보는군.', 'That\'s a new thing to worry about.', 'そんな心配は初めてだな。'],
+    ['샌프란시스코 방송이 잡힙니다. 우리 이야기를 합니다.', 'I\'ve got San Francisco on the radio. They\'re talking about us.', 'サンフランシスコの放送が入ります。われわれの話をしています。'],
+    ['뭐라고 하나.', 'What do they say?', '何と言っている。'],
+    ['수백 척이랍니다.', 'That there are hundreds of us.', '数百隻だそうです。'],
+    ['이 해안에 남은 우리 배가 몇 척인지 세어 봤습니다.', 'I counted our boats still on this coast.', 'この海岸に残った味方の艦を数えました。'],
+    ['몇 척인데.', 'How many?', '何隻だ。'],
+    ['이 배까지 두 척입니다.', 'Two, with us.', 'この艦を入れて二隻です。'],
+    ['항공모함 한 척이면 된다고 했습니다.', 'They said one carrier would do it.', '空母一隻でいいと言われました。'],
+    ['누가.', 'Who did?', '誰が。'],
+    ['안 와 본 사람이요.', 'Someone who\'s never been here.', '来たことのない人です。'],
+    ['한 발에 다 걸자는 이야기는 도박장에서도 말린다.', 'Even in a gambling den they\'d stop you putting it all on one throw.', '一発に全部賭けるのは賭場でも止められる。'],
+    ['돈을 다 잃은 사람은 안 말립니다.', 'Not a man who\'s already lost everything.', 'すっからかんの人は止められません。'],
+    ['샌프란시스코 방송입니다. 광고가 나옵니다. 비누랍니다.', 'San Francisco radio. It\'s an advertisement. For soap.', 'サンフランシスコの放送です。広告です。石鹸だそうです。'],
+    ['어떤 비누입니까.', 'What kind of soap?', 'どんな石鹸です。'],
+    ['그만 들어.', 'Turn it off.', 'もう聞くな。'],
+    ['배에 쥐가 없습니다. 출항 전부터 없었습니다.', 'There are no rats aboard. There weren\'t any before we sailed.', '艦に鼠がいません。出港前からいませんでした。'],
+    ['좋은 일 아닌가.', 'Isn\'t that good?', 'いいことじゃないか。'],
+    ['쌀을 보고 갔답니다.', 'They took a look at the rice and left, sir.', '米を見て出て行ったそうです。'],
+    ['유원지에 불이 켜져 있습니다. 바퀴가 돌아갑니다.', 'The amusement pier is lit. The wheel is turning.', '遊園地に灯がついています。観覧車が回っています。'],
+    ['사람은.', 'People?', '人は。'],
+    ['많습니다. 줄을 섰습니다.', 'Lots. They\'re standing in line.', '大勢います。並んでいます。'],
+    ['종이 기구 말입니다. 풀은 곤약이랍니다. 여학생들이 붙인답니다.', 'Those paper balloons. The paste is konjac, they say. Schoolgirls glue them.', '紙の気球ですが、糊はこんにゃくだそうです。女学生が貼っていると。'],
+    ['곤약이 있었습니까.', 'There was konjac?', 'こんにゃくがあったんですか。'],
+    ['이제 없어.', 'Not any more.', 'もうない。'],
+    ['6함대에 사람이 타는 어뢰가 생겼답니다.', 'They say the 6th Fleet has torpedoes that carry a man.', '第六艦隊に人の乗る魚雷ができたそうです。'],
+    ['이 배에는 없다.', 'Not on this boat.', 'この艦にはない。'],
+    ['다행입니다.', 'I\'m glad.', 'よかったです。'],
+    ['못 들은 걸로 하지.', 'I didn\'t hear that.', '聞かなかったことにする。'],
+    ['취역한 항공모함 이름을 받아 적었습니다. 종이가 모자랍니다.', 'I\'ve been writing down the names of their new carriers. I\'m out of paper.', '就役した空母の名を書き取りました。紙が足りません。'],
+    ['뒷면에 써.', 'Use the back.', '裏に書け。'],
+    ['여기가 뒷면입니다.', 'This is the back.', 'これが裏です。'],
+    ['저번에 잡은 큰 배가 본토 방송에 나왔습니다.', 'The big ship we got last time was on the radio from home.', '前に仕留めた大物が内地の放送に出ました。'],
+    ['뭐라던가.', 'What did they say?', '何と言っていた。'],
+    ['세 척으로 늘었습니다.', 'It\'s three ships now.', '三隻に増えていました。'],
+    ['큰 배를 잡았는데 왜 안 끝납니까.', 'We got a big one. Why isn\'t it over?', '大物を仕留めたのに、なぜ終わらないんですか。'],
+    ['저쪽에 물어봐.', 'Ask them over there.', '向こうに聞け。'],
+    ['저쪽은 새 배 진수식을 중계하고 있습니다.', 'They\'re broadcasting a launching, sir.', '向こうは新しい艦の進水式を中継しています。'],
+    ['신참이 셋 탔습니다. 하나는 전차 차장이었답니다.', 'Three new men. One was a streetcar conductor.', '新入りが三人乗りました。一人は電車の車掌だったそうです。'],
+    ['배는 타 봤다나.', 'Been on a ship before?', '船は乗ったことがあるのか。'],
+    ['갈아타는 곳을 물었습니다.', 'He asked where we change.', '乗り換えはどこかと聞かれました。'],
+    ['밤새 스크루 소리가 이어졌습니다. 센 것만 마흔입니다.', 'Propellers all night. Forty that I counted.', '一晩中スクリュー音が続きました。数えただけで四十です。'],
+    ['어느 쪽으로.', 'Which way?', 'どっちへ。'],
+    ['전부 서쪽입니다.', 'All of them west.', '全部西です。'],
+    ['편지를 모아 왔는데 부칠 데가 없습니다. 주소가 다 탄 동네입니다.', 'I collected the letters, but there\'s nowhere to send them. The addresses have all burned.', '手紙を集めましたが、出す先がありません。住所がみんな焼けた町です。'],
+    ['가지고 있어.', 'Hold on to them.', '持っていろ。'],
+    ['돌아갈 길을 셋 그렸습니다. 셋 다 기름이 모자랍니다.', 'I\'ve drawn three ways home. We\'re short of oil on all three.', '帰り道を三つ引きました。三つとも油が足りません。'],
+    ['제일 덜 모자란 걸로 해.', 'Take the one we\'re least short on.', '一番足りているやつにしろ。'],
+    ['한 척만 잡으면 정말 뒤집힙니까.', 'If we get just one, will it really turn the war?', '一隻沈めたら本当にひっくり返りますか。'],
+    ['자네 생각은.', 'What do you think?', 'お前はどう思う。'],
+    ['집에 가고 싶습니다.', 'I want to go home.', '家に帰りたいです。'],
+    ['그건 맞는 답이군.', 'That\'s a right answer.', 'それは正しい答えだ。'],
+    ['발사관 문을 닦았습니다. 쏠 일이 없어서 반짝입니다.', 'I polished the tube doors. They shine. We never open them.', '発射管の扉を磨きました。撃つことがないので光っています。'],
+    ['면도할 때 쓰지.', 'I\'ll shave in them.', '髭剃りに使おう。'],
+    ['비행기가 지나갔습니다. 우리를 봤는데도 그냥 갔습니다.', 'A plane went over. It saw us and kept going.', '飛行機が通りました。こちらを見たのに行ってしまいました。'],
+    ['왜.', 'Why?', 'なぜだ。'],
+    ['고래인 줄 안 모양입니다.', 'Took us for a whale, I suppose.', '鯨だと思ったようです。'],
+    ['간장이 떨어졌습니다. 매실은 하나씩 돌아갑니다.', 'We\'re out of soy sauce. The plums will go round, one each.', '醤油が切れました。梅干しは一つずつ回ります。'],
+    ['씨는 버리지 마.', 'Don\'t throw the stones away.', '種は捨てるな。'],
+    ['벌써 다들 물고 있습니다.', 'They\'re all sucking on them already.', 'もうみんな口に入れています。'],
+    ['대본영 발표입니다. 대만 앞바다에서 항공모함 열한 척을 가라앉혔답니다.', 'Imperial headquarters. Eleven carriers sunk off Formosa, they say.', '大本営発表です。台湾沖で空母十一隻を沈めたそうです。'],
+    ['그럼 우리가 잡을 건 남았습니까.', 'Then is there one left for us?', 'ではわれわれの分は残っていますか。'],
+    ['어제 퓨젓사운드에 들어간 배는 뭐였을까.', 'So what was that going into Puget Sound yesterday?', '昨日ピュージェット湾に入ったのは何だったんだろうな。'],
+    ['방송입니다. 비행기가 폭탄을 안고 적함에 그대로 들어갔답니다.', 'On the radio. Planes carrying bombs have flown straight into enemy ships.', '放送です。飛行機が爆弾を抱いて敵艦にそのまま突っ込んだそうです。'],
+    ['몇 대가.', 'How many?', '何機だ。'],
+    ['이름을 하나씩 읽고 있습니다.', 'They\'re reading out the names one by one.', '名前を一人ずつ読み上げています。'],
+    ['본토 방송입니다. 도쿄가 밤새 탔답니다.', 'Radio from home. Tokyo burned all night.', '内地の放送です。東京が一晩中燃えたそうです。'],
+    ['어느 동네입니까.', 'Which part?', 'どの町ですか。'],
+    ['다 읽지를 못합니다.', 'They can\'t get through the list.', '読み切れないそうです。'],
+    ['방송입니다. 적이 오키나와에 상륙했습니다.', 'On the radio. The enemy has landed on Okinawa.', '放送です。敵が沖縄に上陸しました。'],
+    ['남은 배는 모두 그리로 갔답니다.', 'Every boat we have left has gone there.', '残った艦はみなそちらへ行ったそうです。'],
+    ['우리는 여기 있고.', 'And we\'re here.', 'われわれはここか。'],
+    ['샌프란시스코 방송이 음악만 내보냅니다. 대통령이 죽었답니다.', 'San Francisco is playing nothing but music. Their President is dead.', 'サンフランシスコの放送が音楽ばかりです。大統領が亡くなったそうです。'],
+    ['그럼 전쟁은 어떻게 됩니까.', 'What happens to the war, then?', 'では戦争はどうなりますか。'],
+    ['다음 사람이 벌써 연설했습니다.', 'The next one has already made his speech.', '次の人がもう演説しました。'],
+    ['독일이 항복했답니다.', 'Germany has surrendered.', 'ドイツが降伏したそうです。'],
+    ['그쪽 배들도 이쪽으로 오겠군요.', 'So their share of ships comes over here too.', '向こうの船もこっちへ来ますね。'],
+    ['자리가 있으려나 모르겠군.', 'I wonder where they\'ll find room.', '置く場所があるのかな。'],
+    ['방송입니다. 히로시마에 신형 폭탄이 떨어졌습니다. 피해가 상당하답니다.', 'On the radio. A new type of bomb was dropped on Hiroshima. Considerable damage, they say.', '放送です。広島に新型爆弾が落とされました。相当の被害だそうです。'],
+    ['방송이 상당하다고 한 적이 있었습니까.', 'Have they ever said considerable before?', '放送が相当と言ったことがありましたか。'],
+    ['없었지.', 'No.', 'なかったな。'],
     ['격침 표시를 그릴 자리를 벽에 비워 뒀습니다.', 'I\'ve left room on the wall for our kill marks.', '撃沈マークを描く場所を壁に空けておきました。'],
     ['몇 개나.', 'How many?', 'いくつ分だ。'],
     ['여섯 개요.', 'Six.', '六つです。'],
@@ -65946,6 +66191,13 @@ window.EP_LATE = (function () {
   NEWS.push(...ERA_TR);
   /* 앞서 있던 대사 가운데 때가 있는 것 — 첫 줄로 찾는다. 이 날짜 밖에서는 나오지 않는다. m 은 그 달에만 */
   const TIMED = {
+    '본토 방송이 약하게 잡힙니다. 연전연승이랍니다.': {b: '1942-06-09'},
+    '해안에 불빛이 줄지어 있습니다. 저쪽은 등화관제를 안 합니다.': {b: '1942-04-30'},
+    '정월은 바다에서 맞겠군.': {m: [11,12]},
+    'pearl_jp': {b: '1943-12-31'},
+    'ellwood': {b: '1943-10-31'},
+    'stevens': {b: '1943-12-31'},
+    'l16': {b: '1943-09-30'},
     '로리앙에서 실은 커피가 진짜 원두였습니다. 오늘로 마지막입니다.': { th: A, b: '1944-06-05' }, '이 배가 돌아가면 방공호에서 군악대가 기다린다더군.': { b: '1943-12-31' },
     '함부르크에 폭격이 있었다는 소문이 돕니다. 거기 가족 있는 사람이 셋입니다.': { a: '1943-07-26', b: '1943-10-31' }, '비스케이 만을 지나면 항상 숨이 조금 쉬어집니다.': { th: A, b: '1944-08-31' },
     '크리스마스 전에 집에 갈 수 있을까요?': { m: [9, 10, 11, 12] }, '그린란드 앞바다는 비행기가 못 오는 구멍입니다. 여기선 조금 느긋해도 됩니다.': { b: '1943-05-31' },
@@ -65961,7 +66213,8 @@ window.EP_LATE = (function () {
 
   return { SEAS, sync, season, on, key, ofKey, sea: seaOf, last: w => seaOf(w).last, snort: () => (cur ? cur.snort : 0), esc: w => { const S = seaOf(w); return S.esc + ((S.escTo || 1) - S.esc) * w.months / w.maxMonths; }, stop: () => (cur ? cur.stop : X(29)), patience, late: id => !!SEAS[id],
     names: id => (cur && SEAS[id] === cur ? NAMES[id] : null), number, hulls: id => (cur && SEAS[id] === cur ? HULLS[id] : null), size: name => (cur === SEAS[M] ? SIZE[String(name).split(' ')[0]] : null), cargo: id => (cur && SEAS[id] === cur && cur.cargo) || null, dest: id => (cur && SEAS[id] === cur && cur.dest) || null, fleet: id => (cur && SEAS[id] === cur && cur.fleet) || null,
-    ddShare: id => (cur && SEAS[id] === cur && cur.dd != null ? cur.dd : null), dcEra: id => (cur && SEAS[id] === cur && cur.dcEra) || null, era, timely, isoOf, atSea, hasYears, settle, check, born, start, slot, carry, yearStep, finish, ask, yearClose, get base() { return base; } };
+    ddShare: id => (cur && SEAS[id] === cur && cur.dd != null ? cur.dd : null), dcEra: id => (cur && SEAS[id] === cur && cur.dcEra) || null, worth: (e, aar) => { if (!cur || cur !== SEAS[E]) return 0; const big = e && e.rare && !/^(DESTROYER|ESCORT)$/.test(e.rare.type) ? e.rare.type === 'CARRIER' ? 10 : 4 : 0, n = (aar.sunkList || []).filter(k => !k.escort).length; return big ? (n ? big : (aar.missionKills || []).length ? big / 2 : 0) : n; },
+    rareMul: type => (cur && cur.rare && cur.rare[type]) || 1, era, timely, isoOf, atSea, hasYears, settle, check, born, start, slot, carry, yearStep, finish, ask, yearClose, get base() { return base; } };
 })();
 </script>
 <script id="ep-v727-link-script">
@@ -65987,7 +66240,7 @@ window.WAR_LINK_ME = (() => {
 (function WAR_LINK() {
   'use strict';
   const me = window.WAR_LINK_ME; if (!me) return;
-  const START = { ATLANTIC: '1943-03-01', MEDITERRANEAN: '1942-06-01', PACIFIC: '1943-09-01', EASTPAC: '1942-02-01', ATLANTIC_44: '1944-02-24', MEDITERRANEAN_43: '1943-05-27', PACIFIC_44: '1944-08-26' }, LONG = { ATLANTIC_44: 440, MEDITERRANEAN_43: 481, PACIFIC_44: 355 }, DAYS = 360, DAY = 864e5;
+  const START = { ATLANTIC: '1943-03-01', MEDITERRANEAN: '1942-06-01', PACIFIC: '1943-09-01', EASTPAC: '1942-02-01', ATLANTIC_44: '1944-02-24', MEDITERRANEAN_43: '1943-05-27', PACIFIC_44: '1944-08-26', EASTPAC_44: '1944-10-01' }, LONG = { ATLANTIC_44: 440, MEDITERRANEAN_43: 481, PACIFIC_44: 355, EASTPAC_44: 319 }, DAYS = 360, DAY = 864e5;
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('war link', e); return false; } };
   const LK = th => 'ww2.war.' + th, MK = th => 'ww2.link.' + me.id + '.' + th, uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const key = s => String(s).trim().toUpperCase().replace(/[-_\s]+/g, ' ').replace(/^([A-Z]+)(\d)/, '$1 $2'), ms = r => Date.parse(r.date), lefts = r => Object.fromEntries((r.convoys || []).map(c => [key(c.id), c.left]));
