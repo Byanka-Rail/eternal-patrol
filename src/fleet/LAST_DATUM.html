@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.42.2 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.44.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -147,6 +147,110 @@ em.nem,.bk em.nem{font-style:normal;font-size:12px;font-weight:700;color:#0a0d0f
 /* 첫 화면 — 이어하기 옆의 「처음부터」 */
 #goRow{display:flex;gap:6px;margin-top:6px}#title #goRow #start{flex:1 1 0;min-width:0;margin:0}#bAnew{flex:0 0 30%;padding:0 4px;font-size:15px;background:color-mix(in srgb,var(--paper) 6%,transparent)}
 @media (max-height:480px) and (min-aspect-ratio:23/20){#title #goRow button{min-height:42px}}
+
+/* 넓은 화면(2026-12-27 Byanka: 「박스를 쓰지 않는 형태의 ui」) — 바다가 화면 전체. 판·테두리 없이 글씨만 얹고, 읽히게 가장자리만 어둡게 번진다.
+   할 일은 호박색, 고른 것은 초록 글씨. 누르는 넓이(44px)는 그대로다 */
+#ops.wide{--side:0;--ink:0 0 3px rgba(4,8,11,.95),0 1px 7px rgba(4,8,11,.85);position:relative}
+#ops.wide #opMap{grid-area:1/1/-1/-1;z-index:0}
+#ops.wide #opMap::before,#ops.wide #opMap::after{content:'';position:absolute;left:0;right:0;pointer-events:none;z-index:1}
+#ops.wide #opMap::before{top:0;height:calc(var(--pt,50px) + 74px);background:linear-gradient(rgba(5,10,14,.86),rgba(5,10,14,.62) 55%,transparent)}
+#ops.wide #opMap::after{bottom:0;height:calc(var(--pb,70px) + 56px);background:linear-gradient(transparent,rgba(5,10,14,.66) 62px,rgba(5,10,14,.9))}
+#ops.wide #opTop{grid-row:1;grid-column:1;z-index:2;background:none;border:0;pointer-events:none;align-items:flex-start;padding-left:14px;padding-right:8px;text-shadow:var(--ink)}
+#ops.wide #opCard{grid-row:3;grid-column:1;z-index:2;background:none;border:0;min-height:0;padding:0 14px 4px;gap:2px;text-shadow:var(--ink)}
+#ops.wide #opG{grid-row:4;grid-column:1;z-index:2;background:none;border:0;pointer-events:none;padding:0 6px calc(4px + var(--sab)) 14px;text-shadow:var(--ink)}
+#ops.wide #opTop button,#ops.wide #opG button,#ops.wide #opCard button,#ops.wide #opZoom{background:none;border-color:transparent;border-radius:0;text-shadow:var(--ink);pointer-events:auto}
+#ops.wide #opTop button{padding:0 11px}#ops.wide #opTop #opPause.on{color:var(--amber)}
+#ops.wide #opMsg{top:var(--pt,50px);padding:0 14px;background:none;z-index:2;text-shadow:var(--ink)}#ops.wide #opMsg p{color:#b9c6cf}#ops.wide #opMsg p:last-child{color:var(--paper)}#ops.wide #opMsg p.l1:last-child{color:var(--teal)}#ops.wide #opMsg p.l2:last-child{color:var(--red)}
+#ops.wide #opZoom{z-index:2;right:0;bottom:var(--pb,70px);padding:0 16px;color:#b9c6cf}
+#ops.wide #opCard h4{font-size:19px}#ops.wide #opCard h4 small{color:#b9c6cf}#ops.wide #opCard p{font-size:14px;color:#c3cfd7}#ops.wide #opCard .bar{height:3px;background:rgba(207,219,228,.24)}
+#ops.wide #opCard .crewb{width:auto;justify-content:flex-start;gap:10px;margin:0;padding:0;min-height:44px;font-size:14.5px}
+#ops.wide #opCard .row{gap:0;margin:0 -14px}#ops.wide #opCard .row button{flex:0 1 auto;min-width:66px;padding:0 14px;font-size:16px;opacity:1}#ops.wide #opCard .row button:disabled:not(.on){color:var(--paper-mute)}
+#ops.wide #opCard button.pri{color:var(--amber);font-size:19px}#ops.wide #opCard button.pri small{color:#d9c08a}#ops.wide #opCard button.on{color:var(--green)}
+#ops.wide #opG [data-g]{position:relative;padding:5px 0}#ops.wide #opG b{font-size:15px;color:#b9c6cf}#ops.wide #opG .on b{color:var(--green)}#ops.wide #opG span{color:#b0bdc7}#ops.wide #opG .low span{color:var(--red)}#ops.wide #opG .free span{color:var(--amber)}
+#ops.wide #opG .on b::after{content:'';display:inline-block;width:6px;height:6px;border:solid var(--green);border-width:2px 0 0 2px;transform:rotate(45deg);margin:0 0 0 9px;vertical-align:0}#ops.wide.unf #opG .on b::after{transform:rotate(225deg);vertical-align:4px}
+#ops.wide #opG .tm{flex:0 0 48px;font-size:19px;color:var(--amber)}#ops.wide #opG #opPace2{font-size:17px}
+#ops.wide button:active{filter:brightness(1.5)}
+#ops.wide #opCo{z-index:3;left:0;right:0;bottom:var(--pb,70px);max-width:none;background:linear-gradient(transparent,rgba(5,10,14,.8) 26px,rgba(5,10,14,.66));border:0;border-radius:0;padding:30px 6px 10px 14px;text-shadow:var(--ink)}#ops.wide #opCo button{background:none;color:#b9c6cf;font-size:14px}
+#ops.wide .tgt::after{border-width:0 0 3px;border-radius:0;inset:0 6px 2px}
+/* 폰에서는 멈춤과 배속이 아래에만 있다 */
+@media (max-width:999px),(max-height:559px){#ops.wide #opTop #opPause,#ops.wide #opTop #opPace{display:none}#ops.wide #opG.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px}}
+/* PC — 글씨는 오른쪽에 모은다 */
+@media (min-width:1000px) and (min-height:560px){
+#ops.wide{--side:1;--sw:380px}#ops.wide #opTop{grid-column:1/-1}#ops.wide #opCard,#ops.wide #opLog,#ops.wide #opG{grid-column:2}
+#ops.wide #opMap::before{height:110px}#ops.wide #opMap::after{top:0;left:auto;width:calc(var(--sw) + 160px);height:auto;background:linear-gradient(90deg,transparent,rgba(5,10,14,.5) 190px,rgba(5,10,14,.66))}
+#ops.wide #opZoom{right:var(--sw);bottom:6px}#ops.wide #opCo{right:auto;left:0;width:min(620px,calc(100% - var(--sw)));bottom:0}
+#ops.wide #opCard{grid-row:2;padding:10px 16px 6px}#ops.wide #opLog{grid-row:3;z-index:2;background:none;border:0;text-shadow:var(--ink);-webkit-mask:linear-gradient(transparent,#000 14px,#000 80%,transparent);mask:linear-gradient(transparent,#000 14px,#000 80%,transparent);scrollbar-width:none;padding-top:10px}#ops.wide #opLog button{border:0;text-shadow:inherit;color:#b9c6cf}#ops.wide #opLog .l1{color:var(--teal)}#ops.wide #opLog .l2{color:var(--red)}#ops.wide #opLog i{color:#9fb0bc}#ops.wide #opG{padding:0 16px 12px}}
+/* 폰 가로 — 초계대는 아래 한 줄, 고른 것은 오른쪽에. 접으면 바다만 남는다 */
+@media (max-height:500px) and (orientation:landscape){
+#ops.wide{--sw:320px;grid-template-columns:minmax(0,1fr) var(--sw)}#ops.wide #opTop{grid-column:1/-1}
+#ops.wide #opCard{grid-column:2;grid-row:2;align-content:end;overflow:auto;scrollbar-width:none;padding-bottom:0}#ops.wide #opCard .row button{min-width:0;padding:0 14px}
+#ops.wide #opG,#ops.wide #opG.two{display:flex;flex-wrap:nowrap;grid-column:1/-1;grid-row:3;gap:12px}#ops.wide #opG [data-g]{flex:0 1 190px}#ops.wide #opG .tm{order:0;flex:0 0 52px}#ops.wide #opG #opPause2{margin-left:auto}
+#ops.wide #opMap::before{height:112px}#ops.wide #opMap::after{height:96px;background:linear-gradient(transparent,rgba(5,10,14,.8))}#ops.wide.unf{--side:1}#ops.wide.unf #opMap::after{top:0;height:auto;background:linear-gradient(transparent 74%,rgba(5,10,14,.72)),linear-gradient(90deg,transparent calc(100% - 430px),rgba(5,10,14,.6) calc(100% - 290px),rgba(5,10,14,.76))}
+#ops.wide.unf #opZoom{right:var(--sw)}#ops.wide #opCo{right:0;max-width:520px;width:calc(100% - var(--sw))}#ops.wide #opZoom,#ops.wide #opCo{bottom:var(--pb,56px)}}
+/* 넓은 화면 — 전투. 바다가 화면 전체고 계기와 손잡이는 그 위의 글씨다(2026-12-27 Byanka: 「이 스타일로 확장해서 … 넓은화면 스킨으로」) */
+#bOpt{position:fixed;right:calc(max(12px,env(safe-area-inset-right)) + 82px);bottom:calc(12px + var(--sab));min-height:40px;padding:0 13px;font-size:13px;background:rgba(13,19,24,.8);border-color:var(--steel)}
+@media (max-aspect-ratio:23/20) and (max-height:760px){#bOpt{bottom:auto;top:calc(8px + env(safe-area-inset-top))}}
+html.wide{--ink:0 0 3px rgba(4,8,11,.95),0 1px 7px rgba(4,8,11,.85);--soft:#b9c6cf}
+.wide #game{position:relative;max-width:none;text-shadow:var(--ink)}
+.wide #scr{grid-area:1/1/-1/-1;z-index:0}.wide #top,.wide #stat,.wide #act,.wide #tabs{position:relative;z-index:2}
+.wide #game button{background:none;border-color:transparent;border-radius:0;text-shadow:var(--ink)}
+.wide #top,.wide #stat,.wide #act,.wide #dock,.wide #tabs{background:none;border:0}
+.wide #top{padding-left:14px}.wide .pill{background:none;padding:0 4px;color:var(--soft)}.wide #lamp{width:10px;height:10px}
+.wide #stat{height:auto;min-height:46px;padding:0 6px 0 14px}.wide #stat strong{font-size:18px}.wide #stL{color:var(--soft)}.wide #stL.l1{color:#c9d4dc}.wide #stL.l2{color:var(--amber)}.wide #stat.lost{background:none}.wide #eDrop{color:var(--soft)}
+.wide #game #bClaim{color:var(--red);font-size:16px}
+.wide #scMap::before,.wide #scMap::after{content:'';position:absolute;left:0;right:0;pointer-events:none;z-index:1}
+.wide #scMap::before{top:0;height:calc(var(--gt,96px) + 46px);background:linear-gradient(rgba(5,10,14,.84),rgba(5,10,14,.58) 60%,transparent)}
+.wide #scMap::after{bottom:0;height:calc(var(--gb,160px) + 44px);background:linear-gradient(transparent,rgba(5,10,14,.66) 54px,rgba(5,10,14,.9))}
+.wide .sc{padding:calc(var(--gt,96px) + 6px) 12px calc(var(--gb,160px) + 4px);background:linear-gradient(#0a141a,#070d11 40%,#060a0d)}.wide #scTrr.sc{padding-left:0;padding-right:0}.wide #scWeap.sc{padding-left:0;padding-right:0}
+.wide #rec,.wide #trr,.wide #sec{border-radius:0}
+.wide .flo{z-index:2;font-size:16px;color:var(--soft)}.wide #scMap .flo{bottom:calc(var(--gb,160px) + 2px)}.wide #scMap #zCen:not([hidden])~#bMate{bottom:calc(var(--gb,160px) + 48px)}.wide #scSonar .flo{bottom:calc(var(--gb,160px) + 4px)}.wide #tAuto{top:calc(var(--gt,96px) + 44px)}
+.wide #game #tAuto{color:#4a3d17;text-shadow:none}.wide #game #bMate{color:var(--green)}.wide #game #bMate.on{color:var(--amber)}.wide #game .flo.on{color:var(--green)}.wide #game #tAuto.on{color:#0c6b43}
+.wide #tgG{gap:2px 8px}.wide #tgG div{background:none;border:0;padding:4px 6px}.wide #tgG i{font-size:13px;color:var(--soft)}.wide #tgG b{font-size:22px}.wide #tgG p{font-size:17px}
+.wide #act{padding:0 8px;gap:0}.wide #act #wKind{border-color:transparent;color:var(--soft);width:92px}.wide #game #bMain{color:var(--paper);font-size:23px;min-height:54px}
+.wide #game #bMain.grab{color:var(--green)}.wide #game #bMain.fire{color:var(--red)}.wide #bMain.fire:disabled{opacity:.6}
+/* 쏠 때다 — 이때만 바탕에 붉은 빛이 번진다 */
+.wide #game #bMain.hot{color:#fff;background:radial-gradient(closest-side,rgba(255,80,62,.92),rgba(255,80,62,.55) 55%,transparent);box-shadow:none;opacity:1}
+.wide #dock{padding:2px 6px 0 8px;gap:2px}.wide #dock i,.wide #dock .o{color:var(--soft);font-size:12.5px}.wide #dock .o.mv{color:var(--amber)}.wide #dock .v b{font-size:19px}
+.wide #game #dock .open{box-shadow:inset 0 -2px 0 var(--teal)}.wide #game #hAim{color:var(--soft)}.wide #game #hAim.on,.wide #game #kT.on b{color:var(--green)}.wide #game #kT b{font-size:19px;color:var(--amber)}
+.wide #pop{background:linear-gradient(transparent,rgba(5,10,14,.86) 26px,rgba(5,10,14,.8) 80%,transparent);border:0;border-radius:0;box-shadow:none;left:0;right:0;padding:28px 18px 8px}.wide #act:not([hidden])+#dock #pop{bottom:calc(100% + 54px)}
+.wide #tabs button{border:0;color:var(--soft)}.wide #game #tabs button.on{color:var(--teal);background:none}.wide #tabs button.on::after{content:'';position:absolute;left:28%;right:28%;bottom:7px;height:2px;background:var(--teal)}.wide #tabs button{position:relative}
+.wide #coach{z-index:21;top:var(--gt,96px);left:0;right:0;background:linear-gradient(rgba(5,10,14,.55),rgba(5,10,14,.8) 20%,rgba(5,10,14,.75) 78%,transparent);border:0;border-radius:0;box-shadow:none;padding:10px 8px 20px 14px}.wide #game #coach button{color:var(--soft);font-size:14px}
+.wide #game.tut .sc.cur{padding-top:calc(var(--gt,96px) + 78px)}.wide #game .tgt::after{border-width:0 0 3px;border-radius:0;inset:0 6px 2px}
+.wide #top #bAuto.on{color:var(--green)}
+/* PC */
+@media (min-width:1000px) and (min-height:560px){
+.wide #scr{background:none;gap:0;padding:calc(var(--gt,90px)) 0 0;height:calc(100% - var(--gb,70px))}.wide #scMap,.wide #scMap.cur{position:absolute;inset:0 0 calc(var(--gb,70px) * -1) 0;z-index:0}.wide #scr{overflow:visible}
+.wide #scMap::before{background:linear-gradient(rgba(5,10,14,.8),rgba(5,10,14,.5) 60%,transparent)}
+.wide #scMap .sidefog{display:none}.wide .sc:not(#scMap){z-index:1;background:rgba(5,10,14,.72);padding:8px 10px!important}.wide #scSonar,.wide #scTrr.sc{-webkit-mask:none}
+.wide #scSonar{grid-area:1/2}.wide #scTgt{grid-area:1/3}.wide #scTrr{grid-area:2/2}.wide #scWeap{grid-area:2/3}
+.wide #tAuto{top:36px}.wide #scSonar .flo{bottom:10px}.wide #coach{right:46vw}.wide #act:not([hidden])+#dock #pop,.wide #pop{right:auto;width:440px;bottom:100%}.wide #tgG b{font-size:18px}.wide #stat{padding-bottom:6px}}
+/* 폰 가로 — 바다가 화면 끝까지, 손잡이는 오른쪽 */
+@media (max-height:500px) and (orientation:landscape){
+.wide #scMap::before{top:0;bottom:0;left:auto;height:auto;width:calc(var(--gr,372px) + 90px);background:linear-gradient(90deg,transparent,rgba(5,10,14,.6) 110px,rgba(5,10,14,.78))}.wide #scMap::after{height:80px;background:linear-gradient(transparent,rgba(5,10,14,.8))}
+.wide .sc{padding:8px calc(var(--gr,372px) + 6px) calc(var(--gb,50px) + 2px) 10px}.wide #scTrr.sc,.wide #scWeap.sc{padding-left:0;padding-right:calc(var(--gr,372px) + 6px)}
+.wide #scMap .flo:not(#eAuto){right:calc(var(--gr,372px) + 4px)}.wide #scSonar #sAuto{right:calc(var(--gr,372px) + 8px)}.wide #tAuto{top:44px;right:calc(var(--gr,372px) + 14px)}
+.wide #coach{top:0;right:var(--gr,372px)}.wide #game.tut .sc.cur{padding-top:66px}.wide #dock .v b{font-size:17px}.wide #dock #kT b{font-size:17px}.wide #tgG b{font-size:18px}.wide #game #bMain{font-size:20px}.wide #tabs button.on::after{bottom:4px}}
+@media (max-width:380px){.wide #dock .v b{font-size:16.5px}.wide #game #bMain{font-size:20px}.wide #dock{gap:0}.wide #dock>button{padding:4px}}
+/* 창 — 상자 대신 화면 전체가 어두워지고 글씨만 */
+.wide .sheet{background:linear-gradient(rgba(4,8,11,.62),rgba(4,8,11,.93) 34%)}.wide .sheet>div{background:none;border:0;border-radius:0;max-height:86dvh;scrollbar-width:none}
+.wide .sheet h3{font-size:22px}.wide .sheet button{background:none;border-color:transparent;border-radius:0;color:var(--paper)}.wide .sheet button.pri{color:var(--amber);font-size:18px}.wide .sheet button.on{color:var(--green)}.wide .sheet button.dan{color:var(--red)}
+.wide .sheet .row{border-top:1px solid rgba(207,219,228,.1)}.wide .sheet .hqm{border:0;padding:6px 0}.wide .sheet .vals div{background:none;border:0;padding:4px 0}.wide .sheet .sg{background:linear-gradient(transparent,rgba(4,8,11,.96) 16px)}
+.wide .ordl button,.wide .asks button{padding:10px 0;margin:0;border-bottom:1px solid rgba(207,219,228,.1)!important}
+/* 첫 화면과 결과 화면 */
+.wide .box{background:none;border:0;box-shadow:none;padding:0;text-shadow:var(--ink)}.wide #title::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 12%,rgba(4,8,11,.55) 34%,rgba(4,8,11,.8));z-index:0}.wide .menu{z-index:1}
+.wide #title button{background:none;border-color:transparent;border-radius:0;box-shadow:none;text-shadow:var(--ink)}.wide #title .th{padding-left:10px}.wide #title .th.on{color:var(--paper);box-shadow:inset 2px 0 0 var(--green)}.wide .th em{color:var(--soft)}
+.wide #title #start{color:var(--amber);font-size:24px}.wide #title #bAnew{color:var(--soft)}.wide #bSnd,.wide #bOpt{z-index:1}.wide #bOpt{color:var(--soft)}
+@media (min-aspect-ratio:23/20){.wide #title::after{background:linear-gradient(90deg,rgba(4,8,11,.8),rgba(4,8,11,.55) 36%,transparent 62%)}}
+.wide #debrief button{background:none;border-color:transparent;border-radius:0}.wide #debrief button.pri{color:var(--amber);font-size:18px}.wide #dbMap,.wide #dbProf{border-radius:0;width:calc(100% + 32px);margin:0 -16px}.wide #debrief .vals div{background:none;border:0;padding:5px 0}
+@media (min-width:640px){.wide #dbMap,.wide #dbProf{width:100%;margin:0}}
+.wide #game #top #bAuto,.wide #game #dock #hAim,.wide #game #dock #kT{background:none;border-color:transparent}.wide #game #dock #hAim.on{font-size:15.5px}
+.wide .sheet .wire{border:0}.wide .sheet .wire+.row{border-top:0;margin-top:0}
+.wide:has(#sheet:not([hidden])) :is(#top,#stat,#act,#dock,#tabs,#opTop,#opMsg,#opCard,#opG,#opZoom,#opLog,.flo,#title .menu,#bSnd,#bOpt){opacity:0}
+@media (min-width:1000px) and (min-height:560px){
+.wide #scr::before{content:'';position:absolute;top:0;right:0;bottom:calc(var(--gb,70px) * -1);width:calc(var(--gr,46vw) + 110px);pointer-events:none;z-index:1;background:linear-gradient(90deg,transparent,rgba(5,10,14,.7) 130px,rgba(5,10,14,.82))}.wide .sc:not(#scMap){z-index:2;background:none}
+.wide #scMap .flo:not(#eAuto){right:calc(var(--gr,46vw) + 8px)}}
+.wide #hAim{white-space:nowrap}.wide:has(#sheet:not([hidden])) .sc:not(#scMap){opacity:0}
+@media (max-height:500px) and (orientation:landscape){.wide #game #dock #hAim.on{font-size:13.5px}}
 </style></head><body>
 <!-- 화면·조작은 ETERNAL PATROL, 전투 규칙은 ASDIC HUNTER(2026-12-24 결정).
      윗줄 → 두 줄 상황 → 화면 → 큰 단추(할 일이 있을 때만) → 값 네 칸(누르면 슬라이더) → 탭 넷 -->
@@ -174,7 +278,7 @@ em.nem,.bk em.nem{font-style:normal;font-size:12px;font-weight:700;color:#0a0d0f
  <nav id="opG"></nav>
 </div>
 <div id="title" class="screen"><canvas id="tsc"></canvas><div class="menu"><h1>LAST DATUM</h1><!-- 마지막 접촉점(datum). ETERNAL PATROL 의 잠수함을 쫓는 「대잠 초계대」 쪽 이야기 --><div class="tag">ETERNAL PATROL</div>
- <div class="box"><div id="mList"></div><button id="bTut">튜토리얼</button><div id="goRow"><button class="pri" id="start"></button><button id="bAnew" hidden>처음부터</button></div><div class="row"><button id="bQuick">빠른 전투</button><button id="bRec">초계 기록</button><button id="bHelp">교범</button></div></div></div><button id="bSnd"></button></div>
+ <div class="box"><div id="mList"></div><button id="bTut">튜토리얼</button><div id="goRow"><button class="pri" id="start"></button><button id="bAnew" hidden>처음부터</button></div><div class="row"><button id="bQuick">빠른 전투</button><button id="bRec">초계 기록</button><button id="bHelp">교범</button></div></div></div><button id="bOpt">옵션</button><button id="bSnd"></button></div>
 <div id="debrief" class="screen" hidden><div class="col"><h1 id="dbTitle"></h1><p id="dbGain"></p><canvas id="dbMap"></canvas><canvas id="dbProf"></canvas><input id="dbT" type="range" min="0" max="1000" value="1000" aria-label="시각"><div class="row"><button id="dbPlay">▶ 재생</button><span class="lab num" id="dbClock" style="min-width:110px;text-align:center"></span></div>
  <div class="key"><span><i style="background:#ff6a5a"></i>잠수함 실제 항적</span><span><i style="background:#5ae0a6"></i>우리 항적</span><span id="keyM"><i style="background:#3f9c78"></i>동료함</span><span><i style="background:#8fd0ff"></i>잠수함 반향</span><span><i style="background:#6b6c69"></i>가짜 반향</span><span><i style="background:#f0b040"></i>공격</span><span id="keyC"><i style="background:#9db4c4"></i>상선</span><span id="keyT"><i style="background:#ff5ad0"></i>어뢰</span></div>
  <h2 id="hKtb"></h2><div id="dbKtb"></div><h2>공격 기록</h2><div id="dbAtk"></div><h2>적 함장</h2><div class="vals" id="dbCap" style="margin-bottom:12px"></div><div class="row"><button id="dbAgain">같은 판 다시</button><button id="dbNew" class="pri">새 판</button><button id="dbHome">처음으로</button></div></div></div>
@@ -2553,7 +2657,7 @@ const Sea = { at: -1e9, k: 0, cx: 0, cy: 0, key: '' }, SEA_M = 40;
 function seaLayer(T, W, H, now, night) {
   const c = document.getElementById('sea'), w = Math.round(W + SEA_M * 2), h = Math.round(H + SEA_M * 2), key = [T.th, W, H, night].join(), mx = (Sea.cx - Chart.cx) * Chart.k, my = (Sea.cy - Chart.cy) * Chart.k;
   if (key === Sea.key && Sea.k === Chart.k && Math.abs(mx) < SEA_M && Math.abs(my) < SEA_M && now - Sea.at < 120 && now >= Sea.at) { const t = `translate(${mx.toFixed(1)}px,${my.toFixed(1)}px)`; if (t !== Sea.t) c.style.transform = Sea.t = t; return; }
-  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = w + 'px'; c.style.height = h + 'px'; } const q = c.getContext('2d'), m = CHART[T.th], [ox, oy] = c2s({ x: 0, y: 0 }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = '#05080a'; q.fillRect(0, 0, w, h); q.translate(SEA_M, SEA_M); q.save(); q.beginPath(); q.rect(ox, oy, m.w * Chart.k, m.h * Chart.k); q.clip(); q.fillStyle = night ? '#081017' : '#0d1c25'; q.fillRect(-SEA_M, -SEA_M, w, h);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = w + 'px'; c.style.height = h + 'px'; } const q = c.getContext('2d'), m = CHART[T.th], [ox, oy] = c2s({ x: 0, y: 0 }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = PAD.b ? night ? '#081017' : '#0d1c25' : '#05080a'; q.fillRect(0, 0, w, h); q.translate(SEA_M, SEA_M); q.save(); q.beginPath(); q.rect(ox, oy, m.w * Chart.k, m.h * Chart.k); if (!PAD.b) q.clip();   /* 넓은 화면에서는 지도 끝에 금이 보이지 않게 물빛을 이어 칠한다 */ q.fillStyle = night ? '#081017' : '#0d1c25'; q.fillRect(-SEA_M, -SEA_M, w, h);
   drawSea(T, q, W, H, now); drawSky(T, q, W, H); q.restore(); Object.assign(Sea, { key, k: Chart.k, cx: Chart.cx, cy: Chart.cy, at: now, t: '' }); c.style.transform = '';
 }
 
@@ -2910,7 +3014,7 @@ const eastFoes = T => (opMs(T) >= DE.cease ? 0 : opDay(T) < DE.less ? 4 : opDay(
 
 /* 작도판과 기록기 그리기. 실제 유보트 위치(S.sub)는 떠오른 뒤에만 그린다 */
 const C = { grid: '#16232b', own: '#5ae0a6', echo: '#8fd0ff', est: '#f0b040', aim: '#ff6a5a', warn: '#f0b040', bad: '#ff6a5a', ok: '#8fd0ff', dim: '#7d8d9a', oil: '#d8b274' };
-const View = { z: 0.085, cx: 0, cy: 0, follow: true, auto: true, R: 120, w: 0, h: 0, ox: 0, oy: 0, atk: 0, z0: 0 };
+const View = { z: 0.085, cx: 0, cy: 0, follow: true, auto: true, R: 120, w: 0, h: 0, P: null, ox: 0, oy: 0, atk: 0, z0: 0 };
 /* 화살 손잡이의 길이는 3분 뒤 자리. 가까이 당기면 화면 밖으로 나가므로 그때는 짧게 잡는다 */
 const handleT = () => 180 * Math.min(1, .3 / View.z);
 /* 투하 시점 — 폭뢰가 물에 있는 동안은 우리 배·폭뢰·추정 표적이 화면에 꽉 차게 다가간다(예전엔 한 점에 뭉쳐 보였다). 마지막 폭발 뒤 9초 머문다 */
@@ -2921,9 +3025,14 @@ function attackBox(S) {
   if (S.est) { const p = trackPos(S, S.t); if (dist(p, s) < 260) P.push(p); }
   const X = P.map(p => p.x), Y = P.map(p => p.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
 }
+/* 계기의 바탕 — 넓은 화면에서는 칠하지 않아 뒤의 바다가 비친다 */
+function ground(g, W, H) { if (bare()) return g.clearRect(0, 0, W, H); g.fillStyle = '#060b0e'; g.fillRect(0, 0, W, H); }
 function fit(cv) { const r = cv.getBoundingClientRect(), k = Math.min(2.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), h = Math.round(r.height * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return [g, r.width, r.height]; }
-const w2s = p => [View.w / 2 + (p.x - View.cx) * View.z, View.h / 2 - (p.y - View.cy) * View.z];
-const s2w = (x, y) => ({ x: View.cx + (x - View.w / 2) / View.z, y: View.cy - (y - View.h / 2) / View.z });
+/* 넓은 화면에서는 글씨가 바다 위에 얹힌다 — 글씨가 차지한 자리(View.P)를 뺀 곳의 가운데를 쓴다 */
+const VP = () => View.P || VP0, VP0 = { t: 0, r: 0, b: 0, l: 0 }, vMX = () => (View.w - VP().r + VP().l) / 2, vMY = () => (View.h - VP().b + VP().t) / 2;
+const bare = () => document.documentElement.classList.contains('wide');
+const w2s = p => [vMX() + (p.x - View.cx) * View.z, vMY() - (p.y - View.cy) * View.z];
+const s2w = (x, y) => ({ x: View.cx + (x - vMX()) / View.z, y: View.cy - (y - vMY()) / View.z });
 function line(g, pts, col, w, dash) { g.strokeStyle = col; g.lineWidth = w || 1; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
 function ring(g, x, y, r, col, w, dash) { g.strokeStyle = col; g.lineWidth = w || 1; g.setLineDash(dash || []); g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.stroke(); g.setLineDash([]); }
 function txt(g, s, x, y, col, al, sz) { g.font = `${sz || 11}px -apple-system,'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif`; g.textAlign = al || 'left'; g.lineWidth = 3; g.strokeStyle = 'rgba(11,13,14,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
@@ -2940,9 +3049,9 @@ function grid(g, W, H) {
 /* 방위 눈금판 — 자함을 둘러싼다. 침로 표시와 빔 방위를 여기서 읽는다 */
 function rose(g, x, y, R, big) { for (let a = 0; a < 360; a += 10) { const m = a % 90 === 0, t = a % 30 === 0, L = m ? 13 : t ? 9 : 5; line(g, [[x + vx(a) * R, y - vy(a) * R], [x + vx(a) * (R + L), y - vy(a) * (R + L)]], m ? '#8fa6b4' : 'rgba(125,141,154,.55)', m ? 2 : 1); if (m || t && R > 78) txt(g, String(a).padStart(3, '0'), x + vx(a) * (R - 15), y - vy(a) * (R - 15) + 4, m ? '#cfdbe4' : '#7d8d9a', 'center', m ? big : big - 2); } }
 function drawPlot(S, cv, fx) {
-  const [g, W, H] = fit(cv); View.w = W; View.h = H; const M = Math.min(W, H), RR = View.R = Math.max(60, Math.min(W / 2 - 22, H / 2 - 22));   /* 침로 손잡이는 눈금 위에 — 안쪽 반향을 가리지 않게 */
+  const [g, W, H] = fit(cv); View.w = W; View.h = H; const p0 = VP(), IW = W - p0.l - p0.r, IH = H - p0.t - p0.b, M = Math.min(IW, IH), RR = View.R = Math.max(60, Math.min(IW / 2 - 22, IH / 2 - 22));   /* 침로 손잡이는 눈금 위에 — 안쪽 반향을 가리지 않게 */
   const atk = View.follow && (View.auto || S.tut) ? attackBox(S) : null;
-  if (atk) { if (!View.atk) { View.atk = 1; View.z0 = View.z; } View.R = Math.min(RR, 76); const mx = Math.min(98, W * .3), my = Math.min(98, H * .32), z = clamp(Math.min((W - mx - 45) / Math.max(90, atk.w), (H - my - 40) / Math.max(90, atk.h)), .3, 1.6); View.z += (z - View.z) * .08; View.ox += (atk.x - S.ship.x - View.ox) * .1; View.oy += (atk.y - S.ship.y - View.oy) * .1; { const q = (W / 2 - mx) / View.z, e = (H / 2 - my) / View.z; View.ox = clamp(View.ox, -q, q); View.oy = clamp(View.oy, -e, e); }      /* 침로 손잡이가 화면 안에 남게 */ View.cx = S.ship.x + View.ox; View.cy = S.ship.y + View.oy; }
+  if (atk) { if (!View.atk) { View.atk = 1; View.z0 = View.z; } View.R = Math.min(RR, 76); const mx = Math.min(98, IW * .3), my = Math.min(98, IH * .32), z = clamp(Math.min((IW - mx - 45) / Math.max(90, atk.w), (IH - my - 40) / Math.max(90, atk.h)), .3, 1.6); View.z += (z - View.z) * .08; View.ox += (atk.x - S.ship.x - View.ox) * .1; View.oy += (atk.y - S.ship.y - View.oy) * .1; { const q = (IW / 2 - mx) / View.z, e = (IH / 2 - my) / View.z; View.ox = clamp(View.ox, -q, q); View.oy = clamp(View.oy, -e, e); }      /* 침로 손잡이가 화면 안에 남게 */ View.cx = S.ship.x + View.ox; View.cy = S.ship.y + View.oy; }
   else if (View.follow) { if (View.atk && !View.auto) { View.z += (View.z0 - View.z) * .08; if (Math.abs(View.z - View.z0) < .004) View.atk = 0; } else View.atk = 0; View.ox *= .92; View.oy *= .92; if (View.auto) { const p = S.est && trackPos(S, S.t), want = p ? clamp(RR * .62 / Math.max(110, dist(S.ship, p)), .06, .9) : RR / 2500; View.z += (want - View.z) * .06; } View.cx = S.ship.x + View.ox; View.cy = S.ship.y + View.oy; } else { View.atk = 0; View.ox = View.oy = 0; }
   voyClock(S, fx.now); drawWater(S, g, W, H, fx.now); const sea = seaOn(), s = S.ship, [sx, sy] = w2s(s), so = S.sonar;
   if (S.convoy) drawConvoy(S, g, fx);
@@ -2975,7 +3084,7 @@ function drawPlot(S, cv, fx) {
   const o = ownHandle(S); line(g, [[sx, sy], [sx + vx(s.h) * 60, sy - vy(s.h) * 60]], 'rgba(90,224,166,.8)', 2); if (Math.abs(angDiff(s.h, s.hCmd)) > 1.5) line(g, [[sx, sy], [o.x, o.y]], C.own, 1.5, [5, 5]); g.fillStyle = '#060b0e'; g.beginPath(); g.arc(o.x, o.y, 9, 0, 7); g.fill(); ring(g, o.x, o.y, 9, C.own, 2);
   { const L = shipPx(S, S.spec.len, 38); const P = seaPose(S, 91, 1.5); bowSpray(g, sx, sy, s.h, L, L * .15, P.dip * clamp(s.v / 9, 0, 1.2), 91); if (S.convoy) ownGlow(g, sx, sy, s.h, L, fx.now, '90,224,166', 1 - sea * .8); if (!sailAt(g, S.spec.id, sx, sy, s.h, L, { shade: 1, fat: 1 + (S.convoy ? .25 : .5) * (1 - sea), glow: C.own, glowA: 1 - sea * .72 }, P)) hull(g, sx, sy, s.h, L, clamp(L * .18, 3, 18), C.own, true); }
   drawWeapons();
-  if (!S.tut) { txt(g, S.wx.name, 12, 22, '#cfdbe4', 'left', 15); txt(g, '파고 ' + S.wx.wave, 12, 40, S.wx.wave >= 5 ? C.warn : '#7d8d9a', 'left', 13); }
+  if (!S.tut) { txt(g, S.wx.name, p0.l + 14, p0.t + 22, '#cfdbe4', 'left', 15); txt(g, '파고 ' + S.wx.wave, p0.l + 14, p0.t + 40, S.wx.wave >= 5 ? C.warn : '#7d8d9a', 'left', 13); }
 }
 /* 선단 — 색은 회청. 어뢰는 발견한 것만 보인다 */
 function drawConvoy(S, g, fx) {
@@ -2990,7 +3099,7 @@ function drawConvoy(S, g, fx) {
 }
 /* 음탐 방위판 — 끌어서 빔(또는 탐색 부채)을 돌린다 */
 function drawDial(S, cv) {
-  const [g, W, H] = fit(cv), x = W / 2, y = H / 2, R = Math.min(W, H) / 2 - 16, so = S.sonar, s = S.ship; g.fillStyle = '#060b0e'; g.fillRect(0, 0, W, H); if (R < 30) return;
+  const [g, W, H] = fit(cv), x = W / 2, y = H / 2, R = Math.min(W, H) / 2 - 16, so = S.sonar, s = S.ship; ground(g, W, H); if (R < 30) return;
   g.fillStyle = '#081116'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); ring(g, x, y, R / 2, 'rgba(90,125,140,.2)', 1); ring(g, x, y, R, 'rgba(90,125,140,.45)', 1.5);
   const w = (b, k, a) => { g.fillStyle = `rgba(143,208,255,${a})`; g.beginPath(); g.moveTo(x, y); g.arc(x, y, R, d2r(b - 90 - k), d2r(b - 90 + k)); g.fill(); }; if (so.mode === 'sweep') w(s.h + so.center, so.width / 2, .13); w(so.brg, 7.5, .38);
   for (const c of ['L', 'R']) if (S.cut[c] != null) line(g, [[x, y], [x + vx(S.cut[c]) * R, y - vy(S.cut[c]) * R]], C.warn, 2);
@@ -3000,7 +3109,7 @@ function drawDial(S, cv) {
 }
 /* 거리 기록기 — 위가 최신. 점선=추정이 맞다면 자국이 있을 자리 */
 function drawRec(S, cv) {
-  const [g, W, H] = fit(cv), rows = S.sonar.rows, rh = clamp(H / 26, 4, 8), sc = S.sonar.scale, X = r => r / sc * W, top = 20; g.fillStyle = '#060b0e'; g.fillRect(0, 0, W, H); const n = Math.min(rows.length, Math.floor((H - top) / rh)), pred = [];
+  const [g, W, H] = fit(cv), rows = S.sonar.rows, rh = clamp(H / 26, 4, 8), sc = S.sonar.scale, X = r => r / sc * W, top = 20; ground(g, W, H); const n = Math.min(rows.length, Math.floor((H - top) / rh)), pred = [];
   for (let i = 0; i < n; i++) { const r = rows[rows.length - 1 - i], y = top + i * rh; let q = r.seed >>> 0; const f = () => (q = Math.imul(q ^ q >>> 15, 0x2c1b3c6d) + 0x9E3779B9 >>> 0) / 4294967296, nz = .08 + .2 * (1 - r.n) + .5 * r.q;
     for (let b = 0; b < 56; b++) { const v = f() * (nz + .34 * Math.exp(-(b + .5) / 56 * sc / 170)); if (v > .07) { g.fillStyle = `rgba(143,208,255,${Math.min(.55, v)})`; g.fillRect(b / 56 * W, y, W / 56 - .5, rh - 1); } }
     for (const m of r.marks) if (m.r < sc) { const w = Math.max(7, X(m.w)); g.fillStyle = `rgba(190,228,255,${clamp(.45 + m.e * .75, 0, 1)})`; g.fillRect(X(m.r) - w / 2, y, w, rh - .5); }
@@ -3055,7 +3164,7 @@ function drawTrr(S, cv) {
 /* OSC 프로젝터(나침 장미) — ASDIC HUNTER 것 그대로: 녹색=우리 침로, 빨강=표적 방위, 호박색 호=1분 동안 방위가 끌릴 만큼.
    호가 사라지면 요격 침로다. 파란 점선은 요격 침로 */
 function drawOsc(S, cv) {
-  const [g, W, H] = fit(cv), x = W / 2, y = H / 2, R = Math.min(W, H) / 2 - 16, s = S.ship, o = targetInfo(S); g.fillStyle = '#060b0e'; g.fillRect(0, 0, W, H); if (R < 30) return; g.fillStyle = '#081116'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+  const [g, W, H] = fit(cv), x = W / 2, y = H / 2, R = Math.min(W, H) / 2 - 16, s = S.ship, o = targetInfo(S); ground(g, W, H); if (R < 30) return; g.fillStyle = '#081116'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
   ring(g, x, y, R / 3, 'rgba(90,125,140,.2)', 1); ring(g, x, y, R * .66, 'rgba(90,125,140,.2)', 1); ring(g, x, y, R, 'rgba(90,125,140,.45)', 1.5); rose(g, x, y, R, R > 90 ? 13.5 : 11.5);
   const at = (b, r) => [x + vx(b) * r, y - vy(b) * r];
   if (o) {
@@ -3391,7 +3500,9 @@ function glideDraw(T, draw) { if (Glide.T !== T || Glide.f >= 1) return draw(); 
 const Chart = { k: 0, cx: 0, cy: 0, kmin: 0, w: 0, h: 0, th: null, fly: null };
 const _coast = {};
 function coastOf(th) { if (_coast[th]) return _coast[th]; const p = new Path2D(); for (const q of CHART[th].poly) { let x = 0, y = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; y += q[i + 1]; i ? p.lineTo(x / 100, y / 100) : p.moveTo(x / 100, y / 100); } p.closePath(); } return _coast[th] = p; }
-const c2s = p => [Chart.w / 2 + (p.x - Chart.cx) * Chart.k, Chart.h / 2 + (p.y - Chart.cy) * Chart.k], s2c = (x, y) => ({ x: Chart.cx + (x - Chart.w / 2) / Chart.k, y: Chart.cy + (y - Chart.h / 2) / Chart.k });
+/* 글씨가 바다 위에 바로 놓이는 넓은 화면에서는 지도가 화면 전체다. 가운데는 글씨에 가리지 않는 자리(pad 안쪽)의 가운데로 잡는다 */
+const PAD = { t: 0, r: 0, b: 0, l: 0 }, midX = () => (Chart.w + PAD.l - PAD.r) / 2, midY = () => (Chart.h + PAD.t - PAD.b) / 2;
+const c2s = p => [midX() + (p.x - Chart.cx) * Chart.k, midY() + (p.y - Chart.cy) * Chart.k], s2c = (x, y) => ({ x: Chart.cx + (x - midX()) / Chart.k, y: Chart.cy + (y - midY()) / Chart.k });
 /* 두 눈높이 — 해역(초계대 둘레 몇백 해리)과 전구(바다 전체). 같은 지도를 끝까지 당길 수 있다.
    해역의 축척은 ETERNAL PATROL v7.20 의 항해 시점과 같다: 1해리 = 1.4픽셀, 가장 가까이 3.2픽셀(전구마다 칸 크기가 달라 배율이 아니라 축척으로 맞춘다).
    ×1 은 해역에서 1초에 30분, 전구에서 1초에 1시간 20분쯤이다(북대서양). 본편의 1초 2시간은 ×4 다 — 여기는 여러 배와 선단의 일이 한꺼번에 일어나, 그 빠르기로는 무전이 1.6초에 하나씩 지나가 읽을 수 없었다(2026-12-25, Byanka).
@@ -3400,7 +3511,7 @@ const areaK = () => CHART[Chart.th].nm * 1.4, nearK = () => CHART[Chart.th].nm, 
 const paceOf = () => clamp(Math.pow(areaK() / Chart.k, .85), .1, 2.6) * Math.min(1, 160 / CHART[Chart.th].nm) * .25;
 /* 1초에 흐르는 시간을 글로 — ETERNAL PATROL 의 해도와 같은 표기, 같은 반올림(10분 미만 1분, 1시간 미만 5분, 10시간 미만 10분, 그 위 1시간 단위) */
 function rateText(hours) { const v = hours * 60, r = v < 10 ? 1 : v < 60 ? 5 : v < 600 ? 10 : 60, n = Math.max(1, Math.round(v / r) * r), h = Math.floor(n / 60), m = n % 60; return '1초 = ' + [h && h + '시간', m && m + '분'].filter(Boolean).join(' '); }
-function chartClamp() { const c = CHART[Chart.th]; Chart.k = clamp(Chart.k, Chart.kmin, kMax()); const hw = Chart.w / 2 / Chart.k, hh = Chart.h / 2 / Chart.k; Chart.cx = hw * 2 >= c.w ? c.w / 2 : clamp(Chart.cx, hw, c.w - hw); Chart.cy = hh * 2 >= c.h ? c.h / 2 : clamp(Chart.cy, hh, c.h - hh); }
+function chartClamp() { const c = CHART[Chart.th]; Chart.k = clamp(Chart.k, Chart.kmin, kMax()); const hw = (Chart.w - PAD.l - PAD.r) / 2 / Chart.k, hh = (Chart.h - PAD.t - PAD.b) / 2 / Chart.k; Chart.cx = hw * 2 >= c.w ? c.w / 2 : clamp(Chart.cx, hw, c.w - hw); Chart.cy = hh * 2 >= c.h ? c.h / 2 : clamp(Chart.cy, hh, c.h - hh); }
 function chartInit(T, w, h) { const c = CHART[T.th], nw = Chart.th !== T.th || !Chart.k; Chart.th = T.th; Chart.w = w; Chart.h = h; Chart.kmin = Math.min(w / c.w, h / c.h); if (nw) { Chart.k = Math.max(areaK(), wholeK()); const g = T.groups[T.sel] || T.groups[0]; Chart.cx = g.x; Chart.cy = g.y; } chartClamp(); }
 /* 지도에서 누른 것 — 가까운 것 하나. 자리가 겹치면 선단·구조·접촉·기지 차례로 고른다 */
 /* 화면 밖의 일 — 가장자리에 방향과 거리. 누르면 그리로 간다. 지도에 이미 보이는 것(아는 것)만 넣는다 */
@@ -3409,10 +3520,10 @@ function chartEdge(T, g, W, H, ui, lab) {
   for (const b of T.blips || []) put(0, 'r', b, foeWord(T), '#ff8d7f'); for (const s of T.sos) put(1, 's', s, '구조', '#ffb27a'); for (const q of T.groups) if (q !== me) put(2, 'g', q, q.name, '#5ae0a6');
   for (const o of T.orders) { if (o.kind === 'escort') { const c = T.convoys.find(c => c.id === o.ref); if (c) put(3, 'c', c, c.name, '#c9d8e2'); } else if (o.kind === 'patrol') put(4, 'o', o, '초계', '#f0b040'); else { const b = baseOf(T, o.got ? o.to : o.from); if (b) put(5, 'b', b, b.name, '#f0b040'); } }
   for (const q of T.intel) put(4, 'i', q, '접촉', '#ff8d7f'); for (const e of T.evn ? T.evn.L : []) if (e.type === 'HISTORY') put(4, 'e', e, e.title, '#f2e3b6'); else if (e.type === 'SUPPORT' || e.type === 'FIND') put(e.type === 'FIND' ? 6 : 3, 'e', e, evWord(T, e), e.type === 'FIND' ? '#c9b98a' : '#8fd0ff');
-  const x0 = 13, x1 = W - 13, y0 = Math.min(74, H * .3), y1 = H - 68, mx = W / 2, my = (y0 + y1) / 2, seen = new Set(), used = [], mine = [];
+  const wide = PAD.b > 0, x0 = 13, x1 = W - PAD.r - (PAD.r ? 60 : 13), y0 = wide ? PAD.t + 16 : Math.min(74, H * .3), y1 = H - PAD.b - (wide ? 24 : 68), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, seen = new Set(), used = [], mine = [];
   for (const q of L) q.nm = Math.hypot(q.at.x - me.x, q.at.y - me.y) * nm; L.sort((a, b) => a.p - b.p || a.nm - b.nm);
   for (const q of L) {
-    if (E.length >= 5) break; const [px, py] = c2s(q.at); if (seen.has(q.o) || px > 6 && px < W - 6 && py > 6 && py < H - 6) continue; seen.add(q.o);
+    if (E.length >= 5) break; const [px, py] = c2s(q.at); if (seen.has(q.o) || px > 6 && px < W - PAD.r - 6 && py > PAD.t + 6 && py < H - PAD.b - 6) continue; seen.add(q.o);
     const dx = px - mx, dy = py - my, u = Math.min((x1 - x0) / 2 / Math.max(1e-6, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-6, Math.abs(dy))), x = mx + dx * u, a = Math.atan2(dy, dx), s = `${q.n} ${Math.round(q.nm / 10) * 10}해리`; g.font = '600 12px system-ui,sans-serif'; const w = g.measureText(s).width + 4, l = x > mx ? x - 13 - w : x + 13; let y = my + dy * u, n = 0;
     const hit = () => used.some(r => Math.abs(r[1] - y) < 26 && l < r[0] + r[2] + 26 && l + w + 26 > r[0]) || lab.some(r => l < r[0] + r[2] && l + w > r[0] && y - 9 < r[1] + r[3] && y + 9 > r[1]), y9 = y, d = y > my ? -26 : 26; while (n++ < 7 && hit()) y += d; if (hit() || y < y0 - 1 || y > y1 + 1) { y = y9; n = 0; while (n++ < 7 && hit()) y -= d; if (hit() || y < y0 - 1 || y > y1 + 1) continue; }
     used.push([l, y, w]); mine.push([l, y - 9, w, 18]); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = q.col; g.beginPath(); g.moveTo(8, 0); g.lineTo(-5, -6); g.lineTo(-2, 0); g.lineTo(-5, 6); g.closePath(); g.fill(); g.restore(); txt(g, s, l, y + 4, q.col, 'left', 12); E.push({ k: q.k, o: q.o, at: q.at, far: 1, x: Math.min(l, x - 9), y, w: w + 24 });
@@ -3436,7 +3547,7 @@ function formOf(c) {
 const _dry = {};
 function dryOf(th) { if (_dry[th]) return _dry[th]; const c = CHART[th], s = Math.min(c.nm / 2.5, Math.sqrt(16e5 / c.w / c.h)), W = Math.ceil(c.w * s), H = Math.ceil(c.h * s), v = mk(W, H), x = v.getContext('2d', { willReadFrequently: true }); x.scale(s, s); x.fill(coastOf(th), 'evenodd'); const d = x.getImageData(0, 0, W, H).data, L = new Uint8Array(W * H); for (let i = 0; i < L.length; i++) L[i] = d[i * 4 + 3] > 40 ? 1 : 0; const q = new Path2D(); q.rect(-9, -9, c.w + 18, c.h + 18); q.addPath(coastOf(th)); return _dry[th] = { W, H, L, s, sea: q }; }
 /* 화면의 한 점이 뭍인가 */
-function dryAt(T, X, Y) { const d = dryOf(T.th), x = Math.floor((Chart.cx + (X - Chart.w / 2) / Chart.k) * d.s), y = Math.floor((Chart.cy + (Y - Chart.h / 2) / Chart.k) * d.s); return x >= 0 && y >= 0 && x < d.W && y < d.H && !!d.L[y * d.W + x]; }
+function dryAt(T, X, Y) { const d = dryOf(T.th), x = Math.floor((Chart.cx + (X - midX()) / Chart.k) * d.s), y = Math.floor((Chart.cy + (Y - midY()) / Chart.k) * d.s); return x >= 0 && y >= 0 && x < d.W && y < d.H && !!d.L[y * d.W + x]; }
 /* 항적이 뭍에 오르지 않게 바다만 남긴다 */
 function seaClip(T, g) { const m = g.getTransform(), [x, y] = c2s({ x: 0, y: 0 }); g.translate(x, y); g.scale(Chart.k, Chart.k); g.clip(dryOf(T.th).sea, 'evenodd'); g.setTransform(m); }
 /* 가까이에 뭍이 있는가 — r 은 화면 길이 */
@@ -3462,7 +3573,7 @@ function drawChart(T, cv, ui, now) {
   seaLayer(T, W, H, now, night);
   g.strokeStyle = 'rgba(120,150,165,.09)'; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < c.w; i++) { g.moveTo(ox + i * k, oy); g.lineTo(ox + i * k, oy + c.h * k); } for (let j = 1; j < c.h; j++) { g.moveTo(ox, oy + j * k); g.lineTo(ox + c.w * k, oy + j * k); } g.stroke();
   g.save(); g.translate(ox, oy); g.scale(k, k); g.fillStyle = night ? '#121a16' : '#1a261f'; g.fill(coastOf(T.th), 'evenodd'); g.strokeStyle = 'rgba(190,214,220,.34)'; g.lineWidth = .9 / k; g.stroke(coastOf(T.th)); g.restore();
-  const used = [], sel = ui.sel && ui.sel.o, gs = T.groups[T.sel];
+  const used = PAD.b ? [[0, 0, W, PAD.t - 6], [0, H - PAD.b + 6, W, PAD.b]].concat(PAD.r ? [[W - PAD.r, 0, PAD.r, H]] : []) : [], sel = ui.sel && ui.sel.o, gs = T.groups[T.sel];
   for (const cvy of T.convoys) line(g, [c2s(cvy)].concat(cvy.path.map(c2s)), 'rgba(157,180,196,.2)', 1.2, [2, 6]);
   /* 초계 해역 */
   for (const o of T.orders) if (o.kind === 'patrol') { const [x, y] = c2s(o), r = o.r * k; g.fillStyle = 'rgba(240,176,64,.06)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); ring(g, x, y, r, 'rgba(240,176,64,.75)', 1.4, [9, 6]); if (o.got) { g.strokeStyle = '#5ae0a6'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + o.got / o.need * 6.283); g.stroke(); } chartLabel(g, used, '초계', x - 8, y - r + 4, C.est, 12); }
@@ -3498,7 +3609,7 @@ function drawChart(T, cv, ui, now) {
   if (ui.dot) { const [x, y] = c2s(ui.dot); ring(g, x, y, 7, C.own, 1.8); line(g, [[x - 11, y], [x + 11, y]], C.own, 1.2); line(g, [[x, y - 11], [x, y + 11]], C.own, 1.2); }
   if (ui.hint) { const [x, y] = c2s(ui.hint), z = 20 + 5 * Math.sin(now / 230); ring(g, x, y, z, '#ff6a5a', 3); }
   if (sel) { const [x, y] = c2s(sel), r = 21; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) line(g, [[x + a * r, y + b * (r - 8)], [x + a * r, y + b * r], [x + a * (r - 8), y + b * r]], '#fff', 1.8); }
-  for (const q of T.groups) { let [x, y] = c2s(q); if (near && q.ord && q.ord.kind === 'escort' && q.near) [x, y] = wayOf(T, q).lead || [x, y]; chartLabel(g, used, String(q.i + 1), x + 4, y, C.own, 14); used.push([x - 14, y - 12, 28, 24]); } for (const q of T.convoys) { const [x, y] = c2s(q); if (near) { const Y = y + ((Chart.low || {})[q.id] || 50) + 20; txt(g, `${q.name} · ${q.n}척`, x, Y, '#c9d8e2', 'center', 13); used.push([x - 60, Y - 11, 120, 14]); } else chartLabel(g, used, q.name, x + 3, y, '#c9d8e2', 12); } for (const s of T.sos) { const [x, y] = c2s(s); chartLabel(g, used, alive(T, s) + '명', x, y, '#ffb27a', 12); } for (const q of T.intel) { const [x, y] = c2s(q); chartLabel(g, used, `${q.who || (q.kind === 'REVENGE' ? '피격' : q.kind === 'AIR' || q.kind === 'PEER' ? '목격' : '무전')} ${spanText(T, T.u - q.t)}`, x, y, '#ff9d92', 12); } for (const b of T.bases) { const [x, y] = c2s(b); chartLabel(g, used, b.name, x, y, '#a3b2bd', 12); }
+  for (const q of T.groups) { let [x, y] = c2s(q); if (near && q.ord && q.ord.kind === 'escort' && q.near) [x, y] = wayOf(T, q).lead || [x, y]; chartLabel(g, used, String(q.i + 1), x + 4, y, C.own, 14); used.push([x - 14, y - 12, 28, 24]); } for (const q of T.convoys) { const [x, y] = c2s(q); if (PAD.r && x > W - PAD.r - 50) continue; if (near) { const Y = y + ((Chart.low || {})[q.id] || 50) + 20; if (PAD.b && Y > H - PAD.b - 2) continue; txt(g, `${q.name} · ${q.n}척`, x, Y, '#c9d8e2', 'center', 13); used.push([x - 60, Y - 11, 120, 14]); } else chartLabel(g, used, q.name, x + 3, y, '#c9d8e2', 12); } for (const s of T.sos) { const [x, y] = c2s(s); chartLabel(g, used, alive(T, s) + '명', x, y, '#ffb27a', 12); } for (const q of T.intel) { const [x, y] = c2s(q); chartLabel(g, used, `${q.who || (q.kind === 'REVENGE' ? '피격' : q.kind === 'AIR' || q.kind === 'PEER' ? '목격' : '무전')} ${spanText(T, T.u - q.t)}`, x, y, '#ff9d92', 12); } for (const b of T.bases) { const [x, y] = c2s(b); chartLabel(g, used, b.name, x, y, '#a3b2bd', 12); }
   chartEdge(T, g, W, H, ui, used);
   if (k > Chart.kmin * 1.5) for (const r of c.reg) { const [x, y] = c2s({ x: r[1], y: r[2] }); const w = r[0].length * 10; if (used.some(u => x - w / 2 < u[0] + u[2] && x + w / 2 > u[0] && y - 12 < u[1] + u[3] && y + 4 > u[1])) continue; used.push([x - w / 2, y - 11, w, 14]); txt(g, r[0], x, y, 'rgba(125,150,165,.45)', 'center', 12); }
   g.restore();
@@ -3548,6 +3659,20 @@ function bookHtml(B, k) {
   }
   $('mList').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { cfg.m = b.dataset.m; store.set('cfg', cfg); title(); } };
   const flipSnd = () => { Snd.set(!Snd.on); if (Snd.on) Snd.init(); store.set('snd', Snd.on); }; $('bSnd').onclick = () => { Snd.init(); flipSnd(); title(); };
+  /* 화면 스킨 — 세 게임이 한 자리(ww2.skin)를 함께 쓴다. 한 곳에서 고르면 셋 다 바뀐다 */
+  const skin = { get wide() { try { return localStorage.getItem('ww2.skin') !== 'box'; } catch (_) { return true; } }, set(v) { try { localStorage.setItem('ww2.skin', v ? 'wide' : 'box'); } catch (_) {} skin.put(); }, put() { const v = skin.wide; document.documentElement.classList.toggle('wide', v); $('ops').classList.toggle('wide', v); if (skin.on) skin.on(v); room(); },
+    row: () => `<h2>화면</h2><div class="row" style="margin-top:0"><button data-wd="1" class="${skin.wide ? 'on' : ''}">넓은 화면</button><button data-wd="0" class="${skin.wide ? '' : 'on'}">상자 화면</button></div>`,
+    bind() { document.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { skin.set(+b.dataset.wd); document.querySelectorAll('[data-wd]').forEach(q => q.classList.toggle('on', q === b)); }); } };
+  /* 전투 화면에서 글씨가 차지한 자리를 잰다 */
+  function room() {
+    const G = $('game'); if (G.hidden) return; if (!skin.wide) { View.P = null; return; }
+    const r = G.getBoundingClientRect(), R = id => $(id).getBoundingClientRect(), side = R('top').left > r.left + 40, a = $('act').hidden ? R('dock') : R('act'), pc = !$('tabs').offsetParent;
+    const P = side ? { t: 0, l: 0, r: r.right - R('top').left, b: r.bottom - R('tabs').top } : { t: R('stat').bottom - r.top, l: 0, r: pc ? r.right - R('scSonar').left : 0, b: r.bottom - Math.min(a.top, R('dock').top) };
+    const k = [P.t, P.r, P.b].map(Math.round).join(); if (k !== room.k) { room.k = k; for (const [n, v] of [['--gt', P.t], ['--gr', P.r], ['--gb', P.b]]) G.style.setProperty(n, Math.round(v) + 'px'); }
+    const o = View.P; if (!o || side !== room.side || Math.abs(o.r - P.r) > 1) View.P = P; else { o.t = P.t; o.to = P.b; } room.side = side; if (View.P.to == null) View.P.to = P.b;
+  }
+  $('bOpt').onclick = () => { sheet(`<h3>옵션</h3>${skin.row()}<h2>소리</h2><div class="row" style="margin-top:0"><button data-sn="1" class="${Snd.on ? 'on' : ''}">켜짐</button><button data-sn="0" class="${Snd.on ? '' : 'on'}">꺼짐</button></div><div class="row"><button class="pri" id="oOk">닫기</button></div>`); skin.bind(); $('oOk').onclick = close;
+    document.querySelectorAll('[data-sn]').forEach(b => b.onclick = () => { if (Snd.on !== !!+b.dataset.sn) { Snd.init(); flipSnd(); title(); } document.querySelectorAll('[data-sn]').forEach(q => q.classList.toggle('on', q === b)); }); };
   const lvBtns = (k, on) => Object.keys(LEVELS).map(l => `<button data-${k}="${l}" class="${on === l ? 'on' : ''}">${LVN[l]}</button>`).join('');
   /* 새 작전이면 난이도를 묻고 시작한다 */
   /* 한 바다는 한 줄이다. 뒤의 장이 진행 중이면(이 게임이든 다른 게임이든) 그 줄이 그 장을 가리킨다 */
@@ -3659,7 +3784,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
     raf = requestAnimationFrame(loop); if (!S || $('game').hidden) return; const dt = Math.min(.1, last ? (ts - last) / 1000 : 0); last = ts; fx.now = ts;
     if (auto && !paused && !S.over) autoTick(); if (!paused && !S.over) chatTick(ts); if (!paused && !S.over) { acc += dt * speed; let n = 0; while (acc >= DT && n++ < 40) { acc -= DT; step(S); if (S.over) break; } if (n >= 40) acc = 0; pump(); }
     if (S.tut) tutTick();
-    if (ts - drawT > 30) { const slow = ts - (loop.r || 0) > 180; drawT = ts; if ($('plot').offsetParent) drawPlot(S, $('plot'), fx); if (slow) { loop.r = ts; refresh(); if ($('rec').offsetParent) drawRec(S, $('rec')); } if ($('dial').offsetParent) drawDial(S, $('dial')); if ($('osc').offsetParent) drawOsc(S, $('osc')); if ($('trr').offsetParent) drawTrr(S, $('trr')); if ($('sec').offsetParent) drawSec(S, $('sec')); }
+    if (ts - drawT > 30) { const slow = ts - (loop.r || 0) > 180; drawT = ts; if (View.P && View.P.to != null) { const q = View.P.to - View.P.b; View.P.b = Math.abs(q) < .5 ? View.P.to : View.P.b + q * .18; } if ($('plot').offsetParent) drawPlot(S, $('plot'), fx); if (slow) { loop.r = ts; refresh(); if ($('rec').offsetParent) drawRec(S, $('rec')); } if ($('dial').offsetParent) drawDial(S, $('dial')); if ($('osc').offsetParent) drawOsc(S, $('osc')); if ($('trr').offsetParent) drawTrr(S, $('trr')); if ($('sec').offsetParent) drawSec(S, $('sec')); }
     if (S.over && !S._ended) { S._ended = true; setTimeout(debrief, 900); }
   }
   function pump() {
@@ -3712,7 +3837,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
     if (!tr) { t = f ? '잡기' : '탐색 중'; sub = f ? `${fmtB(f.brg)} · ${m10(f.r)}m` : ''; dis = !f; cls = f ? 'grab' : 'idle'; }
     else if (hh) { t = hhName(S) + ' 발사'; sub = !w.hh ? '없음' : wait > 0 ? `재장전 ${wait}초` : hot ? '지금' : hs && hs.d < 900 ? `오차 ${Math.round(hs.d)}m · ${w.hh}회` : `${w.hh}회`; dis = !w.hh || wait > 0 || !near; cls = 'fire'; }
     else { t = '폭뢰 투하'; sub = w.queue.length ? '투하 중' : `${w.depth}m · ` + (hot ? '지금' : left != null && left > 0 && left < 400 ? Math.ceil(left) + '초' : `${w.dc}발`); dis = !w.dc || !!w.queue.length || !near; cls = 'fire'; }
-    $('act').hidden = cls === 'idle'; $('wKind').hidden = !tr || !S.spec.hh || !!S.tut; if (S.tut) dis = S.tut.step !== 1 && S.tut.step !== 6; set('mT', t); set('mS', sub); $('bMain').disabled = dis; $('bMain').className = cls + (hot && !dis && cls === 'fire' ? ' hot' : '') + ($('bMain').classList.contains('tgt') ? ' tgt' : '');
+    $('act').hidden = cls === 'idle'; room(); $('wKind').hidden = !tr || !S.spec.hh || !!S.tut; if (S.tut) dis = S.tut.step !== 1 && S.tut.step !== 6; set('mT', t); set('mS', sub); $('bMain').disabled = dis; $('bMain').className = cls + (hot && !dis && cls === 'fire' ? ' hot' : '') + ($('bMain').classList.contains('tgt') ? ' tgt' : '');
   }
   /* ── 단추 ── */
   const act = f => ev => { if (!S || S.over) return; stopAuto(); f(ev); refresh(); };
@@ -3770,8 +3895,8 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   let wasP = false; const hold = () => { wasP = paused; paused = true; marks(); }, resume = () => { if (S && !$('game').hidden) { paused = wasP; marks(); } };
   function ask(t, yes, f) { hold(); sheet(`<h3>${t}</h3><div class="row"><button id="aN0">취소</button><button id="aY" class="pri">${yes}</button></div>`); $('aN0').onclick = () => { close(); resume(); }; $('aY').onclick = () => { close(); resume(); f(); }; }
   function help() { if (S && !$('game').hidden) hold(); sheet(`<h3>교범</h3><ol><li>선단 호위에서는 「선단으로」를 켜 두면 앞길을 살피며 따라갑니다.</li><li>어뢰가 보이면 뱃머리를 어뢰 쪽으로 돌려 사이로 빠져나갑니다.</li><li>반향이 잡히면 「잡기」를 누릅니다. </li><li>음이 변하거나 자리를 옮기면 잠수함일 수 있습니다. 넓게 퍼지고 꼼짝 않으면 가짜입니다.</li><li>「표적으로」를 켜고 다가갑니다. 침로는 전술판을 눌러 바꿉니다.</li><li>가까워지면 반향이 끊깁니다. 끊긴 거리의 1/3이 심도입니다.</li><li>TRR에서 투명판을 끌어 선을 자국과 나란히 맞춥니다. 자국이 빨간 발사선에 닿을 때가 투하 시각입니다.</li><li>무장에서 빨간 선을 끌어 심도를 맞추고, 투하 단추가 켜질 때 누릅니다.</li><li>헤지호그는 앞으로 던지고 맞아야만 터집니다. 전술판의 앞쪽 원에 표적을 넣고 쏩니다.</li><li>표적 화면의 방위 끌림이 없어지면 그대로 부딪치는 침로입니다.</li><li>파도가 높으면 반향이 약해집니다. 대신 잠수함도 우리 소리를 늦게 듣습니다.</li><li>잠수함은 끊긴 사이에 꺾습니다. 화살 끝을 끌어 어디로 갈지 짚으세요.</li></ol><div class="row"><button class="pri" id="hOk">닫기</button></div>`); $('hOk').onclick = () => { close(); resume(); }; }
-  $('bMenu').onclick = () => { hold(); sheet(`<h3>메뉴</h3><div class="row"><button id="mGo" class="pri">계속</button><button id="mHelp">잡는 법</button><button id="mSnd">${Snd.on ? '소리 켜짐' : '소리 꺼짐'}</button><button id="mEnd" class="dan">작전 종료</button></div><h2>보고</h2><div id="logList">${S.log.slice().reverse().map(l => `<div><b>${mmss(l.t)}</b>${l.text}</div>`).join('')}</div>`);
-    $('mGo').onclick = () => { close(); resume(); }; $('mHelp').onclick = () => { resume(); help(); }; $('mSnd').onclick = e => { flipSnd(); e.target.textContent = Snd.on ? '소리 켜짐' : '소리 꺼짐'; }; $('mEnd').onclick = () => { close(); resume(); S.over = { how: 'time' }; }; };
+  $('bMenu').onclick = () => { hold(); sheet(`<h3>메뉴</h3><div class="row"><button id="mGo" class="pri">계속</button><button id="mHelp">잡는 법</button><button id="mSnd">${Snd.on ? '소리 켜짐' : '소리 꺼짐'}</button><button id="mEnd" class="dan">작전 종료</button></div>${skin.row()}<h2>보고</h2><div id="logList">${S.log.slice().reverse().map(l => `<div><b>${mmss(l.t)}</b>${l.text}</div>`).join('')}</div>`);
+    skin.bind(); $('mGo').onclick = () => { close(); resume(); }; $('mHelp').onclick = () => { resume(); help(); }; $('mSnd').onclick = e => { flipSnd(); e.target.textContent = Snd.on ? '소리 켜짐' : '소리 꺼짐'; }; $('mEnd').onclick = () => { close(); resume(); S.over = { how: 'time' }; }; };
   /* ── 복기 ── */
   let db = null;
   function debrief() {
@@ -3800,21 +3925,30 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   $('dbAgain').onclick = () => { begin(S.seed, false, { foe: S._o.foe }); S._settled = true; }; $('dbNew').onclick = () => sortie(); $('dbHome').onclick = () => { if (S && S._op) { S = null; $('debrief').hidden = true; LD.ops.show(); } else title(); };
   /* 자판 */
   addEventListener('keydown', e => { if (!S || S.tut || $('game').hidden || !$('sheet').hidden || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(), sp = [5, 8, 12, S.spec.vmax], i = sp.indexOf(S.ship.vCmd); const m = { a: () => steer(S.ship.hCmd - 5), d: () => steer(S.ship.hCmd + 5), arrowleft: () => steer(S.ship.hCmd - 5), arrowright: () => steer(S.ship.hCmd + 5), w: () => setV(i + 1), s: () => setV(i - 1), ' ': () => $('bMain').click(), t: () => $('bAuto').click(), h: () => S.spec.hh && $('wKind').click(), m: () => !$('bMate').hidden && $('bMate').click(), p: () => (paused = !paused, marks()), 1: () => setSpeed(1), 2: () => setSpeed(2), 3: () => setSpeed(4), 4: () => setSpeed(8) }[k]; if (m) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); m(); refresh(); } });
-  addEventListener('resize', () => { if (!$('title').hidden) sea(); if (!$('debrief').hidden && db) drawDb(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && S && !$('game').hidden && !S.over) { paused = true; marks(); } last = 0; });
-  const LD = window.LD = { S: null, startNext, follow, begin, debrief, refresh }; Object.assign(cfg, store.get('cfg', {})); if (!MISSIONS[cfg.m] || MISSIONS[cfg.m].train) cfg.m = 'ATLANTIC'; WA = store.get('war', {}); WO = store.get('warOps', {}); useW(); Object.assign(LD, { LVN, store, sheet, close, title, record, flipSnd, cfg, fxSnd: k => Snd.fx(k), opsW: () => WO, saveOps: () => store.set('warOps', WO), WHO }); LD.auto = () => auto; LD.sortie = sortie; LD.war = () => W; LD.stopAuto = stopAuto; LD.startAuto = startAuto; if (!LEVELS[cfg.l]) cfg.l = 'easy'; Snd.set(store.get('snd', true)); LD.start = title;
+  addEventListener('resize', () => { room(); if (!$('title').hidden) sea(); if (!$('debrief').hidden && db) drawDb(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && S && !$('game').hidden && !S.over) { paused = true; marks(); } last = 0; });
+  const LD = window.LD = { S: null, startNext, follow, begin, debrief, refresh }; Object.assign(cfg, store.get('cfg', {})); if (!MISSIONS[cfg.m] || MISSIONS[cfg.m].train) cfg.m = 'ATLANTIC'; WA = store.get('war', {}); WO = store.get('warOps', {}); useW(); Object.assign(LD, { LVN, store, sheet, close, title, record, flipSnd, cfg, fxSnd: k => Snd.fx(k), opsW: () => WO, saveOps: () => store.set('warOps', WO), WHO }); LD.skin = skin; skin.put(); addEventListener('storage', e => { if (e.key === 'ww2.skin') skin.put(); }); LD.auto = () => auto; LD.sortie = sortie; LD.war = () => W; LD.stopAuto = stopAuto; LD.startAuto = startAuto; if (!LEVELS[cfg.l]) cfg.l = 'easy'; Snd.set(store.get('snd', true)); LD.start = title;
 })();
 
 /* 전구 지도의 조작 — 초계대를 고르고, 지도에서 무엇을 누르면 할 일이 카드에 뜬다. 단추 하나로 맡긴다 */
 (() => {
   const $ = id => document.getElementById(id), D = window.LD, P = new Map(); let T = null, W = null, ui = { sel: null, dot: null }, run = 0, pace = 1, last = 0, acc = 0, raf = 0, drag = null, pinch = 0, cardT = 0, sig = '', saveT = 0, chatAt = 0, talk = [], brake = 0;
   let bg = null, press = 0;   /* 누르고 있는 동안에는 카드를 다시 그리지 않는다 — 그리면 눌림이 사라진다 */
+  /* 넓은 화면(2026-12-27 Byanka: 「박스를 쓰지 않는 형태」) — 바다가 화면 전체고 글씨는 그 위에 바로 놓인다. 메뉴에서 예전 화면으로 바꾼다 */
+  let wide = D.skin.wide; D.skin.on = v => { wide = v; if (T && !$('ops').hidden) { card(); room(); } };
+  /* 글씨가 차지한 자리를 재서 지도의 가운데를 맞춘다. 배를 따라가는 중이 아니면 보던 바다가 움직이지 않게 한다 */
+  function room() {
+    const o = $('ops'), R = id => $(id).getBoundingClientRect(), H = o.clientHeight, W0 = o.clientWidth, side = wide && getComputedStyle(o).getPropertyValue('--side').trim() === '1', n = wide ? { t: Math.max(R('opTop').bottom, R('opMsg').bottom), l: 0, r: side ? parseFloat(getComputedStyle(o).getPropertyValue('--sw')) || 0 : 0, b: side && W0 >= 1000 ? 1 : H - Math.min(R('opG').top, side || $('opCard').hidden ? H : R('opCard').top) } : { t: 0, l: 0, r: 0, b: 0 };
+    if (wide) { o.style.setProperty('--pt', R('opTop').bottom + 'px'); o.style.setProperty('--pb', n.b + 'px'); if (!$('opCo').hidden && W0 < 1000) n.b += $('opCo').offsetHeight - 24; }
+    if (['t', 'r', 'b', 'l'].every(k => Math.abs(PAD[k] - n[k]) < 1)) return; const mx = Chart.w && midX(), my = Chart.w && midY(); Object.assign(PAD, n); if (Chart.w && Chart.th && !ui.follow && !Chart.fly) { Chart.cx += (midX() - mx) / Chart.k; Chart.cy += (midY() - my) / Chart.k; chartClamp(); }
+    if (wide && ui.sel && ui.sel.o && ui.sel.o.x != null && Chart.th) { const p = c2s(ui.sel.o); if (p[1] > Chart.h - PAD.b - 30 || p[1] < PAD.t + 20 || p[0] > Chart.w - PAD.r - 20) { ui.follow = false; Chart.fly = { x: ui.sel.o.x, y: ui.sel.o.y, n: 60 }; } }
+  }
   const cur = () => T.groups[T.sel], busySheet = () => !$('sheet').hidden;
   function open(th) { bg = null; act = null; $('opCo').hidden = true; $('ops').classList.remove('say'); W = D.opsW(); const q = warOf(W, th); let fresh = !q.op; T = q.op; if (!T && window.WAR_LINK && WAR_LINK.on) { WAR_LINK.enter(th); T = warOf(W, th).op; } if (!T) { T = warStart(W, th, D.cfg.l, Math.random() * 1e9, D.carry && D.carry.to === th ? D.carry : null); D.carry = null; D.saveOps(); } if (T.hq && T.hq.port === 2 && T.hq.no === 1 && !T.hq.went && !(T.hq.log || []).length) fresh = true;   /* 다른 게임이 먼저 시작한 전쟁은 준비 창에서 처음 만난다 */ if (fresh && !T.story && STORY_SEA[th] && !D.store.get('story_' + th, 0)) { T.story = { s: {} }; storyPick(T, W); if (!T.convoys.length) delete T.story; D.saveOps(); } const tell = T.story && !T.story.on; if (T.u === 0 && T.hq && !T.hq.went) T.hq.port = tell || !(D.store.get('tutOps', 0) || !T.convoys.length) ? 0 : 2;   /* 첫 출항도 준비 창에서 나간다. 길잡이가 있으면 바로 바다에서 시작한다 */ D.cfg.l = T.lv = T.lv || D.cfg.l; Chart.th = null; Chart.k = 0; ui = { sel: null, dot: null, follow: true }; show(); if (tell) return storySheet(); if (storyOn(T) && !T.story.s.guide) guide(0); else if (!D.store.get('tutOps', 0) && T.u === 0 && T.convoys.length) guide(0); else if (gd >= 0) guide(-1); }
-  function show() { bg = null; brake = 0; $('title').hidden = $('game').hidden = $('debrief').hidden = true; $('ops').hidden = false; if (window.WAR_LINK && WAR_LINK.on) { const th = T.th; WAR_LINK.enter(th); T = warOf(W, th).op; } if (T.report && !T.report.no) T.report = null; run = T.u ? 1 : 0; last = 0; acc = 0; T.ev = []; talk = []; chatAt = performance.now() + 14e3; ui.sel = null; D.close(); marks(); chips(); card(); msgs(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); if (T.pend) contact(); else if (T.over) endSheet(); else if (T.report) reportSheet(); else if (hqOf(T, W).port) portSheet(); else if (T.ask) crewSheet(); }
+  function show() { bg = null; brake = 0; $('title').hidden = $('game').hidden = $('debrief').hidden = true; $('ops').hidden = false; if (window.WAR_LINK && WAR_LINK.on) { const th = T.th; WAR_LINK.enter(th); T = warOf(W, th).op; } if (T.report && !T.report.no) T.report = null; run = T.u ? 1 : 0; last = 0; acc = 0; T.ev = []; talk = []; chatAt = performance.now() + 14e3; ui.sel = null; D.close(); marks(); chips(); card(); msgs(); room(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); if (T.pend) contact(); else if (T.over) endSheet(); else if (T.report) reportSheet(); else if (hqOf(T, W).port) portSheet(); else if (T.ask) crewSheet(); }
   function loop(ts) {
     raf = requestAnimationFrame(loop); if ($('ops').hidden || !T) { cancelAnimationFrame(raf); return; } const dt = Math.min(.1, last ? (ts - last) / 1000 : 0); last = ts;
     if (run && !busySheet() && !T.pend && !T.over && !T.ask) { T.ships3 = warMates(W, T.th) > 1; T.big = warShip(D.opsW(), T.th); const pc = Chart.w && Chart.th ? paceOf() : 1, st = .05 * Math.min(1, pc); if (brake && ts > brake) { brake = 0; marks(); } acc += dt * (brake ? 1 : pace) * pc; let n = 0; while (acc >= st && n++ < 14) { acc -= st; glideMark(T); stepOps(T, W, st); if (T.pend || T.report || T.over || T.ask) break; } if (n >= 14) acc = 0; Glide.f = clamp(acc / st, 0, 1); pump(ts); if (ts > chatAt) chatter(ts); }
-    glideDraw(T, () => drawChart(T, $('chart'), ui, ts)); rate(); if (ts - cardT > 250) { cardT = ts; Snd.chart(); clock(); if (!held()) { chips(); card(); } guideTick(); storyTick(ts); } if (ts - saveT > 5e3) { saveT = ts; D.saveOps(); }
+    glideDraw(T, () => drawChart(T, $('chart'), ui, ts)); rate(); if (ts - cardT > 250) { cardT = ts; Snd.chart(); clock(); if (!held()) { chips(); card(); } room(); guideTick(); storyTick(ts); } if (ts - saveT > 5e3) { saveT = ts; D.saveOps(); }
   }
   function pump() { if (!T.ev.length && !T.pend && !T.report && !T.over && !T.ask) return; { const b = (T.blips || []).find(b => !b.shown); if (b) { b.shown = 1; const q = T.groups[b.g]; if (gd < 0 && !q.auto) { T.sel = q.i; ui.dot = null; ui.sel = q.ord && q.ord.kind === 'chase' ? null : { k: 'r', o: b }; ui.follow = true; Chart.fly = { x: q.x, y: q.y, k: Math.max(Chart.k, CHART[T.th].nm * 2.2), n: 70 }; } } } const hot = T.ev.some(e => e.lv === 2), mid = T.ev.some(e => e.lv === 1), t = performance.now(); ui.pings = (ui.pings || []).filter(p => t - p.t < 6000).concat(T.ev.filter(e => e.lv && e.x != null).map(e => ({ x: e.x, y: e.y, lv: e.lv, t }))); if (hot && pace > 1) { brake = t + 6000; marks(); }   /* 큰일이 나면 6초 동안 ×1 로 늦춘다 */ T.ev = []; if (hot || mid) D.fxSnd(hot ? 'alarm' : 'ping'); msgs(); if (T.pend) { D.saveOps(); contact(); } else if (T.over) { D.saveOps(); endSheet(); } else if (T.report) { D.saveOps(); reportSheet(); } else if (T.ask) { D.saveOps(); crewSheet(); } }
   /* 함교의 잡담 — 무전이 뜸할 때만. 무전 줄에 섞여 지나간다 */
@@ -3834,11 +3968,11 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   function doing(g) { if (g.busy > T.u) return `새 배를 기다림 ${spanText(T, g.busy - T.u)}`; const o = g.ord; if (g.halt > T.u) return `${g.at ? '개조 중' : '멈춤'} ${spanText(T, g.halt - T.u)}`; if (g.at && g.supply > 0) return '보급 중'; if (!o) return g.at && crewOf(T, g).t > .03 ? '쉬는 중' : '대기'; const c = o.kind === 'escort' && T.convoys.find(c => c.id === o.ref), q = o.kind === 'base' && T.orders.find(q => q.id === o.ref); return c ? `${c.name} ${g.near ? '호위 중' : '합류 중'}` : o.kind === 'base' ? (q ? baseOf(T, q.got ? q.to : q.from).name : baseOf(T, o.ref).name) + '행' : o.kind === 'chase' ? '추격 중' : `${ORD[o.kind]}${o.kind !== 'move' && g.near ? ' 중' : o.kind !== 'move' ? ' 가는 중' : ' 중'}`; }
   for (const id of ['opCard', 'opG']) $(id).addEventListener('pointerdown', () => { press = performance.now(); }, true); addEventListener('pointerup', () => setTimeout(() => { press = 0; }, 60)); addEventListener('pointercancel', () => { press = 0; }); const held = () => press && performance.now() - press < 3000;
   function chips() { const h = T.groups.map(g => `<button data-g="${g.i}" class="${g.i === T.sel ? 'on' : ''}${g.fuel <= 20 || dcLow(T, g, 10) ? ' low' : !g.ord && g.busy <= T.u ? ' free' : ''}"><b>${g.name}${g.auto ? '<i>자동</i>' : ''}</b><span>${g.fuel <= 20 ? '연료 ' + Math.round(g.fuel) + '%' : doing(g)}</span></button>`).join(''); if (h !== $('opG')._h) { $('opG')._h = h; $('opG').classList.toggle('two', T.groups.length > 2); $('opG').innerHTML = h + '<button id="opPause2" class="tm"></button><button id="opPace2" class="tm"></button>'; marks(); } }
-  $('opG').onclick = e => { const m = e.target.closest('.tm'); if (m) return $(m.id.slice(0, -1)).click();   /* 멈춤과 배속은 손 닿는 아래에도 */ const b = e.target.closest('[data-g]'); if (!b) return; const i = +b.dataset.g; if (T.sel === i || !ui.sel) { ui.sel = null; ui.dot = null; } T.sel = i; const g = cur(); if (!ui.sel) toGroup(); chips(); card(); };
+  $('opG').onclick = e => { const m = e.target.closest('.tm'); if (m) return $(m.id.slice(0, -1)).click();   /* 멈춤과 배속은 손 닿는 아래에도 */ const b = e.target.closest('[data-g]'); if (!b) return; const i = +b.dataset.g; if (T.sel === i) ui.open = ui.sel || ui.dot ? 0 : ui.open ? 0 : 1; if (T.sel === i || !ui.sel) { ui.sel = null; ui.dot = null; } T.sel = i; const g = cur(); if (!ui.sel) toGroup(); chips(); card(); };
   /* ── 카드 ── 고른 것이 없으면 지금 초계대를 보여 준다 */
   const bar = (n, v) => `<span class="bn">${n}<span class="bar${v <= 20 ? ' lo' : ''}"><u style="width:${Math.max(0, Math.min(100, v))}%"></u></span></span>`;
   function card() {
-    const g = cur(), s = ui.sel, can = g.busy <= T.u, go = (kind, ref, t, pri) => { const mine = g.ord && g.ord.kind === kind && g.ord.ref === ref, tk = T.groups.find(q => q !== g && q.ord && q.ord.kind === kind && q.ord.ref === ref), e = mine ? 0 : spanText(T, eta(g, kind, ref)); return `<button data-go="${kind}" data-ref="${ref}" class="${mine ? 'on' : pri ? 'pri' : ''}" ${can && !mine ? '' : 'disabled'}>${mine ? doing(g) : t}${mine ? '' : `<small>${tk ? tk.name + '도 ' : ''}${e}</small>`}</button>`; }; let h; if (bg) { const z = `<div><h4><span>${T.groups[bg.p.g].name} 교전 중</span></h4><p>${bg.text}</p></div><div class="row"><button data-act="take">직접 지휘</button></div>`; if (z !== sig) { sig = z; $('opCard').innerHTML = z; } return; }
+    const g = cur(), s = ui.sel, can = g.busy <= T.u, go = (kind, ref, t, pri) => { const mine = g.ord && g.ord.kind === kind && g.ord.ref === ref, tk = T.groups.find(q => q !== g && q.ord && q.ord.kind === kind && q.ord.ref === ref), e = mine ? 0 : spanText(T, eta(g, kind, ref)); return `<button data-go="${kind}" data-ref="${ref}" class="${mine ? 'on' : pri ? 'pri' : ''}" ${can && !mine ? '' : 'disabled'}>${mine ? doing(g) : t}${mine ? '' : `<small>${tk ? tk.name + '도 ' : ''}${e}</small>`}</button>`; }; let h; const fold = wide && !bg && !act && !ui.sel && !ui.dot && !ui.open; if ($('opCard').hidden !== fold) { $('opCard').hidden = fold; $('ops').classList.toggle('unf', !fold); } if (bg) { const z = `<div><h4><span>${T.groups[bg.p.g].name} 교전 중</span></h4><p>${bg.text}</p></div><div class="row"><button data-act="take">직접 지휘</button></div>`; if (z !== sig) { sig = z; $('opCard').innerHTML = z; } return; }
     if (s && !stillThere(s)) ui.sel = null; const z = ui.sel;
     if (ui.dot) h = `<div><h4><span>${placeOf(T.th, ui.dot)}</span></h4></div><div class="row"><button data-go="move" class="pri" ${can ? '' : 'disabled'}>${g.name} 이동<small>${spanText(T, eta(g, 'move', ui.dot))}</small></button></div>`;
     else if (!z || z.k === 'g') { const n = groupShip(T, g), sp = Object.assign({}, SHIPS[n.id], { hh: fitSpec(T, g).hh }); h = `<div><h4><span>${n.name}</span><small>${sp.name}</small></h4><p>${bar('연료', g.fuel)}${bar('선체', g.hp)}${bar('기력', 100 - crewOf(T, g).t * 100)}</p><p>폭뢰 ${g.dc}${sp.hh ? ` · ${sp.hhName || '헤지호그'} ${g.hh}` : ''}${g.surv ? ` · 생존자 ${g.surv}명` : ''} · ${detOut(T, g) ? `배 ${opMates(T, W, g) + 1}척, ${jo(detOut(T, g).name, '은', '는')} 구조하러 감` : `배 ${opMates(T, W, g) + 1}척`}</p></div><button class="crewb" data-act="crew">승조원<span>${crewLv(crewAvg(g))} ${Math.round(crewAvg(g) * 100)}%</span></button><div class="row"><button data-act="auto" class="${g.auto ? 'on' : ''}">자동</button>${g.auto ? '' : `<button data-act="fast" class="${g.fast ? 'on' : ''}">고속</button><button data-act="home" ${can && !(g.ord && g.ord.kind === 'base') && !g.at ? '' : 'disabled'}>기지로</button>${g.ord ? '<button data-act="halt">취소</button>' : ''}`}</div>`; }
@@ -3850,7 +3984,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
     else if (z.k === 'e') { const e = z.o, kd = e.type === 'DANGER' ? 0 : e.type === 'SUPPORT' ? 'supply' : 'look'; h = `<div><h4><span>${evWord(T, e)}</span><small>${kd ? spanText(T, (e.until - opHours(T)) * 80 / CHART[T.th].nm) + ' 남음' : `반경 ${Math.round(e.r * CHART[T.th].nm / 5) * 5}해리`}</small></h4><p>${placeOf(T.th, e)}${{ MINEFIELD: ' · 선체가 크게 상한다', ICE: ' · 느려지고 선체가 상한다', STORM: ` · ${Math.round(e.v * CHART[T.th].nm)}노트로 움직인다`, SUPPLY_SHIP: ' · 연료와 폭뢰' }[e.id] || ''}</p></div>${kd ? `<div class="row">${go(kd, e.n, kd === 'supply' ? '접선' : '확인', 1)}</div>` : ''}`; }
     else if (z.k === 'o') { const o = z.o; h = `<div><h4><span>${placeOf(T.th, o)} 초계</span><small>${spanText(T, o.need - o.got)} 남음</small></h4><p>기한 ${spanText(T, o.till - T.u)}</p></div><div class="row">${go('patrol', o.id, '초계', 1)}</div>`; }
     else { const b = z.o, o = T.orders.find(o => o.kind === 'base' && !o.got && (o.from === b.id || o.to === b.id)); h = `<div><h4><span>${b.name}</span></h4><p>${o ? `${o.ward ? o.ward + '호 호위' : '폭뢰 운반'} · ${baseOf(T, o.from).name} → ${baseOf(T, o.to).name}` : '보급 · 수리'}</p></div><div class="row">${o ? go('base', o.id, '기지 이동', 1) : ''}${g.at === b.id ? '<button disabled>정박 중</button>' : go('base', b.id, '입항', !o)}</div>`; }
-    if (h !== sig) { sig = h; $('opCard').innerHTML = h; }
+    if (h !== sig) { sig = h; $('opCard').innerHTML = h; } room();
   }
   /* 도착 시각은 길 찾기가 들어 잠깐 외워 둔다 */
   let memo = {}; const eta = (g, k, r) => { const key = [g.i, k, typeof r === 'string' ? r : r.x + ',' + r.y, g.fast].join(); if (memo[key] && T.u - memo[key][1] < 2 && T.u >= memo[key][1]) return memo[key][0]; if (Object.keys(memo).length > 40) memo = {}; const v = etaOf(T, g, k, r); memo[key] = [v, T.u]; return v; };
@@ -3865,7 +3999,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const cv = $('chart'), pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }, gap = () => { const [a, b] = [...P.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }, zoom = (f, x, y) => { const a = s2c(x, y); Chart.k *= f; chartClamp(); const b = s2c(x, y); Chart.cx += a.x - b.x; Chart.cy += a.y - b.y; chartClamp(); };
   cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} const p = pos(e); P.set(e.pointerId, p); Chart.fly = null; if (P.size === 2) { pinch = gap(); drag = null; } else drag = { p0: p, p, mv: 0 }; };
   cv.onpointermove = e => { if (!P.has(e.pointerId)) return; const p = pos(e); P.set(e.pointerId, p); if (P.size === 2) { const d = gap(), [a, b] = [...P.values()]; zoom(d / (pinch || d), (a.x + b.x) / 2, (a.y + b.y) / 2); pinch = d; return; } if (!drag) return; if (Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) > 7) drag.mv = 1; if (drag.mv) { ui.follow = false; Chart.cx -= (p.x - drag.p.x) / Chart.k; Chart.cy -= (p.y - drag.p.y) / Chart.k; chartClamp(); } drag.p = p; };
-  const up = e => { if (!P.delete(e.pointerId)) return; const d = drag; if (!P.size) drag = null; if (!d || d.mv || e.type === 'pointercancel') return; const p = pos(e), h = chartPick(T, p.x, p.y); if (gd >= 0 && !(gd === 0 && h && h.k === 'c')) return; ui.dot = null; if (h && h.far) { ui.follow = false; Chart.fly = { x: h.at.x, y: h.at.y, n: 70 }; } if (h && h.k === 'g') { T.sel = h.o.i; ui.sel = null; if (h.far) toGroup(); } else if (h) ui.sel = h; else { ui.sel = null; const q = s2c(p.x, p.y); if (!isLand(T.th, q.x, q.y)) ui.dot = q; } chips(); card(); };
+  const up = e => { if (!P.delete(e.pointerId)) return; const d = drag; if (!P.size) drag = null; if (!d || d.mv || e.type === 'pointercancel') return; const p = pos(e), h = chartPick(T, p.x, p.y); if (gd >= 0 && !(gd === 0 && h && h.k === 'c')) return; ui.dot = null; if (h && h.far) { ui.follow = false; Chart.fly = { x: h.at.x, y: h.at.y, n: 70 }; } if (h && h.k === 'g') { T.sel = h.o.i; ui.sel = null; ui.open = 1; if (h.far) toGroup(); } else if (h) ui.sel = h; else { ui.sel = null; const q = s2c(p.x, p.y); if (!isLand(T.th, q.x, q.y)) ui.dot = q; } chips(); card(); };
   cv.onpointerup = up; cv.onpointercancel = up; cv.onwheel = e => { e.preventDefault(); const p = pos(e); zoom(Math.exp(-e.deltaY * .0013), p.x, p.y); };
   /* ── 길잡이 ── 선단을 골라 호위를 맡기고, 둘째 초계대에게 일을 하나 준다. 첫 작전에서 한 번 */
   const GUIDE = ['선단을 누르세요.', '「호위」를 누르면 제1초계대가 갑니다.', '제2초계대를 고르세요.', '「명령」을 여세요.', '할 일을 하나 고르세요.', '맡기세요.']; let gd = -1;
@@ -3920,7 +4054,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
     D.sheet(`${hqTabs(0)}<div class="sail"><div><b>${HP.no}차 출항</b><span>${md(dayAt(T, HP.s0))}에 나와 ${sailDay(T)}일째 · ${T.u > HP.due ? '기한이 찼다' : `기한 ${md(dayAt(T, HP.due))}`}</span></div>${gd >= 0 || HP.home && T.u > HP.due ? '' : `<button id="hqGo" class="${!HP.home && mainDone(HP.main) ? 'pri' : ''}">${HP.home ? '귀항 거두기' : '귀항'}</button>`}</div>${hqHead()}${NW}<h2>추가 임무</h2><div class="ordl">${L.join('') || '<p class="note">지금은 없다.</p>'}</div>`);
     hqWire(); if ($('hqGo')) $('hqGo').onclick = () => { hqHome(T, W, !HP.home); D.saveOps(); D.close(); last = 0; memo = {}; run = 1; marks(); msgs(); chips(); card(); }; $('sheetIn').querySelector('.ordl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; let k, o; if (d.s) { k = 's'; o = T.sos.find(s => s.id === d.s); } else if (d.e) { k = 'e'; o = evGet(T, d.e); } else if (d.i) { k = 'i'; o = T.intel.find(s => s.id === d.i); } else { const q = T.orders.find(q => q.id === d.o); if (q.kind === 'escort') { k = 'c'; o = T.convoys.find(c => c.id === q.ref); } else if (q.kind === 'patrol') { k = 'o'; o = q; } else { k = 'b'; o = baseOf(T, q.from); } } D.close(); last = 0; ui.dot = null; if (o) { ui.sel = { k, o }; Chart.fly = { x: o.x, y: o.y, n: 60 }; } card(); };
   }
-  $('opMenu').onclick = () => { D.sheet(`<h3>${MISSIONS[T.th].name}</h3><div class="row"><button id="pGo" class="pri">계속</button>${storyOn(T) ? '<button id="pStory">이야기 넘기기</button></div><div class="row" style="margin-top:6px">' : ''}<button id="pRec">초계 기록</button><button id="pSnd">${Snd.on ? '소리 켜짐' : '소리 꺼짐'}</button><button id="pOut">처음으로</button></div><h2>난이도</h2><div class="row" style="margin-top:0">${Object.keys(LEVELS).map(l => `<button data-ol="${l}" class="${T.lv === l ? 'on' : ''}">${D.LVN[l]}</button>`).join('')}</div><h2>무전</h2><div id="logList">${T.log.filter(l => !l.c).slice().reverse().map(l => `<div><b>${spanText(T, T.u - l.u)} 전</b>${l.text}</div>`).join('')}</div>`); $('pGo').onclick = () => { D.close(); last = 0; }; document.querySelectorAll('[data-ol]').forEach(b => b.onclick = () => { T.lv = D.cfg.l = b.dataset.ol; D.store.set('cfg', D.cfg); D.saveOps(); document.querySelectorAll('[data-ol]').forEach(q => q.classList.toggle('on', q === b)); }); $('pRec').onclick = D.record; if ($('pStory')) $('pStory').onclick = () => { storyEnd(); D.close(); last = 0; }; $('pSnd').onclick = e => { D.flipSnd(); e.target.textContent = Snd.on ? '소리 켜짐' : '소리 꺼짐'; }; $('pOut').onclick = () => { D.saveOps(); D.close(); T = null; D.title(); }; };
+  $('opMenu').onclick = () => { D.sheet(`<h3>${MISSIONS[T.th].name}</h3><div class="row"><button id="pGo" class="pri">계속</button>${storyOn(T) ? '<button id="pStory">이야기 넘기기</button></div><div class="row" style="margin-top:6px">' : ''}<button id="pRec">초계 기록</button><button id="pSnd">${Snd.on ? '소리 켜짐' : '소리 꺼짐'}</button><button id="pOut">처음으로</button></div>${D.skin.row()}<h2>난이도</h2><div class="row" style="margin-top:0">${Object.keys(LEVELS).map(l => `<button data-ol="${l}" class="${T.lv === l ? 'on' : ''}">${D.LVN[l]}</button>`).join('')}</div><h2>무전</h2><div id="logList">${T.log.filter(l => !l.c).slice().reverse().map(l => `<div><b>${spanText(T, T.u - l.u)} 전</b>${l.text}</div>`).join('')}</div>`); $('pGo').onclick = () => { D.close(); last = 0; }; document.querySelectorAll('[data-ol]').forEach(b => b.onclick = () => { T.lv = D.cfg.l = b.dataset.ol; D.store.set('cfg', D.cfg); D.saveOps(); document.querySelectorAll('[data-ol]').forEach(q => q.classList.toggle('on', q === b)); }); D.skin.bind(); $('pRec').onclick = D.record; if ($('pStory')) $('pStory').onclick = () => { storyEnd(); D.close(); last = 0; }; $('pSnd').onclick = e => { D.flipSnd(); e.target.textContent = Snd.on ? '소리 켜짐' : '소리 꺼짐'; }; $('pOut').onclick = () => { D.saveOps(); D.close(); T = null; D.title(); }; };
   /* 전역의 끝. 다음 장이 있으면 한 해 결산을 하고 전쟁이 이어진다. 마지막 장이면 실제 역사, 총결산, 승조원 후일담, 마지막 대화로 끝난다. 나머지 바다는 열두 달로 끝난다 */
   function endSheet() { const q = warOf(W, T.th), th = T.th, H = hqOf(T, W), r = T.last; T.report = null; clock(); if (!T.kept) { T.kept = 1; if (hasYears(th)) yearClose(T, W); const A = D.store.get('books', []); A.unshift(Object.assign(warBook(T, W), { done: 1 })); D.store.set('books', A.slice(0, 12)); if (nextTh(th)) D.store.set('carry', Object.assign(warCarry(T, W), { to: nextTh(th) })); D.saveOps(); }
     const out = () => { delete W[th]; free(); D.saveOps(); T = null; D.title(); }; if (nextTh(th)) return yearSheet(H.yrs && H.yrs[H.yrs.length - 1], r, '처음으로', out, () => { const n = nextTh(th); out(); D.follow(n); }); if (ENDING[th]) return lastSheet(0, () => { D.store.set('carry', null); out(); });
@@ -3975,11 +4109,11 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
     $('cAuto').onclick = () => { pin(`<div class="wire"><i>${g.name}</i><i>${placeOf(T.th, g)}</i></div><p class="ord" id="cW">교전 중</p>`); const go = () => { if (!opFight(S, 1200)) { const l = S.log[S.log.length - 1]; if (l && $('cW')) $('cW').textContent = l.text; return setTimeout(go, 0); } const v = verdict(S), q = warSettle(W, T.th, S, v, S.L.id), out = q.lines.concat(after(S, v)); D.saveOps(); pin(`<div class="wire"><i>${g.name} · ${S.name}</i><i>교전 ${Math.round(S.t / 60)}분</i></div><h3 style="margin-top:14px">${v.title}</h3><p class="ord" style="font-size:15px"><span style="color:var(--green)">명성 ${q.gain >= 0 ? '+' : ''}${q.gain}</span>${out.map(l => `<br>${l}`).join('')}</p><div class="row"><button id="cOk" class="pri">계속</button></div>`); $('cOk').onclick = () => { free(); show(); }; }; setTimeout(go, 30); };
   }
   function after(S, v) { return opAfter(T, W, S, v); }
-  addEventListener('keydown', e => { if ($('ops').hidden || gd >= 0 || busySheet() || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(), m = { ' ': () => $('opPause').click(), 1: () => pick(0), 2: () => pick(1), 3: () => pick(2), 4: () => pick(3), o: () => $('opOrd').click(), f: () => { cur().fast = cur().fast ? 0 : 1; card(); }, '+': () => zoom(1.3, Chart.w / 2, Chart.h / 2), '=': () => zoom(1.3, Chart.w / 2, Chart.h / 2), '-': () => zoom(.77, Chart.w / 2, Chart.h / 2), arrowleft: () => mv(-1, 0), arrowright: () => mv(1, 0), arrowup: () => mv(0, -1), arrowdown: () => mv(0, 1), a: () => mv(-1, 0), d: () => mv(1, 0), w: () => mv(0, -1), s: () => mv(0, 1) }[k]; if (m) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); m(); } });
+  addEventListener('keydown', e => { if ($('ops').hidden || gd >= 0 || busySheet() || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(), m = { ' ': () => $('opPause').click(), 1: () => pick(0), 2: () => pick(1), 3: () => pick(2), 4: () => pick(3), o: () => $('opOrd').click(), f: () => { cur().fast = cur().fast ? 0 : 1; card(); }, '+': () => zoom(1.3, midX(), midY()), '=': () => zoom(1.3, midX(), midY()), '-': () => zoom(.77, midX(), midY()), arrowleft: () => mv(-1, 0), arrowright: () => mv(1, 0), arrowup: () => mv(0, -1), arrowdown: () => mv(0, 1), a: () => mv(-1, 0), d: () => mv(1, 0), w: () => mv(0, -1), s: () => mv(0, 1) }[k]; if (m) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); m(); } });
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.42.2',
+  window.LASTDATUM_FRONT = { version: '0.44.0',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },

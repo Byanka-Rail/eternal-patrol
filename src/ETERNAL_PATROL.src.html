@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.52.1-1">
-<title>ETERNAL PATROL: Silent Seas — v7.52.1 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.52.1';</script>
+<meta name="ep-build" content="7.53.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.53.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.53.0';</script>
 <style id="ep-v7521-press">
 /* 꾹 눌러도 글자가 선택되지 않게. 글자를 적는 칸은 그대로 */
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -43076,7 +43076,7 @@ window.EPSpeech = (function(){
   }
   function setWorldBig(on, redraw) {
     const entering = !!on && !$('world').classList.contains('bigmap');
-    $('world').classList.toggle('bigmap', !!on);
+    $('world').classList.toggle('bigmap', !!on); mapPadV753(true);
     syncWorldBigButton();
     if (redraw === false) return;
     /* CSS 높이가 바뀐 다음 실제 backing canvas도 새 크기에 맞춘다.
@@ -43088,7 +43088,7 @@ window.EPSpeech = (function(){
       if (entering && cam.z <= 1.05) {
         const C = Campaign.state(), sc0 = baseScale();
         if (C && sc0) {
-          const t = sc0.t, W = cvW.clientWidth, H = cvW.clientHeight;
+          const t = sc0.t, W = cvW.clientWidth, H = mapHV753();
           const fitK = Math.max(0.1, Math.min(W / t.grid.w, H / t.grid.h));
           const coverK = Math.max(W / t.grid.w, H / t.grid.h);
           cam.z = Math.min(zMax(), Math.max(2.2, coverK / fitK));
@@ -43132,7 +43132,7 @@ window.EPSpeech = (function(){
   }
   function resizeWorld() {
     const r = cvW.getBoundingClientRect();
-    if (!r.width) return;
+    if (!r.width) return; mapPadV753(true);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cvW.width = Math.round(r.width * dpr);
     cvW.height = Math.round(r.height * dpr);
@@ -43155,6 +43155,19 @@ window.EPSpeech = (function(){
   const sailZ = () => Math.max(1, zOfPpn(SAIL_PPN));
   const nearK = sc => { const q = Math.min(1, Math.max(0, (sc.k / sc.t.grid.nmPerCell - 0.6) / 0.4)); return q * q * (3 - 2 * q); };   /* 0 넓게 · 1 항해 시점 */
 
+  /* v7.53 — 넓은 화면: 해도는 화면 전체에 그리되, 글자가 덮은 위아래를 뺀 자리의 한가운데를 지도의 중심으로 삼는다 */
+  const padV753 = { t: 0, b: 0, at: -1e9 };
+  function mapPadV753(fresh) {
+    if (!document.documentElement.classList.contains('wide')) { padV753.t = padV753.b = 0; padV753.at = -1e9; return padV753; }
+    const now = performance.now(); if (!fresh && now - padV753.at < 250) return padV753;
+    const w = $('world'), H = cvW.clientHeight; if (!(H > 0)) return padV753;
+    padV753.at = now; const sw = $('wViewSwitch'), pn = $('wPanel');
+    padV753.t = Math.min(H * .4, sw.offsetTop + sw.offsetHeight); padV753.b = w.classList.contains('bigmap') ? 8 : Math.min(H * .5, pn.offsetHeight);
+    return padV753;
+  }
+  const mapMidV753 = () => { const p = mapPadV753(), H = cvW.clientHeight; return p.t + (H - p.t - p.b) / 2; };
+  const mapHV753 = () => { const p = mapPadV753(); return cvW.clientHeight - p.t - p.b; };
+  window.addEventListener('ww2skin', () => { mapPadV753(true); if ($('world').classList.contains('on')) { resizeWorld(); if ($('world').classList.contains('bridge-view')) resizeVoyageBridgeV625(); else renderWorld(); } });
   function camFit(force) {
     const C = Campaign.state(); if (!C) return;
     if (force || cam.theater !== C.theater) {
@@ -43172,7 +43185,7 @@ window.EPSpeech = (function(){
   /* 확대해도 지도 밖 빈 곳이 나오지 않게 중심을 가둔다 */
   function camClamp() {
     const sc0 = baseScale(); if (!sc0) return;
-    const t = sc0.t, W = cvW.clientWidth, H = cvW.clientHeight;
+    const t = sc0.t, W = cvW.clientWidth, H = mapHV753();
     const k = sc0.k * cam.z;
     const halfW = W / 2 / k, halfH = H / 2 / k;
     cam.cx = halfW * 2 >= t.grid.w ? t.grid.w / 2 : Math.min(t.grid.w - halfW, Math.max(halfW, cam.cx));
@@ -43181,7 +43194,7 @@ window.EPSpeech = (function(){
   function baseScale() {
     const C = Campaign.state(); if (!C) return null;
     const t = TH.THEATERS[C.theater];
-    const W = cvW.clientWidth, H = cvW.clientHeight;
+    const W = cvW.clientWidth, H = mapHV753();
     /* 화면이 아직 자리를 못 잡았으면 그리지 않는다 — 음수 반지름 같은 것이 나온다 */
     if (!(W > 0) || !(H > 0)) return null;
     return { k: Math.max(0.1, Math.min(W / t.grid.w, H / t.grid.h)), t: t };
@@ -43190,9 +43203,9 @@ window.EPSpeech = (function(){
   function worldScale() {
     const sc0 = baseScale(); if (!sc0) return null;
     camFit(false); camClamp();
-    const W = cvW.clientWidth, H = cvW.clientHeight;
+    const W = cvW.clientWidth;
     const k = sc0.k * cam.z;
-    return { k: k, ox: W / 2 - cam.cx * k, oy: H / 2 - cam.cy * k, t: sc0.t, z: cam.z };
+    return { k: k, ox: W / 2 - cam.cx * k, oy: mapMidV753() - cam.cy * k, t: sc0.t, z: cam.z };
   }
   /* 화면의 한 점을 붙든 채 배율만 바꾼다 — 손가락 밑의 바다가 달아나지 않게 */
   function camZoomAt(px, py, factor) {
@@ -43218,7 +43231,7 @@ window.EPSpeech = (function(){
     const W = cvW.clientWidth, H = cvW.clientHeight;
     const p = wpx(sc, C.x, C.y);
     const m = 48;
-    if (p[0] < m || p[0] > W - m || p[1] < m || p[1] > H - m) { cam.cx = C.x; cam.cy = C.y; cam.hold = false; camClamp(); }
+    if (p[0] < m || p[0] > W - m || p[1] < m + padV753.t || p[1] > H - m - padV753.b) { cam.cx = C.x; cam.cy = C.y; cam.hold = false; camClamp(); }
   }
   const wpx = (sc, x, y) => [sc.ox + x * sc.k, sc.oy + y * sc.k];
   function wworld(sc, px, py) { return { x: (px - sc.ox) / sc.k, y: (py - sc.oy) / sc.k }; }
@@ -43248,7 +43261,7 @@ window.EPSpeech = (function(){
       const x=sc.ox+q.x*sc.k; if(x<0||x>W) continue;
       c.beginPath(); c.moveTo(x,Math.max(0,sc.oy)); c.lineTo(x,Math.min(H,sc.oy+t.grid.h*sc.k)); c.stroke();
       const x1=(from(t.id,inLon-step*(inLon>0?1:-1),(geo.lat0+geo.lat1)*.5)||q).x*sc.k+sc.ox, tight=Math.abs(x1-x)<56&&Math.abs(lon-Math.round(lon))>.01;
-      if(H>260&&!tight){ c.textAlign='center'; c.fillText(lonLabel(lon),x,Math.max(11,sc.oy+11)); }
+      if(H>260&&!tight){ c.textAlign='center'; c.fillText(lonLabel(lon),x,Math.max(11+padV753.t,sc.oy+11)); }
     }
     for (let lat=Math.ceil(la0/step)*step; lat<=la1+.001; lat+=step) {
       const q=from(t.id,(geo.lon0+geo.lon1)*.5>180?((geo.lon0+geo.lon1)*.5-360):(geo.lon0+geo.lon1)*.5,lat); if(!q) continue;
@@ -43484,9 +43497,9 @@ window.EPSpeech = (function(){
     for (const m of (Campaign.missions ? Campaign.missions() : [])) if (!m.done && !m.failed && m.type !== 'TRACK' && Number.isFinite(m.x) && !(m.type === 'GRID' && Math.hypot(m.x - C.x, m.y - C.y) <= (m.radius || 1.5))) L.push({ x: m.x, y: m.y, n: L_(m.targetName || m.title), c: '143,208,255' });
     if (C.orders && C.orders.special && !C.orders.done && Number.isFinite(C.orders.x)) L.push({ x: C.orders.x, y: C.orders.y, n: L_(C.orders.targetName || C.orders.grid || ''), c: '255,190,90' });
     L.forEach(q => q.nm = Math.hypot(q.x - C.x, q.y - C.y) * cell); L.sort((a, b) => a.nm - b.nm);
-    const x0 = 18, x1 = W - 66, y0 = 74, y1 = H - 74, used = []; c.save(); c.font = '10.5px system-ui';
+    const x0 = 18, x1 = W - 66, y0 = 74 + (padV753.t ? padV753.t - 20 : 0), y1 = H - 74 - padV753.b, used = []; c.save(); c.font = '10.5px system-ui';
     for (const q of L.slice(0, 5)) {
-      const p = wpx(sc, q.x, q.y); if (p[0] > -24 && p[0] < W + 24 && p[1] > -16 && p[1] < H + 16) continue;
+      const p = wpx(sc, q.x, q.y); if (p[0] > -24 && p[0] < W + 24 && p[1] > -16 + padV753.t && p[1] < H + 16 - padV753.b) continue;
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = p[0] - mx, dy = p[1] - my, u = Math.min((x1 - x0) / 2 / Math.max(1e-6, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-6, Math.abs(dy)));
       let x = mx + dx * u, y = my + dy * u; const a = Math.atan2(dy, dx), txt = q.n + ' · ' + Math.round(q.nm).toLocaleString() + LL('해리', ' NM', '海里'), w = c.measureText(txt).width; let g = 0;
       const right = x > mx, bx = () => right ? x - 10 - w : x + 10; while (g++ < 6 && used.some(z => Math.abs(z[1] - y) < 15 && bx() < z[0] + z[2] + 24 && bx() + w + 24 > z[0])) y += y > my ? -16 : 16;
@@ -44272,42 +44285,43 @@ window.EPSpeech = (function(){
       LBL.add({ x: b[0], y: b[1], lines: [(C.surfaced ? LL({ ECO: '경제', CRUISE: '순항', FLANK: '전속' }[m], { ECO: 'Economy', CRUISE: 'Cruise', FLANK: 'Flank' }[m], { ECO: '経済', CRUISE: '巡航', FLANK: '全速' }[m]) : LL('잠항', 'Submerged', '潜航')) + ' ' + kn], gap: 27, pri: 4, lh: 13, font: '600 11px system-ui', color: 'rgb(' + own + ')' }); }
     /* v6.41 — 모아 둔 글자를 마지막에 한꺼번에 놓는다 */
     LBL.draw(c, W, H); window.__WLBL = null; drawOffscreen(c, sc, C, W, H);
-    const footInk = nearK(sc) > .5 ? '#8a9ea9' : '#4e5f6b';
+    const FH = H - padV753.b, footInk = nearK(sc) > .5 || padV753.t ? '#8a9ea9' : '#4e5f6b';
     const stay = stayText(), up = stay ? 16 : 0;
-    if (nearK(sc) > .5) { c.fillStyle = 'rgba(6,14,20,.55)'; c.fillRect(0, H - 34 - up, W, 34 + up); }      /* 지명이 비치지 않게 */
+    if (padV753.t) { const y0 = FH - 74 - up, gr = c.createLinearGradient(0, y0, 0, FH); gr.addColorStop(0, 'rgba(6,14,20,0)'); gr.addColorStop(1, 'rgba(6,10,13,.93)'); c.fillStyle = gr; c.fillRect(0, y0, W, FH - y0); c.fillStyle = 'rgba(6,10,13,.93)'; c.fillRect(0, FH, W, H - FH); }
+    else if (nearK(sc) > .5) { c.fillStyle = 'rgba(6,14,20,.55)'; c.fillRect(0, H - 34 - up, W, 34 + up); }      /* 지명이 비치지 않게 */
     /* 안내 */
     c.fillStyle = footInk; c.font = '10px system-ui'; c.textAlign = 'left';
     const gridTxt = LL('격자 1칸 = ' + t.grid.nmPerCell + '해리', '1 cell = ' + t.grid.nmPerCell + ' NM', '1マス = ' + t.grid.nmPerCell + '海里') +
       (sc.z > 1.05 ? ' · ×' + sc.z.toFixed(1) : LL(' · 전체', ' · full', ' · 全体'));
-    drawWorldScale(c, sc, t, H - up);
-    if (stay) { c.font = '600 11.5px system-ui'; if (nearK(sc) <= .5) { c.fillStyle = 'rgba(6,14,20,.6)'; c.fillRect(0, H - 50, c.measureText(stay.t).width + 14, 17); }
-      c.fillStyle = stay.c; c.fillText(stay.t, 6, H - 37); c.font = '10px system-ui'; c.fillStyle = footInk; }
+    drawWorldScale(c, sc, t, FH - up);
+    if (stay) { c.font = '600 11.5px system-ui'; if (nearK(sc) <= .5 && !padV753.t) { c.fillStyle = 'rgba(6,14,20,.6)'; c.fillRect(0, FH - 50, c.measureText(stay.t).width + 14, 17); }
+      c.fillStyle = stay.c; c.fillText(stay.t, 6, FH - 37); c.font = '10px system-ui'; c.fillStyle = footInk; }
     /* 수심 범례 — 밝을수록 얕다 */
     if (depthGrid && depthGrid.id === t.id && H > 180) {
       const LG = [[40, '얕음'], [150, ''], [400, ''], [1000, ''], [2200, ''], [4000, '깊음']];
       let lx = 6;
-      c.fillStyle = footInk; c.fillText(LL('수심', 'Depth', '水深'), lx, H - 20); lx += LL(24, 32, 24);
+      c.fillStyle = footInk; c.fillText(LL('수심', 'Depth', '水深'), lx, FH - 20); lx += LL(24, 32, 24);
       for (const [d, ko] of LG) {
-        c.fillStyle = '#0a121a'; c.fillRect(lx, H - 28, 13, 9);
-        c.fillStyle = depthColor(d); c.fillRect(lx, H - 28, 13, 9);
+        c.fillStyle = '#0a121a'; c.fillRect(lx, FH - 28, 13, 9);
+        c.fillStyle = depthColor(d); c.fillRect(lx, FH - 28, 13, 9);
         lx += 14;
       }
-      c.fillStyle = footInk; c.fillText(LL('얕음 → 깊음', 'shallow → deep', '浅い → 深い'), lx + 4, H - 20);
+      c.fillStyle = footInk; c.fillText(LL('얕음 → 깊음', 'shallow → deep', '浅い → 深い'), lx + 4, FH - 20);
     }
-    if (C.waveDir != null && H > 180) drawWaveMark(c, W - 6, H - 20);
+    if (C.waveDir != null && H > 180) drawWaveMark(c, W - 6, FH - 20);
     c.textAlign = 'right';
     const wInfo = TH.WEATHERS.find(x => x.id === C.weather);
     const tyFoot=C.typhoonBand ? ' · '+L(C.typhoonBand==='EYE'?'태풍의 눈':C.typhoonBand==='CORE'?'태풍 폭풍권':C.typhoonBand==='GALE'?'태풍 강풍권':'태풍') : ((Campaign.sea&&Campaign.sea().residualSwell)?' · '+L('잔류 너울'):'');
     const seaTxt = L(wInfo ? wInfo.ko : C.weather) + (C.weatherCellId ? ' · '+L('이동 기상대') : '') + tyFoot +
       ' · '+L('해상')+' '+(C.seaState==null?'--':C.seaState.toFixed(1))+' · '+L(C.seaZone||'외해')+' · ' + L(C.surfaced ? '부상' : '잠항') +
       (C.planeUp ? ' · '+L('함재기 수색 중') : '');
-    c.fillText(seaTxt, W - 6, H - 6);
-    if (c.measureText(gridTxt).width + c.measureText(seaTxt).width + 20 < W) { c.textAlign = 'left'; c.fillText(gridTxt, 6, H - 6); }      /* 날씨 글이 길면 겹치지 않게 뺀다 */
+    c.fillText(seaTxt, W - 6, FH - 6);
+    if (c.measureText(gridTxt).width + c.measureText(seaTxt).width + 20 < W) { c.textAlign = 'left'; c.fillText(gridTxt, 6, FH - 6); }      /* 날씨 글이 길면 겹치지 않게 뺀다 */
     /* 경계 수준 — 우리를 얼마나 찾고 있는가 */
     if (C.alert > 0.05) {
       c.textAlign = 'left';
       c.fillStyle = C.alert > 0.5 ? '#ff6a5a' : '#ffb020';
-      c.fillText(LL('적 경계 ', 'Enemy alert ', '敵の警戒 ') + Math.round(C.alert * 100) + '%', 8, 66);
+      c.fillText(LL('적 경계 ', 'Enemy alert ', '敵の警戒 ') + Math.round(C.alert * 100) + '%', 8, padV753.t ? padV753.t + 16 : 66);
     }
   }
 
@@ -44326,7 +44340,7 @@ window.EPSpeech = (function(){
   /* 지도 화면의 손잡이 — 눈금과 그리기를 밖에서 만질 수 있게 열어 둔다.
      시험이 확대·이동을 흉내 낼 때 쓰고, 게임 규칙에는 손대지 않는다. */
   window.WorldView = {
-    cam: cam,
+    cam: cam, pad: mapPadV753, scale: worldScale,
     seaActivityAdvance: advanceSeaActivityUIV6252,
     show: on => showWorld(on),
     render: () => { renderWorld(); renderWorldPanel(); },
@@ -44462,10 +44476,10 @@ window.EPSpeech = (function(){
   }
   function plotFit() {      /* 우리 배와 보고된 자리가 카드 위쪽에 함께 보이도록 */
     const P = window.EP_PLOT, C = Campaign.state(), sc = worldScale(), card = $('epTrackCard'); if (!P || !sc || !C) return;
-    const cr = cvW.getBoundingClientRect(), kr = card.getBoundingClientRect(), W = cr.width, top = 66, bot = Math.min(cr.height, Math.max(150, kr.top - cr.top)) - 14, H = Math.max(80, bot - top), k0 = plotCell();
+    const cr = cvW.getBoundingClientRect(), kr = card.getBoundingClientRect(), W = cr.width, top = Math.max(66, mapPadV753().t + 8), bot = Math.min(cr.height, Math.max(150, kr.top - cr.top)) - 14, H = Math.max(80, bot - top), k0 = plotCell();
     const pts = [C, { x: P.ex, y: P.ey }, plotEnd({ x: P.ex, y: P.ey }, P.foe.brg, P.foe.nm, k0), plotEnd(C, P.own.brg, P.own.nm, k0)], xs = pts.map(q => q.x), ys = pts.map(q => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), base = sc.k / cam.z;
     cam.z = Math.min(zMax(), Math.max(Z_MIN, Math.min((W - 130) / Math.max(0.3, x1 - x0), (H - 50) / Math.max(0.3, y1 - y0)) / base));
-    const kk = base * cam.z; cam.cx = (x0 + x1) / 2 + 22 / kk; cam.cy = (y0 + y1) / 2 + (cr.height / 2 - (top + bot) / 2) / kk; camClamp();
+    const kk = base * cam.z; cam.cx = (x0 + x1) / 2 + 22 / kk; cam.cy = (y0 + y1) / 2 + (mapMidV753() - (top + bot) / 2) / kk; camClamp();
   }
   function openTrackCard(id) {
     const C = Campaign.state(), tr0 = (Campaign.tracks() || []).find(t => t.id === id); if (!C || !tr0) return;
@@ -44941,7 +44955,7 @@ window.EPSpeech = (function(){
     };
     window.addEventListener('mouseup', up);
     cvW.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); up(); });
-    const ctr = () => ({ x: cvW.clientWidth / 2, y: cvW.clientHeight / 2 });
+    const ctr = () => ({ x: cvW.clientWidth / 2, y: mapMidV753() });
     { let me = 0; $('wZMe').addEventListener('click', ev => { if (me && Date.now() - me < 6000 && window.matchMedia && matchMedia('(pointer:coarse)').matches) { me = 0; ev.stopImmediatePropagation(); $('wZFit').click(); } else me = Date.now(); }, true); }
     $('wZIn').addEventListener('click', () => { const p = ctr(); camZoomAt(p.x, p.y, 1.5); renderWorld(); });
     $('wZOut').addEventListener('click', () => { const p = ctr(); camZoomAt(p.x, p.y, 1 / 1.5); renderWorld(); });
@@ -50855,7 +50869,7 @@ function renderPins(){
   var keep={};
   HIST.forEach(function(e){
     if(!activeEvent(C,e))return;var p=pointFor(e);if(!p)return;var q=WorldView.toScreen(p.x,p.y);if(!q)return;
-    if(q.x<-40||q.y<-40||q.x>cr.width+40||q.y>cr.height+40)return;
+    var pv=WorldView.pad();if(q.x<-40||q.x>cr.width+40||(pv.t?(q.y<pv.t+8||q.y>cr.height-pv.b-8):(q.y<-40||q.y>cr.height+40)))return;
     var st=histState(C,e.id),el=nodes[e.id];
     if(!el){el=document.createElement('button');el.className='histPinV620';el.setAttribute('data-hist',e.id);el.textContent='H';histLayer.appendChild(el);bindHistPin(el);}
     keep[e.id]=true;el.className='histPinV620'+(st.arrived?' arrived':st.tracking?' track':'');
@@ -56138,7 +56152,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
     const PW = Math.round(r.width * dpr), PH = Math.round(r.height * dpr); if (wcv.width !== PW || wcv.height !== PH) { wcv.width = PW; wcv.height = PH; }
     const c = wctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height); wfxDirty = true;
     const cam = WorldView.cam, W = cv.clientWidth, H = cv.clientHeight; if (!(W > 0 && H > 0)) return;
-    const k = Math.max(0.1, Math.min(W / t.grid.w, H / t.grid.h)) * (cam.z || 1), ox = W / 2 - cam.cx * k, oy = H / 2 - cam.cy * k;
+    const scv = WorldView.scale(); if (!scv) return; const k = scv.k, ox = scv.ox, oy = scv.oy;
     const px = (x, y) => [ox + x * k, oy + y * k];
     c.globalCompositeOperation = 'lighter';
     /* 스콜·돌풍 구역의 번개 */
@@ -56978,8 +56992,16 @@ html[data-skin="rust"]:not([data-lamp]) #cvHydro, html[data-skin="rust"]:not([da
   'use strict';
   const $ = id => document.getElementById(id);
   const KEY = 'ep.skin';
-  const get = () => { try { return localStorage.getItem(KEY) || 'blue'; } catch (e) { return 'blue'; } };
+  /* v7.53 — 넓은 화면은 세 게임이 함께 쓰는 값(ww2.skin). 값이 없으면: 다른 스킨을 골라 둔 사람은 그대로, 나머지는 넓은 화면 */
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  const old = () => ls(KEY) || 'blue';
+  const get = () => { const w = ls('ww2.skin'); return w === 'wide' || (!w && old() === 'blue') ? 'wide' : old(); };
+  const wide = on => { const h = document.documentElement; if (h.classList.contains('wide') === on) return; h.classList.toggle('wide', on); window.dispatchEvent(new Event('ww2skin')); window.dispatchEvent(new Event('resize')); };
+  window.addEventListener('storage', e => { if (e.key === 'ww2.skin' || e.key === KEY) (window.EP_V652_SKIN || { apply }).apply(get(), false); });
   function apply(id, save) {
+    if (save) ls('ww2.skin', id === 'wide' ? 'wide' : 'box');
+    wide(id === 'wide');
+    if (id === 'wide') { const paper = /^(topo|film)$/.test(document.documentElement.getAttribute('data-skin') || ''); document.documentElement.removeAttribute('data-skin'); const on = document.querySelector(paper ? '#lampRow button[data-lamp="steel"]' : '#lampRow button.on'); if (on && save) on.click(); document.querySelectorAll('[data-skin-pick]').forEach(b => b.classList.toggle('on', b.dataset.skinPick === 'wide')); return; }
     if (!/^(blue|rust|brass|topo|film)$/.test(id)) id = 'blue';
     if (id === 'blue') document.documentElement.removeAttribute('data-skin'); else document.documentElement.setAttribute('data-skin', id);
     if (save) try { localStorage.setItem(KEY, id); } catch (e) {}
@@ -56989,7 +57011,7 @@ html[data-skin="rust"]:not([data-lamp]) #cvHydro, html[data-skin="rust"]:not([da
   }
   function row() {
     const d = document.createElement('div'); d.className = 'epSkinRowWrap';
-    d.innerHTML = '<label>화면 스킨 / Skin</label><div id="epSkinRow" class="epSkinRow"><button class="mini" data-skin-pick="blue">청색<small>기본</small></button><button class="mini" data-skin-pick="rust">녹슨 강철<small>철판 · 형광 화면</small></button><button class="mini" data-skin-pick="brass">황동 계기<small>검정 · 황동 · 주황</small></button></div>';
+    d.innerHTML = '<label>화면 스킨 / Skin</label><div id="epSkinRow" class="epSkinRow"><button class="mini" data-skin-pick="wide">넓은 화면<small>상자 없이</small></button><button class="mini" data-skin-pick="blue">청색<small>상자 화면</small></button><button class="mini" data-skin-pick="rust">녹슨 강철<small>철판 · 형광 화면</small></button><button class="mini" data-skin-pick="brass">황동 계기<small>검정 · 황동 · 주황</small></button></div>';
     d.addEventListener('click', e => { const b = e.target.closest('[data-skin-pick]'); if (b) apply(b.dataset.skinPick, true); });
     return d;
   }
@@ -57451,6 +57473,7 @@ html[data-lamp="day"][data-skin="film"] :is(.zbtn, #wExitQuick, .chartBig){ back
     const base = S.apply;
     S.apply = function (id, save) {
       if (PAPER.test(id)) {
+        base('blue', save);
         if (curLamp() !== 'day') { const b = lampBtn('day'); if (b) b.click(); else document.documentElement.setAttribute('data-lamp', 'day'); }
         document.documentElement.setAttribute('data-skin', id);
         if (save) try { localStorage.setItem('ep.skin', id); } catch (e) {}
@@ -57478,7 +57501,7 @@ html[data-lamp="day"][data-skin="film"] :is(.zbtn, #wExitQuick, .chartBig){ back
       row.appendChild(mk('film', '작전 투명도', '필름 · 그리스 펜'));
       const n = document.createElement('div'); n.className = 'epSkinNote epDev'; n.textContent = '지형도 · 작전 투명도는 주간 백색 조명과 함께 켜집니다.';
       row.after(n);
-      const cur = document.documentElement.getAttribute('data-skin') || 'blue';
+      const cur = document.documentElement.classList.contains('wide') ? 'wide' : document.documentElement.getAttribute('data-skin') || 'blue';
       row.querySelectorAll('[data-skin-pick]').forEach(b => b.classList.toggle('on', b.dataset.skinPick === cur));
     });
   }
@@ -57502,7 +57525,7 @@ html[data-lamp="day"][data-skin="film"] :is(.zbtn, #wExitQuick, .chartBig){ back
   }
   function init() {
     frames(); wrap(); addButtons();
-    const sk = (function () { try { return localStorage.getItem('ep.skin'); } catch (e) { return null; } })();
+    const sk = window.EP_V652_SKIN ? EP_V652_SKIN.get() : null;
     if (sk && PAPER.test(sk) && window.EP_V652_SKIN) EP_V652_SKIN.apply(sk, false);
     const fxl = () => { try { document.documentElement.dataset.epfx = localStorage.getItem('ep.fxLevel') || 'mid'; } catch (e) {} };
     fxl(); setInterval(() => { frames(); wrap(); addButtons(); fxl(); }, 1500);
@@ -66368,5 +66391,115 @@ window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();
 </script>
+<style id="ep-v753-wide-style">
+/* ══════════ V7.53 넓은 화면 스킨 ══════════
+   Byanka: 「박스를 쓰지 않는 형태의 ui」 「화면을 넓게 확보할 수 있으니까」 — 해도가 화면 전체이고 글자는 그 위에 바로 놓인다.
+   세 게임이 한 값(localStorage ww2.skin = wide | box)을 함께 쓴다. 모양만 바꾸고 규칙은 그대로다. */
+html.wide{ --wsh:0 1px 2px rgba(0,0,0,.95), 0 0 7px rgba(0,0,0,.75); --wln:color-mix(in srgb, var(--dim) 24%, transparent); --wbg:color-mix(in srgb, var(--bg) 86%, transparent); }
+html.wide[data-lamp="day"], html.wide[data-lamp="sepia"]{ --wsh:none; }
+
+/* ── 항해 ── */
+html.wide #cvWorld, html.wide #world.on:not(.bigmap):not(.bridge-view) #cvWorld, html.wide #world.bigmap #cvWorld{ position:absolute; inset:0; width:100%; height:100%; min-height:0; border:0; z-index:0; }
+html.wide #cvOceanFx{ z-index:1; }
+html.wide #wTopWrap{ z-index:6; flex:0 0 auto; padding-top:env(safe-area-inset-top,0px); background:linear-gradient(180deg, var(--bg), var(--wbg) 70%, transparent); }
+html.wide #wTop{ background:none; border:0; gap:0; scrollbar-width:none; } html.wide #wTop::-webkit-scrollbar{ display:none; }
+html.wide #wTop div{ background:none; text-shadow:var(--wsh); }
+html.wide #wViewSwitch{ position:relative; z-index:6; align-self:center; display:flex; gap:4px; padding:0; min-height:44px; background:none; border:0; }
+html.wide #wViewSwitch button{ min-width:72px; min-height:44px; background:none; border:0; border-radius:0; text-shadow:var(--wsh); font-size:13px; }
+html.wide #wViewSwitch button.on{ background:none; box-shadow:inset 0 -2px 0 var(--sky); }
+html.wide #wExitQuick{ top:calc(46px + env(safe-area-inset-top,0px)); left:0; z-index:7; background:none !important; border:0 !important; box-shadow:none !important; text-shadow:var(--wsh); }
+html.wide #wZoom{ right:2px; z-index:6; }
+html.wide #world .zbtn{ background:none !important; border-color:transparent !important; box-shadow:none !important; filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
+html.wide #world .zbtn:active{ background:color-mix(in srgb, var(--ink) 12%, transparent) !important; }
+html.wide #wPanel{ position:absolute; left:0; right:0; bottom:0; z-index:5; flex:none; height:calc(188px + env(safe-area-inset-bottom,0px)); padding:0 10px calc(10px + env(safe-area-inset-bottom,0px)); background:linear-gradient(180deg, var(--wbg), var(--bg) 75%); scrollbar-width:none; }
+html.wide #wPanel::-webkit-scrollbar{ display:none; }
+html.wide #wPanel > *{ max-width:760px; margin-left:auto !important; margin-right:auto !important; }
+html.wide #wCmd{ position:sticky; top:0; z-index:2; background:linear-gradient(180deg, var(--bg) 80%, transparent); }
+html.wide #wCmd.epCompact{ gap:0; }
+html.wide #wPanel #wCmd button{ background:none; border:0; border-radius:0; box-shadow:none; font-weight:600; color:var(--ink); }
+html.wide #wPanel #wCmd button.epCtx{ color:var(--amber); }
+html.wide #wPanel #wCmd button.go{ color:var(--amber); }
+html.wide #wPanel #wCmd button:active{ background:color-mix(in srgb, var(--ink) 9%, transparent); }
+html.wide #wPanel .epCells{ background:none; border:0; margin-top:2px; } html.wide #wPanel .epCells > *{ background:none; border:0; }
+html.wide #wTip{ position:absolute; left:0; right:0; bottom:calc(188px + env(safe-area-inset-bottom,0px)); z-index:6; border:0 !important; background:linear-gradient(180deg, transparent, var(--wbg) 40%); padding-top:14px; text-align:center; font-size:12.5px; }
+html.wide #world.bigmap #wTip{ bottom:0; padding-bottom:12px; }
+html.wide #world.bridge-view #cvVoyageBridge, html.wide #world.bridge-view.bigmap #cvVoyageBridge{ position:absolute; left:0; right:0; top:0; height:calc(100% - 188px - env(safe-area-inset-bottom,0px)); min-height:0; border:0; }
+html.wide #world.bridge-view.bigmap #cvVoyageBridge{ height:100%; }
+@media (max-height:520px){
+  html.wide #wPanel{ height:calc(96px + env(safe-area-inset-bottom,0px)); }
+  html.wide #wTip{ bottom:calc(96px + env(safe-area-inset-bottom,0px)); }
+  html.wide #world.bridge-view:not(.bigmap) #cvVoyageBridge{ height:calc(100% - 96px - env(safe-area-inset-bottom,0px)); }
+}
+/* 지도 위로 올라오는 카드 — 테두리 없이 아래에서 번져 올라온다 */
+html.wide #epMapCard, html.wide #epTrackCard{ left:0; right:0; bottom:0; max-width:none; border:0; border-radius:0; box-shadow:none; background:linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg) 97%, transparent) 24px, var(--bg)); padding:30px max(12px, calc((100% - 560px) / 2)) calc(12px + env(safe-area-inset-bottom,0px)); }
+
+@media (max-height:520px) and (min-width:700px){      /* 가로 폰 — 카드는 왼쪽에, 배는 가려지지 않게 */
+  html.wide #epMapCard, html.wide #epTrackCard{ right:auto; width:46%; padding:10px 34px calc(10px + env(safe-area-inset-bottom,0px)) 12px; background:linear-gradient(90deg, var(--bg) calc(100% - 40px), transparent); }
+  html.wide #wZoom{ flex-direction:row; top:calc(46px + env(safe-area-inset-top,0px)); gap:2px; }
+}
+html.wide #epSitFx{ border-color:transparent; }
+
+/* ── 판(카드) — 상자 대신 가는 줄 하나 ── */
+html.wide .card{ background:none !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:12px 2px; }
+html.wide .card + .card, html.wide #panes .pane > .card ~ .card{ border-top:1px solid var(--wln) !important; }
+html.wide .card .card{ padding-left:0; padding-right:0; }
+html.wide .citem, html.wide .epCells, html.wide #epAtk .sol div, html.wide .startOpt{ background:none; border:0; border-radius:0; box-shadow:none; }
+html.wide .citem{ border-bottom:1px solid var(--wln); }
+html.wide .citem.sel{ box-shadow:inset 2px 0 0 var(--green); background:linear-gradient(90deg, color-mix(in srgb, var(--green) 11%, transparent), transparent 70%); }
+html.wide .citem .cdet{ border-left:0; }
+html.wide .epCells > *{ background:none; }
+html.wide{ --epBtn:color-mix(in srgb, var(--ink) 7%, transparent); --epBtnHi:color-mix(in srgb, var(--ink) 14%, transparent); }
+html.wide #hqCaptChar{ background:none; border:0; padding-left:0; padding-right:0; }
+
+/* ── 전투 ── */
+html.wide #topbar, html.wide #brief, html.wide #viewRow{ background:none; border:0; }
+html.wide #topbar .tbBtn, html.wide #tbEnv span{ background:none; border-color:transparent; padding-left:3px; padding-right:3px; }
+html.wide #brief{ min-height:46px; padding-left:10px; }
+html.wide #brief.warn{ background:linear-gradient(90deg, color-mix(in srgb, var(--amber) 16%, transparent), transparent); }
+html.wide #brief.bad{ background:linear-gradient(90deg, color-mix(in srgb, var(--red) 20%, transparent), transparent); }
+html.wide #brief.good{ background:linear-gradient(90deg, color-mix(in srgb, var(--green) 14%, transparent), transparent); }
+html.wide #viewRow{ padding:0 8px; }
+html.wide button.vw, html.wide .epSubBar button{ background:none !important; border:0 !important; border-radius:0; box-shadow:none !important; }
+html.wide button.vw.on, html.wide .epSubBar button.on{ box-shadow:inset 0 -2px 0 var(--sky) !important; color:var(--sky) !important; }
+html.wide .epSubBar{ background:none !important; border:0 !important; }
+html.wide #hydroSlot, html.wide #chartSlot, html.wide .epSideView{ margin-left:-9px; margin-right:-9px; }
+html.wide #boatChartDock, html.wide .epSubBar{ box-shadow:none !important; }
+html.wide #cvHydro, html.wide #cvChart, html.wide #cvPeri, html.wide #epPlot, html.wide #cvSect{ border:0 !important; }
+/* 가로로 든 폰 — 조종대와 탭을 한 줄에 놓아 보는 자리를 넓힌다 */
+@media (max-height:520px) and (min-width:700px){
+  html.wide #epDock:not(.off), html.wide #epAtk:not(.off){ margin-right:38%; }
+  html.wide #tabs{ position:absolute; right:0; bottom:0; width:38%; z-index:62; }
+  html.wide #tabs button{ min-height:48px; }
+  html.wide #epDock:not(.off){ min-height:48px; }
+}
+html.wide #app canvas{ border-color:transparent !important; border-radius:0; }
+html.wide #epDock, html.wide #epAtk{ background:none; border:0; box-shadow:none; }
+html.wide #epDock button[data-k], html.wide #epAtk button.time[data-k]{ background:none; border-color:transparent; border-radius:0; }
+html.wide #epDock button.open[data-k]{ box-shadow:inset 0 -2px 0 var(--blue); }
+html.wide #epDock button.peri.up[data-k]{ box-shadow:inset 0 -2px 0 var(--green); }
+html.wide #epDock button.peri.go[data-k]{ box-shadow:inset 0 -2px 0 var(--amber); }
+html.wide #epDock::before, html.wide #epAtk::before{ content:''; position:absolute; left:0; right:0; bottom:100%; height:22px; pointer-events:none; background:linear-gradient(0deg, var(--bg), transparent); }
+html.wide #epPop{ border:0; }
+html.wide .chartBig{ background:none !important; border-color:transparent !important; box-shadow:none !important; }
+html.wide #tabs{ background:none; border:0; gap:0; }
+html.wide #tabs button{ background:none; } html.wide #tabs button.on{ background:linear-gradient(180deg, color-mix(in srgb, var(--sky) 12%, transparent), transparent); }
+
+/* ── 사령부·기록 ── */
+html.wide .hq-head, html.wide .hq-foot{ background:none; border:0; }
+html.wide .hq-body{ padding:0 14px; }
+html.wide .hq-foot button{ background:none; border-color:transparent; border-radius:0; }
+html.wide .hq-foot button.go{ background:var(--amber); color:var(--bg); border-radius:8px; font-weight:700; }
+html.wide .hq-bar{ border:0; height:4px; border-radius:2px; }
+
+/* ── 첫 화면과 창 ── */
+html.wide .ov .box, html.wide #ovStart .box, html.wide .ov.epSceneBg:not(#ovStart) > .box, html.wide .ov.epSceneBg:not(#ovStart) > .card, html.wide .ov.epSceneBg:not(#ovStart) > div > .box{ background:none !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+html.wide #ovStart button.th, html.wide .ov button.th, html.wide #scnList .scenarioChoice{ background:none !important; border:0 !important; border-bottom:1px solid var(--wln) !important; border-radius:0 !important; box-shadow:none !important; text-shadow:var(--wsh); }
+html.wide #ovStart button.th.on, html.wide .ov button.th.on, html.wide #scnList .scenarioChoice.on{ background:linear-gradient(90deg, color-mix(in srgb, var(--green) 26%, transparent), transparent 88%) !important; box-shadow:inset 3px 0 0 var(--green) !important; }
+html.wide #ovStart .epMenuGrid > button, html.wide #ovStart #epLoadBtn, html.wide #btnTrainSortie{ background:none !important; border-color:transparent !important; text-shadow:var(--wsh); }
+html.wide #btnTrainSortie{ color:var(--green); }
+html.wide .ov.epSceneBg:not(#ovStart){ background:rgba(3,3,3,.66) !important; }
+html.wide #ovStart{ background:linear-gradient(180deg, transparent 12vh, rgba(3,3,4,.6) 34vh, rgba(3,3,4,.72)) !important; }
+html.wide #epFleet{ background:none; } html.wide #epFleet button.on{ background:none !important; box-shadow:inset 0 -2px 0 #f0b040; }
+</style>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1317">
-<title>HIGH TEA — v0.32.1</title>
+<title>HIGH TEA — v0.33.0</title>
 <style>
 /* 색과 모양은 이터널 패트롤에서 그대로 — 초록=아군·선택, 호박=기장이 답할 것, 빨강=위험, 하늘=지금 연 것 */
 :root{--bg:#070a0c;--panel:#0d1317;--panel2:#121b21;--steel:#26343d;--ink:#cfdbe4;--dim:#8496a3;--amber:#f0b040;--green:#5ae0a6;--red:#ff6a5a;--blue:#8fd0ff;--btn:#16212a;--btnHi:#1d2b36;--pri-fg:#070a0c;--edge:rgba(255,255,255,.07);--pane:166px}
@@ -131,6 +131,45 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
 #tN .tr{color:var(--ink);font-weight:600}#tN .tr i{color:var(--amber);font-weight:400}#tN .tr i[aria-label]{letter-spacing:2px}#tN .mo.tr+.mo{color:var(--amber)}#tA:has(#tV[hidden]){grid-template-columns:1fr 1.7fr}
 .hq button.sm{min-height:36px;padding:0 12px;font-size:12.5px;margin-left:8px}
 .rn{display:block;margin:2px 0 8px}.rn>span{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px;font-size:12.5px;line-height:1.45;padding:3px 0}.rn b{font-weight:400;font-size:12px;color:var(--dim)}.bkr .rn{margin:4px 0 0}
+/* 옵션 단추(v0.33.0) */
+#hx{display:flex;gap:8px;align-self:flex-end;margin:12px 0 0}#hx #hs{margin:0}#ho{min-height:36px;padding:0 12px;font-size:12px;background:rgba(13,19,23,.8);border-color:var(--steel);position:relative}#ho::after{content:'';position:absolute;inset:-5px}.sheet .ot{margin-top:14px}#mW .row{margin:0}
+@media(max-height:500px) and (orientation:landscape){#hx{grid-area:4/1;align-self:end;justify-self:start}}
+/* 넓은 화면(v0.33.0) — 「이 스타일로 확장해서 … 넓은화면 스킨으로」. 바다가 화면 전체, 상자 없이 글씨만. 가장자리만 어둡게 번진다 */
+html.wide{--sh:0 0 3px rgba(4,8,11,.95),0 1px 7px rgba(4,8,11,.85);--soft:#b9c6cf}
+.wide button{background:none;border-color:transparent;border-radius:0;box-shadow:none;text-shadow:inherit}.wide button:active{background:none;filter:brightness(1.5)}
+.wide button.on{background:none;box-shadow:none;color:var(--green)}.wide button.go{background:none;color:var(--amber);font-size:19px}.wide button.ask,.wide #end{border-color:transparent!important;color:var(--amber)}
+.wide body:not(.home) #mapWrap{grid-area:1/1/-1/-1!important;margin:0;border-radius:0;z-index:0}.wide #mapWrap::after{border:0;border-radius:0;box-shadow:none;background:linear-gradient(rgba(5,10,14,.82),rgba(5,10,14,.5) 52px,transparent 110px,transparent calc(100% - 340px),rgba(5,10,14,.72) calc(100% - 250px),rgba(5,10,14,.92))}
+.wide #app>:not(#mapWrap){z-index:2;position:relative;text-shadow:var(--sh)}
+.wide #top{background:none;border:0;padding-left:14px}.wide #top button{background:none;border-color:transparent!important}.wide .chip{background:none;padding:0 4px;color:var(--soft);font-size:12.5px}.wide #top .lb{color:var(--soft)}
+.wide #alarm,.wide #coach{background:linear-gradient(90deg,rgba(5,10,14,.72),rgba(5,10,14,.5) 70%,transparent);border:0;padding-left:14px;font-size:15.5px}.wide #act{background:none;border-color:transparent;font-size:17px}.wide #quit{border-color:transparent;color:var(--soft)}
+.wide #fit{background:none;border-color:transparent;z-index:2;top:calc(env(safe-area-inset-top) + 58px);right:6px}.wide #fit svg{filter:drop-shadow(0 0 3px #040a0e)}
+.wide .pane{background:none;box-shadow:none;padding:6px 6px}.wide .pane .r button{font-size:15.5px}.wide #rep,.wide #repAll{color:#d3dee6;font-size:13px}.wide #rep i,.wide #repAll i,.wide .kv{color:var(--soft)}
+.wide .bez{border:0;background:none;border-radius:0}.wide #chips button.on{background:none;box-shadow:inset 0 -2px 0 var(--c)}.wide #chips button::before{opacity:.5}.wide .col button{font-size:14px}
+.wide .fire{background:none;border-color:transparent;font-size:19px}.wide #dock .fire{font-size:15.5px}.wide .fire.cancel{background:none;border-color:transparent}.wide .fire i{background:radial-gradient(closest-side,rgba(255,106,90,.6),transparent)}.wide #lt.on{background:none;box-shadow:none;color:#fff;text-shadow:0 0 14px #dcecff}
+.wide #dock{background:none;border:0;margin-top:0;padding-left:10px}.wide #dock .l,.wide #ts2 small{color:var(--soft)}.wide #dock .v{font-size:16.5px}.wide #dock #ts2{border-color:transparent}
+.wide #tabs{background:none;border:0}.wide #tabs button{border:0;color:var(--soft);font-size:15.5px;position:relative}.wide #tabs button.on{color:var(--blue);background:none;box-shadow:none}.wide #tabs button.on::after{content:'';position:absolute;left:30%;right:30%;bottom:8px;height:2px;background:var(--blue)}
+.wide #jink{bottom:calc(100% - 100% + 340px)}.wide #jink button{background:radial-gradient(closest-side,rgba(20,14,14,.8),transparent);border-color:transparent;font-size:21px;text-shadow:var(--sh)}.wide #jink button.go{background:radial-gradient(closest-side,rgba(255,90,72,.85),transparent);color:#fff}
+/* 전구 지도 */
+.wide #theater{text-shadow:var(--sh)}.wide #tM{grid-area:1/1/-1/-1!important}.wide #theater::before{content:'';position:relative;z-index:1;grid-area:1/1/-1/-1;pointer-events:none;background:linear-gradient(rgba(5,10,14,.84),rgba(5,10,14,.5) 50px,transparent 104px)}
+.wide #tH,.wide #tN,.wide #tC,.wide #tA,.wide #tZ{position:relative;z-index:2;background:none;border:0}.wide #tH{padding-left:14px}.wide #tH span{color:var(--soft)}.wide #tH button{border-color:transparent;font-size:15px;color:var(--blue)}.wide #tZ{font-size:24px}
+.wide #tN{position:relative;padding:12px 14px 4px;font-size:13.5px;max-height:104px}.wide #tN::before{content:'';position:fixed;left:0;right:0;bottom:0;top:auto;height:var(--tb,300px);z-index:-1;pointer-events:none;background:linear-gradient(transparent,rgba(5,10,14,.7) 46px,rgba(5,10,14,.93))}
+.wide #tC{padding:0 14px;gap:0;scrollbar-width:none}.wide #tC button{background:none;border:0;padding:8px 0}.wide #tC button+button{border-top:1px solid rgba(207,219,228,.12)}.wide #tC button.on{background:none;border-color:rgba(207,219,228,.12)}.wide #tC b{font-size:16px}.wide #tC span{color:var(--soft);font-size:13px}.wide #tA #tG{font-size:21px}
+/* 창 */
+.wide .sheet{background:linear-gradient(transparent,rgba(5,10,14,.93) 34px);border:0;border-radius:0;box-shadow:none;padding-left:16px;padding-right:16px;padding-top:42px;text-shadow:var(--sh);scrollbar-width:none;max-height:74dvh}.wide .sheet h2{font-size:20px}.wide .sheet button:not(.go){background:none}.wide .sheet td,.wide .sheet .rl,.wide .bkr{border-color:rgba(207,219,228,.12)}
+.wide .seg button.on{background:none!important;color:var(--green);box-shadow:none}.wide .sheet .stk{background:linear-gradient(transparent,rgba(5,10,14,.97) 14px)}.wide .cw button.on{background:none;border-color:transparent}.wide .cw button.on b{color:var(--amber)}.wide .cw button,.wide .ak button{padding-left:0}.wide .ak button:not(:disabled) b{color:var(--ink)}
+.wide body:has(.sheet:not([hidden])) :is(#tN,#tC,#tA,#panes,#dock,#tabs,#hx,#box,#jink){opacity:0}
+/* 첫 화면 */
+.wide #box{background:none;border:0;box-shadow:none;text-shadow:var(--sh)}.wide #start{background:linear-gradient(180deg,rgba(7,10,12,.5),rgba(7,10,12,0) 24%,rgba(7,10,12,0) 38%,rgba(5,9,12,.72) 56%,rgba(5,9,12,.9))}
+.wide .cd{border:0;border-radius:0;background:none}.wide .cd.on{background:none;box-shadow:inset 2px 0 0 var(--green)}.wide .cd i,.wide .pg small{color:var(--soft)}.wide .cd b{font-size:16px}.wide .pg .go{font-size:23px}.wide #hs,.wide #ho{background:none;border-color:transparent;text-shadow:var(--sh)}
+/* 폰 가로와 PC — 조작은 오른쪽 글씨로 */
+@media(max-height:500px) and (orientation:landscape),(min-width:850px){
+.wide #mapWrap::after{background:linear-gradient(rgba(5,10,14,.8),rgba(5,10,14,.4) 46px,transparent 92px),linear-gradient(90deg,transparent calc(100% - 480px),rgba(5,10,14,.62) calc(100% - 350px),rgba(5,10,14,.82))}
+.wide .home #mapWrap::after{background:none}.wide #panes{padding:0}.wide #fit{right:372px;top:50px}.wide #jink{bottom:20px;right:380px}.wide #coach,.wide #alarm{margin-right:0}
+.wide #theater::before{background:linear-gradient(rgba(5,10,14,.8),rgba(5,10,14,.4) 46px,transparent 92px),linear-gradient(90deg,transparent calc(100% - 460px),rgba(5,10,14,.66) calc(100% - 330px),rgba(5,10,14,.84))}.wide #tN::before{display:none}.wide #tN{padding-top:6px}.wide #tZ{grid-area:2/1/5/2}
+.wide .sheet{background:linear-gradient(90deg,transparent,rgba(5,10,14,.94) 60px);padding-left:66px;padding-top:12px;width:400px;left:auto;right:0;bottom:0;top:46px;max-height:none}}
+@media(min-width:850px) and (min-height:501px){.wide #fit{right:410px;top:60px}.wide #jink{right:420px;max-width:500px}.wide .sheet{width:474px;top:60px;padding-top:20px}}
+@media(max-width:849px) and (orientation:portrait),(max-width:849px) and (min-height:501px){.wide #app>:not(#mapWrap),.wide #theater>:not(#tM):not(#tZ){grid-column:1}.wide #tH{grid-row:1}.wide #tN{grid-row:3}.wide #tC{grid-row:4}.wide #tA{grid-row:5}}
+.wide #dock .fire{font-size:14px}@media(max-width:420px){.wide #dock .fire{font-size:13px}}@media(max-width:380px){.wide #dock .v{font-size:14.5px}}@media(max-height:500px) and (orientation:landscape){.wide #dock .fire{font-size:12px}.wide #dock .v{font-size:14px}}
 </style>
 </head>
 <body class="home">
@@ -150,7 +189,7 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
 </div>
 <div id="theater" hidden><div id="tH"><b id="tD"></b><span>격침<i id="tK"></i></span><span>피해<i id="tT"></i></span><span>명성<i id="tF"></i></span><button id="tR">사령부</button></div><canvas id="tM"></canvas><button id="tZ" aria-label="전체 보기">◎</button><div id="tN"></div><div id="tC"></div><div id="tA"><button id="tB">처음으로</button><button id="tV">기지 이동</button><button id="tG" class="go">출격</button></div></div>
 <div id="sheet" class="sheet" hidden></div>
-<div id="menu" class="sheet" hidden><div class="row"><button id="mSnd">소리</button><button id="mHome">처음으로</button><button id="mBack" class="go">계속</button></div></div>
+<div id="menu" class="sheet" hidden><div id="mW"></div><div class="row"><button id="mSnd">소리</button><button id="mHome">처음으로</button><button id="mBack" class="go">계속</button></div></div>
 <!-- 화면에는 설명을 넣지 않는다. 규칙은 여기에만 적어 둔다.
      날씨(v0.11.0): 이름·시정·해상은 이터널 패트롤과 같다. 자세한 규칙은 하늘(SKY) 머리글에. 독일 전투기(v0.13.0) 규칙은 AIR 머리글에. 승조원(v0.14.2) 규칙은 CREW 머리글에. 시정은 비행기와 유보트 견시에 똑같이 걸린다. 훈련은 늘 맑다.
      · 부이는 크기만 알려 준다. 한 칸 차이 = 거리 약 두 배. 여럿을 견주어 자리를 좁힌다.
@@ -188,7 +227,7 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
     <div class="pg" id="pgB"><div class="mh"><button id="mP" aria-label="앞 기종">‹</button><b id="mN"></b><button id="mX" aria-label="다음 기종">›</button></div><table id="mT"></table><button class="bk">돌아가기</button></div>
     <div class="pg" id="pgT"><div id="tr"><button class="cd" id="t1"><b>돌입</b><i>폭뢰</i></button><button class="cd" id="t3"><b>밤 돌입</b><i>탐조등</i></button><button class="cd" id="t2"><b>부이·어뢰</b><i>소노부이와 FIDO 어뢰</i></button><button class="cd" id="t4"><b>자기 탐지</b><i>역추진 폭탄</i></button><button class="cd" id="t5"><b>선단 호위</b><i>유보트 여러 척</i></button><button class="cd" id="t6"><b>탐색</b><i>마지막 접촉에서</i></button><button class="cd" id="t7"><b>전투기</b><i>Ju 88</i></button></div><button id="tg" class="go">훈련 시작</button><button class="bk">돌아가기</button></div>
     <div class="pg" id="pgQ"><small>난이도</small><div class="r"><button data-d="EASY">하</button><button data-d="MID">중</button><button data-d="HARD">상</button></div><small>임무</small><div id="qm"><button class="cd" id="go1"><b>봉쇄</b></button><button class="cd" id="go2"><b>선단 호위</b></button><button class="cd" id="go3"><b>초계</b></button><button class="cd" id="go4"><b>탐색</b></button></div><button id="qg" class="go">출격</button><div class="r"><button id="demo">시범</button><button class="bk">돌아가기</button></div></div>
-  </div><button id="hs"></button></div>
+  </div><div id="hx"><button id="ho">옵션</button><button id="hs"></button></div></div>
 </div>
 <script>
 /* ══════════ 하늘 ══════════ 화면을 모른다
@@ -2034,17 +2073,28 @@ function listen(dt) {
 
 /* ══ 지도 ══ */
 const cv = $('map'), g = cv.getContext('2d'); let W = 0, H = 0, dpr = 1;
-function size() { const r = $('mapWrap').getBoundingClientRect(); dpr = Math.min(2.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; for (const s of [$('scope'), $('meter'), $('dials')]) { const q = s.parentNode; s.width = Math.max(1, q.clientWidth * dpr); s.height = Math.max(1, q.clientHeight * dpr); } face = null; SEA.size(W, H); }
+function size() { const r = $('mapWrap').getBoundingClientRect(); dpr = Math.min(2.5, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; for (const s of [$('scope'), $('meter'), $('dials')]) { const q = s.parentNode; s.width = Math.max(1, q.clientWidth * dpr); s.height = Math.max(1, q.clientHeight * dpr); } face = null; SEA.size(W, H); room(); }
+/* 넓은 화면(v0.33.0) — 바다가 화면 전체고 글씨는 그 위에 얹힌다. PD 는 글씨가 차지한 자리. 시점의 가운데는 늘 그 자리를 뺀 곳이다.
+   고른 스킨은 세 게임이 함께 쓴다(ww2.skin: 없거나 wide 면 넓은 화면, box 면 예전 상자 화면) */
+const PD = { t: 0, r: 0, b: 0 }, CX = () => (W - PD.r) / 2, CY = () => (H - PD.b + PD.t) / 2;
+const SKIN = { get wide() { try { return localStorage.getItem('ww2.skin') !== 'box'; } catch (e) { return true; } }, put() { document.documentElement.classList.toggle('wide', SKIN.wide); }, set(v) { try { localStorage.setItem('ww2.skin', v ? 'wide' : 'box'); } catch (e) {} SKIN.put(); size(); if (mode === 'PLAY' || mode === 'REPLAY') fit(); if (mode === 'MAP') tsize(); },
+  row: () => '<div class="row"><button data-wd="1" class="' + (SKIN.wide ? 'on' : '') + '">넓은 화면</button><button data-wd="0" class="' + (SKIN.wide ? '' : 'on') + '">상자 화면</button></div>',
+  bind() { document.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { SKIN.set(+b.dataset.wd); document.querySelectorAll('[data-wd]').forEach(q => q.classList.toggle('on', q === b)); }); } };
+function room() {
+  PD.t = PD.r = PD.b = 0; if (!SKIN.wide || document.body.classList.contains('home')) return; const m = $('mapWrap').getBoundingClientRect(), r = $('panes').getBoundingClientRect(), side = r.left > m.left + 60;
+  PD.t = Math.max(...['top', 'alarm', 'coach'].map(k => $(k).hidden ? 0 : $(k).getBoundingClientRect().bottom)) - m.top; if (side) PD.r = m.right - r.left; else PD.b = m.bottom - r.top;
+}
 let face = null, needle = 0;
-const sx = x => W / 2 + (x - view.x) * view.k, sy = y => H / 2 - (y - view.y) * view.k;
-const wx = X => (X - W / 2) / view.k + view.x, wy = Y => (H / 2 - Y) / view.k + view.y;
+const sx = x => CX() + (x - view.x) * view.k, sy = y => CY() - (y - view.y) * view.k;
+const wx = X => (X - CX()) / view.k + view.x, wy = Y => (CY() - Y) / view.k + view.y;
 let touched = false, boomT = 0, camT = 0, boomP = null;
 const ARM = { DC: '폭뢰', MAD: '역추진 폭탄', FIDO: 'FIDO 어뢰' };      /* 무장 이름 */
 const close = () => { if (AIR.hot(S) && S.ftr.st === 'ATK') return true; const q = S.queue[0]; return (q && (q.type === 'DC' || q.type === 'FIDO' || q.type === 'MAD') && !q.ext && hyp(q.x - S.plane.x, q.y - S.plane.y) < 1500 && Math.abs(SIM.dif(S.plane.hd, brg(S.plane.x, S.plane.y, q.x, q.y))) < 60) || (S.salvo && !S.salvo.done) || performance.now() < boomT || sinking(); };
 const sinking = () => S && S.sinkSeen && S.sub.sunkAt != null && S.t - S.sub.sunkAt < 22 * Math.max(1, X * 0.5);
-const vis_ = () => { const wide = innerWidth >= 850 || (innerHeight <= 500 && innerWidth > innerHeight); return $('sheet').hidden || wide ? H : Math.max(140, $('sheet').getBoundingClientRect().top - $('mapWrap').getBoundingClientRect().top); };
+const vis_ = () => { const wide = innerWidth >= 850 || (innerHeight <= 500 && innerWidth > innerHeight); return $('sheet').hidden || wide ? H - PD.b - PD.t : Math.min(H - PD.b - PD.t, Math.max(140, $('sheet').getBoundingClientRect().top - $('mapWrap').getBoundingClientRect().top - PD.t)); };
 /* 수색 중에는 비행기와 볼 것(추정 구역, 접촉이 있으면 그것)을 함께 담는다 */
-function goal() {
+function goal() { return aimAt(W - PD.r, H - PD.b - PD.t); }
+function aimAt(W, H) {
   /* 전투기가 붙었으면 그쪽을 담는다 */
   if (S && mode === 'PLAY' && AIR.hot(S)) { const p = S.plane, f = S.ftr, v = Math.max(120, H - 90); if (f.st === 'ATK') return { x: p.x, y: p.y, k: Math.min(W, v) / 2 / 2150 }; const x0 = Math.min(p.x, f.x), x1 = Math.max(p.x, f.x), y0 = Math.min(p.y, f.y), y1 = Math.max(p.y, f.y); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: SIM.clamp(Math.min((W - 110) / Math.max(1800, x1 - x0), (v - 90) / Math.max(1800, y1 - y0)), 0.004, 0.25) }; }
   const v = vis_();
@@ -2091,10 +2141,10 @@ function searchDraw(T) {
     const Z = S.zone, a = Z.far ? 0 : S.t * 13 * KT, X = sx(Z.x), Y = sy(Z.y), h = Z.hd * D, l = S.blips.length; if (!l && !S.conv) { g.strokeStyle = 'rgba(240,176,64,.75)'; g.fillStyle = 'rgba(240,176,64,.06)'; g.lineWidth = 1.5; g.setLineDash([7, 6]); g.beginPath(); g.arc(X, Y, Z.r * view.k, 0, 7); g.fill(); g.stroke(); g.setLineDash([]); g.strokeStyle = 'rgba(240,176,64,.75)'; if (!Z.far) line(X, Y, X + Math.sin(h) * (a * view.k + 26), Y - Math.cos(h) * (a * view.k + 26)); g.textAlign = 'center'; text(Z.far ? '마지막 접촉 ' + Z.far + '시간 전' : '추정 구역 · 침로 ' + p3(Z.hd) + '°', X, Y - Z.r * view.k - 8, '#f0b040', '600 11.5px'); }
     if (S.F.night) {
       /* 달 — 이쪽을 등지고 있으면 내 그림자가 드러난다. 유보트가 달 쪽에 있어야 한다 */
-      const s = S.sun * D, ux = W / 2 + Math.sin(s) * (W / 2 - 26), uy = H / 2 - Math.cos(s) * (H / 2 - 26); g.fillStyle = 'rgba(190,212,235,.13)'; g.beginPath(); g.arc(ux, uy, 24, 0, 7); g.fill(); g.fillStyle = '#dbe6f0'; g.beginPath(); g.arc(ux, uy, 9, 0, 7); g.fill(); g.fillStyle = 'rgba(20,32,44,.92)'; g.beginPath(); g.arc(ux + 5, uy - 3, 8, 0, 7); g.fill();
+      const s = S.sun * D, ux = CX() + Math.sin(s) * ((W - PD.r) / 2 - 26), uy = CY() - Math.cos(s) * ((H - PD.b - PD.t) / 2 - 26); g.fillStyle = 'rgba(190,212,235,.13)'; g.beginPath(); g.arc(ux, uy, 24, 0, 7); g.fill(); g.fillStyle = '#dbe6f0'; g.beginPath(); g.arc(ux, uy, 9, 0, 7); g.fill(); g.fillStyle = 'rgba(20,32,44,.92)'; g.beginPath(); g.arc(ux + 5, uy - 3, 8, 0, 7); g.fill();
     } else {
     /* 해 — 지도 가장자리, 해가 있는 쪽 */
-    const s = S.sun * D, R = Math.min(W, H) / 2 - 26, ux = W / 2 + Math.sin(s) * (W / 2 - 26), uy = H / 2 - Math.cos(s) * (H / 2 - 26); g.fillStyle = 'rgba(255,214,120,.16)'; g.beginPath(); g.arc(ux, uy, 22, 0, 7); g.fill(); g.fillStyle = '#ffd678'; g.beginPath(); g.arc(ux, uy, 8, 0, 7); g.fill(); g.strokeStyle = '#ffd678'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4; line(ux + Math.cos(q) * 11, uy + Math.sin(q) * 11, ux + Math.cos(q) * 15, uy + Math.sin(q) * 15); }
+    const s = S.sun * D, R = Math.min(W, H) / 2 - 26, ux = CX() + Math.sin(s) * ((W - PD.r) / 2 - 26), uy = CY() - Math.cos(s) * ((H - PD.b - PD.t) / 2 - 26); g.fillStyle = 'rgba(255,214,120,.16)'; g.beginPath(); g.arc(ux, uy, 22, 0, 7); g.fill(); g.fillStyle = '#ffd678'; g.beginPath(); g.arc(ux, uy, 8, 0, 7); g.fill(); g.strokeStyle = '#ffd678'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4; line(ux + Math.cos(q) * 11, uy + Math.sin(q) * 11, ux + Math.cos(q) * 15, uy + Math.sin(q) * 15); }
     }
     if (S.radar.on) { const X = sx(S.plane.x), Y = sy(S.plane.y), R = SIM.RAD[S.F.radar] * (1 + 0.2 * crewK(S, 'radar')) * (S.wx ? S.wx.rad : 1) * view.k, a = performance.now() / 700; g.strokeStyle = 'rgba(90,224,166,.5)'; g.lineWidth = 1.4; ring(X, Y, R); for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(90,224,166,' + 0.35 * (1 - i / 14) + ')'; line(X, Y, X + Math.cos(a - i * 0.04) * R, Y + Math.sin(a - i * 0.04) * R); } }
   }
@@ -2142,7 +2192,7 @@ function fighters() {
   const chev = (x, y, h) => { g.save(); g.translate(x, y); g.rotate(h); g.fillStyle = '#ff6a5a'; g.strokeStyle = '#141517'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5); g.lineTo(0, 2.5); g.lineTo(-5, 5); g.closePath(); g.fill(); g.stroke(); g.restore(); };
   if (view.k < 0.06 || !GFX) { const x = sx(f.x), y = sy(f.y), w = atk ? 1 : Math.max(1, 13 / (300 * view.k)); for (const o of J) chev(x + (sx(o.x) - x) * w, y + (sy(o.y) - y) * w, o.hd * D); name(x, y + 40); }
   else { /* 「이건뭐야」 — 가까이서도 한 기마다 붉은 표지를 달고 이름을 붙인다 */
-    let b = null; for (const o of J) { ju(o.x, o.y, o.hd, o.bank, 1, o.h); const x = sx(o.x), y = sy(o.y) - Math.max(20, 13 * view.k); g.fillStyle = '#ff6a5a'; g.strokeStyle = '#141517'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 5, y - 6); g.lineTo(x + 5, y - 6); g.lineTo(x, y + 1); g.closePath(); g.fill(); g.stroke(); if (x > 50 && x < W - 50 && y > 26 && y < H - 40 && (!b || y < b[1])) b = [x, y]; }
+    let b = null; for (const o of J) { ju(o.x, o.y, o.hd, o.bank, 1, o.h); const x = sx(o.x), y = sy(o.y) - Math.max(20, 13 * view.k); g.fillStyle = '#ff6a5a'; g.strokeStyle = '#141517'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 5, y - 6); g.lineTo(x + 5, y - 6); g.lineTo(x, y + 1); g.closePath(); g.fill(); g.stroke(); if (x > 50 && x < W - PD.r - 50 && y > PD.t + 26 && y < H - PD.b - 40 && (!b || y < b[1])) b = [x, y]; }
     if (b) name(b[0], b[1] - 12); }
   if (q && R && !q.gone && R.o) { const x = sx(R.o.x), y = sy(R.o.y), w = S.t - q.t0, near = hyp(R.o.x - p.x, R.o.y - p.y) < 620; if (R.st === 'RUN' && near && w > 2.4) tracer(x, y, X, Y, 'rgba(255,214,120,.95)', t % 1); if (w > 1.2 && R.st === 'RUN') tracer(X, Y, x, y, 'rgba(255,120,96,.85)', (t * 1.2) % 1); }
   if (q && !q.fired) { const h = R && R.o ? brgTo(p, R.o) : (p.hd + q.side * 110) * D, k = still ? 0.9 : 0.55 + 0.45 * Math.sin(performance.now() / 90); g.strokeStyle = 'rgba(255,106,90,' + k + ')'; g.lineWidth = 4; g.beginPath(); g.arc(X, Y, 46, h - Math.PI / 2 - 0.55, h - Math.PI / 2 + 0.55); g.stroke(); }
@@ -2156,7 +2206,7 @@ function draw() {
   const st = view.k * 5000 < 26 ? 20000 : view.k * 1000 < 28 ? 5000 : 1000; g.strokeStyle = 'rgba(200,228,232,.10)'; g.lineWidth = 1;
   for (let x = Math.ceil(wx(0) / st) * st; sx(x) < W; x += st) line(sx(x), 0, sx(x), H);
   for (let y = Math.ceil(wy(H) / st) * st; sy(y) > 0; y += st) line(0, sy(y), W, sy(y));
-  g.textAlign = 'left'; text('격자 ' + st / 1000 + 'km', 10, H - 11, '#9fb0bc', '500 11px'); g.textAlign = 'right'; if (S.wx && mode === 'PLAY') skyDraw(); text(S.wx ? (mode === 'PLAY' && SKY.inCloud(S) ? '구름 속' : S.wx.ko + (S.F.night ? '' : ' · 시정 ' + Math.round((S.plane.alt > 150 ? 10 : 7) * S.wx.vis) + 'km')) : '바다 ' + S.sea.ko, W - 10, H - 11, '#c3ced6', '500 11px');
+  g.textAlign = 'left'; text('격자 ' + st / 1000 + 'km', PD.b ? 14 : 10, H - PD.b - 11, '#9fb0bc', '500 11px'); g.textAlign = 'right'; if (S.wx && mode === 'PLAY') skyDraw(); text(S.wx ? (mode === 'PLAY' && SKY.inCloud(S) ? '구름 속' : S.wx.ko + (S.F.night ? '' : ' · 시정 ' + Math.round((S.plane.alt > 150 ? 10 : 7) * S.wx.vis) + 'km')) : '바다 ' + S.sea.ko, W - PD.r - (PD.b ? 14 : 10), H - PD.b - 11, '#c3ced6', '500 11px');
   if (S.zone) searchDraw(T);
   if (S.datum && T >= -S.datum.ago - 1) {
   /* 잠항한 자리와 마지막에 본 침로 — v0.14.1: 나선 기호를 버리고(「소용돌이 조금..」) 실제로 남는 것을 그린다.
@@ -2246,7 +2296,7 @@ function press(X, Y) {
 }
 
 function scope(dt) {
-  const c = $('scope'), q = c.getContext('2d'), w = c.width, h = c.height; if (w < 9) return; const col = cur == null ? '#5d5e61' : COL[cur % 5]; q.fillStyle = '#060b0e'; q.fillRect(0, 0, w, h);
+  const c = $('scope'), q = c.getContext('2d'), w = c.width, h = c.height; if (w < 9) return; const col = cur == null ? '#5d5e61' : COL[cur % 5]; if (SKIN.wide) q.clearRect(0, 0, w, h); else { q.fillStyle = '#060b0e'; q.fillRect(0, 0, w, h); }
   q.strokeStyle = 'rgba(200,225,230,.10)'; q.lineWidth = dpr; const off = (performance.now() / 1000 % 1) / 4 * w; for (let i = 0; i < 5; i++) { const x = i * w / 4 - off + w / 4; q.beginPath(); q.moveTo(x, 0); q.lineTo(x, h); q.stroke(); }
   if (trace.length > 1) { q.beginPath(); let x = 0; const y0 = h - 6 * dpr; trace.forEach((v, i) => { x = w - (trace.length - 1 - i) / 240 * w; const y = y0 - Math.max(0, Math.min(1.15, v)) / 1.15 * (h - 14 * dpr); i ? q.lineTo(x, y) : q.moveTo(x, y); }); q.strokeStyle = col; q.lineWidth = 1.7 * dpr; q.lineJoin = 'round'; q.stroke(); q.lineTo(w, h); q.lineTo(w - (trace.length - 1) / 240 * w, h); q.globalAlpha = 0.16; q.fillStyle = col; q.fill(); q.globalAlpha = 1; }
   const B = cur == null ? null : S.buoys[cur], msg = !B ? '' : S.t < B.on ? '준비 중' : S.reverb >= 4 ? '폭발 울림' : '';
@@ -2256,11 +2306,11 @@ function scope(dt) {
 /* 바늘 계기 — 이터널 패트롤의 둥근 계기와 같은 어두운 눈금판 */
 function meter(dt, v) {
   const c = $('meter'), q = c.getContext('2d'), w = c.width, h = c.height; if (w < 9) return; const cx = w / 2, R = Math.min(w * 0.60, h * 0.80), cy = h * 0.24 + R, A = t => -Math.PI / 2 + (SIM.clamp(t, 0, 7) / 7 - 0.5) * 1.5;
-  if (!face) { face = document.createElement('canvas'); face.width = w; face.height = h; const f = face.getContext('2d'), gr = f.createRadialGradient(cx, h, 0, cx, h, w * 0.8); gr.addColorStop(0, '#18242c'); gr.addColorStop(1, '#0a1116'); f.fillStyle = gr; f.fillRect(0, 0, w, h);
+  if (!face) { face = document.createElement('canvas'); face.width = w; face.height = h; const f = face.getContext('2d'), gr = f.createRadialGradient(cx, h, 0, cx, h, w * 0.8); gr.addColorStop(0, '#18242c'); gr.addColorStop(1, '#0a1116'); if (!SKIN.wide) { f.fillStyle = gr; f.fillRect(0, 0, w, h); }
     f.strokeStyle = '#33454f'; f.lineWidth = 4 * dpr; f.beginPath(); f.arc(cx, cy, R + 2 * dpr, A(0), A(7)); f.stroke(); f.strokeStyle = '#5ae0a6'; f.lineWidth = 2 * dpr; f.beginPath(); f.arc(cx, cy, R + 2 * dpr, A(3), A(7)); f.stroke();
     f.strokeStyle = f.fillStyle = '#cfdbe4'; f.textAlign = 'center'; f.font = '600 ' + Math.round(10.5 * dpr) + 'px system-ui,sans-serif';
     for (let i = 0; i <= 14; i++) { const a = A(i / 2), big = i % 2 === 0, r1 = R + (big ? 8 : 5) * dpr; f.lineWidth = (big ? 1.5 : 1) * dpr; f.beginPath(); f.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); f.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); f.stroke(); if (big) f.fillText(i / 2, cx + Math.cos(a) * (R - 10 * dpr), cy + Math.sin(a) * (R - 10 * dpr) + 4 * dpr); } }
-  needle += (v - needle) * Math.min(1, (dt || 0.016) * 7); q.drawImage(face, 0, 0); const a = A(needle);
+  needle += (v - needle) * Math.min(1, (dt || 0.016) * 7); q.clearRect(0, 0, w, h); q.drawImage(face, 0, 0); const a = A(needle);
   q.strokeStyle = '#f0b040'; q.lineWidth = 2 * dpr; q.beginPath(); q.moveTo(cx, cy); q.lineTo(cx + Math.cos(a) * (R + 4 * dpr), cy + Math.sin(a) * (R + 4 * dpr)); q.stroke();
   q.fillStyle = '#26343d'; q.beginPath(); q.arc(cx, Math.min(cy, h + 2 * dpr), 9 * dpr, 0, 7); q.fill();
 }
@@ -2586,7 +2636,7 @@ const BUOYS = { ahead: '멀어지고 있다. 가는 길 앞에 부이를 하나 
 const JUDGES = { sank: '선체가 들리고 가라앉는 것을 봤다. 격침이다', oil: '기름이 크게 번졌다. 격침이다', small: '기름이 뜨지만 적다. 손상이다', blind: '떠오르지 않는다. 돌아간다', empty: 'FIDO 어뢰를 다 썼다. 폭발은 없었다. 놓쳤다', fuel: '연료가 다 됐다. 돌아간다', long: '충분히 눌러 뒀다. 제자리로 돌아간다' };
 function why(H) { const [a, b] = H, d = a.read - b.read; return a.n + '번 ' + a.read.toFixed(1) + ', ' + b.n + '번 ' + b.read.toFixed(1) + '. ' + (d < 0.5 ? '두 부이에서 비슷한 거리다' : d < 1.5 ? a.n + '번에 조금 더 가깝다' : a.n + '번이 훨씬 가깝다') + '. 거기에 찍는다'; }
 /* 화면 밖 점은 누를 수 없다 — 먼저 보이게 한다 */
-const seen = p => { const X = sx(p.x), Y = sy(p.y); if (X < 24 || Y < 24 || X > W - 24 || Y > H - 24) { const k = SIM.clamp(Math.min(W, H) / 2 / (Math.max(Math.abs(p.x), Math.abs(p.y), 1500) + 500), 0.012, 0.6); view = { x: 0, y: 0, k }; } };
+const seen = p => { const X = sx(p.x), Y = sy(p.y); if (X < 24 || Y < PD.t + 24 || X > W - PD.r - 24 || Y > H - PD.b - 24) { const k = SIM.clamp(Math.min(W, H) / 2 / (Math.max(Math.abs(p.x), Math.abs(p.y), 1500) + 500), 0.012, 0.6); view = { x: 0, y: 0, k }; } };
 const BTN = { DC: 'fD', FIDO: 'fF', MAD: 'fM' };
 function fireSteps(a, w, t1, t2) { return [step(t1, '[data-tab=atk]', () => go('atk')), step(t2, null, () => { aim = { x: a.x, y: a.y }; ui(); }, { pt: a }), step('', '#' + BTN[w], () => { hb = $(BTN[w]); hold = performance.now(); au.round = S.t; }, { after: 1100 })]; }
 /* 수색 단계 */
@@ -3259,11 +3309,14 @@ const NEAR = 1.4, NEARMAX = 3.2, YM = y => (Math.atan(Math.exp(y * D)) * 2 - Mat
 let tc = null, tgo = null, tflat = 1, thit = [];
 const kOf = (ppn, y) => ppn * 60 * Math.cos(YM(y) * D), ppnOf = () => tc.k / 60 / Math.cos(YM(tc.y) * D), ppnAt = l => tz.k / 60 / Math.cos(l * D), nearF = () => { const q = SIM.clamp((ppnOf() - 0.6) / 0.4, 0, 1); return q * q * (3 - 2 * q); };
 const wide = () => ({ x: FRONT.T.wide, y: (BOX[2] + BOX[3]) / 2, k: tflat }), focus = () => { const d = war.me.orders[pick]; if (bpick || !d) return wide(); const y = MY(d.at[1]); return { x: d.at[0], y, k: Math.max(tflat, kOf(NEAR, y)) }; };
-function tput(c) { const hw = tw / 2 / c.k, hh = th / 2 / c.k, lim = (v, a, b, h) => b - a < h * 2 ? (a + b) / 2 : SIM.clamp(v, a + h, b - h); c.x = c.k <= tflat * 1.02 && FRONT.T.pan ? SIM.clamp(c.x, FRONT.T.pan[2], FRONT.T.pan[3]) : lim(c.x, PANW[0], PANW[1], hw); c.y = lim(c.y, BOX[2] - 1, BOX[3] + 1, hh); tc = c; tz = { k: c.k, x: tw / 2 - c.x * c.k, y: th / 2 + c.y * c.k }; }
-function tsize() { const c = $('tM'), r = c.getBoundingClientRect(), q = Math.min(2.5, devicePixelRatio || 1); tw = r.width; th = r.height; c.width = tw * q; c.height = th * q; const k = Math.max(tw / (BOX[1] - BOX[0]), th / (BOX[3] - BOX[2])), kk = Math.min(k, tw / 40, th / (BOX[3] - BOX[2])) || k; tflat = Math.max(kk, th / (BOX[3] - BOX[2]), tw / (PANW[1] - PANW[0])); tput(tc ? Object.assign({}, tc, { k: Math.max(tflat, tc.k) }) : wide()); }
+/* 넓은 화면에서 글씨가 차지한 자리(TP). 재는 일은 tdraw 가 하고, 달라졌으면 다시 맞춘다 */
+const TP = { t: 0, r: 0, b: 0 }, tcx = () => (tw - TP.r) / 2, tcy = () => (th - TP.b + TP.t) / 2;
+function troom() { const o = [TP.t, TP.r, TP.b].join(); TP.t = TP.r = TP.b = 0; if (SKIN.wide) { const m = $('tM').getBoundingClientRect(), n = $('tN').getBoundingClientRect(), side = n.left > m.left + 60; TP.t = $('tH').getBoundingClientRect().bottom - m.top; if (side) TP.r = m.right - n.left; else TP.b = m.bottom - n.top; } return o !== [TP.t, TP.r, TP.b].join(); }
+function tput(c) { const hw = (tw - TP.r) / 2 / c.k, hh = (th - TP.b - TP.t) / 2 / c.k, lim = (v, a, b, h) => b - a < h * 2 ? (a + b) / 2 : SIM.clamp(v, a + h, b - h); c.x = c.k <= tflat * 1.02 && FRONT.T.pan ? SIM.clamp(c.x, FRONT.T.pan[2], FRONT.T.pan[3]) : lim(c.x, PANW[0], PANW[1], hw); c.y = lim(c.y, BOX[2] - 1, BOX[3] + 1, hh); tc = c; tz = { k: c.k, x: tcx() - c.x * c.k, y: tcy() + c.y * c.k }; }
+function tsize() { const c = $('tM'), r = c.getBoundingClientRect(), q = Math.min(2.5, devicePixelRatio || 1); tw = r.width; th = r.height; c.width = tw * q; c.height = th * q; troom(); const iw = tw - TP.r, ih = th - TP.b - TP.t, k = Math.max(iw / (BOX[1] - BOX[0]), ih / (BOX[3] - BOX[2])), kk = Math.min(k, iw / 40, ih / (BOX[3] - BOX[2])) || k; tflat = Math.max(kk, ih / (BOX[3] - BOX[2]), iw / (PANW[1] - PANW[0])); tput(tc ? Object.assign({}, tc, { k: Math.max(tflat, tc.k) }) : wide()); }
 let tlast = 0;
 function tglide() { const n = performance.now(), dt = Math.min(0.05, (n - tlast) / 1000); tlast = n; if (!tgo) return; const f = still ? 1 : 1 - Math.exp(-dt * 4.2), g = tgo, k = tc.k * Math.pow(g.k / tc.k, f), px = (g.x - tc.x) * tc.k, py = (g.y - tc.y) * tc.k; /* 배율이 큰 쪽일 때 자리가 튀지 않게 화면 거리로 맞춘다 */ const m = 1 - (1 - f) * Math.min(1, tc.k / k); tput({ x: tc.x + (g.x - tc.x) * m, y: tc.y + (g.y - tc.y) * m, k }); if (f === 1 || (Math.abs(Math.log(g.k / k)) < 0.004 && Math.hypot(px, py) < 1.5)) tgo = null; }
-function tzoom(X, Y, f) { tgo = null; const a = (X - tz.x) / tz.k, b = (tz.y - Y) / tz.k, k = SIM.clamp(tc.k * f, tflat, Math.max(tflat, kOf(NEARMAX, tc.y))); tput({ x: a - (X - tw / 2) / k, y: b + (Y - th / 2) / k, k }); }
+function tzoom(X, Y, f) { tgo = null; const a = (X - tz.x) / tz.k, b = (tz.y - Y) / tz.k, k = SIM.clamp(tc.k * f, tflat, Math.max(tflat, kOf(NEARMAX, tc.y))); tput({ x: a - (X - tcx()) / k, y: b + (Y - tcy()) / k, k }); }
 /* 바다 — 물결은 지도에 못박혀 있다. 크기와 수는 그 자리의 날씨(해상 1~4)를 따른다. 진하기 다섯 단계로 묶어 긋는다 */
 const seaAt = new Map(); let seaDay = -1;
 function nearSea(x, t, f) {
@@ -3285,15 +3338,15 @@ function saga(x, e, d, t, nf, ppnAt, T) {
   if (!EVENTS.onMap(e.area)) return; const X = TX(e.area.lon), Y = TY(e.area.lat), r = Math.max(14, e.area.nm * ppnAt(e.area.lat)); if (X + r < 0 || Y + r < 0 || X - r > tw || Y - r > th) return; const on = !bpick && d.hist === e.title;
   x.fillStyle = 'rgba(207,219,228,.05)'; x.strokeStyle = 'rgba(207,219,228,' + (on ? 0.8 : 0.5) + ')'; x.lineWidth = on ? 1.6 : 1.2; x.setLineDash([2, 4]); x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.stroke(); x.setLineDash([]); const h = e.effect && EVENTS.saga(e), ty = Y - r + 17;
   /* 이름은 동그라미 위쪽이 보일 때만. 안에 같은 이름이 이미 있거나 ◎ 단추와 겹치면 쓰지 않는다 */
-  if (ty > 14 && ty < th - 8 && X > 40 && X < tw - 40 && !(X > tw - 110 && ty < 64) && !(h && (h.id === e.title && (nf > 0.5 || on) || h.k === 'SEEK' && on))) T(e.title, X, ty, '#cfdbe4');
+  if (ty > TP.t + 14 && ty < th - TP.b - 8 && X > 40 && X < tw - TP.r - 40 && !(X > tw - TP.r - 110 && ty < TP.t + 64) && !(h && (h.id === e.title && (nf > 0.5 || on) || h.k === 'SEEK' && on))) T(e.title, X, ty, '#cfdbe4');
   if (on && h.k === 'PAT') { const a = TX(d.at[0]), b = TY(d.at[1]); x.strokeStyle = '#f0b040'; x.lineWidth = 1.6; x.beginPath(); x.arc(a, b, 12, 0, 7); x.stroke(); T(h.id, a, b + 28, '#f0b040'); }
   if (!h || h.k !== 'CONV') return; const o = war.me.orders.find(q => q.ev === e.id), p = o ? o.at : e.p || (e.p = EVENTS.heart(e.area)), n = h.ships - e.effect.lost; if (!p || n < 1) return; const a = TX(p[0]), b = TY(p[1]), c = { id: h.id, hd: h.hd, ships: n }; let q = 9; if (nf > 0.5) q = fleet(x, c, a, b, t, on ? '#fff' : '#ffd9b0'); else { x.save(); x.translate(a, b); x.rotate(h.hd * D); x.fillStyle = on ? '#fff' : '#ffd9b0'; for (const [u, v] of [[0, -4], [-4, 0], [4, 0], [0, 3]]) x.fillRect(u - 1.2, v - 2.6, 2.4, 5.2); x.restore(); } if (nf > 0.5 || on) T(h.id, a, b + q + 15, on ? '#fff' : '#ffb09a', (on ? '700 12.5' : '600 11.5') + 'px');
 }
 /* 화면 밖의 임무와 기지 — 가장자리에 이름과 기지에서의 거리. 누르면 그 임무를 고른다 */
 function offMap(x, T, f) {
   thit = []; if (f < 0.5 || bpick) return; const L = war.me.orders.map((d, i) => ({ p: d.at, n: d.k === 'PAT' ? d.nm_ : d.k === 'SEEK' && d.hist || d.id, nm: d.nm, i, c: '#f0b040' })).filter(q => q.i !== pick), d = war.me.orders[pick], B = baseAt(war.me.base, FR.day); if (d) L.push({ p: B.p, n: B.ko, nm: d.nm, i: -1, c: '#8fd0ff' });
-  const x0 = 16, x1 = tw - 16, y0 = 20, y1 = th - 20, mx = tw / 2, my = th / 2, used = [[tw - 60, 28, 60]]; x.font = '600 11.5px system-ui,sans-serif';
-  for (const q of L) { const X = TX(q.p[0]), Y = TY(q.p[1]); if (X > 0 && X < tw && Y > 0 && Y < th) continue; const dx = X - mx, dy = Y - my, u = Math.min((x1 - x0) / 2 / Math.max(1e-6, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-6, Math.abs(dy))), a = mx + dx * u, s = q.n + ' · ' + q.nm + '해리', w = x.measureText(s).width, r = a > mx, bx = r ? a - 12 - w : a + 12; let b = my + dy * u, n = 0; while (n++ < 8 && used.some(z => Math.abs(z[1] - b) < 24 && bx < z[0] + z[2] + 20 && bx + w + 20 > z[0])) b += b > my ? -24 : 24;
+  const R = tw - TP.r, B_ = th - TP.b, x0 = 16, x1 = R - 16, y0 = TP.t + 20, y1 = B_ - 20, mx = tcx(), my = tcy(), used = [[R - 60, TP.t + 28, 60]]; x.font = '600 11.5px system-ui,sans-serif';
+  for (const q of L) { const X = TX(q.p[0]), Y = TY(q.p[1]); if (X > 0 && X < R && Y > TP.t && Y < B_) continue; const dx = X - mx, dy = Y - my, u = Math.min((x1 - x0) / 2 / Math.max(1e-6, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-6, Math.abs(dy))), a = mx + dx * u, s = q.n + ' · ' + q.nm + '해리', w = x.measureText(s).width, r = a > mx, bx = r ? a - 12 - w : a + 12; let b = my + dy * u, n = 0; while (n++ < 8 && used.some(z => Math.abs(z[1] - b) < 24 && bx < z[0] + z[2] + 20 && bx + w + 20 > z[0])) b += b > my ? -24 : 24;
     used.push([bx, b, w]); x.save(); x.translate(a, b); x.rotate(Math.atan2(dy, dx)); x.fillStyle = q.c; x.beginPath(); x.moveTo(7, 0); x.lineTo(-4, -5); x.lineTo(-1.5, 0); x.lineTo(-4, 5); x.closePath(); x.fill(); x.restore(); x.textAlign = 'left'; T(s, bx, b + 4, q.c); if (q.i >= 0) thit.push([bx - 14, b - 20, w + 34, 40, q.i]); }
   x.textAlign = 'center';
 }
@@ -3306,10 +3359,13 @@ function coastDraw(g0, q) {
   g0.drawImage(ccv, 0, 0, tw, th);
 }
 function tdraw() {
-  const c = $('tM'), x = c.getContext('2d'), q = c.width / tw, t = performance.now() / 1000; tglide(); const nf = nearF(), ppn = ppnOf(); x.setTransform(q, 0, 0, q, 0, 0); const bg = x.createLinearGradient(0, 0, 0, th); bg.addColorStop(0, '#0b1e28'); bg.addColorStop(1, '#0f2f3a'); x.fillStyle = bg; x.fillRect(0, 0, tw, th); const L = (a, b, p, w) => { x.beginPath(); x.moveTo(a, b); x.lineTo(p, w); x.stroke(); }, T = (s, a, b, col, f) => { x.font = (f || '600 11.5px') + ' system-ui,sans-serif'; x.lineWidth = 3; x.strokeStyle = 'rgba(6,14,18,.85)'; x.lineJoin = 'round'; x.strokeText(s, a, b); x.fillStyle = col; x.fillText(s, a, b); };
+  if (troom()) tput(tc); const c = $('tM'), x = c.getContext('2d'), q = c.width / tw, t = performance.now() / 1000; tglide(); const nf = nearF(), ppn = ppnOf(); x.setTransform(q, 0, 0, q, 0, 0); const bg = x.createLinearGradient(0, 0, 0, th); bg.addColorStop(0, '#0b1e28'); bg.addColorStop(1, '#0f2f3a'); x.fillStyle = bg; x.fillRect(0, 0, tw, th); const L = (a, b, p, w) => { x.beginPath(); x.moveTo(a, b); x.lineTo(p, w); x.stroke(); }, T = (s, a, b, col, f) => { x.font = (f || '600 11.5px') + ' system-ui,sans-serif'; x.lineWidth = 3; x.strokeStyle = 'rgba(6,14,18,.85)'; x.lineJoin = 'round'; x.strokeText(s, a, b); x.fillStyle = col; x.fillText(s, a, b); };
   if (nf > 0.02) nearSea(x, t, nf);
-  x.strokeStyle = 'rgba(160,200,212,.10)'; x.lineWidth = 1; const gs = nf > 0.5 ? 1 : 2; const lx = 5 * gs, ly = nf > 0.5 ? 2.5 : 5; for (let l = Math.ceil((tc.x - tw / 2 / tz.k) / lx) * lx; TX(l) <= tw; l += lx) L(TX(l), 0, TX(l), th); for (let l = Math.ceil(YM(tc.y - th / 2 / tz.k) / ly) * ly; TY(l) >= 0 && l < 85; l += ly) L(0, TY(l), tw, TY(l));
+  x.strokeStyle = 'rgba(160,200,212,.10)'; x.lineWidth = 1; const gs = nf > 0.5 ? 1 : 2; const lx = 5 * gs, ly = nf > 0.5 ? 2.5 : 5; for (let l = Math.ceil(-tz.x / tz.k / lx) * lx; TX(l) <= tw; l += lx) L(TX(l), 0, TX(l), th); for (let l = Math.ceil(YM((tz.y - th) / tz.k) / ly) * ly; TY(l) >= 0 && l < 85; l += ly) L(0, TY(l), tw, TY(l));
   coastDraw(x, q);
+  /* 넓은 화면 — 지도가 끝나는 자리가 글씨 밑에 보이면 바다로 스러지게 */
+  if (SKIN.wide) { const F = (x0, y0, x1, y1, X, Y, w, h) => { const G = x.createLinearGradient(x0, y0, x1, y1); G.addColorStop(0, 'rgba(13,38,49,0)'); G.addColorStop(1, '#0d2631'); x.fillStyle = G; x.fillRect(X, Y, w, h); }, z = 70, l = tz.x + PANW[0] * tz.k, r = tz.x + PANW[1] * tz.k, u = tz.y - (BOX[3] + 1) * tz.k, d = tz.y - (BOX[2] - 1) * tz.k;
+    if (r < tw) F(r - z, 0, r, 0, r - z, 0, tw - r + z, th); if (l > 0) F(l + z, 0, l, 0, 0, 0, l + z, th); if (d < th) F(0, d - z, 0, d, 0, d - z, tw, th - d + z); if (u > 0) F(0, u + z, 0, u, 0, 0, tw, u + z); }
   const d = war.me.orders[pick] || { at: baseAt(war.me.base, FR.day).p, F: {} }; const h0 = baseAt(war.me.base, FR.day), b = bpick ? baseAt(bpick, FR.day) : h0, bx = TX(b.p[0]), by = TY(b.p[1]), to = bpick ? h0.p : d.at, ax = TX(to[0]), ay = TY(to[1]), R = AC[b.ac].R;
   /* 닿는 거리 */
   x.beginPath(); for (let a = 0; a <= 360; a += 5) { const la = b.p[1] + Math.cos(a * D) * R / 60, lo = b.p[0] + Math.sin(a * D) * R / 60 / Math.cos((b.p[1] + la) / 2 * D); a ? x.lineTo(TX(lo), TY(Math.min(80, la))) : x.moveTo(TX(lo), TY(Math.min(80, la))); } x.fillStyle = 'rgba(90,224,166,.05)'; x.fill(); x.strokeStyle = 'rgba(90,224,166,.38)'; x.setLineDash([5, 5]); x.stroke(); x.setLineDash([]);
@@ -3320,7 +3376,7 @@ function tdraw() {
   /* 길목 — 유보트가 꼭 지나는 곳. 눌러 둔 만큼 짙다 */
   x.textAlign = 'center'; for (const k in GATE) { if (!gateOn(k, FR.day)) continue; const G = GATE[k], on = !bpick && ((d.k === 'BAY' && k === (d.gate || 'BAY')) || (d.k === 'PAT' && d.id === k)), X = TX(G.p[0]), Y = TY(G.p[1]), h = G.hd * D, gk = FRONT.T.pan ? 1 : 0.55, w = 2.3 * gk * tz.k, v = 1.5 * gk * tz.k; x.save(); x.translate(X, Y); x.rotate(h + Math.PI / 2); x.fillStyle = 'rgba(240,176,64,' + (0.04 + 0.05 * Math.min(3, FR.P[G.sea]) + (on ? 0.1 : 0)) + ')'; x.fillRect(-v, -w, v * 2, w * 2); x.strokeStyle = on ? '#f0b040' : 'rgba(240,176,64,.4)'; x.lineWidth = on ? 1.6 : 1; x.strokeRect(-v, -w, v * 2, w * 2); x.restore(); if (on) T(G.ko, X, Y + w + 15, '#f0b040'); }
   /* 위험 구역과 표류자 */
-  for (const e of EVENTS.live(FR)) { if (!e.area || !['DANGER', 'RESCUE', 'HISTORY'].includes(e.type)) continue; if (e.type === 'HISTORY') { saga(x, e, d, t, nf, ppnAt, T); continue; } const X = TX(e.area.lon), Y = TY(e.area.lat), D_ = e.type === 'DANGER', r = Math.max(D_ ? 14 : 9, e.area.nm * ppnAt(e.area.lat)), c = D_ ? '255,106,90' : '255,183,101'; if (X + r < 0 || Y + r < 0 || X - r > tw || Y - r > th) continue; x.fillStyle = 'rgba(' + c + ',.09)'; x.strokeStyle = 'rgba(' + c + ',.85)'; x.lineWidth = 1.4; x.setLineDash([7, 5]); x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.stroke(); x.setLineDash([]); if (D_ || !bpick) T(e.area.name, SIM.clamp(X, 34, Math.max(34, tw - 34)), SIM.clamp(D_ ? Y - r + 17 : Y + r + 15, 18, Math.max(18, th - 10)), D_ ? '#ffb0a6' : '#ffcf95'); }
+  for (const e of EVENTS.live(FR)) { if (!e.area || !['DANGER', 'RESCUE', 'HISTORY'].includes(e.type)) continue; if (e.type === 'HISTORY') { saga(x, e, d, t, nf, ppnAt, T); continue; } const X = TX(e.area.lon), Y = TY(e.area.lat), D_ = e.type === 'DANGER', r = Math.max(D_ ? 14 : 9, e.area.nm * ppnAt(e.area.lat)), c = D_ ? '255,106,90' : '255,183,101'; if (X + r < 0 || Y + r < 0 || X - r > tw || Y - r > th) continue; x.fillStyle = 'rgba(' + c + ',.09)'; x.strokeStyle = 'rgba(' + c + ',.85)'; x.lineWidth = 1.4; x.setLineDash([7, 5]); x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.stroke(); x.setLineDash([]); if (D_ || !bpick) T(e.area.name, SIM.clamp(X, 34, Math.max(34, tw - TP.r - 34)), SIM.clamp(D_ ? Y - r + 17 : Y + r + 15, TP.t + 18, Math.max(TP.t + 18, th - TP.b - 10)), D_ ? '#ffb0a6' : '#ffcf95'); }
   /* 마지막 접촉 — 시간이 갈수록 번진 동그라미 */
   for (const k of FR.K) { const X = TX(k.p[0]), Y = TY(k.p[1]), on = !bpick && d.k === 'SEEK' && d.id === k.id; x.strokeStyle = on ? '#ff8a7c' : 'rgba(255,138,124,.55)'; x.lineWidth = on ? 1.8 : 1.1; x.setLineDash([2, 3]); x.beginPath(); x.arc(X, Y, Math.max(7 + (FR.day - k.d) * 4, (18 + (FR.day - k.d) * 26) * ppn * nf), 0, 7); x.stroke(); x.setLineDash([]); L(X - 3, Y - 3, X + 3, Y + 3); L(X - 3, Y + 3, X + 3, Y - 3); if (on) T(k.hist || k.id, X, Y + 24, '#ffb0a6'); }
   /* 선단 — 항로와 자리. 유보트가 붙은 곳은 무전 방위로만 안다 */
@@ -3331,7 +3387,7 @@ function tdraw() {
   const put = []; for (const o of lab.reverse()) { const w = o.id.length * 4 + 4, sp = [[0, o.n ? 24 : 18], [0, -15], [w + 14, 4], [-w - 14, 4], [0, 40], [0, -31], [w + 14, 20], [-w - 14, 20]].find(p => put.every(q => Math.abs(q[0] - o.X - p[0]) > q[2] + w || Math.abs(q[1] - o.Y - p[1]) > 14)) || [0, 24], { X, Y, n, sel } = o; put.push([X + sp[0], Y + sp[1], w]); T(o.id, X + sp[0], Y + sp[1], sel ? '#fff' : n ? '#ffb09a' : '#8fa5b0', (sel ? '700 12.5' : n ? '600 11.5' : '500 10') + 'px'); }
   /* 가는 길 */
   x.strokeStyle = '#8fd0ff'; x.lineWidth = 1.6; x.setLineDash([6, 5]); x.lineDashOffset = -t * 14; L(bx, by, ax, ay); x.setLineDash([]); x.lineDashOffset = 0; for (const k in BASES) { if (!isOpen(k, FR.day)) continue; const p = baseAt(k, FR.day), me = k === war.me.base, on = me || k === bpick, X = TX(p.p[0]), Y = TY(p.p[1]), z = on ? 4 : 2.6; x.fillStyle = me ? '#8fd0ff' : k === bpick ? '#5ae0a6' : '#6d8793'; x.fillRect(X - z, Y - z, z * 2, z * 2); if (on) { const lf = k === bpick && p.p[0] < baseAt(war.me.base, FR.day).p[0]; x.textAlign = lf ? 'right' : 'left'; T(p.ko, X + (lf ? -8 : 8), Y + 4, me ? '#8fd0ff' : '#5ae0a6'); x.textAlign = 'center'; } }
-  { const z = nf > 0.5 && d.nm ? Math.max(0, 1 - tw * 0.75 / ppn / d.nm) : 0, u = bpick ? 1 - (t * 0.12) % 1 : z + (1 - z) * ((t * 0.12) % 1), X = bx + (ax - bx) * u, Y = by + (ay - by) * u, h = Math.atan2(ay - by, ax - bx) / D + (bpick ? 270 : 90); if (GFX) { const m = GFX.bake(h0.ac, { rn: RN[natOf(h0)], px: 0.8 * q, hd: h, sun: 310 }), s = m.w * 0.8; x.drawImage(m.cv, X - s / 2, Y - s / 2, s, s); } }
+  { const z = nf > 0.5 && d.nm ? Math.max(0, 1 - (tw - TP.r) * 0.75 / ppn / d.nm) : 0, u = bpick ? 1 - (t * 0.12) % 1 : z + (1 - z) * ((t * 0.12) % 1), X = bx + (ax - bx) * u, Y = by + (ay - by) * u, h = Math.atan2(ay - by, ax - bx) / D + (bpick ? 270 : 90); if (GFX) { const m = GFX.bake(h0.ac, { rn: RN[natOf(h0)], px: 0.8 * q, hd: h, sun: 310 }), s = m.w * 0.8; x.drawImage(m.cv, X - s / 2, Y - s / 2, s, s); } }
   offMap(x, T, nf);
 }
 const choose = i => { pick = i; cards(); tgo = focus(); }, tpt = new Map(); let tpin = 0, tmov = false;
@@ -3361,7 +3417,8 @@ $('ts2').onclick = $('ts').onclick = () => { X = X === 1 ? 5 : X === 5 ? 15 : 1;
 $('kA').onclick = () => { S.plane.altSet ^= 1; ui(); }; $('kS').onclick = () => { S.plane.spd = (S.plane.spd + 1) % 3; ui(); }; $('kH').onclick = () => { go('situ'); tool = 'GO'; ui(); };
 const jink = s => { if (mode === 'PLAY' && !paused && S.ftr && AIR.dodge(S, s)) { blip('drop'); ui(); } }; $('jL').onclick = () => jink(-1); $('jR').onclick = () => jink(1); addEventListener('keydown', e => { if (tut) return; if (e.key === 'ArrowLeft') jink(-1); else if (e.key === 'ArrowRight') jink(1); });
 $('act').onclick = () => { const f = alarm && alarm.fn; calm(); if (f) f(); };
-$('more').onclick = () => { paused = true; $('menu').hidden = false; $('mSnd').textContent = '소리 ' + (mute ? '꺼짐' : '켜짐'); }; $('mBack').onclick = () => { paused = false; $('menu').hidden = true; }; $('mHome').onclick = home; $('mSnd').onclick = () => { mute = !mute; wake(); $('mSnd').textContent = '소리 ' + (mute ? '꺼짐' : '켜짐'); };
+$('ho').onclick = () => { wake(); $('sheet').innerHTML = '<h2>옵션</h2><p>화면</p>' + SKIN.row() + '<p class="ot">소리</p><div class="row"><button data-sn="1" class="' + (mute ? '' : 'on') + '">켜짐</button><button data-sn="0" class="' + (mute ? 'on' : '') + '">꺼짐</button></div><div class="row"><button class="go" id="oK">닫기</button></div>'; $('sheet').hidden = false; SKIN.bind(); $('oK').onclick = () => { $('sheet').hidden = true; }; document.querySelectorAll('[data-sn]').forEach(b => b.onclick = () => { if (mute === !!+b.dataset.sn) $('hs').onclick(); document.querySelectorAll('[data-sn]').forEach(q => q.classList.toggle('on', q === b)); }); };
+$('more').onclick = () => { paused = true; $('mW').innerHTML = SKIN.row(); SKIN.bind(); $('menu').hidden = false; $('mSnd').textContent = '소리 ' + (mute ? '꺼짐' : '켜짐'); }; $('mBack').onclick = () => { paused = false; $('menu').hidden = true; }; $('mHome').onclick = home; $('mSnd').onclick = () => { mute = !mute; wake(); $('mSnd').textContent = '소리 ' + (mute ? '꺼짐' : '켜짐'); };
 $('scan').onclick = () => { if (S.buoys.length > 1) scan = !scan; ui(); };
 /* 도드라진 박자(한 바퀴)에 맞춰 두드리면 속력이 나온다 */
 $('tap').addEventListener('pointerdown', () => { if (tut) return; const n = performance.now(); if (taps.length && n - taps[taps.length - 1] > 2500) taps = []; taps.push(n); if (taps.length > 8) taps.shift(); tapUntil = n + 8000; tapKt = taps.length >= 3 ? 60000 / ((n - taps[0]) / (taps.length - 1)) / SIM.RPM_PER_KT : null; });
@@ -3398,7 +3455,7 @@ window.WAR_LINK_ME = (() => {
     paint() { if (mode === 'OFF') record(); } };
 })();
 { const t = store.get().th; if (THEATERS[t]) useTh(t); } /* 마지막에 보던 전구 */
-record(); homeView(); requestAnimationFrame(frame);
+SKIN.put(); addEventListener('storage', e => { if (e.key === 'ww2.skin') SKIN.set(SKIN.wide); }); record(); homeView(); requestAnimationFrame(frame);
 })();
 
 /* ══════════ 한 전쟁 — 세 게임이 같은 전쟁을 이어 간다 ══════════
