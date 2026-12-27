@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.42.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.42.2 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -7,6 +7,8 @@
 :root{--bg:#070a0c;--hull:#070a0c;--panel:#0d1317;--panel2:#16212a;--panel3:#1d2b36;--teal:#8fd0ff;--teal-bg:#0d1720;--amber:#f0b040;--amber-bg:#1b1509;--red:#ff6a5a;--red-bg:#1c0f0d;--green:#5ae0a6;--now:#ff6a5a;--steel:#26343d;--steel-light:#2a4759;--paper:#cfdbe4;--paper-dim:#a3b2bd;--paper-mute:#7d8d9a;--glass:rgba(13,19,23,.92);--pri-fg:#0b0d0f;
 --ui:-apple-system,BlinkMacSystemFont,'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;--num:var(--ui);--z-mapui:16;--z-screen:50;--z-modal:95;--sab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
+/* 꾹 눌러도 글자가 선택되지 않게. 글자를 적는 칸은 그대로 */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 body{background:var(--bg);color:var(--paper);font:15px/1.4 var(--ui);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;overscroll-behavior:none;overflow:hidden}
 button{font:600 14px/1.15 var(--ui);color:var(--paper);background:var(--panel2);border:1px solid transparent;border-radius:8px;min-height:44px;padding:0 8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;cursor:pointer}
 button:active{transform:scale(.97);filter:brightness(1.25)}button:disabled{opacity:.38;cursor:default}button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
@@ -3291,14 +3293,61 @@ function wayOf(T, q) {
 }
 /* 지나온 자리 몇 군데(새것부터). 기억이 모자라면 똑바로 뒤로 잇는다. px 는 화면 길이 */
 function wayBack(w, px, n) { const O = [], st = px / n; let p = { x: w.x, y: w.y, h: w.h }, need = st, k = w.P.length - 1; while (O.length < n) { const q = w.P[k]; if (!q) { p = { x: p.x - vx(p.h) * need / Chart.k, y: p.y + vy(p.h) * need / Chart.k, h: p.h }; O.push(p); need = st; continue; } const d = Math.hypot(q.x - p.x, q.y - p.y) * Chart.k; if (d < need) { need -= d; p = q; k--; continue; } const f = need / d; p = { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f, h: q.h }; O.push(p); need = st; } return O; }
-/* 선단의 항적과 연기 — L 은 배마다의 자리(열 a, 앞뒤 b, 길이 l). 한꺼번에 모아 그어 예순 척이어도 가볍다 */
-function convoyWake(T, g, w, L, px, thick) {
+/* 멀리서 부호로만 보일 때의 항적 */
+function farConvoyWake(g, w, L, px, thick) {
   const n = 5, B = [{ x: w.x, y: w.y, h: w.h }].concat(wayBack(w, px, n)).map(p => { const [x, y] = c2s(p); return [x, y, vx(w.h), vy(w.h)]; }), at = (m, i) => { const [x, y, s, t] = B[i], b = m.b + m.l * .4; return [x - b * s + m.a * t, y + b * t + m.a * s]; }; g.save();
   for (let i = 0; i < n; i++) { const p = new Path2D(); for (const m of L) { const a = at(m, i), b = at(m, i + 1); p.moveTo(a[0], a[1]); p.lineTo(b[0], b[1]); } g.strokeStyle = `rgba(190,225,235,${(.5 * (1 - i / n) ** 1.6).toFixed(3)})`; g.lineWidth = thick * (.8 + i * .28); g.stroke(p); } g.restore();
 }
+/* ── 상선 한 척 한 척의 항해 ── (2026-12-27 Byanka: 「그냥 바다를 직접항해하게하고 알아서 맞춰 어떤중심점을 따라서 억지로 가는게 아니라」)
+   선단의 한가운데에 매인 자리는 없다. 배마다 항로를 따라 제 줄을 지키며 제 키와 기관으로 간다 — 꺾이는 데는 저마다 거기 닿았을 때 돌고, 앞배에 붙으면 늦추고, 처지면 조금 서두른다.
+   배는 뱃머리 쪽으로만 움직인다. 옆으로 밀리거나 끌려가는 일이 없다. 보는 쪽에서만 기억하고 셈에는 들어가지 않는다 */
+const _fleet = new WeakMap();
+/* 항로를 선단의 지금 자리에서 앞뒤로 편다. s 는 항로를 따라 잰 화면 길이(앞이 +) */
+function routeOf(q, H, k, back, fore) {
+  const F = [], B = []; let x = 0, y = 0, d = 0; for (const p of q.path) { const X = (p.x - q.x) * k, Y = (p.y - q.y) * k, l = Math.hypot(X - x, Y - y); if (l < .5) continue; d += l; F.push([X, Y, d]); x = X; y = Y; if (d > fore) break; } const end = d <= fore ? d : 1e9;
+  x = y = d = 0; let ux = vx(q.h), uy = -vy(q.h); for (let i = H.length - 1; i >= 0 && d < back; i--) { const X = (H[i].x - q.x) * k, Y = (H[i].y - q.y) * k, l = Math.hypot(X - x, Y - y); if (l < 2) continue; ux = (x - X) / l; uy = (y - Y) / l; d += l; B.push([X, Y, -d]); x = X; y = Y; } if (d < back) B.push([x - ux * (back - d), y - uy * (back - d), -back]);
+  const L = B.reverse().concat([[0, 0, 0]], F), a = L[L.length - 2], b = L[L.length - 1], l = b[2] - a[2] || 1; if (b[2] < fore) L.push([b[0] + (b[0] - a[0]) / l * (fore - b[2]), b[1] + (b[1] - a[1]) / l * (fore - b[2]), fore]); L.end = end; return L;
+}
+function routeAt(L, s) { let i = 1; while (i < L.length - 1 && L[i][2] < s) i++; const a = L[i - 1], b = L[i], t = (s - a[2]) / (b[2] - a[2] || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+/* 그 자리에서 항로의 방향 — 앞뒤를 이은 줄이라 꺾이는 데서도 부드럽게 돈다 */
+function routeDir(L, s, r) { const a = routeAt(L, s - r), b = routeAt(L, s + r), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }
+/* 배가 항로의 어디쯤인가. 전에 있던 데서 가까운 쪽을 고른다 */
+function routeNear(L, x, y, s0) { let b = s0, bd = 1e9; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], l = q[2] - p[2] || 1, ux = (q[0] - p[0]) / l, uy = (q[1] - p[1]) / l, t = clamp((x - p[0]) * ux + (y - p[1]) * uy, 0, l), s = p[2] + t, d = Math.hypot(p[0] + ux * t - x, p[1] + uy * t - y) + Math.abs(s - s0) * .35; if (d < bd) { bd = d; b = s; } } return b; }
+/* 항로 굽이굽이의 바다 폭 — 좁은 데서는 줄 사이를 좁히고 트인 쪽으로 비킨다. 항로에 박힌 값이라 배가 다가가며 미리 천천히 비킨다 */
+function laneRoom(T, L, x, y, half, back, fore) {
+  const st = 12, n = Math.ceil((back + fore) / st) + 1, pad = half + 8, to = pad * 2.2, M = [[], []]; for (let i = 0; i < n; i++) { const s = -back + i * st, p = routeAt(L, s), u = routeDir(L, s, 14), h = r2d(Math.atan2(u[0], -u[1])); [-1, 1].forEach((d, j) => { const v = beamRoom(T, x + p[0], y + p[1], h, 0, d, to); M[j].push(v == null ? to : v); }); }
+  const mn = M.map(R => R.map((_, i) => Math.min(...R.slice(Math.max(0, i - 3), i + 4)))), sm = mn.map(R => R.map((_, i) => { const z = R.slice(Math.max(0, i - 3), i + 4); return z.reduce((a, b) => a + b, 0) / z.length; }));
+  return s => { const f = clamp((s + back) / st, 0, n - 1.001), i = Math.floor(f), t = f - i, [l, r] = sm.map(R => R[i] + (R[i + 1] - R[i]) * t), sc = Math.min(1, (l + r) / 2 / pad); return [clamp(0, pad * sc - l, r - pad * sc), sc]; };
+}
+function sailConvoy(T, q, w, dx, dy, deep) {
+  const k = Chart.k, [x, y] = c2s(q), fm = formOf(q).filter(m => m.rank < q.n); let S = _fleet.get(q), wa = 0, wb = 0; for (const m of fm) { wa = Math.max(wa, Math.abs(m.a) + m.m); wb = Math.max(wb, Math.abs(m.b) + m.m * 1.5); } const half = wa * dx, len = wb * dy, back = len + 90, fore = len + 130;
+  if (S) { const d = Math.hypot(q.x - S.x, q.y - S.y) * k; if (T.u < S.u || d > 160 || d > 6 && T.u - S.u < 1e-6 || now9(S)) S = null; }
+  const H = S ? S.H : []; if (!H.length || Math.hypot(q.x - H[H.length - 1].x, q.y - H[H.length - 1].y) * k > 8) { H.push({ x: q.x, y: q.y }); while (H.length > 400) H.shift(); }
+  const R = routeOf(q, H, k, back, fore), tight = nearShore(T, q, Math.hypot(half, fore) + 20), room = tight ? laneRoom(T, R, x, y, half, back, fore) : () => [0, 1], look = 24 + 12 * deep, RT = 20 + 14 * deep, spot = m => [m.a * dx, -m.b * dy];
+  const nrm = (s, a) => { const p = routeAt(R, s), u = routeDir(R, s, 14); return [p[0] - u[1] * a, p[1] + u[0] * a, u]; };
+  if (!S) { S = { H, B: new Map() }; _fleet.set(q, S); }
+  for (const m of fm) if (!S.B.has(m)) { const [a, b] = spot(m), [sh, sc] = room(b), p = nrm(b, sh + a * sc); S.B.set(m, { x: q.x + p[0] / k, y: q.y + p[1] / k, h: r2d(Math.atan2(p[2][0], -p[2][1])), s: b, r: 0, v: 1, f: null, W: [] }); }
+  const ds = S.x == null ? 0 : Math.hypot(q.x - S.x, q.y - S.y) * k; if (S.k && Math.abs(S.k - k) > 1e-6) { const f = S.k / k; for (const p of S.B.values()) { for (const z of [p, ...p.W]) { z.x = q.x + (z.x - q.x) * f; z.y = q.y + (z.y - q.y) * f; } } }
+  const L = fm.map(m => { const p = S.B.get(m); return Object.assign({ m, p, X: (p.x - q.x) * k, Y: (p.y - q.y) * k }); });
+  if (ds > 0) { const n = Math.ceil(ds / 1.5), d = ds / n;
+    for (const o of L) { const { m, p } = o, [a0, b0] = spot(m), want = b0 + Math.sin(T.u * m.w + m.p) * m.m * 1.5 * dy, ux = vx(p.h), uy = -vy(p.h); let slow = 0, push = 0;
+      /* 서로 알아서 — 앞이 가까우면 늦추고, 옆이 가까우면 조금 비킨다 */ for (const z of L) { if (z === o) continue; const X = z.X - o.X, Y = z.Y - o.Y; if (Math.abs(X) > 40 || Math.abs(Y) > 40) continue; const f = X * ux + Y * uy, l = -X * uy + Y * ux; if (f > 0 && f < dy * .85 && Math.abs(l) < dx * .4) slow = Math.max(slow, .16 * (1 - f / dy)); if (Math.abs(f) < dy * .6 && Math.abs(l) < dx * .55) push -= Math.sign(l || m.p - z.m.p) * (dx * .55 - Math.abs(l)) * .5; }
+      for (let i = 0; i < n; i++) { p.s = routeNear(R, o.X, o.Y, p.s + d); const [sh, sc] = room(p.s + look), g = nrm(p.s + look, sh + a0 * sc + clamp(push, -5, 5)); let e = angDiff(p.h, r2d(Math.atan2(g[0] - o.X, o.Y - g[1])));
+        if (tight) { const dry = a => { const h = p.h + a; for (const z of [7, 14, 21]) if (dryAt(T, x + o.X + vx(h) * z, y + o.Y - vy(h) * z)) return true; return false; }; if (p.f && dry(0)) { const c = [25, -25, 50, -50, 80, -80].filter(a => !dry(a)); if (c.length) e = c.sort((a, b) => Math.abs(a - e) - Math.abs(b - e))[0]; } }
+        const rm = r2d(1 / RT), t = clamp(e / 11, -rm, rm); p.r += (t - p.r) * Math.min(1, d / 7); p.h = norm360(p.h + p.r * d); const v = clamp(1 + clamp((want - p.s) / 110, -.2, .28) - slow, .72, 1.3); p.v += (v - p.v) * Math.min(1, d / 14); o.X += vx(p.h) * p.v * d; o.Y -= vy(p.h) * p.v * d; } p.x = q.x + o.X / k; p.y = q.y + o.Y / k; } }
+  const out = []; let low = 0; for (const o of L) { const { m, p } = o, wet = !(tight && dryAt(T, x + o.X, y + o.Y)) && p.s < R.end - 3; p.f = p.f == null ? +wet : clamp(p.f + (wet ? .06 : -.12), 0, 1); const l = p.W[p.W.length - 1]; if (!l || Math.hypot(p.x - l.x, p.y - l.y) * k > 5) { p.W.push({ x: p.x, y: p.y }); if (p.W.length > 16) p.W.shift(); } low = Math.max(low, o.Y); out.push({ X: x + o.X, Y: y + o.Y, h: p.h, W: p.W, f: p.f, p: m.p, c: m.c, s: m.s }); }
+  const [sh, sc] = room(0), u = routeDir(R, 0, Math.max(30, len)), ax = r2d(Math.atan2(u[0], -u[1])); w.ax = w.ax == null || !ds && S.x == null ? ax : norm360(w.ax + angDiff(w.ax, ax) * (1 - Math.exp(-ds / 30))); const t = S.x == null ? 1 : 1 - Math.exp(-ds / 30); w.sh = (w.sh || 0) + (sh - (w.sh || 0)) * t; w.sc = sc; w.hw = half * sc; w.hl = len; w.tight = tight;
+  Object.assign(S, { x: q.x, y: q.y, u: T.u, k, at: Chart.tick }); out.low = low; return out;
+}
+/* 상선마다 제가 지나온 물길. 나이대로 모아 한꺼번에 그어 예순 척이어도 가볍다 */
+function fleetWake(g, L, len, thick) {
+  const n = 5, P = Array.from({ length: n }, () => new Path2D()); for (const m of L) { if (m.f < .5) continue; let a = [m.X, m.Y], d = 0, i = m.W.length; const seg = (b, z) => { const e = Math.min(z, len - d), c = [a[0] + (b[0] - a[0]) * e / z, a[1] + (b[1] - a[1]) * e / z]; if (d + e > m.l * .3) { const p = P[Math.min(n - 1, Math.floor((d + e / 2) / len * n))]; p.moveTo(a[0], a[1]); p.lineTo(c[0], c[1]); } a = b; d += z; }; while (i-- > 0 && d < len) { const b = c2s(m.W[i]), z = Math.hypot(b[0] - a[0], b[1] - a[1]); if (z > .5) seg(b, z); } if (d < len) { const h = m.W.length > 1 ? r2d(Math.atan2(m.W[1].x - m.W[0].x, m.W[0].y - m.W[1].y)) : m.h, z = len - d; if (m.W.length < 16) seg([a[0] - vx(h) * z, a[1] + vy(h) * z], z); } }
+  g.save(); P.forEach((p, i) => { g.strokeStyle = `rgba(190,225,235,${(.5 * (1 - i / n) ** 1.6).toFixed(3)})`; g.lineWidth = thick * (.8 + i * .28); g.stroke(p); }); g.restore();
+}
+/* 선단의 연기 */
 function convoySmoke(T, g, w, L, k, len) {
   const s = skyAt(T, w), dir = skyDir(T.th, 'gale') + Math.sin(opHours(T) * .02) * 20, wx = vx(dir) * .8 - vx(w.h) * .75, wy = -vy(dir) * .8 + vy(w.h) * .75, im = smokeSpr(), hr = opHours(T); g.save();
-  for (let i = 0; i < L.length; i += 2) { const m = L[i], [x, y] = [m.X, m.Y]; for (let j = 0; j < 4; j++) { const u = CALM ? (j + .5) / 4 : (hr * .5 + m.p + j / 4) % 1, r = 1.6 * k + u * 6 * k; g.globalAlpha = (s.k === 'gale' ? .28 : .5) * (1 - u) * Math.min(1, u * 6); g.drawImage(im, x + wx * u * len - r, y + wy * u * len - r, r * 2, r * 2); } } g.restore();
+  for (let i = 0; i < L.length; i += 2) { const m = L[i], [x, y] = [m.X, m.Y]; for (let j = 0; j < 4; j++) { const u = CALM ? (j + .5) / 4 : (hr * .5 + m.p + j / 4) % 1, r = 1.6 * k + u * 6 * k; g.globalAlpha = (s.k === 'gale' ? .28 : .5) * m.f * (1 - u) * Math.min(1, u * 6); g.drawImage(im, x + wx * u * len - r, y + wy * u * len - r, r * 2, r * 2); } } g.restore();
 }
 /* ── 초계대의 배 ── 해도에서 배마다 제 뱃머리로 간다(2026-12-27 Byanka: 「선단을 축으로 배가 딸려가서 끌려가고있다는 느낌」).
    자리를 선단에 묶지 않는다. 배는 가고 싶은 자리를 향해 키를 돌리고 속력을 바꿀 뿐이고, 늘 앞으로 나아간다. 선단보다 빨라서 앞길을 가로지르며 훑고, 옆을 오르내린다.
@@ -3307,13 +3356,13 @@ const _sail = new WeakMap();
 /* 호위하는 배가 돌아다닐 자리들. a 는 오른쪽, b 는 앞(화면 길이). 첫 배는 앞길, 둘째와 셋째는 양옆. 옆이 뭍이면 트인 쪽으로, 양쪽 다 좁으면 뒤로 */
 function beatOf(T, w, x, y, i, deep, s) {
   const W = w.hw || 30, L = w.hl || 25, gap = 20 + 14 * deep, sh = w.sh || 0; if (!i) return [[sh - W * .75 - 6, L + gap + 6], [sh + W * .75 + 6, L + gap + 6]];
-  const need = W + gap, room = d => { if (!w.tight) return 999; let m = 999; for (const b of [-L, 0, L]) { const v = beamRoom(T, x, y, w.h, b, d, need + Math.abs(sh) + 24); if (v != null) m = Math.min(m, v); } return m - d * sh; }, def = i > 1 ? -1 : 1; let d = s.side || def; if (room(d) < need + 10) d = room(-d) >= need + 14 ? -d : 0; if (d !== s.side) { s.side = d; s.leg = 0; }
+  const need = W + gap, room = d => { if (!w.tight) return 999; let m = 999; for (const b of [-L, 0, L]) { const v = beamRoom(T, x, y, w.ax == null ? w.h : w.ax, b, d, need + Math.abs(sh) + 24); if (v != null) m = Math.min(m, v); } return m - d * sh; }, def = i > 1 ? -1 : 1; let d = s.side || def; if (room(d) < need + 10) d = room(-d) >= need + 14 ? -d : 0; if (d !== s.side) { s.side = d; s.leg = 0; }
   const o = d * def < 0 ? need + 18 : need, f = d * def < 0 ? -1 : 1;   /* 두 척이 한쪽에 몰리면 바깥에서 엇갈려 오르내린다 */
   return d ? [[sh + d * o, L * .8 * f], [sh + d * o, -L * .8 * f]] : [[sh - W * .5 * def, -L - gap], [sh + W * .5 * def, -L - gap]];
 }
 /* 배들의 지금 자리. M 은 대열을 지어 갈 때의 자리 [오른쪽, 앞] */
 function sailShips(T, q, M, esc, deep, still) {
-  const cv = esc && T.convoys.find(c => c.id === q.ord.ref), R = cv || q, w = wayOf(T, R), qw = wayOf(T, q), k = Chart.k, [x, y] = c2s(R), h = w.h; let s = _sail.get(q);
+  const cv = esc && T.convoys.find(c => c.id === q.ord.ref), R = cv || q, w = wayOf(T, R), qw = wayOf(T, q), k = Chart.k, [x, y] = c2s(R), h = cv && w.ax != null ? w.ax : w.h; let s = _sail.get(q);
   const V = s && s.ref === R ? [(R.x - s.rx) * k, (R.y - s.ry) * k] : s ? [vx(R.h) * kc(cv ? cv.v : 12) * (T.u - s.u) * k, -vy(R.h) * kc(cv ? cv.v : 12) * (T.u - s.u) * k] : [0, 0], v = Math.hypot(...V), P = (a, b) => [a * vy(h) + b * vx(h), a * vx(h) - b * vy(h)], L = w.hl || 25, W = w.hw || 30;
   if (!s || s.n !== M.length || still !== s.still || T.u < s.u || T.u - s.u > 2 || v > 140 || now9(s) || s.S.some(p => Math.hypot(p.x - R.x, p.y - R.y) * k > 420)) { s = { n: M.length, S: M.map((m, i) => { const p = { h, leg: 0, go: 0, W: [] }, [a, b] = cv ? beatOf(T, w, x, y, i, deep, p)[0] : m, o = P(a, b); p.x = R.x + o[0] / k; p.y = R.y + o[1] / k; return p; }) }; _sail.set(q, s); }
   else { if (Math.abs(s.k - k) > 1e-6) { const f = s.k / k; for (const p of s.S) for (const z of [p, ...p.W]) { z.x = R.x + (z.x - R.x) * f; z.y = R.y + (z.y - R.y) * f; } }
@@ -3324,7 +3373,7 @@ function sailShips(T, q, M, esc, deep, still) {
         /* 상선 사이를 가로지르지 않는다 — 뒤로 처졌다가 고물 쪽으로 돌아간다 */ const sh = w.sh || 0, A = a - sh, B = ta - sh; if (A * B < 0 && Math.abs(A) > W * .8 && Math.abs(b) < L + 12 && tb < L + 12) { ta = sh + Math.sign(A) * (W + 14); tb = -L - 22; } }
       const D = P(ta - a, tb - b), d = Math.hypot(...D), cap = d > 60 ? 2.4 : 1.8, c = Math.min(d, st * cap) / (d || 1); let mx = D[0] * c, my = D[1] * c; const f = mx * ux + my * uy, lim = -.5 * st; if (f < lim) { mx += (lim - f) * ux; my += (lim - f) * uy; }
       mx += ux * st; my += uy * st; const sp = clamp(Math.hypot(mx, my), st * .5, st * cap), e = angDiff(p.h, r2d(Math.atan2(mx, -my))), t = r2d(sp / turn); p.h = norm360(p.h + clamp(e, -t, t)); p.x += vx(p.h) * sp / k; p.y -= vy(p.h) * sp / k; } }); }
-  if (qw.tight) { const [ax, ay] = wetNear(T, qw, x, y); for (const p of s.S) { const [X, Y] = c2s(p); let f = 1; const wet = f => { const a = ax + (X - ax) * f, b = ay + (Y - ay) * f; return ![[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].some(z => dryAt(T, a + z[0], b + z[1])); }; while (f > 0 && !wet(f)) f -= .04; if (f < 1) { const t = s.k == null || dryAt(T, X, Y) ? 1 : .3, o = s2c(X + (ax + (X - ax) * Math.max(0, f) - X) * t, Y + (ay + (Y - ay) * Math.max(0, f) - Y) * t); p.x = o.x; p.y = o.y; } } }
+  if (qw.tight) { const [ax, ay] = wetNear(T, qw, x, y); for (const p of s.S) { const [X, Y] = c2s(p); let f = 1; const wet = f => { const a = ax + (X - ax) * f, b = ay + (Y - ay) * f; return ![[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].some(z => dryAt(T, a + z[0], b + z[1])); }; while (f > 0 && !wet(f)) f -= .04; if (f < 1) { const t = s.k == null ? 1 : dryAt(T, X, Y) ? .25 : .06 * Math.min(1, v), o = s2c(X + (ax + (X - ax) * Math.max(0, f) - X) * t, Y + (ay + (Y - ay) * Math.max(0, f) - Y) * t); p.x = o.x; p.y = o.y; } } }
   for (const p of s.S) { const l = p.W[p.W.length - 1]; if (!l || Math.hypot(p.x - l.x, p.y - l.y) * k > 4) { p.W.push({ x: p.x, y: p.y }); if (p.W.length > 24) p.W.shift(); } }
   Object.assign(s, { ref: R, rx: R.x, ry: R.y, u: T.u, k, still, at: Chart.tick }); return s.S;
 }
@@ -3332,6 +3381,11 @@ function sailShips(T, q, M, esc, deep, still) {
 const now9 = s => Chart.tick - s.at > 3;
 /* 지나온 물길 — 배가 실제로 돈 자국 그대로 휜다 */
 function boatWake(g, p, len, l, wid) { const L = p.W.slice().reverse(); let a = c2s(p), d = 0; for (const q of L) { const b = c2s(q), z = Math.hypot(b[0] - a[0], b[1] - a[1]); if (z < .5) continue; d += z; if (d > len) break; if (d > l * .3) line(g, [a, b], `rgba(190,225,235,${(.42 * (1 - d / len)).toFixed(3)})`, wid * (.8 + d / len)); a = b; } }
+/* 셈은 1초에 스무 번쯤 나아가고 화면은 예순 번 그린다. 그 사이를 이어 그려야 배가 잘게 튀지 않는다 — 그리는 동안만 자리를 바꾸고 되돌린다 */
+const Glide = { T: null, L: [], f: 1 };
+const glideAll = T => [...T.convoys, ...T.groups, ...detsOf(T)];
+function glideMark(T) { Glide.T = T; Glide.u = T.u; Glide.L = glideAll(T).map(o => [o, o.x, o.y]); }
+function glideDraw(T, draw) { if (Glide.T !== T || Glide.f >= 1) return draw(); const u = T.u, B = Glide.L.map(([o, x, y]) => [o, o.x, o.y, x, y]), f = Glide.f, nm = CHART[T.th].nm; for (const [o, X, Y, x, y] of B) if (Math.hypot(X - x, Y - y) * nm < 30) { o.x = x + (X - x) * f; o.y = y + (Y - y) * f; } T.u = Glide.u + (u - Glide.u) * f; try { draw(); } finally { T.u = u; for (const [o, X, Y] of B) { o.x = X; o.y = Y; } } }
 
 /* 전구 지도 그리기. 유보트의 실제 자리(T.subs)는 읽지 않는다 — 아는 것은 T.intel 뿐이다 */
 const Chart = { k: 0, cx: 0, cy: 0, kmin: 0, w: 0, h: 0, th: null, fly: null };
@@ -3389,18 +3443,8 @@ function seaClip(T, g) { const m = g.getTransform(), [x, y] = c2s({ x: 0, y: 0 }
 const nearShore = (T, q, r) => shoreAt(T.th, q.x, q.y) < r / Chart.k + 2 / CHART[T.th].per;
 /* 한 자리(x, y)에서 옆으로 얼마나 트였나. a 의 부호가 쪽, to 까지만 잰다. b 는 뒤쪽이 + */
 function beamRoom(T, x, y, h, b, side, to) { const s = vx(h), t = vy(h), X = x - b * s, Y = y + b * t; if (dryAt(T, X, Y)) return null; for (let a = 3; a <= to; a += 3) if (dryAt(T, X + side * a * t, Y + side * a * s)) return a - 3; return to; }
-/* 대열이 설 자리 — sh 만큼 옆으로 옮기고 폭을 sc 배로. 조금 앞까지 미리 보고 천천히 바꾼다 */
-function seaRoom(T, w, x, y, half, len) {
-  let sh = 0, sc = 1; const tight = nearShore(T, w, Math.hypot(half, len) + 40); if (tight) { const pad = half + 7, to = pad * 2.2, M = [to, to]; for (let b = -len - 24; b <= len; b += 8) [-1, 1].forEach((d, i) => { const v = beamRoom(T, x, y, w.h, b, d, to); if (v != null) M[i] = Math.min(M[i], v); }); sc = Math.min(1, (M[0] + M[1]) / 2 / pad); sh = clamp(0, pad * sc - M[0], M[1] - pad * sc); }
-  if (w.rk == null) { w.sh = sh; w.sc = sc; } else { w.sh *= Chart.k / w.rk; w.sh += (sh - w.sh) * .1; w.sc += (sc - w.sc) * .1; } w.rk = Chart.k; w.hw = half * w.sc; w.hl = len; w.tight = tight; return w;
-}
 /* 당길 자리 — 항구 앞처럼 선단의 자리가 그려진 뭍에 있으면 가장 가까운 바다로 */
 function wetNear(T, w, x, y) { let o = [0, 0]; if (w.tight && dryAt(T, x, y)) { out: for (let r = 3; r < 90; r += 3) for (let i = 0; i < 24; i++) { const X = Math.cos(i * .2618) * r, Y = Math.sin(i * .2618) * r; if (!dryAt(T, x + X, y + Y) && !dryAt(T, x + X * (1 + 7 / r), y + Y * (1 + 7 / r))) { o = [X * (1 + 5 / r), Y * (1 + 5 / r)]; break out; } } } const q = w.wet; w.wet = q ? [q[0] + (o[0] - q[0]) * .3, q[1] + (o[1] - q[1]) * .3] : o; return [x + w.wet[0], y + w.wet[1]]; }
-/* 배 한 척의 자리 — 그래도 뭍에 걸리면 바다가 나올 때까지 (x, y) 쪽으로 당긴다. l 은 배의 길이 */
-function afloat(T, w, key, x, y, X, Y, h, l) {
-  if (!w.tight) { if (w.f) w.f = null; return [X, Y]; } const s = vx(h) * l * .5, t = vy(h) * l * .5, wet = f => { const a = x + (X - x) * f, b = y + (Y - y) * f; return !(dryAt(T, a, b) || dryAt(T, a + s, b - t) || dryAt(T, a - s, b + t) || dryAt(T, a + t * .4, b + s * .4) || dryAt(T, a - t * .4, b - s * .4)); };
-  let f = 1; while (f > 0 && !wet(f)) f -= .05; f = Math.max(0, f); const F = w.f || (w.f = {}), o = F[key]; f = F[key] = o == null ? f : o + (f - o) * (f < o ? .4 : .06); return [x + (X - x) * f, y + (Y - y) * f];
-}
 /* 위험 구역(기뢰·유빙·태풍)과 보급선, 떠 있는 것 */
 function drawEvents(T, g, k, now, used) {
   for (const e of T.evn ? T.evn.L : []) { if (e.x == null) continue; const [x, y] = c2s(e), r = (e.r || 0) * k, R = Math.max(r, 10);
@@ -3432,12 +3476,11 @@ function drawChart(T, cv, ui, now) {
   for (const b of T.brg || []) { const [x, y] = c2s(b), R = 2.6 * k, a = 1 - (T.u - b.t) / 8; line(g, [[x, y], [x + vx(b.b) * R, y - vy(b.b) * R]], `rgba(143,208,255,${.75 * a})`, 1.6, [2, 5]); }
   /* 선단 — 멀면 부호, 가까우면 열을 지은 배들. 남은 척수만큼 그린다 */
   for (const cvy of T.convoys) { const [x, y] = c2s(cvy), hq = T.orders.some(o => o.ref === cvy.id), w = wayOf(T, cvy), s = vx(w.h), t = vy(w.h), R = near ? 200 + 180 * deep : 20; if (x < -R || y < -R || x > W + R || y > H + R) continue;
-    if (!near) { const M = [[0, -6], [-5, 4], [5, 4]].map(([a, b]) => ({ a, b, l: 9 })); if (cvy.path.length) convoyWake(T, g, w, M, 15, 1.3); for (const m of M) hull(g, x + m.b * -s + m.a * t, y + m.b * t + m.a * s, w.h, 9, 4, '#b8cad6', true); }
-    else { const dx = 15 + 9 * deep, dy = 23 + 12 * deep, sk = chartShipK(deep) * MER_LEN, u = T.u, L = [], mt = MER_TOP[baseTh(T.th)], fm = formOf(cvy); let low = 0, wa = 0, wb = 0; for (const m of fm) if (m.rank < cvy.n) { wa = Math.max(wa, Math.abs(m.a) + m.m); wb = Math.max(wb, Math.abs(m.b) + m.m); } seaRoom(T, w, x, y, wa * dx, wb * dy); const [ax, ay] = wetNear(T, w, x, y);
-      for (const m of fm) { if (m.rank >= cvy.n) continue; let a = w.sh + (m.a + Math.sin(u * m.w * .8 + m.p * 2) * m.m) * dx * w.sc, b = (m.b + Math.sin(u * m.w + m.p) * m.m * 1.5) * dy; const [X, Y] = afloat(T, w, m.rank, ax, ay, x + b * -s + a * t, y + b * t + a * s, w.h, sk * m.s); a = (X - x) * t + (Y - y) * s; b = (Y - y) * t - (X - x) * s; low = Math.max(low, Y - y); L.push({ a, b, X, Y, p: m.p, l: sk * m.s, h: w.h + m.t + Math.cos(u * m.w + m.p) * 3 + (CALM ? 0 : Math.sin(now / 1500 + m.p * 5) * 1.6), c: m.c, s: m.s }); }
-      g.save(); if (w.tight) seaClip(T, g); convoyWake(T, g, w, L, 22 + 34 * deep, 1 + .8 * deep); g.restore();
-      for (const m of L) if (deep < .7 || !shipAt(g, mt[Math.floor(m.c * 5.99)], m.X, m.Y, m.h, m.l, { fat: 1.12, glow: '#c4d3dc', glowA: .55, glowW: .6 })) hull(g, m.X, m.Y, m.h, m.l, m.l * .24, m.c < .33 ? '#a3b7c4' : m.c < .75 ? '#b8cad6' : '#93a6b2', true);
-      convoySmoke(T, g, w, L, .8 + .6 * deep, 17 + 20 * deep); Chart.low = Chart.low || {}; Chart.low[cvy.id] = low; }
+    if (!near) { const M = [[0, -6], [-5, 4], [5, 4]].map(([a, b]) => ({ a, b, l: 9 })); if (cvy.path.length) farConvoyWake(g, w, M, 15, 1.3); for (const m of M) hull(g, x + m.b * -s + m.a * t, y + m.b * t + m.a * s, w.h, 9, 4, '#b8cad6', true); }
+    else { const dx = 15 + 9 * deep, dy = 23 + 12 * deep, sk = chartShipK(deep) * MER_LEN, mt = MER_TOP[baseTh(T.th)], L = sailConvoy(T, cvy, w, dx, dy, deep); for (const m of L) m.l = sk * m.s;
+      g.save(); if (w.tight) seaClip(T, g); fleetWake(g, L, 22 + 34 * deep, 1 + .8 * deep); g.restore();
+      for (const m of L) { if (m.f < .02) continue; g.globalAlpha = m.f; if (deep < .7 || !shipAt(g, mt[Math.floor(m.c * 5.99)], m.X, m.Y, m.h, m.l, { fat: 1.12, glow: '#c4d3dc', glowA: .55, glowW: .6 })) hull(g, m.X, m.Y, m.h, m.l, m.l * .24, m.c < .33 ? '#a3b7c4' : m.c < .75 ? '#b8cad6' : '#93a6b2', true); } g.globalAlpha = 1;
+      convoySmoke(T, g, w, L, .8 + .6 * deep, 17 + 20 * deep); Chart.low = Chart.low || {}; Chart.low[cvy.id] = L.low; }
     if (hq && !(near && T.groups.some(q => q.near && q.ord && q.ord.ref === cvy.id))) ring(g, x, y, near ? 54 + 58 * deep : 14, C.est, 1.6); }
   /* 우리 — 가까우면 배마다 자리를 벌리고 항적을 단다. 옅은 고리는 지금 유보트를 잡아낼 수 있는 거리다 */
   for (const q of T.groups) { const [x, y] = c2s(q), qw = wayOf(T, q), qh = qw.h, on = q === gs, off = q.busy > T.u, esc = q.ord && q.ord.kind === 'escort' && q.near, cs = near ? 1 + deep * 2.2 : 1, F = (a, b) => [x + a * vy(qh) + b * vx(qh), y + a * vx(qh) - b * vy(qh)];
@@ -3770,8 +3813,8 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   function show() { bg = null; brake = 0; $('title').hidden = $('game').hidden = $('debrief').hidden = true; $('ops').hidden = false; if (window.WAR_LINK && WAR_LINK.on) { const th = T.th; WAR_LINK.enter(th); T = warOf(W, th).op; } if (T.report && !T.report.no) T.report = null; run = T.u ? 1 : 0; last = 0; acc = 0; T.ev = []; talk = []; chatAt = performance.now() + 14e3; ui.sel = null; D.close(); marks(); chips(); card(); msgs(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); if (T.pend) contact(); else if (T.over) endSheet(); else if (T.report) reportSheet(); else if (hqOf(T, W).port) portSheet(); else if (T.ask) crewSheet(); }
   function loop(ts) {
     raf = requestAnimationFrame(loop); if ($('ops').hidden || !T) { cancelAnimationFrame(raf); return; } const dt = Math.min(.1, last ? (ts - last) / 1000 : 0); last = ts;
-    if (run && !busySheet() && !T.pend && !T.over && !T.ask) { T.ships3 = warMates(W, T.th) > 1; T.big = warShip(D.opsW(), T.th); const pc = Chart.w && Chart.th ? paceOf() : 1, st = .05 * Math.min(1, pc); if (brake && ts > brake) { brake = 0; marks(); } acc += dt * (brake ? 1 : pace) * pc; let n = 0; while (acc >= st && n++ < 14) { acc -= st; stepOps(T, W, st); if (T.pend || T.report || T.over || T.ask) break; } if (n >= 14) acc = 0; pump(ts); if (ts > chatAt) chatter(ts); }
-    drawChart(T, $('chart'), ui, ts); rate(); if (ts - cardT > 250) { cardT = ts; Snd.chart(); clock(); if (!held()) { chips(); card(); } guideTick(); storyTick(ts); } if (ts - saveT > 5e3) { saveT = ts; D.saveOps(); }
+    if (run && !busySheet() && !T.pend && !T.over && !T.ask) { T.ships3 = warMates(W, T.th) > 1; T.big = warShip(D.opsW(), T.th); const pc = Chart.w && Chart.th ? paceOf() : 1, st = .05 * Math.min(1, pc); if (brake && ts > brake) { brake = 0; marks(); } acc += dt * (brake ? 1 : pace) * pc; let n = 0; while (acc >= st && n++ < 14) { acc -= st; glideMark(T); stepOps(T, W, st); if (T.pend || T.report || T.over || T.ask) break; } if (n >= 14) acc = 0; Glide.f = clamp(acc / st, 0, 1); pump(ts); if (ts > chatAt) chatter(ts); }
+    glideDraw(T, () => drawChart(T, $('chart'), ui, ts)); rate(); if (ts - cardT > 250) { cardT = ts; Snd.chart(); clock(); if (!held()) { chips(); card(); } guideTick(); storyTick(ts); } if (ts - saveT > 5e3) { saveT = ts; D.saveOps(); }
   }
   function pump() { if (!T.ev.length && !T.pend && !T.report && !T.over && !T.ask) return; { const b = (T.blips || []).find(b => !b.shown); if (b) { b.shown = 1; const q = T.groups[b.g]; if (gd < 0 && !q.auto) { T.sel = q.i; ui.dot = null; ui.sel = q.ord && q.ord.kind === 'chase' ? null : { k: 'r', o: b }; ui.follow = true; Chart.fly = { x: q.x, y: q.y, k: Math.max(Chart.k, CHART[T.th].nm * 2.2), n: 70 }; } } } const hot = T.ev.some(e => e.lv === 2), mid = T.ev.some(e => e.lv === 1), t = performance.now(); ui.pings = (ui.pings || []).filter(p => t - p.t < 6000).concat(T.ev.filter(e => e.lv && e.x != null).map(e => ({ x: e.x, y: e.y, lv: e.lv, t }))); if (hot && pace > 1) { brake = t + 6000; marks(); }   /* 큰일이 나면 6초 동안 ×1 로 늦춘다 */ T.ev = []; if (hot || mid) D.fxSnd(hot ? 'alarm' : 'ping'); msgs(); if (T.pend) { D.saveOps(); contact(); } else if (T.over) { D.saveOps(); endSheet(); } else if (T.report) { D.saveOps(); reportSheet(); } else if (T.ask) { D.saveOps(); crewSheet(); } }
   /* 함교의 잡담 — 무전이 뜸할 때만. 무전 줄에 섞여 지나간다 */
@@ -3936,7 +3979,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.42.0',
+  window.LASTDATUM_FRONT = { version: '0.42.2',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },
