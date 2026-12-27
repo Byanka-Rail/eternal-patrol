@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.38.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.38.2 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -142,6 +142,9 @@ em.nem,.bk em.nem{font-style:normal;font-size:12px;font-weight:700;color:#0a0d0f
 #ops.say #opZoom{display:none}.crew button{align-content:center}
 
 .rl{font-size:15px;line-height:1.55}.nw.rl b{display:block;margin:0 0 2px}.ord.rl{font-size:15.5px}.ysum{display:grid;font-size:14px;margin-bottom:12px}.ysum>div{display:grid;grid-template-columns:1.7fr repeat(5,1fr);align-items:center;padding:7px 0;border-bottom:1px solid var(--steel)}.ysum span{text-align:right;font-family:var(--num,inherit);font-variant-numeric:tabular-nums}.ysum small{display:block;font-weight:500;font-size:12px;color:var(--paper-mute)}.ysum b{font-weight:600}.ysum .hd span{font-size:12px;color:var(--paper-mute)}.ysum .sum{color:var(--amber)}.aft{padding:9px 0;border-bottom:1px solid var(--steel)}.aft b{color:var(--teal);font-size:15px}.aft small{margin-left:8px;font-weight:500;font-size:12.5px;color:var(--paper-mute)}.aft p{margin:3px 0 0;font-size:15px;line-height:1.55}
+/* 첫 화면 — 이어하기 옆의 「처음부터」 */
+#goRow{display:flex;gap:6px;margin-top:6px}#title #goRow #start{flex:1 1 0;min-width:0;margin:0}#bAnew{flex:0 0 30%;padding:0 4px;font-size:15px;background:color-mix(in srgb,var(--paper) 6%,transparent)}
+@media (max-height:480px) and (min-aspect-ratio:23/20){#title #goRow button{min-height:42px}}
 </style></head><body>
 <!-- 화면·조작은 ETERNAL PATROL, 전투 규칙은 ASDIC HUNTER(2026-12-24 결정).
      윗줄 → 두 줄 상황 → 화면 → 큰 단추(할 일이 있을 때만) → 값 네 칸(누르면 슬라이더) → 탭 넷 -->
@@ -169,7 +172,7 @@ em.nem,.bk em.nem{font-style:normal;font-size:12px;font-weight:700;color:#0a0d0f
  <nav id="opG"></nav>
 </div>
 <div id="title" class="screen"><canvas id="tsc"></canvas><div class="menu"><h1>LAST DATUM</h1><!-- 마지막 접촉점(datum). ETERNAL PATROL 의 잠수함을 쫓는 「대잠 초계대」 쪽 이야기 --><div class="tag">ETERNAL PATROL</div>
- <div class="box"><div id="mList"></div><button id="bTut">튜토리얼</button><button class="pri" id="start"></button><div class="row"><button id="bQuick">빠른 전투</button><button id="bRec">초계 기록</button><button id="bHelp">교범</button></div></div></div><button id="bSnd"></button></div>
+ <div class="box"><div id="mList"></div><button id="bTut">튜토리얼</button><div id="goRow"><button class="pri" id="start"></button><button id="bAnew" hidden>처음부터</button></div><div class="row"><button id="bQuick">빠른 전투</button><button id="bRec">초계 기록</button><button id="bHelp">교범</button></div></div></div><button id="bSnd"></button></div>
 <div id="debrief" class="screen" hidden><div class="col"><h1 id="dbTitle"></h1><p id="dbGain"></p><canvas id="dbMap"></canvas><canvas id="dbProf"></canvas><input id="dbT" type="range" min="0" max="1000" value="1000" aria-label="시각"><div class="row"><button id="dbPlay">▶ 재생</button><span class="lab num" id="dbClock" style="min-width:110px;text-align:center"></span></div>
  <div class="key"><span><i style="background:#ff6a5a"></i>잠수함 실제 항적</span><span><i style="background:#5ae0a6"></i>우리 항적</span><span id="keyM"><i style="background:#3f9c78"></i>동료함</span><span><i style="background:#8fd0ff"></i>잠수함 반향</span><span><i style="background:#6b6c69"></i>가짜 반향</span><span><i style="background:#f0b040"></i>공격</span><span id="keyC"><i style="background:#9db4c4"></i>상선</span><span id="keyT"><i style="background:#ff5ad0"></i>어뢰</span></div>
  <h2 id="hKtb"></h2><div id="dbKtb"></div><h2>공격 기록</h2><div id="dbAtk"></div><h2>적 함장</h2><div class="vals" id="dbCap" style="margin-bottom:12px"></div><div class="row"><button id="dbAgain">같은 판 다시</button><button id="dbNew" class="pri">새 판</button><button id="dbHome">처음으로</button></div></div></div>
@@ -701,7 +704,7 @@ function step(S) {
   if (S.t >= S.sonar.next) ping(S);
   stepTrr(S);
   if (S.t >= (S._lis || 0)) { S._lis = S.t + 3; listen(S); }
-  for (const f of S.fakes) { if (f.v) { f.x += vx(f.h) * f.v * dt; f.y += vy(f.h) * f.v * dt; if (f.kind === 'whale') { if (S.R() < dt / 40) f.h += S.R.gauss(50); if (S.R() < dt / 260 && dist(S.ship, f) < 2600 && S.sonar.quench < 0.3) { say(S, 'sonar', `고래 울음소리가 섞입니다. 방위 ${fmtB(brgTo(S.ship, f) + S.R.gauss(9))}쯤.`); emit(S, 'whale', {}); } } } }
+  for (const f of S.fakes) { if (f.v) { f.x += vx(f.h) * f.v * dt; f.y += vy(f.h) * f.v * dt; if (f.kind === 'whale') { if (S.R() < dt / 40) f.h += S.R.gauss(50); if (S.R() < dt / 260 && dist(S.ship, f) < 2600 && S.sonar.quench < 0.3 && (S._whN || 0) < 2 && S.t - (S._wh == null ? -1e9 : S._wh) > 900) { S._wh = S.t; S._whN = (S._whN || 0) + 1;   /* 한 전투에 많아야 두 번, 15분 넘게 띄워서 */ say(S, 'sonar', `고래 울음소리가 섞입니다. 방위 ${fmtB(brgTo(S.ship, f) + S.R.gauss(9))}쯤.`); emit(S, 'whale', {}); } } } }
   S.fakes = S.fakes.filter(f => S.t - f.t0 < f.life);
   for (let i = S.heard.length - 1; i >= 0; i--) if (S.heard[i].t <= S.t) { const h = S.heard.splice(i, 1)[0]; if (dist(S.ship, S.sub) < 4000) { say(S, 'sonar', h.text, h.lv); emit(S, h.k, {}); } }
   for (const s of S.stains) if (!s.seen && s.t <= S.t && dist(S.ship, s) < 500 + 1000 * S.wx.vis) { s.seen = S.t; say(S, 'exec', s.kind === 'oil' ? (s.big ? '물 위로 기름이 넓게 번집니다.' : '물 위에 기름띠가 보입니다.') : '나무 조각과 옷가지가 떠오릅니다.', 1); emit(S, 'stain', {}); }
@@ -1009,10 +1012,10 @@ function captain(S, act) {
 
 /* 소리 — 전부 합성. 반향은 왕복 시간만큼 늦게 오고, 도플러만큼 음이 달라진다 */
 const Snd = (() => {
-  let ac = null, out, wet, on = true, noise, screw, seaG, rainG;
+  let ac = null, out, wet, on = true, noise, screw, seaG, rainG, washG, did = true, busy = false;
   const F = 1180;
   function init() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    if (ac) { if (ac.state !== 'running' && !busy) { did = true; ac.resume().catch(() => {}); } return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C();
     out = ac.createGain(); out.gain.value = on ? 0.8 : 0; const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -1021,8 +1024,15 @@ const Snd = (() => {
     const sea = src(true), lp = filt('lowpass', 260); seaG = gain(0.05); sea.connect(lp); lp.connect(seaG); seaG.connect(out); sea.start();
     const rn = src(true), hp = filt('highpass', 2600); rainG = gain(0); rn.connect(hp); hp.connect(rainG); rainG.connect(out); rn.start();
     const s2 = src(true), l2 = filt('lowpass', 120); screw = gain(0); s2.connect(l2); l2.connect(screw); screw.connect(out); s2.start();
+    /* 해도의 파도 — 폰 스피커는 낮은 바다 소리를 못 내므로 들리는 높이로 따로 둔다. 느린 물결 둘이 겹쳐 밀려왔다 빠진다 */
+    const ws = src(true), wb = filt('bandpass', 720, 0.6), wv = gain(0.6); washG = gain(0); ws.connect(wb); wb.connect(wv); wv.connect(washG); washG.connect(out); ws.start();
+    for (const [f, v] of [[0.11, 0.26], [0.073, 0.2]]) { const o = ac.createOscillator(), g = gain(v); o.frequency.value = f; o.connect(g); g.connect(wv.gain); o.start(); }
   }
-  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });   /* v0.33.1 — 다른 앱·탭으로 넘어가면 바다와 스크루 소리도 멈춘다 */
+  /* 소리 장치는 화면을 누른 뒤에야 열린다. 전투에 들어가기 전에도 첫 손짓에서 연다. 전에는 전투를 시작할 때만 열어서 해도가 조용했다 */
+  for (const k of ['pointerup', 'click', 'keydown']) document.addEventListener(k, () => { if (on) init(); }, true);
+  /* 재우기와 깨우기를 겹쳐 시키면 「울리는 중」이라면서 멈춰 버린다. 하나가 끝난 뒤에 다음을 시킨다 */
+  async function settle() { if (!ac || busy) return; busy = true; try { while (did !== !document.hidden) { did = !document.hidden; await (did ? ac.resume() : ac.suspend()).catch(() => {}); } } finally { busy = false; } }
+  document.addEventListener('visibilitychange', settle);   /* v0.33.1 — 다른 앱·탭으로 넘어가면 바다와 스크루 소리도 멈춘다 */
   const src = loop => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = !!loop; return s; };
   const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
   const filt = (t, f, q) => { const b = ac.createBiquadFilter(); b.type = t; b.frequency.value = f; if (q) b.Q.value = q; return b; };
@@ -1040,7 +1050,7 @@ const Snd = (() => {
     horn: e => { for (let i = 0; i < e.n; i++) for (const f of [131, 164, 196]) tone(f, .5 + i * 1.5, 1.1, .05, .7, 'sawtooth'); },      /* 기적 — 우현 변침은 짧게 한 번, 좌현은 두 번 */
     screw: () => { for (let i = 0; i < 12; i++) burst(i * 0.17, 0.12, 0.09, 520, 'bandpass', 2); }, surface: () => { for (let i = 0; i < 6; i++) burst(1 + i * 1.1, 0.5, 0.4, 320); },
   };
-  return { init, fx: (k, e) => { if (ac && on && play[k]) try { play[k](e); } catch (_) {} }, set: v => { on = v; if (out) out.gain.value = v ? 0.8 : 0; }, get on() { return on; }, sea: (w, rain) => { if (seaG) { seaG.gain.setTargetAtTime(.02 + w * .012, ac.currentTime, 2); rainG.gain.setTargetAtTime(rain ? .012 : 0, ac.currentTime, 2); } }, hum: v => { if (screw) screw.gain.setTargetAtTime(v, ac.currentTime, 0.5); } };
+  return { init, fx: (k, e) => { if (ac && on && play[k]) try { play[k](e); } catch (_) {} }, set: v => { on = v; if (out) out.gain.value = v ? 0.8 : 0; }, get on() { return on; }, sea: (w, rain) => { if (seaG) { seaG.gain.setTargetAtTime(.02 + w * .012, ac.currentTime, 2); rainG.gain.setTargetAtTime(rain ? .012 : 0, ac.currentTime, 2); } }, /* 해도가 떠 있는 동안 거듭 부른다. 부르지 않으면 저절로 잦아든다 */ chart: () => { if (!washG) return; const g = washG.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.11, t, 0.8); g.setTargetAtTime(0, t + 1, 0.6); }, hum: v => { if (screw) screw.gain.setTargetAtTime(v, ac.currentTime, 0.5); } };
 })();
 
 /* 북대서양 선단 시간표 1943-03 ~ 1944-03 — 세 게임 공용. 어느 게임도 모르는 파일이라 그대로 옮겨 쓴다.
@@ -3106,10 +3116,10 @@ function bookHtml(B, k) {
     if (window.LD) LD.back = null;
     cfg.k = 'ops'; cfg.m = slot(cfg.m); useW(); $('ops').hidden = true; $('title').hidden = false; $('debrief').hidden = true; $('game').hidden = true;
     $('mList').innerHTML = Object.values(MISSIONS).filter(m => !m.train && slot(m.id) === m.id).sort((a, b) => thOrder(a.id) - thOrder(b.id)).map(m => { const si = m.ships[warShip(WO, m.id)]; return `<button class="th${cfg.m === m.id ? ' on' : ''}" data-m="${m.id}"><b>${m.name}</b><em>${warDate(WO, m.id)}</em><u>${si[1]} · ${SHIPS[si[0]].name}</u></button>`; }).join('');
-    $('start').textContent = warOf(WO, cfg.m).op ? '작전 이어하기' : '작전 개시'; $('bSnd').textContent = '소리'; $('bSnd').classList.toggle('off', !Snd.on); titleScene(() => $('title').hidden ? null : { cv: $('tsc'), th: cfg.m, key: hero() });
+    $('start').textContent = warOf(WO, cfg.m).op ? '작전 이어하기' : '작전 개시'; $('bAnew').hidden = !warOf(WO, cfg.m).op; $('bSnd').textContent = '소리'; $('bSnd').classList.toggle('off', !Snd.on); titleScene(() => $('title').hidden ? null : { cv: $('tsc'), th: cfg.m, key: hero() });
   }
   $('mList').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { cfg.m = b.dataset.m; store.set('cfg', cfg); title(); } };
-  const flipSnd = () => { Snd.set(!Snd.on); store.set('snd', Snd.on); }; $('bSnd').onclick = () => { Snd.init(); flipSnd(); title(); };
+  const flipSnd = () => { Snd.set(!Snd.on); if (Snd.on) Snd.init(); store.set('snd', Snd.on); }; $('bSnd').onclick = () => { Snd.init(); flipSnd(); title(); };
   const lvBtns = (k, on) => Object.keys(LEVELS).map(l => `<button data-${k}="${l}" class="${on === l ? 'on' : ''}">${LVN[l]}</button>`).join('');
   /* 새 작전이면 난이도를 묻고 시작한다 */
   /* 한 바다는 한 줄이다. 뒤의 장이 진행 중이면(이 게임이든 다른 게임이든) 그 줄이 그 장을 가리킨다 */
@@ -3117,13 +3127,26 @@ function bookHtml(B, k) {
   /* 앞 장의 초계대를 데리고 다음 장으로 넘어간다 */
   function follow(n) { const C = store.get('carry', null); if (opAt(n)) { delete WO[n]; LD.saveOps(); if (window.WAR_LINK && WAR_LINK.on) WAR_LINK.renew(n); } LD.carry = C && C.to === n ? C : null; if (C) cfg.l = C.lv; cfg.m = n; store.set('cfg', cfg); close(); LD.ops.open(n); }
   /* 다음 장이 있는 바다는 시작하는 해를 고른다. 앞 장을 끝낸 초계대가 있으면 그대로 이을 수 있다 */
-  function startNext() {
-    const b = cfg.m, n = nextTh(b), C = store.get('carry', null), yr = th => { const [y, m] = MISSIONS[th].ym; return `${y}년 ${m}월`; }; if (!n || window.WAR_LINK && WAR_LINK.on && WAR_LINK.date(b)) return newSheet();   /* 다른 게임이 벌써 시작한 전쟁이면 거기에 든다 */
+  function startNext(anew) {
+    const b = baseTh(cfg.m), n = nextTh(b), C = anew ? null : store.get('carry', null), yr = th => { const [y, m] = MISSIONS[th].ym; return `${y}년 ${m}월`; }; if (!n || !anew && window.WAR_LINK && WAR_LINK.on && WAR_LINK.date(b)) return newSheet(anew, b);   /* 다른 게임이 벌써 시작한 전쟁이면 거기에 든다 */
     sheet(`<h3>${MISSIONS[b].name}</h3><div class="asks two">${C && C.to === n ? `<button id="nCarry" class="on"><b>하던 전쟁을 잇는다</b><span>${yr(n)} · 명성 ${C.fame} · 초계대 ${C.groups.length}개</span></button>` : ''}${[b, n].map(th => `<button data-ny="${th}"><b>${yr(th)}</b><span>${th === b ? '리버급과 플라워급 · 폭뢰와 헤지호그' : '스노클을 단 유보트 · 로크급과 스퀴드'}</span></button>`).join('')}</div><div class="row"><button id="nBack">돌아가기</button></div>`);
-    if ($('nCarry')) $('nCarry').onclick = () => follow(n); all('[data-ny]').forEach(q => q.onclick = () => { cfg.m = q.dataset.ny; LD.carry = null; newSheet(); }); $('nBack').onclick = () => { close(); title(); };
+    if ($('nCarry')) $('nCarry').onclick = () => follow(n); all('[data-ny]').forEach(q => q.onclick = () => { LD.carry = null; newSheet(anew, q.dataset.ny); }); $('nBack').onclick = () => { close(); title(); };
   }
+  /* 하던 작전을 버리고 처음부터 — 무엇을 버리는지 보여 주고, 난이도까지 고른 다음에야 지운다. 버린 전역은 「지난 전역」에 남는다 */
+  function anewSheet() {
+    const q = warOf(WO, cfg.m); if (!q.op) return; const T = q.op;
+    sheet(`<h3>${MISSIONS[cfg.m].name}<small>${warDate(WO, cfg.m)}</small></h3><div class="vals"><div><i>명성</i><b>${q.fame}</b></div><div><i>초계대</i><b>${T.groups.length}</b></div><div><i>격침</i><b>${q.sunk}</b></div><div><i>잃은 상선</i><b>${q.lost}</b></div></div><p>이 작전을 버리고 처음부터 시작한다.</p><div class="row"><button id="aNo">돌아가기</button><button id="aGo">처음부터</button></div>`);
+    $('aNo').onclick = () => { close(); title(); }; $('aGo').onclick = () => startNext(true);
+  }
+  /* 전쟁 장부(warlink)도 새로 쓴다. 고르지 않은 장은 다른 게임이 하고 있으면 그대로 둔다 */
+  function dropWar(th) {
+    const b = baseTh(th), L = window.WAR_LINK && WAR_LINK.on ? WAR_LINK : null;
+    for (const k of [b, nextTh(b)].filter(Boolean)) { const T = opAt(k) && WO[k].op; if (T && !T.kept && (T.u > 0 || WO[k].n)) { const A = store.get('books', []); A.unshift(Object.assign(warBook(T, WO), { done: 1 })); store.set('books', A.slice(0, 12)); } delete WO[k]; LD.saveOps(); if (L && (k === th || !L.shared(k))) L.renew(k); }
+    const C = store.get('carry', null); if (C && C.to === nextTh(b)) store.set('carry', null); LD.carry = null;
+  }
+  $('bAnew').onclick = anewSheet;
   $('start').onclick = () => { if (warOf(WO, cfg.m).op) { LD.ops.open(cfg.m); return; } startNext(); };
-  const newSheet = () => { sheet(`<h3>${MISSIONS[cfg.m].name}</h3><div class="stack">${lvBtns('nl', '')}</div><div class="row"><button id="nBack">돌아가기</button></div>`); all('[data-nl]').forEach(b => b.onclick = () => { cfg.l = b.dataset.nl; store.set('cfg', cfg); close(); LD.ops.open(cfg.m); }); $('nBack').onclick = () => { close(); title(); }; };
+  const newSheet = (anew, th) => { sheet(`<h3>${MISSIONS[th].name}</h3>${anew && window.WAR_LINK && WAR_LINK.shared(th) ? '<p class="note">잠수함과 항공기도 이 바다의 전쟁을 처음부터 한다.</p>' : ''}<div class="stack">${lvBtns('nl', '')}</div><div class="row"><button id="nBack">돌아가기</button></div>`); all('[data-nl]').forEach(b => b.onclick = () => { if (anew) dropWar(th); cfg.m = th; cfg.l = b.dataset.nl; store.set('cfg', cfg); close(); LD.ops.open(th); }); $('nBack').onclick = () => { close(); title(); }; };
   /* 빠른 전투 — 명성과 함장 명부를 전구 작전과 따로 센다 */
   function quick() {
     cfg.q = cfg.q || 'hunt'; const draw = () => { sheet(`<h3>빠른 전투<small>${MISSIONS[cfg.m].name}</small></h3><h2>임무</h2><div class="row">${[['hunt', '대잠 초계'], ['convoy', '선단 호송']].map(([k, n]) => `<button data-kd="${k}" class="${cfg.q === k ? 'on' : ''}">${n}</button>`).join('')}</div><h2>난이도</h2><div class="row">${lvBtns('l', cfg.l)}</div><div class="row"><button id="qBack">돌아가기</button><button id="qGo" class="pri">출동</button></div>`);
@@ -3363,7 +3386,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   function loop(ts) {
     raf = requestAnimationFrame(loop); if ($('ops').hidden || !T) { cancelAnimationFrame(raf); return; } const dt = Math.min(.1, last ? (ts - last) / 1000 : 0); last = ts;
     if (run && !busySheet() && !T.pend && !T.over && !T.ask) { T.ships3 = warMates(W, T.th) > 1; T.big = warShip(D.opsW(), T.th); const pc = Chart.w && Chart.th ? paceOf() : 1, st = .05 * Math.min(1, pc); if (brake && ts > brake) { brake = 0; marks(); } acc += dt * (brake ? 1 : pace) * pc; let n = 0; while (acc >= st && n++ < 14) { acc -= st; stepOps(T, W, st); if (T.pend || T.report || T.over || T.ask) break; } if (n >= 14) acc = 0; pump(ts); if (ts > chatAt) chatter(ts); }
-    drawChart(T, $('chart'), ui, ts); rate(); if (ts - cardT > 250) { cardT = ts; clock(); if (!held()) { chips(); card(); } guideTick(); storyTick(ts); } if (ts - saveT > 5e3) { saveT = ts; D.saveOps(); }
+    drawChart(T, $('chart'), ui, ts); rate(); if (ts - cardT > 250) { cardT = ts; Snd.chart(); clock(); if (!held()) { chips(); card(); } guideTick(); storyTick(ts); } if (ts - saveT > 5e3) { saveT = ts; D.saveOps(); }
   }
   function pump() { if (!T.ev.length && !T.pend && !T.report && !T.over && !T.ask) return; { const b = (T.blips || []).find(b => !b.shown); if (b) { b.shown = 1; const q = T.groups[b.g]; if (gd < 0 && !q.auto) { T.sel = q.i; ui.dot = null; ui.sel = q.ord && q.ord.kind === 'chase' ? null : { k: 'r', o: b }; ui.follow = true; Chart.fly = { x: q.x, y: q.y, k: Math.max(Chart.k, CHART[T.th].nm * 2.2), n: 70 }; } } } const hot = T.ev.some(e => e.lv === 2), mid = T.ev.some(e => e.lv === 1), t = performance.now(); ui.pings = (ui.pings || []).filter(p => t - p.t < 6000).concat(T.ev.filter(e => e.lv && e.x != null).map(e => ({ x: e.x, y: e.y, lv: e.lv, t }))); if (hot && pace > 1) { brake = t + 6000; marks(); }   /* 큰일이 나면 6초 동안 ×1 로 늦춘다 */ T.ev = []; if (hot || mid) D.fxSnd(hot ? 'alarm' : 'ping'); msgs(); if (T.pend) { D.saveOps(); contact(); } else if (T.over) { D.saveOps(); endSheet(); } else if (T.report) { D.saveOps(); reportSheet(); } else if (T.ask) { D.saveOps(); crewSheet(); } }
   /* 함교의 잡담 — 무전이 뜸할 때만. 무전 줄에 섞여 지나간다 */
@@ -3469,7 +3492,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
     D.sheet(`${hqTabs(0)}<div class="sail"><div><b>${HP.no}차 출항</b><span>${md(dayAt(T, HP.s0))}에 나와 ${sailDay(T)}일째 · ${T.u > HP.due ? '기한이 찼다' : `기한 ${md(dayAt(T, HP.due))}`}</span></div>${gd >= 0 || HP.home && T.u > HP.due ? '' : `<button id="hqGo" class="${!HP.home && mainDone(HP.main) ? 'pri' : ''}">${HP.home ? '귀항 거두기' : '귀항'}</button>`}</div>${hqHead()}${NW}<h2>추가 임무</h2><div class="ordl">${L.join('') || '<p class="note">지금은 없다.</p>'}</div>`);
     hqWire(); if ($('hqGo')) $('hqGo').onclick = () => { hqHome(T, W, !HP.home); D.saveOps(); D.close(); last = 0; memo = {}; run = 1; marks(); msgs(); chips(); card(); }; $('sheetIn').querySelector('.ordl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; let k, o; if (d.s) { k = 's'; o = T.sos.find(s => s.id === d.s); } else if (d.e) { k = 'e'; o = evGet(T, d.e); } else if (d.i) { k = 'i'; o = T.intel.find(s => s.id === d.i); } else { const q = T.orders.find(q => q.id === d.o); if (q.kind === 'escort') { k = 'c'; o = T.convoys.find(c => c.id === q.ref); } else if (q.kind === 'patrol') { k = 'o'; o = q; } else { k = 'b'; o = baseOf(T, q.from); } } D.close(); last = 0; ui.dot = null; if (o) { ui.sel = { k, o }; Chart.fly = { x: o.x, y: o.y, n: 60 }; } card(); };
   }
-  $('opMenu').onclick = () => { D.sheet(`<h3>${MISSIONS[T.th].name}</h3><div class="row"><button id="pGo" class="pri">계속</button><button id="pRec">초계 기록</button><button id="pSnd">${Snd.on ? '소리 켜짐' : '소리 꺼짐'}</button>${storyOn(T) ? '<button id="pStory">이야기 넘기기</button>' : ''}<button id="pOut">처음으로</button></div><h2>난이도</h2><div class="row" style="margin-top:0">${Object.keys(LEVELS).map(l => `<button data-ol="${l}" class="${T.lv === l ? 'on' : ''}">${D.LVN[l]}</button>`).join('')}</div><h2>무전</h2><div id="logList">${T.log.filter(l => !l.c).slice().reverse().map(l => `<div><b>${spanText(T, T.u - l.u)} 전</b>${l.text}</div>`).join('')}</div>`); $('pGo').onclick = () => { D.close(); last = 0; }; document.querySelectorAll('[data-ol]').forEach(b => b.onclick = () => { T.lv = D.cfg.l = b.dataset.ol; D.store.set('cfg', D.cfg); D.saveOps(); document.querySelectorAll('[data-ol]').forEach(q => q.classList.toggle('on', q === b)); }); $('pRec').onclick = D.record; if ($('pStory')) $('pStory').onclick = () => { storyEnd(); D.close(); last = 0; }; $('pSnd').onclick = e => { D.flipSnd(); e.target.textContent = Snd.on ? '소리 켜짐' : '소리 꺼짐'; }; $('pOut').onclick = () => { D.saveOps(); D.close(); T = null; D.title(); }; };
+  $('opMenu').onclick = () => { D.sheet(`<h3>${MISSIONS[T.th].name}</h3><div class="row"><button id="pGo" class="pri">계속</button>${storyOn(T) ? '<button id="pStory">이야기 넘기기</button></div><div class="row" style="margin-top:6px">' : ''}<button id="pRec">초계 기록</button><button id="pSnd">${Snd.on ? '소리 켜짐' : '소리 꺼짐'}</button><button id="pOut">처음으로</button></div><h2>난이도</h2><div class="row" style="margin-top:0">${Object.keys(LEVELS).map(l => `<button data-ol="${l}" class="${T.lv === l ? 'on' : ''}">${D.LVN[l]}</button>`).join('')}</div><h2>무전</h2><div id="logList">${T.log.filter(l => !l.c).slice().reverse().map(l => `<div><b>${spanText(T, T.u - l.u)} 전</b>${l.text}</div>`).join('')}</div>`); $('pGo').onclick = () => { D.close(); last = 0; }; document.querySelectorAll('[data-ol]').forEach(b => b.onclick = () => { T.lv = D.cfg.l = b.dataset.ol; D.store.set('cfg', D.cfg); D.saveOps(); document.querySelectorAll('[data-ol]').forEach(q => q.classList.toggle('on', q === b)); }); $('pRec').onclick = D.record; if ($('pStory')) $('pStory').onclick = () => { storyEnd(); D.close(); last = 0; }; $('pSnd').onclick = e => { D.flipSnd(); e.target.textContent = Snd.on ? '소리 켜짐' : '소리 꺼짐'; }; $('pOut').onclick = () => { D.saveOps(); D.close(); T = null; D.title(); }; };
   /* 전역의 끝. 다음 장이 있으면 한 해 결산을 하고 전쟁이 이어진다. 마지막 장이면 실제 역사, 총결산, 승조원 후일담, 마지막 대화로 끝난다. 나머지 바다는 열두 달로 끝난다 */
   function endSheet() { const q = warOf(W, T.th), th = T.th, H = hqOf(T, W), r = T.last; T.report = null; clock(); if (!T.kept) { T.kept = 1; if (hasYears(th)) yearClose(T, W); const A = D.store.get('books', []); A.unshift(Object.assign(warBook(T, W), { done: 1 })); D.store.set('books', A.slice(0, 12)); if (nextTh(th)) D.store.set('carry', Object.assign(warCarry(T, W), { to: nextTh(th) })); D.saveOps(); }
     const out = () => { delete W[th]; free(); D.saveOps(); T = null; D.title(); }; if (nextTh(th)) return yearSheet(H.yrs && H.yrs[H.yrs.length - 1], r, '처음으로', out, () => { const n = nextTh(th); out(); D.follow(n); }); if (ENDING[th]) return lastSheet(0, () => { D.store.set('carry', null); out(); });
@@ -3528,7 +3551,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.38.0',
+  window.LASTDATUM_FRONT = { version: '0.38.2',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },
