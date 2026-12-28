@@ -5,7 +5,7 @@ const zlib = require('zlib');
 /* v7.21.1 — 옛 앱(7.21.0 까지)은 16MB 넘는 게임 파일을 못 연다. 글자가 대부분인 자료 스크립트를 압축해 담고,
    그래도 LIMIT 를 넘으면 배포본을 만들지 않는다. */
 const LIMIT = 16 * 1024 * 1024 - 256 * 1024;
-const PACK = ['coastlines', 'ep-geo-v720', 'uboat-learning', 'uboat-learning-i18n', 'uboat-live-i18n', 'ep-v659-i18n', 'ep-v667-i18n',
+const PACK = ['coastlines', /* v7.60 */ 'ep-v760-auto-script', 'ep-geo-v720', 'uboat-learning', 'uboat-learning-i18n', 'uboat-live-i18n', 'ep-v659-i18n', 'ep-v667-i18n',
   'ep-main', 'uboat-sim', 'campaign', 'automission', 'ep-v730-crew3d', 'war', 'ep-v663-decide-script', 'ep-v667-aft-data',
   /* v7.42 — 3D 복기의 배 60종 자리 */ 'ep-v742-replay3d', 'ep-v687-debrief', 'sstt-script', 'v620CrewHistoryScript', 'theaters',
   /* v7.47 — 미국·일본 함급 31종 자리 */ 'warships', 'uboat-lang-ja', 'uboat-sound',
@@ -55,6 +55,8 @@ const terser = require(path.join(require('child_process').execSync('npm root -g'
     last = re.lastIndex;
   }
   parts.push(s.slice(last));
+  /* v7.60 — <style> 의 주석과 들여쓰기도 걷는다. 앞에서 <script> 는 이미 parts 에 따로 담겼으니 그 사이(HTML)만 만진다 */
+  for (let i = 0; i < parts.length; i += 2) parts[i] = parts[i].replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g, (_, a, c, z) => { const t = c.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s+/g, '\n'); saved += c.length - t.length; return a + t + z; });
   const outS = parts.join(''), size = Buffer.byteLength(outS);
   if (packed !== PACK.length) { console.error('압축할 자료를 못 찾음 ' + packed + '/' + PACK.length); process.exit(1); }
   if (wx !== 4) { console.error('두 게임의 기상 시뮬레이터를 못 찾음 ' + wx + '/4'); process.exit(1); }
