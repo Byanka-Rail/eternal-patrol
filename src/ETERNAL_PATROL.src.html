@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.54.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.54.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.54.0';</script>
+<meta name="ep-build" content="7.56.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.56.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.56.0';</script>
 <style id="ep-v7521-press">
 /* 꾹 눌러도 글자가 선택되지 않게. 글자를 적는 칸은 그대로 */
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -22327,6 +22327,134 @@ window.UBOAT = (function () {
   };
 })();
 </script>
+<script id="ep-wxsim">
+/* ══════════ 기상 시뮬레이터 ══════════ 이터널 패트롤, LAST DATUM, HIGH TEA 가 똑같이 쓰는 파일. 한쪽을 고치면 같이 고칠 것.
+   날씨는 바다와 시각만으로 정해진다(저장하지 않는다). 그래서 같은 바다, 같은 때면 세 게임의 하늘이 같다.
+   1) 기압계 — 저기압과 고기압이 제때 생겨 자라고, 흐름을 타고 가다가 스러진다. 태어날 자리와 때는 번호로 뽑은 난수.
+   2) 바람 — 위도마다의 큰 흐름(무역풍, 편서풍)에 기압계의 소용돌이를 더한다. 저기압은 빨아들이고 고기압은 뿜는다.
+   3) 공기 — 온 곳의 위도(Y)를 바람에 실어 나른다. 남쪽에서 왔으면 따뜻하고 북쪽에서 왔으면 차다. 둘이 부딪는 자리가 전선이다.
+   4) 구름 — 공기가 모여 오르는 자리와 전선에서 생기고, 바람에 실려 감기고, 내려앉는 공기에서 마른다.
+      찬 공기가 바다를 지나면 낱알 적운, 따뜻한 공기가 찬 바다에 닿고 바람이 약하면 안개. */
+const WXSIM = (() => {
+  const RAD = Math.PI / 180, DT = 2, SPIN = 132, cl = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+  /* lows: 낮은 기압이 생기는 간격(시간), 자리, 크기(도), 세기(노트), 가는 쪽(도/시간) · mcs: 소나기 무리 · win: 달마다의 세기 */
+  const W1 = [1, 1, .95, .8, .62, .5, .45, .52, .72, .88, 1, 1], SEA = {
+    ATLANTIC: { id: 1, box: [-84, 24, 24, 73], low: { gap: 19, at: [-78, -28, 36, 53], r: [2.9, 5], v: [30, 58], go: [.42, .17], life: [96, 170] }, high: { gap: 60, at: [-60, -15, 30, 50] }, mcs: { gap: 7, at: [-78, 8, 24, 38] }, win: W1, fog: [40, 58] },
+    MEDITERRANEAN: { id: 2, box: [-14, 44, 25, 51], low: { gap: 40, at: [-8, 22, 34, 44], r: [1.7, 2.9], v: [22, 40], go: [.24, .02], life: [60, 110] }, high: { gap: 80, at: [-5, 30, 30, 42] }, mcs: { gap: 3.4, at: [-6, 36, 30, 45] }, win: [1, 1, .9, .7, .5, .3, .22, .3, .55, .8, 1, 1], fog: [99, 99] },
+    PACIFIC: { id: 3, box: [88, 186, -27, 57], low: { gap: 40, at: [112, 148, 28, 44], r: [2.6, 4.4], v: [24, 46], go: [.4, .2], life: [90, 150] }, typ: { gap: 150, at: [128, 155, 9, 19], m: [.1, .05, .1, .2, .4, .6, 1, 1, 1, .9, .7, .4] }, high: { gap: 90, at: [135, 165, 25, 38] }, mcs: { gap: .36, at: [90, 184, -25, 31] }, win: W1, fog: [38, 52] },
+    EASTPAC: { id: 4, box: [-174, -104, 10, 58], low: { gap: 38, at: [-172, -146, 38, 52], r: [2.8, 4.8], v: [26, 50], go: [.4, .06], life: [96, 160] }, high: { gap: 70, at: [-150, -128, 28, 40] }, mcs: { gap: 9, at: [-168, -108, 12, 24] }, win: W1, fog: [22, 50], cold: 1 }
+  };
+  const H = (a, b, c) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177) | 0; n = Math.imul(n ^ n >>> 13, 1103515245); n = Math.imul(n ^ n >>> 15, 1911520717); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+  const vn = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - k), p = q => { const a = H(i, j, q), b = H(i + 1, j, q), c = H(i, j + 1, q), d = H(i + 1, j + 1, q); return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; }; return p(k) * (1 - w) + p(k + 1) * w; };
+  const mix = (R, h) => R[0] + (R[1] - R[0]) * h, month = h => new Date(h * 36e5).getUTCMonth();
+  const flow = la => la < 28 ? -.24 * sm(30, 16, la) : .4 * sm(28, 44, la) * (1 - .45 * sm(52, 68, la));      /* 큰 흐름, 도/시간(동쪽 +) */
+  /* 그 시각에 살아 있는 기압계. h 는 1970년부터의 시간 */
+  function systems(Z, h, ext) {
+    const L = [], add = (g, k, f) => { if (!g) return; for (let n = Math.floor((h - 260) / g.gap); n <= Math.floor(h / g.gap); n++) { const r = i => H(Z.id * 1000 + k, n, i), t0 = (n + r(0) * .9) * g.gap, o = f(g, r, t0); if (o && h > t0 && h < t0 + o.life) L.push(o); } };
+    add(Z.low, 1, (g, r, t0) => { const w = Z.win[month(t0)]; if (r(9) > .35 + w) return null; const life = mix(g.life, r(1)), s = (h - t0) / life, d = (h - t0) * (1 - .38 * s), up = (r(2) - .35) * .22; return { life, s, x: mix([g.at[0], g.at[1]], r(3)) + g.go[0] * (.75 + r(4) * .5) * d, y: mix([g.at[2], g.at[3]], r(5)) + (g.go[1] + up) * d * (1 - .3 * s), a: mix(g.r, r(6)) * (.55 + .45 * sm(0, .5, s)), v: mix(g.v, r(7)) * (.45 + .55 * w) * sm(0, .34, s) * (1 - sm(.62, 1, s)) }; });
+    add(Z.typ, 2, (g, r, t0) => { if (r(9) > g.m[month(t0)]) return null; const life = 220, s = (h - t0) / life, d = h - t0, cv = sm(80, 170, d); return { life, s, x: mix([g.at[0], g.at[1]], r(3)) - .17 * Math.min(d, 110) + .3 * Math.max(0, d - 120) * cv, y: mix([g.at[2], g.at[3]], r(5)) + .05 * d + .13 * Math.max(0, d - 90), a: 1.9 + r(6) * 1.1 + 1.6 * cv, v: (52 + 30 * r(7)) * sm(0, .3, s) * (1 - sm(.7, 1, s)), typ: 1 }; });
+    add(Z.high, 3, (g, r, t0) => { const life = 190, s = (h - t0) / life; return { life, s, x: mix([g.at[0], g.at[1]], r(3)) + .16 * (h - t0), y: mix([g.at[2], g.at[3]], r(5)), a: 7 + r(6) * 4, v: -(9 + 8 * r(7)) * Math.sin(Math.PI * s) }; });
+    for (const e of ext || []) L.push({ x: e.lon, y: e.lat, a: Math.max(1.6, e.r / 60 * .62), v: e.calm ? -14 : 58, typ: !e.calm && e.lat < 36, ext: 1, s: .4 });
+    return L;
+  }
+  function clusters(Z, h) { const L = [], g = Z.mcs; for (let n = Math.floor((h - 44) / g.gap); n <= Math.floor(h / g.gap); n++) { const r = i => H(Z.id * 1000 + 7, n, i), t0 = (n + r(0)) * g.gap, life = 12 + 30 * r(1), s = (h - t0) / life; if (s <= 0 || s >= 1) continue; const y = mix([g.at[2], g.at[3]], r(3)); L.push({ x: mix([g.at[0], g.at[1]], r(2)) + flow(y) * .9 * (h - t0), y, r: (1.2 + 2.3 * r(4)) * (.5 + .5 * sm(0, .5, s)), v: Math.sin(Math.PI * s) * (.75 + .25 * r(5)), t: r(6) * 6.28, e: .5 + .4 * r(7) }); } return L; }
+  function make(th) {
+    const Z = SEA[th], B = Z.box, NX = Math.round((B[1] - B[0]) / 1.3), NY = Math.round((B[3] - B[2]) / .95), n = NX * NY, F = () => new Float32Array(n), S = { Z, box: B, nx: NX, ny: NY, h: null, U: F(), V: F(), G: F(), Y: F(), C: F(), Q: F(), K: F(), M: F(), R: F(), N: F(), sys: [], key: '' }; let Y2 = F(), C2 = F();
+    const lon = i => B[0] + (i + .5) / NX * (B[1] - B[0]), lat = j => B[2] + (j + .5) / NY * (B[3] - B[2]), dx = (B[1] - B[0]) / NX, dy = (B[3] - B[2]) / NY; S.dx = dx; S.dy = dy;
+    const pick = (A, x, y) => { x = cl(x, 0, NX - 1.001); y = cl(y, 0, NY - 1.001); const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * NX + i; return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + NX] * (1 - u) + A[k + NX + 1] * u) * v; };
+    S.pick = (A, lo, la) => pick(A, (lo - B[0]) / dx - .5, (la - B[2]) / dy - .5);
+    function wind(h, ext) {
+      const L = S.sys = systems(Z, h, ext); S.mcs = clusters(Z, h);
+      for (let j = 0; j < NY; j++) { const la = lat(j), c = Math.cos(la * RAD), f = flow(la), hem = la < 0 ? -1 : 1; for (let i = 0; i < NX; i++) { const lo = lon(i), k = j * NX + i; let u = f, v = 0, g = 0, sink = 0;
+        for (const s of L) { const X = (lo - s.x) * c, Y = la - s.y, r = Math.sqrt(X * X + Y * Y), q = r / s.a; if (q > 3.6 || r < 1e-3) continue; const w = s.v * 2 * q / (1 + q * q) * (1 - sm(1.4, 3.6, q)), t = w / 60 / r, inn = s.v > 0 ? .34 : .3; u += (-Y * hem * t - X * t * inn) / c; v += X * hem * t - Y * t * inn; g += (-Y * hem * t) * 60; if (s.v < 0) sink += -w * .02 + (q < 1.6 ? -s.v * .02 : 0); }
+        S.U[k] = u; S.V[k] = v; S.G[k] = Math.hypot(u * c, v) * 60; S.K[k] = sink; } }
+    }
+    function step(h) {      /* h 는 이 걸음이 끝나는 시각 */
+      const U = S.U, V = S.V, Yo = S.Y, C = S.C, N = S.N; if (h % 6 < DT || S.cold) { S.cold = 0; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) N[j * NX + i] = .07 * sm(.5, .8, vn(lon(i) * .17 - h * .005, lat(j) * .3, h * .011 + Z.id * 50)); }      /* N 습한 자리. 옅은 구름이 낀다 */
+      for (let j = 0; j < NY; j++) { const la = lat(j), J = cl(j, 1, NY - 2), cs = Math.cos(la * RAD); for (let i = 0; i < NX; i++) { const k = j * NX + i, x = i - U[k] * DT / dx, y = j - V[k] * DT / dy, I = cl(i, 1, NX - 2), m = J * NX + I;
+        let o = pick(Yo, x, y); if (x < 0 || x > NX - 1 || y < 0 || y > NY - 1) o = la + (y < 0 ? -1 : y > NY - 1 ? 1 : 0) * 1.5; Y2[k] = o + (la - o) * DT / 44;
+        const conv = -((U[m + 1] - U[m - 1]) / (2 * dx) + (V[m + NX] - V[m - NX]) / (2 * dy)), vor = ((V[m + 1] - V[m - 1]) / (2 * dx * cs) - (U[m + NX] - U[m - NX]) * cs / (2 * dy)) * (la < 0 ? -1 : 1), gx = (Yo[m + 1] - Yo[m - 1]) / (2 * dx * cs), gy = (Yo[m + NX] - Yo[m - NX]) / (2 * dy), fr = Math.sqrt(gx * gx + gy * gy), wm = la - o;      /* wm > 0 따뜻한 공기 */
+        const adv = (U[m] * cs * gx + V[m] * gy);      /* + 면 따뜻한 공기가 밀려온다 */
+        const mid = sm(18, 32, Math.abs(la)), lift = N[k] * (1 - sm(0, .05, -conv)) + Math.max(0, conv) * (1.5 + .12 * cl(wm, -6, 8)) + mid * (Math.max(0, fr - 1.35) * .1 * sm(-.02, .05, vor) + Math.max(0, adv - .12) * .13 * sm(.5, 1.2, fr)), dry = .055 + .13 * sm(2.5, 7, -wm) * (1 - sm(.05, .14, vor)) + .1 * Math.max(0, -conv) * 20 + S.K[k] * .25;
+        let c = pick(C, x, y); if (x < 0 || x > NX - 1) c = .1; c += (lift * (1.08 - c) * 3.2 - c * dry) * DT; C2[k] = cl(c, 0, 1); } }
+      let t = S.Y; S.Y = Y2; Y2 = t; t = S.C; S.C = C2; C2 = t;
+    }
+    /* 구름 말고도 그 자리에서 바로 알 수 있는 것: 낱알 적운 Q, 안개 M */
+    function look(h) {
+      S.R.fill(0); for (const c of S.mcs) { const cs = Math.cos(c.y * RAD), z = c.r * 1.5, i0 = Math.max(0, Math.floor((c.x - z / cs - B[0]) / dx)), i1 = Math.min(NX - 1, Math.ceil((c.x + z / cs - B[0]) / dx)), j0 = Math.max(0, Math.floor((c.y - z - B[2]) / dy)), j1 = Math.min(NY - 1, Math.ceil((c.y + z - B[2]) / dy)), a = Math.cos(c.t), b = Math.sin(c.t); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = (lon(i) - c.x) * cs, Y = lat(j) - c.y, u = (X * a + Y * b) / c.r, v = (Y * a - X * b) / c.r / c.e, q = 1 - Math.sqrt(u * u + v * v) / 1.5, k = j * NX + i; if (q > 0) S.R[k] = Math.max(S.R[k], sm(0, .8, q) * c.v); } }
+      const m = month(h), hot = .55 + .45 * Math.sin((m - 3) / 12 * 6.283); for (let j = 0; j < NY; j++) { const la = lat(j), al = Math.abs(la); for (let i = 0; i < NX; i++) { const k = j * NX + i, wm = la - S.Y[k], g = S.G[k], lo = lon(i); S.Q[k] = cl(sm(1, 5.5, -wm) * sm(6, 22, g) + .42 * sm(31, 20, al), 0, 1) * (1 - .8 * sm(.4, .8, S.C[k]));
+        const cold = Z.cold ? sm(-138, -122, lo) * sm(20, 27, la) * sm(46, 36, la) * .75 : 0, z = vn(lo * .19 - h * .004, la * .3, h * .012) * 3 - 1.5; S.M[k] = cl((sm(.6, 4.2, wm) * sm(Z.fog[0] - 5, Z.fog[0] + 2, la) * sm(Z.fog[1] + 9, Z.fog[1], la) * (.5 + .5 * hot) + cold) * sm(27, 9, g) * (1.05 + .34 * z) * (1 - .55 * S.C[k]), 0, 1); } }
+    }
+    /* 시각 h 로 간다. 조금 앞이면 걸음을 잇고, 멀거나 뒤면 닷새 반 전부터 다시 돌린다. ms 를 주면 그만큼만 일하고 남았으면 false */
+    S.seek = (h, ext, key, ms) => { const T = Math.floor(h / DT) * DT; key = key || ''; if (T === S.h && key === S.key) return true; if (S.key !== key || T < S.h || T - S.h > SPIN || S.h == null) { S.key = key; S.h = T - SPIN; S.cold = 1; S.C.fill(.1); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) S.Y[j * NX + i] = lat(j); }
+      const t0 = ms ? performance.now() : 0; let c = 0; while (S.h < T) { const E = (ext || []).map(e => { const b = T - S.h, a = (e.hd || 0) * RAD, d = (e.v || 0) / 24 * b / 60; return Object.assign({}, e, { lon: e.lon - Math.sin(a) * d / Math.cos(e.lat * RAD), lat: e.lat - Math.cos(a) * d }); }); wind(S.h + DT, E); step(S.h + DT); S.h += DT; if (ms && performance.now() - t0 > ms) break; } look(S.h); return S.h >= T; };
+    return S;
+  }
+  /* 판정 — 그림과 같은 값을 읽는다. 문턱은 이터널 패트롤의 날씨 비율이 한 해 평균으로 나오게 잰 숫자(tools/wx/calib.js).
+     차례대로 돌풍(노트), 스콜, 안개, 연무, 돌풍이 폭풍이 되는 폭, 연무 가운데 비가 오는 짙기. 9 는 그 바다에 없다는 뜻 */
+  const TH = { ATLANTIC: [49.778, 9, 0.046, 0.278, 40.3, 0.913], MEDITERRANEAN: [33.289, 0.178, 9, 0.298, 17.5, 9], PACIFIC: [36.873, 0.033, 9, 0.623, 47.8, 9], EASTPAC: [35.343, 9, 0.199, 0.257, 34.7, 0.787] };
+  /* ext: 사건으로 온 날씨 [{lon, lat, r(해리), k 종류(없으면 돌풍)}], calm 이면 맑게 비운 자리 */
+  function at(S, th, lo, la, ext) {
+    let b = null; for (const e of ext || []) { const q = 1 - Math.hypot((lo - e.lon) * Math.cos(la * RAD), la - e.lat) * 60 / e.r; if (q > 0) { if (e.calm) b = b || { k: 'clear', q: 0 }; else return { k: e.k || 'gale', q: Math.max(.6, q) }; } } if (b) return b;
+    const t = TH[th], g = S.pick(S.G, lo, la), r = S.pick(S.R, lo, la), m = S.pick(S.M, lo, la), c = S.pick(S.C, lo, la);
+    if (g > t[0]) return { k: 'gale', q: cl((g - t[0]) / t[4], 0, 1) }; if (r > t[1]) return { k: 'squall', q: r }; if (m > t[2]) return { k: 'fog', q: m }; if (c > t[3]) return { k: 'haze', q: c, rain: c > t[5] }; return { k: 'clear', q: 0 };
+  }
+  /* 전황 기록의 weather 칸은 원의 목록이다. 이터널 패트롤이 읽을 수 있게 여섯 도마다 떠서 원으로 적는다 */
+  function rings(S, th, ext) { const L = (ext || []).filter(e => !e.calm).map(e => ({ kind: e.k || 'gale', lon: +e.lon.toFixed(2), lat: +e.lat.toFixed(2), nm: Math.round(e.r), course: Math.round(e.hd || 45), kt: +((e.v || 0) / 24).toFixed(1) })); for (let la = S.box[2] + 3; la < S.box[3]; la += 6) for (let lo = S.box[0] + 3; lo < S.box[1]; lo += 6 / Math.cos(la * RAD)) { const k = at(S, th, lo, la, ext).k; if (k === 'clear') continue; const u = S.pick(S.U, lo, la) * Math.cos(la * RAD), v = S.pick(S.V, lo, la); L.push({ kind: k, lon: +lo.toFixed(2), lat: +la.toFixed(2), nm: 200, course: Math.round(Math.atan2(u, v) / RAD + 360) % 360, kt: +(Math.hypot(u, v) * 24).toFixed(1) }); } return L; }
+  return { make, TH, at, rings, SEA, sm, cl, DT, flow };
+})();
+/* ══════════ 구름 파티클 ══════════ 이터널 패트롤, LAST DATUM, HIGH TEA 가 똑같이 쓰는 파일.
+   작은 구름 조각 수만 개가 시뮬레이터의 바람을 타고 흐르다가 스러지고 다른 자리에서 다시 생긴다. 짙기는 그 자리의 시뮬레이터 값이라 판정과 어긋나지 않는다.
+   조각은 저장하지 않는다. 칸마다 번호로 뽑은 자리와 때로 그래픽 칩이 매번 셈하므로 지도를 밀거나 키워도 튀지 않는다. 칸은 두 배씩 커지는 층이고 화면에서 알맞은 크기인 층만 그린다.
+   두 번에 나눠 그린다: 조각을 쌓아 두께를 만들고(DAB), 두께의 기울기로 빛과 그림자를 넣는다(LIT) */
+const WXCLOUD = (() => {
+  const { sm, cl } = WXSIM, D = Math.PI / 180; let G = null, dead = 0, tau = 50, last = 0, lastH = 0, slow = 0, cnt = 0, was = null;
+  const DAB = `precision highp float;attribute float a;uniform sampler2D f,w;uniform vec4 g,b,m,l;uniform vec3 z;uniform vec2 s;uniform float mc,H,W;varying vec4 c;varying vec2 q;varying vec3 sr;
+float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec2 uv(vec2 p){return vec2((p.x-b.x)/(b.y-b.x),(p.y-b.z)/(b.w-b.z));}vec2 wd(vec2 p){return texture2D(w,uv(p)).xy*4.-2.0078;}
+void main(){vec2 n=g.xy+vec2(mod(a,g.z),floor(a/g.z)),k=mod(n,512.);float t=z.y+h(vec3(k,5.)),e=mod(z.x+floor(t),1024.),p=fract(t),r=h(vec3(k,e+11.)),r2=h(vec3(k.yx,e+40.)),r3=h(vec3(k,e+90.)),r4=h(vec3(k.yx,e+170.));
+vec2 o=(n+vec2(r,r2)*1.25)*l.xy;float d=(p-.5)*H;vec2 w1=wd(o+wd(o)*d*.5);o+=w1*d;vec4 v=texture2D(f,uv(o));
+float A=min(1.,3.*min(p,1.-p)),x=0.,y=0.,R=1.5+r4*.9;if(r3<.3){x=step(r4,v.y*.7)*(1.-l.w);R=.85+.95*r*r;q=vec2(.12,.42);}else if(r3<.5){y=v.z;R=4.2;q=vec2(0.,.4);}else{x=v.x*mix(step(r4,v.x*1.1),1.,l.w);R*=1.5+l.w*.5;q=vec2(0.,.3+l.w*.12);}
+x=max(x,v.w*step(r2*.7,v.w)*step(.5,r3)*1.5);float sp=length(w1);sr=vec3(sp>.02?vec2(w1.x,-w1.y)/sp:vec2(1.,0.),r3<.3?1.:1.+min(1.5,sp*2.2)*(1.-l.w*.5));R*=sqrt(sr.z);c=vec4(x,y,0.,0.)*A*W;float Y=mc>.5?log(tan(.7853982+o.y*.00872665))*57.29578:o.y;vec2 P=vec2(m.x*o.x+m.y,m.z*Y+m.w);gl_Position=vec4(P.x/s.x*2.-1.,1.-P.y/s.y*2.,0.,1.);gl_PointSize=l.z*R*(.75+.25*A);if(x+y<.01||uv(o)!=clamp(uv(o),0.,1.)){gl_Position=vec4(9.);gl_PointSize=0.;}}`,
+    DABF = `precision mediump float;varying vec4 c;varying vec2 q;varying vec3 sr;void main(){vec2 p=gl_PointCoord*2.-1.;p=vec2(p.x*sr.x+p.y*sr.y,p.y*sr.x-p.x*sr.y);p.y*=sr.z;float r2=dot(p,p),k=max(0.,1.-r2);k=mix(k*k*k,smoothstep(0.,.6,k),q.x)*q.y;gl_FragColor=vec4(c.xy*k*.5,0.,0.);}`,
+    LIT = `precision mediump float;uniform sampler2D f;uniform vec2 s;uniform float A;void main(){vec2 u=gl_FragCoord.xy/s,e=1./s;vec2 t=texture2D(f,u).xy*2.;float d=t.x,g=t.y,a=texture2D(f,u+vec2(-1.5,1.5)*e).x*2.,b=texture2D(f,u+vec2(-5.,5.)*e).x*2.,l=clamp((d-a)*1.3+(d-b)*.7,-.45,.3);
+float c=1.-exp(-3.4*d*d*1.6-1.3*d),m=(1.-exp(-2.4*g))*.72;vec3 k=mix(vec3(.60,.67,.73),vec3(.95,.97,.985),clamp(.4+min(d,1.6)*.3+l,0.,1.));float sh=(1.-c)*clamp(b*.55,0.,.3);vec3 o=k*c+vec3(.74,.76,.75)*m*(1.-c);float al=c+(1.-c)*max(m,sh*(1.-m));gl_FragColor=vec4(o,al)*A;}`;
+  function init() {
+    const cv = document.createElement('canvas'), g = cv.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }); if (!g || !g.getParameter(g.MAX_VERTEX_TEXTURE_IMAGE_UNITS)) { dead = 1; return; }
+    const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(o)); return o; }, pr = (v, f) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, v)); g.attachShader(p, sh(g.FRAGMENT_SHADER, f)); g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); return { p, u: n => g.getUniformLocation(p, n) }; }, tx = () => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); return t; };
+    G = { cv, g, dab: pr(DAB, DABF), lit: pr('attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}', LIT), F: tx(), W: tx(), T: tx(), fb: g.createFramebuffer(), ids: g.createBuffer(), quad: g.createBuffer(), nid: 0 }; g.bindBuffer(g.ARRAY_BUFFER, G.quad); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); cv.addEventListener('webglcontextlost', () => { G = null; });
+  }
+  /* 시뮬레이터 값을 그림의 짙기로. 눈에 보이는 값은 조금 늦게 따라간다(시뮬레이터의 걸음이 뚝뚝 끊겨 보이지 않게) */
+  function field(S, th, ext, a) {
+    const t = WXSIM.TH[th], n = S.nx * S.ny, E = S.e || (S.e = new Float32Array(n * 8)), F = S.f8 || (S.f8 = new Uint8Array(n * 4)), W = S.w8 || (S.w8 = new Uint8Array(n * 4)), tC = t[3], tM = t[2] > 1 ? 9 : t[2], tR = t[1] > 1 ? .3 : Math.max(.05, t[1]), X = (ext || []).slice(); if (S.shown == null) a = 1; S.shown = 1;
+    for (let k = 0; k < n; k++) {
+      let g = S.G[k] / t[0], C = S.C[k], M = S.M[k] / tM, R = S.R[k] / tR, u = S.U[k], v = S.V[k], cap = 1; if (X.length) { const lo = S.box[0] + (k % S.nx + .5) * S.dx, la = S.box[2] + (Math.floor(k / S.nx) + .5) * S.dy, c = Math.cos(la * D); for (const s of X) { const x = (lo - s.lon) * c, y = la - s.lat, r = Math.hypot(x, y) + .01, q = r * 60 / s.r, i = la < 0 ? -1 : 1; if (q > 1.5) continue; if (s.calm) { cap *= sm(.85, 1.2, q); continue; } if (s.k && s.k !== 'gale') { const z = 1 - sm(.8, 1.15, q); g *= 1 - z * .5; if (s.k === 'fog') M = Math.max(M, 1.6 * z); else if (s.k === 'squall') R = Math.max(R, 1.8 * z); else C = Math.max(C, .6 * z); continue; } const w = Math.min(1, q * 3) * (1 - sm(.7, 1.5, q)), arm = .5 + .5 * Math.cos(2 * (Math.atan2(y, x) * i + 3.4 * Math.log(q + .15))); u += (-y * i - x * .3) / r / c * w; v += (x * i - y * .3) / r * w; g = Math.max(g, 1.5 * (1 - sm(.85, 1.2, q))); C = Math.max(C, (1 - sm(.75, 1.15, q)) * Math.max(1 - sm(.2, .5, q), .3 + .7 * arm)); } }
+      const gl = sm(.88, 1.1, g), sq = sm(.5, 1.7, R), on = sm(tC * .72, tC * 1.2, C), V = [Math.max(on * (.42 + .58 * sm(tC, .8, C)), .3 * gl) * cap, Math.max(.85 * sm(.3, .7, S.Q[k]) * sm(.45, 1, g), .62 * gl, .3 * on) * cap, sm(.8, 1.35, M) * (1 - gl) * (1 - sq * .8) * cap, sq * cap, u, v];
+      for (let i = 0; i < 6; i++) { const j = k * 8 + i; E[j] += (V[i] - E[j]) * a; if (i < 4) F[k * 4 + i] = E[j] * 255; else W[k * 4 + i - 4] = cl((E[j] + 2) * 64, 0, 255); }
+    }
+  }
+  /* P: {xy:[ax,bx,ay,by] 화면 x = ax*경도+bx, 화면 y = ay*위도+by(merc 면 메르카토르로 편 위도), box:[서,동,남,북], ppd 위도 1도의 픽셀, w, h, a 짙기, ext, still 멈춘 그림, key 같으면 앞 그림을 다시 쓴다} · now 는 초 */
+  function draw(x, S, th, P, now) {
+    if (G && P.key && P.key === was && now >= last && now - last < .06) { x.drawImage(G.cv, 0, 0, P.w, P.h); return; } was = P.key;      /* 화면이 안 움직였으면 1초에 열여섯 번이면 넉넉하다 */
+    const dt = cl(now - last, 0, .5), dh = Math.abs(S.h - lastH); last = now; lastH = S.h; if (P.still) tau = 50; else tau += dt * .75 + Math.min(dt, dh * .5); field(S, th, P.ext, P.still ? 1 : 1 - Math.exp(-dt / .5));
+    if (!G && !dead) try { init(); } catch (e) { dead = 1; G = null; } if (!G) return plain(x, S, P);
+    const g = G.g, w = Math.round(P.w), h = Math.round(P.h); if (G.cv.width !== w || G.cv.height !== h) { G.cv.width = w; G.cv.height = h; G.sz = 0; } if (!G.sz) { g.bindTexture(g.TEXTURE_2D, G.T); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, G.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, G.T, 0); G.sz = 1; }
+    g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.bindFramebuffer(g.FRAMEBUFFER, G.fb); g.clear(g.COLOR_BUFFER_BIT); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, G.W); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, S.nx, S.ny, 0, g.RGBA, g.UNSIGNED_BYTE, S.w8); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, G.F); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, S.nx, S.ny, 0, g.RGBA, g.UNSIGNED_BYTE, S.f8);
+    const p = G.dab, f4 = (n, a) => g.uniform4f(p.u(n), a[0], a[1], a[2], a[3]), fit = Math.max(3.2, Math.sqrt(P.w * P.h / 42e3)) * (slow > 12 ? 1.5 : 1), L0 = Math.floor(Math.log2(fit / P.ppd)) + 1, hrs = Math.min(7, 55 / P.ppd); g.useProgram(p.p); g.uniform1i(p.u('f'), 0); g.uniform1i(p.u('w'), 1); f4('b', S.box); f4('m', P.xy); g.uniform1f(p.u('mc'), P.merc ? 1 : 0); g.uniform2f(p.u('s'), P.w, P.h); g.uniform1f(p.u('H'), hrs); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); cnt = 0;
+    const B = [Math.max(P.box[0], S.box[0]), Math.min(P.box[1], S.box[1]), Math.max(P.box[2], S.box[2]), Math.min(P.box[3], S.box[3])], cs = Math.max(.3, Math.cos((B[2] + B[3]) / 2 * D));
+    for (let L = L0 + 2; L >= L0; L--) { const cell = Math.pow(2, L), px = cell * P.ppd, cx = cell / cs, per = 6 + (L - L0) * 2.5, W = L === L0 ? .95 * sm(fit, fit * 1.5, px) : 1, i0 = Math.floor(B[0] / cx) - 2, j0 = Math.floor(B[2] / cell) - 2, nx = Math.ceil(B[1] / cx) + 2 - i0, n = nx * (Math.ceil(B[3] / cell) + 2 - j0); if (n < 1 || n > 9e4) continue;
+      g.bindBuffer(g.ARRAY_BUFFER, G.ids); if (G.nid < n) { G.nid = n * 1.3 | 0; g.bufferData(g.ARRAY_BUFFER, Float32Array.from({ length: G.nid }, (_, i) => i), g.STATIC_DRAW); } g.vertexAttribPointer(0, 1, g.FLOAT, false, 0, 0); f4('g', [i0, j0, nx, 0]); f4('l', [cx, cell, px, (L - L0) / 2]); g.uniform3f(p.u('z'), Math.floor(tau / per) % 1024, tau / per % 1, 0); g.uniform1f(p.u('W'), W); g.drawArrays(g.POINTS, 0, n); cnt += n; }
+    g.disable(g.BLEND); g.bindFramebuffer(g.FRAMEBUFFER, null); g.useProgram(G.lit.p); g.bindTexture(g.TEXTURE_2D, G.T); g.uniform1i(G.lit.u('f'), 0); g.uniform2f(G.lit.u('s'), w, h); g.uniform1f(G.lit.u('A'), P.a == null ? 1 : P.a); g.bindBuffer(g.ARRAY_BUFFER, G.quad); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3); const t0 = performance.now(); x.drawImage(G.cv, 0, 0, P.w, P.h); const ms = performance.now() - t0; slow = cl(slow + (ms > 24 ? 1 : -.1), 0, 20);
+  }
+  /* 그래픽 칩을 못 쓰는 기기: 짙기를 그대로 흐리게 편다 */
+  function plain(x, S, P) {
+    const c = plain.c || (plain.c = document.createElement('canvas')), g = c.getContext('2d'); c.width = S.nx; c.height = S.ny; const I = g.createImageData(S.nx, S.ny), my = l => P.merc ? Math.log(Math.tan(Math.PI / 4 + l * D / 2)) / D : l; for (let j = 0; j < S.ny; j++) for (let i = 0; i < S.nx; i++) { const k = ((S.ny - 1 - j) * S.nx + i) * 4, q = (j * S.nx + i) * 4, F = S.f8; I.data[q] = 225; I.data[q + 1] = 233; I.data[q + 2] = 238; I.data[q + 3] = Math.min(235, Math.max(F[k], F[k + 1] * .5, F[k + 2] * .55, F[k + 3])); } g.putImageData(I, 0, 0);
+    x.save(); x.globalAlpha = P.a == null ? 1 : P.a; x.imageSmoothingEnabled = true; const [a, b, e, f] = P.xy, N = 12; for (let i = 0; i < N; i++) { const l0 = S.box[3] - (S.box[3] - S.box[2]) * i / N, l1 = S.box[3] - (S.box[3] - S.box[2]) * (i + 1) / N, y0 = e * my(l0) + f, y1 = e * my(l1) + f; x.drawImage(c, 0, S.ny * i / N, S.nx, S.ny / N, a * S.box[0] + b, y0, a * (S.box[1] - S.box[0]), y1 - y0 + .5); } x.restore();
+  }
+  return { draw, stat: () => [cnt, slow, dead], off: v => { dead = v; G = null; } };
+})();
+window.WXSIM = WXSIM; window.WXCLOUD = WXCLOUD;      /* 안에 담긴 두 게임도 이것을 빌려 쓴다(build_dist.js) */
+</script>
 <script id="campaign">/* ═══════════════════════════════════════════════════════════════
    초계 — 전략 층
 
@@ -22985,78 +23113,24 @@ window.Campaign = (function () {
      이동하고, 잠수함이 그 안으로 들어갈 때에만 해당 날씨를 겪는다.
 
      전술 난수열을 흐트러뜨리지 않도록 기상대 생성에는 별도의 난수를 쓴다. */
-  const WEATHER_RANK = { clear:0, haze:1, fog:2, squall:3, gale:4 };
-  const WEATHER_FIELD = {
-    haze:   { r:[2.2,4.8], speed:[0.06,0.13], threshold:0.16, alpha:0.075 },
-    fog:    { r:[1.7,3.8], speed:[0.04,0.10], threshold:0.20, alpha:0.105 },
-    squall: { r:[0.8,1.8], speed:[0.10,0.22], threshold:0.28, alpha:0.120 },
-    gale:   { r:[1.4,3.0], speed:[0.10,0.20], threshold:0.24, alpha:0.135 },
-  };
-  function weatherRng(seed0) {
-    let q = (seed0 >>> 0) || 0x6D2B79F5;
-    return function () {
-      q = (q + 0x6D2B79F5) >>> 0;
-      let t=q; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61);
-      return ((t^(t>>>14))>>>0)/4294967296;
-    };
-  }
   function weatherHash(theaterId, seed0) {
     let h = (seed0 >>> 0) || 2166136261;
     for (const ch of theaterId) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     return h || 1;
   }
-  function weightedWeather(theater, r, nonClear) {
-    const a = theater.weather.filter(x => !nonClear || x[0] !== 'clear');
-    let sum=0; for (const x of a) sum += x[1];
-    let q=r()*Math.max(1e-6,sum);
-    for (const x of a) { q -= x[1]; if (q <= 0) return x[0]; }
-    return a.length ? a[a.length-1][0] : 'haze';
+  /* v7.56 — 떠다니는 원(기상대)을 없애고 세 게임이 함께 쓰는 기상 시뮬레이터(ep-wxsim)에서 읽는다. 바다와 전쟁 시각만으로 정해지므로 저장하지 않는다.
+     태풍(이동 태풍)과 사건으로 잠긴 날씨는 전처럼 이쪽에서 셈하고 그림에만 얹는다. */
+  const wxSims = {};
+  function warHour() { return Date.parse(window.EVENTS.isoDateAtDay(C.theater, 0)) / 36e5 + (C.warDayStart || 0) * 24 + (C.hours || 0); }
+  function wxSim(view) {      /* view 는 그림용. 시각이 껑충 뛰면 이틀 반까지는 흘려 보내고 더 멀면 바로 옮긴다 */
+    const k = (view ? 'v' : 'j') + C.theater, S = wxSims[k] || (wxSims[k] = WXSIM.make(C.theater)), h = warHour(), d = h - S.h;
+    if (!view || S.h == null || d < 0 || d > 60) S.seek(h); else S.seek(Math.min(h, S.h + 4)); return S;
   }
-  function prevailingWeatherCourse(theaterId, kind, r) {
-    let base = 80;
-    if (theaterId === 'PACIFIC') base = (kind === 'gale' || kind === 'squall') ? 310 : 70;
-    else if (theaterId === 'EASTPAC') base = kind === 'fog' ? 165 : 70;
-    else if (theaterId === 'MEDITERRANEAN') base = 95;
-    return (base + (r()-.5)*54 + 360) % 360;
-  }
-  function initWeatherSystems(theater) {
-    if (!C) return [];
-    const seed0 = C.weatherSeed != null ? C.weatherSeed : weatherHash(theater.id, C.seed != null ? C.seed : _seed);
-    C.weatherSeed = seed0 >>> 0;
-    const r = weatherRng(weatherHash(theater.id, C.weatherSeed));
-    const severe = theater.weather.reduce((a,x)=>a+(x[0] === 'clear' ? 0 : x[1]),0);
-    const n = Math.max(3, Math.min(7, Math.round(3 + severe * 4)));
-    const clearP = (theater.weather.find(x=>x[0]==='clear')||['clear',.5])[1];
-    const hazeP = (theater.weather.find(x=>x[0]==='haze')||['haze',.2])[1];
-    C.weatherBase = r() < hazeP / Math.max(.05, clearP + hazeP) * .48 ? 'haze' : 'clear';
-    C.weatherSystems = [];
-    for (let i=0;i<n;i++) {
-      let kind = weightedWeather(theater,r,true);
-      if (!WEATHER_FIELD[kind]) kind='haze';
-      const F=WEATHER_FIELD[kind];
-      C.weatherSystems.push({
-        id:'WX'+(i+1), kind:kind, x:r()*theater.grid.w, y:r()*theater.grid.h,
-        r:F.r[0]+r()*(F.r[1]-F.r[0]), strength:.68+r()*.32,
-        course:prevailingWeatherCourse(theater.id,kind,r),
-        speed:F.speed[0]+r()*(F.speed[1]-F.speed[0]), phase:r()*Math.PI*2
-      });
-    }
-    return C.weatherSystems;
-  }
-  function updateWeatherSystems(theater, dt) {
-    if (!C) return;
-    if (!Array.isArray(C.weatherSystems) || !C.weatherSystems.length) initWeatherSystems(theater);
-    for (const w of C.weatherSystems) {
-      const turn = Math.sin((C.hours||0)*.035 + (w.phase||0)) * .55 * dt;
-      w.course = norm360((w.course||0) + turn);
-      const a=w.course*Math.PI/180, sp=(w.speed||.08)*dt;
-      w.x += Math.sin(a)*sp; w.y -= Math.cos(a)*sp;
-      const pad=(w.r||1)*.45;
-      if (w.x < -pad) w.x = theater.grid.w + pad;
-      else if (w.x > theater.grid.w + pad) w.x = -pad;
-      if (w.y < -pad) { w.y=-pad; w.course=norm360(180-w.course); }
-      else if (w.y > theater.grid.h + pad) { w.y=theater.grid.h+pad; w.course=norm360(180-w.course); }
-    }
+  function wxExtra() {
+    const nm = T().THEATERS[C.theater].grid.nmPerCell, geo = (x, y) => window.COASTLINES.toGeo(C.theater, x, y), L = [];
+    for (const t of C.typhoonSystems || []) { const g = geo(t.x, t.y); L.push({ lon: g.lon < 0 && C.theater === 'PACIFIC' ? g.lon + 360 : g.lon, lat: g.lat, r: (t.galeR || 1.4) * nm }); }
+    if (!C.typhoonBand && C.weatherLock != null && C.hours <= C.weatherLock) { const g = geo(C.x, C.y); L.push(C.weather === 'clear' ? { calm: 1, lon: g.lon, lat: g.lat, r: 150 } : { k: C.weather, lon: g.lon, lat: g.lat, r: 150 }); }
+    return L;
   }
   /* ══════════ v6.13 이동 태풍 ══════════
      v6.7의 이동 기상대보다 한 단계 큰 계통이다. 태풍은 전구 전체 날씨를 바꾸지
@@ -23242,17 +23316,11 @@ window.Campaign = (function () {
     if (ty) return { kind:ty.band==='EYE'?'haze':ty.band==='CORE'?'gale':'squall', system:null,
                      influence:ty.influence, distance:ty.distance, score:9+ty.influence,
                      typhoon:ty.typhoon, typhoonInfo:ty, typhoonBand:ty.band };
-    let best={ kind:C.weatherBase || 'clear', system:null, influence:0, distance:Infinity, score:-1 };
-    for (const w of (C.weatherSystems||[])) {
-      const d=Math.hypot(x-w.x,y-w.y), rr=Math.max(.2,w.r||1);
-      if (d>=rr) continue;
-      const q=clamp(1-d/rr,0,1)*(w.strength==null?1:w.strength);
-      const F=WEATHER_FIELD[w.kind]||WEATHER_FIELD.haze;
-      if (q < F.threshold) continue;
-      const score=(WEATHER_RANK[w.kind]||0)*0.35+q;
-      if (score>best.score) best={kind:w.kind,system:w,influence:q,distance:d,score:score};
-    }
-    return best;
+    const g=window.COASTLINES.toGeo(theater.id,x,y), lo=theater.id==='PACIFIC'&&g.lon<0?g.lon+360:g.lon, S=wxSim(), q=WXSIM.at(S,theater.id,lo,g.lat);
+    if (q.k==='clear') return { kind:'clear', system:null, influence:0, distance:Infinity, score:-1 };
+    /* 물결은 바람이 가는 쪽으로 간다 */
+    const G=window.COASTLINES.geo[theater.id], dx=S.pick(S.U,lo,g.lat)*G.w/(G.lon1-G.lon0), dy=S.pick(S.V,lo,g.lat)*G.h/(G.lat1-G.lat0);
+    return { kind:q.k, system:{ id:'WX-'+q.k, kind:q.k, course:norm360(Math.atan2(dx,-dy)*180/Math.PI) }, influence:clamp(.35+.65*q.q,0,1), distance:0, score:q.q };
   }
   function refreshLocalWeather(theater, announce) {
     if (!C) return null;
@@ -23273,7 +23341,7 @@ window.Campaign = (function () {
     if (old !== C.weather) {
       C.weatherHours=0;
       if (announce && !q.typhoon) {
-        const info=T().WEATHERS.find(x=>x.id===C.weather);
+        const info=T().WEATHERS.find(x=>x.id===(q.system?C.weather:old));
         say('기상 변화 — ' + (info ? info.ko : C.weather) + (q.system ? ' 기상대에 들어간다.' : ' 구역을 벗어났다.'), 'nav');
       }
     } else C.weatherHours = (C.weatherHours||0);
@@ -23451,7 +23519,7 @@ window.Campaign = (function () {
       alertPeak: 0, escortsSunk: 0, detectedSec: 0, lostContactTimes: 0, grippedEngagements: 0,
       /* 소식 */
       reports: [], log: [], events: [], hunts: [],
-      weather: 'clear', weatherBase: 'clear', weatherSystems: [], weatherCellId: null, weatherIntensity: 0,
+      weather: 'clear', weatherCellId: null, weatherIntensity: 0,
       seaState: 1, waveDir: 90, waveShelter: 0, waveExposure: 1, waveFetch: 1, seaZone: '외해',
       /* v6.13 — 이동 태풍과 지나간 항적의 잔류 너울까지 저장한다. */
       typhoonSystems: [], typhoonWake: [], typhoonId: null, typhoonBand: null, typhoonDistance: null, typhoonIntensity: 0,
@@ -23479,7 +23547,7 @@ window.Campaign = (function () {
       else if (C.orders.code === 'LIFEGUARD') C.specialCargo={kind:'RESCUE',capacity:8};
     }
     readSea();
-    initWeatherSystems(th);
+    if (C.weatherSeed == null) C.weatherSeed = weatherHash(th.id, C.seed != null ? C.seed : _seed);
     const legacyStormHints=(opts.forbid||[]).filter(z=>z&&z.storm);
     const typhoonHints=(opts.typhoonOrders||[]).concat(legacyStormHints);
     initTyphoonSystems(th,typhoonHints,false);
@@ -25021,7 +25089,6 @@ window.Campaign = (function () {
          자함 위치가 어느 구역에 들어갔는지 읽는다. 이동 태풍은 일반 기상대보다
          우선하며, 그 밖의 지역에서만 초계 사건으로 잠긴 날씨가 우선한다. */
       C.weatherHours += dt;
-      updateWeatherSystems(th, dt);
       updateTyphoonSystems(th, dt);
       refreshLocalWeather(th, true);
       const typhoonStop=applyTyphoonEffects(th,dt,events);
@@ -25830,7 +25897,7 @@ window.Campaign = (function () {
     while(left>1e-9){
       const dt=Math.min(.25,left); left-=dt;
       C.hours+=dt; C.weatherHours=(C.weatherHours||0)+dt;
-      updateWeatherSystems(th,dt); updateTyphoonSystems(th,dt); refreshLocalWeather(th,false);
+      updateTyphoonSystems(th,dt); refreshLocalWeather(th,false);
     }
     if(C.rendezvous&&C.hours>C.rendezvous.until)C.rendezvous=null;
     if(Array.isArray(C.forbid))C.forbid=C.forbid.filter(z=>!z.temp||z.until>C.hours);
@@ -26006,8 +26073,8 @@ window.Campaign = (function () {
         }
       }
       { const th=T().THEATERS[C.theater];
-        if (!Array.isArray(C.weatherSystems) || !C.weatherSystems.length) initWeatherSystems(th);
-        if (!C.weatherBase) C.weatherBase='clear';
+        delete C.weatherSystems; delete C.weatherBase;
+        if (C.weatherSeed == null) C.weatherSeed = weatherHash(th.id, C.seed != null ? C.seed : 1);
         if (!Array.isArray(C.typhoonSystems)) C.typhoonSystems=[];
         if (!Array.isArray(C.typhoonWake)) C.typhoonWake=[];
         if (!Number.isFinite(C.typhoonSeed)) C.typhoonSeed=weatherHash('TYPHOON'+th.id,C.weatherSeed||C.seed||1);
@@ -26100,6 +26167,7 @@ window.Campaign = (function () {
                typhoonBand:C.typhoonBand||null, typhoonId:C.typhoonId||null, typhoonIntensity:C.typhoonIntensity||0,
                residualSwell:!!residualSwellAt(C.x,C.y) };
     },
+    wxSim: view => C ? wxSim(view) : null, wxExtra: () => C ? wxExtra() : [],
     weatherAt: function (x,y) { return C ? weatherAt(x,y,T().THEATERS[C.theater]) : null; },
     seaStateAt: function (x,y) { return C ? seaStateAt(x,y,T().THEATERS[C.theater]) : null; },
     typhoonAt: function (x,y) { return C ? typhoonAt(x,y,T().THEATERS[C.theater]) : null; },
@@ -42850,7 +42918,7 @@ window.EPSpeech = (function(){
     const prog = War.objectiveProgress();
     const en = War.enemyState();
 
-    $('hqTheater').textContent = th.name + ' · ' + th.year;
+    { const e = $('hqTheater'), g = window.EP_FRONT && EP_FRONT.give(); let c = $('hqClock'); if (!c) { c = document.createElement('small'); c.id = 'hqClock'; } e.replaceChildren(document.createTextNode(window.Lang ? Lang.t(th.name) : th.name), c); if (g && window.WAR_CLOCK) WAR_CLOCK.full(c, g.date, g.hour); else c.textContent = th.year; }
     $('hqPhase').textContent = en.label;
     $('hqObjTitle').textContent = '전역 목표 — ' + prog.label;
     $('hqBar').style.width = Math.round(prog.pct * 100) + '%';
@@ -43660,9 +43728,12 @@ window.EPSpeech = (function(){
       Snd.voyage({seaState:C.seaState,weather:C.weather,typhoonBand:C.typhoonBand,surfaced:C.surfaced,snorkel:C.snorkel,nearPort:near,alert:C.alert});
     }
   }
+  let cloudLast=0;
   function oceanFxLoop(now){
     if(!$('world').classList.contains('on')){oceanFxRAF=0;return;}
     if(now-oceanFxLast>(oceanNear&&worldTimer?400:85)){oceanFxLast=now;renderOceanFx(now);}
+    /* 멈춰 있어도 구름은 흐른다. 항해 중에는 박자마다 해도를 다시 그리니 쉴 때만 1초에 여섯 번. 연출을 '가볍게'로 두면 쉰다 */
+    if(!worldTimer && now-cloudLast>160 && !$('epFleetGame') && !document.querySelector('#ovStart.on') && !$('world').classList.contains('bridge-view') && localStorage.getItem('ep.fxLevel')!=='low'){cloudLast=now;requestWorldRender();}
     oceanFxRAF=requestAnimationFrame(oceanFxLoop);
   }
   function startOceanFx(){ if(!oceanFxRAF) oceanFxRAF=requestAnimationFrame(oceanFxLoop); }
@@ -43734,53 +43805,22 @@ window.EPSpeech = (function(){
     x2.putImageData(im, 0, 0);
     return (depthRaster = { id: t.id, cv: cv });
   }
-  /* v6.42 — 구름 덮개: 기상대·태풍 자리에 위성 사진 같은 잡음 구름. 바람 따라 흐르고 태풍은 소용돌이 */
-  let cloudTex = null;
-  function cloudTexture() {
-    /* 이어 붙여도 이음매가 없는 주기 잡음(4옥타브) — 위성 사진의 구름 결 */
-    if (cloudTex) return cloudTex; const N = 192, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N);
-    const hash = (i, j, s) => { let n = i * 374761393 + j * 668265263 + s * 2246822519; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-    const sm = q => q * q * (3 - 2 * q);
-    for (let y = 0; y < N; y++) for (let x0 = 0; x0 < N; x0++) {
-      let s = 0, amp = .5;
-      for (const fr of [6, 12, 24, 48]) { const X = x0 / N * fr, Y = y / N * fr, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, P = fr;
-        const hh = (a2, b2) => hash(((a2 % P) + P) % P, ((b2 % P) + P) % P, fr);
-        const A = hh(i, j), B2 = hh(i + 1, j), C2 = hh(i, j + 1), D2 = hh(i + 1, j + 1); s += amp * (A + (B2 - A) * sm(u) + (C2 - A) * sm(v) + (A - B2 - C2 + D2) * sm(u) * sm(v)); amp *= .5; }
-      const d = Math.max(0, Math.min(1, (s / .9375 - .42) / .3)), o4 = (y * N + x0) * 4;
-      im.data[o4] = 228; im.data[o4 + 1] = 234; im.data[o4 + 2] = 238; im.data[o4 + 3] = Math.round(sm(d) * 255); }
-    x.putImageData(im, 0, 0); return (cloudTex = cv);
-  }
+  /* v7.56 — 구름 덮개: 기상 시뮬레이터의 구름을 파티클로 그린다. 보이는 구름이 곧 그 자리의 날씨다. 태풍과 사건 날씨는 위에 얹힌다 */
+  /* 구름은 1초에 여덟 번만 새로 그리고, 사이에는 해도가 움직인 만큼 밀어서 다시 쓴다(느린 폰) */
+  const cloudPic = { cv: null, at: -1e9 };
   function drawCloudCover(c, sc, C, W, H) {
-    const tex = cloudTexture(), now = C.hours || 0, list = [];
-    for (const w of (C.weatherSystems || [])) list.push({ x: w.x, y: w.y, r: (w.r || 1) * 1.15, a: { haze: .16, fog: .22, squall: .42, gale: .5 }[w.kind] || .18, dark: w.kind === 'gale' || w.kind === 'squall' ? .35 : 0, spin: 0, drift: w.course || 60, sp: w.speed || .08, ph: w.phase || 0 });
-    for (const t of (C.typhoonSystems || [])) list.push({ x: t.x, y: t.y, r: (t.galeR || 1.4) * 1.35, a: .62, dark: .3, spin: 1, drift: 0, sp: 0, ph: 0 });
-    if (!list.length) return;
-    /* v6.74 — 구름 조각은 제각기 작은 판에 그려 두고, 두 박자에 한 번만 다시 그린다(결은 초당 8번이면 충분히 흐른다).
-       지도 위 자리·크기는 매 박자 새로 맞춘다. */
-    const cache = drawCloudCover.cache || (drawCloudCover.cache = []);
-    const odd = ((drawCloudCover.beat = (drawCloudCover.beat || 0) + 1) & 1) === 1;
-    c.save();
-    for (let si = 0; si < list.length; si++) {
-      const s = list[si];
-      const p = wpx(sc, s.x, s.y), R = Math.max(18, s.r * sc.k); if (p[0] < -R || p[0] > W + R || p[1] < -R || p[1] > H + R) continue;
-      const D = Math.min(320, Math.ceil(R * 2));
-      const tmp = cache[si] || (cache[si] = document.createElement('canvas'));
-      if (odd && tmp.width === D && tmp._kind === s.spin + '|' + s.dark) { c.globalAlpha = s.a; c.drawImage(tmp, p[0] - R, p[1] - R, 2 * R, 2 * R); c.globalAlpha = 1; continue; }
-      tmp._kind = s.spin + '|' + s.dark;
-      tmp.width = tmp.height = D; const x = tmp.getContext('2d');
-      x.clearRect(0, 0, D, D); x.save(); x.translate(D / 2, D / 2);
-      if (s.spin) x.rotate(-now * 0.05); const scale = D / 170, dr = (s.drift || 0) * Math.PI / 180, mv = (now * (4 + s.sp * 40) + s.ph * 40) % 192;
-      x.scale(scale, scale); const pat = x.createPattern(tex, 'repeat'); x.fillStyle = pat;
-      x.translate(Math.sin(dr) * mv, -Math.cos(dr) * mv); const L = D / scale + 400; x.fillRect(-L, -L, 2 * L, 2 * L); x.restore();   /* 바람 따라 결이 흐른다 */
-      if (s.spin) { x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = D * 0.05; x.beginPath();   /* 나선 틈 */
-        for (let k = 0; k < 2; k++) for (let th = 0; th < 9; th += .15) { const rr = D * 0.03 * th, ang = th + k * Math.PI - now * 0.05; const qx = D / 2 + Math.cos(ang) * rr, qy = D / 2 + Math.sin(ang) * rr; th ? x.lineTo(qx, qy) : x.moveTo(qx, qy); }
-        x.stroke(); x.beginPath(); x.arc(D / 2, D / 2, D * 0.035, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over'; }
-      x.globalCompositeOperation = 'destination-in'; const gr = x.createRadialGradient(D / 2, D / 2, 0, D / 2, D / 2, D / 2);
-      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.6, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, D, D); x.globalCompositeOperation = 'source-over';
-      if (s.dark) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(40,50,60,' + s.dark + ')'; x.fillRect(0, 0, D, D); x.globalCompositeOperation = 'source-over'; }
-      c.globalAlpha = s.a; c.drawImage(tmp, p[0] - R, p[1] - R, 2 * R, 2 * R); c.globalAlpha = 1;
+    const G = window.COASTLINES.geo[C.theater], S = Campaign.wxSim && Campaign.wxSim(true); if (!G || !S) return;
+    const P = cloudPic, now = performance.now(), key = [C.theater, W, H, sc.k].join(), r = Math.min(1.5, cvW.width / Math.max(1, W));
+    if (P.key !== key || now - P.at > 120 || Math.abs(sc.ox - P.ox) + Math.abs(sc.oy - P.oy) > 24) {
+      if (!P.cv) P.cv = document.createElement('canvas');
+      const w = Math.round(W * r), h = Math.round(H * r); if (P.cv.width !== w || P.cv.height !== h) { P.cv.width = w; P.cv.height = h; }
+      const x = P.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(w / W, 0, 0, h / H, 0, 0);
+      const ax = sc.k * G.w / (G.lon1 - G.lon0), ay = sc.k * G.h / (G.lat1 - G.lat0), bx = sc.ox - G.lon0 * ax, by = sc.oy - G.lat0 * ay;
+      x.save(); x.beginPath(); x.rect(sc.ox, sc.oy, G.w * sc.k, G.h * sc.k); x.clip();
+      WXCLOUD.draw(x, S, C.theater, { xy: [ax, bx, ay, by], box: [-bx / ax, (W - bx) / ax, (H - by) / ay, -by / ay], ppd: -ay, w: W, h: H, a: .74, ext: Campaign.wxExtra(), key: [C.theater, sc.k, sc.ox, sc.oy, W, H].join() }, now / 1000); x.restore();
+      P.key = key; P.at = now; P.ox = sc.ox; P.oy = sc.oy;
     }
-    c.restore();
+    c.drawImage(P.cv, sc.ox - P.ox, sc.oy - P.oy, W, H);
   }
   /* v6.42 — 밤과 낮: 내 배 자리의 시각(= 탐지 계산에 쓰는 시각)을 기준으로, 경도마다 해의 시각을 밀어 밤인 곳을 어둡게.
      해 지고 뜨는 경계(약 ±1시간)는 부드럽게. 밤이면 선단을 알아볼 거리가 크게 줄어든다(물 위 낮 20해리 → 밤 8해리). */
@@ -43896,39 +43936,6 @@ window.EPSpeech = (function(){
   }
 
 
-  /* v6.7 — 이동 기상대. 전술 표식보다 아래에 깔아 현재 날씨가 '전구 설정'이 아니라
-     실제로 흘러가는 구역임을 보인다. */
-  function drawWeatherSystems(c, sc, C, W, H) {
-    if (!C || !Array.isArray(C.weatherSystems)) return;
-    const now=(C.hours||0);
-    const style={
-      haze:{rgb:'144,165,170',a:.065}, fog:{rgb:'188,205,204',a:.105},
-      squall:{rgb:'84,137,161',a:.115}, gale:{rgb:'71,113,145',a:.135}
-    };
-    c.save();
-    for (const w of C.weatherSystems) {
-      const p=wpx(sc,w.x,w.y), rad=Math.max(12,(w.r||1)*sc.k);
-      if (p[0] < -rad || p[0] > W+rad || p[1] < -rad || p[1] > H+rad) continue;
-      const st=style[w.kind]||style.haze, pulse=.88+.12*Math.sin(now*.25+(w.phase||0));
-      const g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],rad);
-      g.addColorStop(0,'rgba('+st.rgb+','+(st.a*1.45*pulse).toFixed(3)+')');
-      g.addColorStop(.55,'rgba('+st.rgb+','+(st.a*.70*pulse).toFixed(3)+')');
-      g.addColorStop(1,'rgba('+st.rgb+',0)');
-      /* v6.42 — 둥근 빛무리·점선 고리는 구름 덮개가 대신한다. 지금 우리가 든 기상대만 가늘게 테를 둔다 */
-      if (C.weatherCellId===w.id) { c.strokeStyle='rgba('+st.rgb+',.40)'; c.lineWidth=1.2; c.setLineDash([3,5]); c.beginPath(); c.arc(p[0],p[1],rad*.78,0,Math.PI*2); c.stroke(); c.setLineDash([]); }
-      if (sc.z>1.45) {
-        const info=TH.WEATHERS.find(x=>x.id===w.kind);
-        c.fillStyle='rgba('+st.rgb+',.78)'; c.font='9px system-ui'; c.textAlign='center';
-        c.fillText(L(info?info.ko:w.kind),p[0],p[1]-Math.min(rad*.42,20));
-        const a=(w.course||0)*Math.PI/180, len=Math.min(16,6+(w.speed||.08)*45);
-        c.strokeStyle='rgba('+st.rgb+',.58)'; c.lineWidth=1.2; c.beginPath();
-        c.moveTo(p[0],p[1]); c.lineTo(p[0]+Math.sin(a)*len,p[1]-Math.cos(a)*len); c.stroke();
-      }
-    }
-    c.restore();
-  }
-
-
   /* v6.13 — 태풍 본체와 예상진로. 강풍권/폭풍권/눈을 서로 다른 링으로 그리고
      24·48·72시간으로 갈수록 커지는 예보 오차원을 이어 '진로 원뿔'을 만든다. */
   function drawTyphoonSystems(c,sc,C,W,H) {
@@ -43942,7 +43949,7 @@ window.EPSpeech = (function(){
         c.strokeStyle='rgba(116,188,220,.30)';c.fillStyle='rgba(116,188,220,.028)';c.lineWidth=1;c.setLineDash([5,5]);
         c.beginPath();c.moveTo(p[0],p[1]);
         for(const f of fc){const q=wpx(sc,f.x,f.y);c.lineTo(q[0],q[1]);}c.stroke();c.setLineDash([]);
-        for(const f of fc.filter(z=>z.h%24===0)){const q=wpx(sc,f.x,f.y),rr=Math.max(4,f.r*sc.k);c.beginPath();c.arc(q[0],q[1],rr,0,Math.PI*2);c.fill();c.strokeStyle='rgba(116,188,220,.20)';c.stroke();c.fillStyle='rgba(116,188,220,.72)';c.font='8px system-ui';c.textAlign='center';c.fillText('+'+f.h+'h',q[0],q[1]-rr-3);}
+        for(const f of fc.filter(z=>z.h%24===0)){const q=wpx(sc,f.x,f.y),rr=Math.max(4,f.r*sc.k);c.fillStyle='rgba(116,188,220,.028)';c.beginPath();c.arc(q[0],q[1],rr,0,Math.PI*2);c.fill();c.strokeStyle='rgba(116,188,220,.20)';c.stroke();c.fillStyle='rgba(116,188,220,.72)';c.font='8px system-ui';c.textAlign='center';c.fillText('+'+f.h+'h',q[0],q[1]-rr-3);}
       }
       const g=c.createRadialGradient(p[0],p[1],er,p[0],p[1],gr);
       g.addColorStop(0,'rgba(16,42,58,.12)');g.addColorStop(.42,'rgba(61,128,163,.15)');g.addColorStop(1,'rgba(86,148,181,0)');
@@ -44035,7 +44042,7 @@ window.EPSpeech = (function(){
   const chartBase = { cv: null, key: '', ox: 0, oy: 0, M: 0 };
   function drawChartBase(c, sc, t, C, W, H, drawStatic) {
     const dpr = cvW.width / Math.max(1, W), M = Math.round(Math.max(W, H) * 0.35);
-    const key = [t.id, W, H, cvW.width, sc.z.toFixed(5), C.weather, window.Lang && Lang.get ? Lang.get() : ''].join('|');
+    const key = [t.id, W, H, cvW.width, sc.z.toFixed(5), window.Lang && Lang.get ? Lang.get() : ''].join('|');
     if (!chartBase.cv) chartBase.cv = document.createElement('canvas');
     if (chartBase.key !== key || Math.abs(sc.ox - chartBase.ox) > M * 0.9 || Math.abs(sc.oy - chartBase.oy) > M * 0.9) {
       const S = chartBase.cv; S.width = Math.round((W + 2 * M) * dpr); S.height = Math.round((H + 2 * M) * dpr);
@@ -44064,7 +44071,7 @@ window.EPSpeech = (function(){
     /* v6.43.2 — 바뀌지 않는 해도 바탕(바다·수심·등심선·격자·육지·해안)은 화면보다 넉넉히 한 번 그려 두고,
        배율·날씨가 그대로면 옮겨 붙이기만 한다. 항해 중 매 박자·끌어 옮길 때 가장 무거운 부분을 다시 그리지 않는다. */
     const drawStatic = (c, sc, W, H) => {
-    const seaTone = { clear:['#06141b','#08111a'], haze:['#08151b','#0b1118'], fog:['#0c1719','#0b1116'], squall:['#07131b','#09101a'], gale:['#08131b','#071019'] }[C.weather] || ['#071018','#08121a'];
+    const seaTone = ['#08151b','#0b1118'];      /* 날씨가 바뀔 때마다 바탕을 다시 굽지 않게 한 가지로 둔다. 날씨는 구름이 보여 준다 */
     const seaGrad = c.createLinearGradient(0,0,W,H); seaGrad.addColorStop(0,seaTone[0]); seaGrad.addColorStop(1,seaTone[1]);
     c.fillStyle = seaGrad; c.fillRect(0, 0, W, H);
     /* v6.42 — 전구 바깥도 깊은 바다로 이어 칠해 지도가 잘려 보이지 않게(자료가 없으니 무늬 없이 어둡게) */
@@ -44119,7 +44126,6 @@ window.EPSpeech = (function(){
     drawGeoGraticule(c, sc, t, W, H);
     drawCloudCover(c, sc, C, W, H);
     drawNightShade(c, sc, t, C, W, H);
-    drawWeatherSystems(c, sc, C, W, H);
     drawTyphoonSystems(c, sc, C, W, H);
     /* 상선 항로 */
     for (const r of t.routes) {
@@ -44362,7 +44368,7 @@ window.EPSpeech = (function(){
     c.textAlign = 'right';
     const wInfo = TH.WEATHERS.find(x => x.id === C.weather);
     const tyFoot=C.typhoonBand ? ' · '+L(C.typhoonBand==='EYE'?'태풍의 눈':C.typhoonBand==='CORE'?'태풍 폭풍권':C.typhoonBand==='GALE'?'태풍 강풍권':'태풍') : ((Campaign.sea&&Campaign.sea().residualSwell)?' · '+L('잔류 너울'):'');
-    const seaTxt = L(wInfo ? wInfo.ko : C.weather) + (C.weatherCellId ? ' · '+L('이동 기상대') : '') + tyFoot +
+    const seaTxt = L(wInfo ? wInfo.ko : C.weather) + tyFoot +
       ' · '+L('해상')+' '+(C.seaState==null?'--':C.seaState.toFixed(1))+' · '+L(C.seaZone||'외해')+' · ' + L(C.surfaced ? '부상' : '잠항') +
       (C.planeUp ? ' · '+L('함재기 수색 중') : '');
     c.fillText(seaTxt, W - 6, FH - 6);
@@ -44631,8 +44637,9 @@ window.EPSpeech = (function(){
     syncWorldViewV625({redraw:false});
     const spec = TH.BOATS[C.boatId];
     { const wd=(Number.isFinite(C.warDayStart)?C.warDayStart:Math.max(0,(Number(C.warMonths)||0)*30))+(Number(C.hours)||0)/24;
-      $('wDay').textContent=(window.EVENTS&&window.EVENTS.isoDateAtDay)?window.EVENTS.isoDateAtDay(C.theater,wd):((Math.floor(C.hours/24)+1)+'일차');
-      const ds=$('wDaySub'); if(ds) ds.textContent='초계 '+(Math.floor(C.hours/24)+1)+'일차'; }
+      const iso=window.EVENTS&&window.EVENTS.isoDateAtDay?window.EVENTS.isoDateAtDay(C.theater,wd):'', e=$('wDay'), ds=$('wDaySub'), n=Math.floor(C.hours/24)+1;
+      e.dataset.iso=iso; if (iso&&window.WAR_CLOCK) { WAR_CLOCK.put(e,iso,Math.floor(wd*24+1e-6)%24); if (ds) WAR_CLOCK.line(ds,iso); }
+      else { e.textContent=iso||n+'일차'; if (ds) ds.textContent='초계 '+n+'일차'; } }
     $('wGrid').textContent = TH.gridName(C.theater, C.x, C.y);
     /* ── 발밑의 바다 ──
        한 전구가 1,500해리다. 대륙붕 위인지 심해평원 위인지가 곧 이 자리에서
@@ -56179,6 +56186,9 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
 
   /* ⑧ */
   let wcv = null, wctx = null, bolts = [], nextB = 0, lastDraw = 0, wfxShown = null, wfxRect = '', wfxDirty = false;
+  /* 화면 안에서 스콜이나 돌풍이 걸린 자리를 몇 군데 짚는다 */
+  let stormAt = 0, stormy = false;
+  function stormSpots(C, t, cv) { const s = WorldView.scale(), L = []; if (!s || !Campaign.weatherAt) return L; for (let i = 0; i < 14; i++) { const x = (Math.random() * cv.clientWidth - s.ox) / s.k, y = (Math.random() * cv.clientHeight - s.oy) / s.k; if (x < 0 || y < 0 || x > t.grid.w || y > t.grid.h) continue; const k = Campaign.weatherAt(x, y).kind; if (k === 'squall' || k === 'gale') L.push([x, y]); } return L; }
   function worldFx(now) {
     requestAnimationFrame(worldFx);
     if (now - lastDraw < 45) return; lastDraw = now;                       /* v6.74 — 켜졌는지 보는 일도 초당 22번이면 된다 */
@@ -56190,7 +56200,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
     const C = Campaign.state(), TH = window.THEATERS && (window.THEATERS.THEATERS || window.THEATERS), t = TH && TH[C.theater]; if (!t) return;
     /* v6.74 — 번개도 교전 불빛도 없으면 겹쳐 놓은 판을 지우고 쉰다(빈 판을 초당 22번 다시 올리던 것) */
     { const ws0 = window.War && War.state && War.state(), sa0 = ws0 && ws0.seaActivity, day0 = sa0 ? (sa0.lastDay || 0) : 0;
-      const hasStorm = (C.weatherSystems || []).some(w => w.kind === 'squall' || w.kind === 'gale');
+      if (now > stormAt) { stormAt = now + 1500; stormy = stormSpots(C, t, cv).length > 0; } const hasStorm = stormy;
       const hasBattle = !!(sa0 && Array.isArray(sa0.recentBattles) && sa0.recentBattles.some(b => { const a = day0 - b.day; return a >= 0 && a <= 1.35; }));
       if (!hasStorm && !hasBattle && !bolts.length) {
         if (wfxDirty) { wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.clearRect(0, 0, wcv.width, wcv.height); wfxDirty = false; }
@@ -56206,9 +56216,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
     const px = (x, y) => [ox + x * k, oy + y * k];
     c.globalCompositeOperation = 'lighter';
     /* 스콜·돌풍 구역의 번개 */
-    const storms = (C.weatherSystems || []).filter(w => w.kind === 'squall' || w.kind === 'gale');
-    if (storms.length && now > nextB) { nextB = now + rnd(700, 2600); const w = storms[Math.floor(Math.random() * storms.length)], a = Math.random() * 6.283, d = Math.random() * (w.r || 1) * 0.8;
-      bolts.push({ x: w.x + Math.cos(a) * d, y: w.y + Math.sin(a) * d, t0: now, rad: (w.r || 1) * rnd(0.25, 0.5) }); }
+    if (now > nextB) { nextB = now + rnd(700, 2600); const storms = stormSpots(C, t, cv); if (storms.length) { const w = storms[Math.floor(Math.random() * storms.length)]; bolts.push({ x: w[0], y: w[1], t0: now, rad: rnd(.3, .9) }); } }
     bolts = bolts.filter(b => now - b.t0 < 420);
     for (const b of bolts) { const t = now - b.t0, fl = t < 60 ? 1 : t < 130 ? 0.2 : t < 200 ? 0.7 : Math.max(0, 1 - (t - 200) / 220), [x, y] = px(b.x, b.y), rad = Math.max(14, b.rad * k);
       const gr = c.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(220,230,255,' + (0.45 * fl).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(220,230,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, rad, 0, 6.283); c.fill(); }
@@ -62942,7 +62950,7 @@ window.EP_SUBART_DATA={"VIIC":{"side":"data:image/webp;base64,UklGRrpeAABXRUJQVl
   function captionOut() {
     const C = window.Campaign && Campaign.state && Campaign.state(); if (!C) return null;
     const k = KEY[C.boatId]; if (!k) return null;
-    const port = homePortName(C), day = ($('wDay') && $('wDay').textContent) || '';
+    const port = homePortName(C), day = ($('wDay') && ($('wDay').dataset.iso || $('wDay').textContent)) || '';
     return { boatId: C.boatId, pennants: 0,
       cap: '<div style="font:600 15px system-ui;letter-spacing:.14em;margin-bottom:5px">' + T('출 항', 'OUTWARD BOUND', '出 港') + '</div>' +
            [port, day, T(NAME[k][0], NAME[k][1], NAME[k][2])].filter(Boolean).join(' · ') };
@@ -65293,7 +65301,7 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
     const rec = Object.assign({}, raw, { format: FRONT_FORMAT, v: FRONT_V, theater: keyOf(w), date: ymd(id, Math.floor(t / 24)), hour: Math.floor(t % 24), tonnage: Math.round(B.tonBase + Math.max(0, ownTon(w) + (on ? on.tonnage || 0 : 0) - B.tonMark)),
       convoys: B.list.filter(v => v.left > 0).map(v => { const g = toTrue(id, v); return Object.assign({}, v.raw || {}, { id: v.id, lon: +g.lon.toFixed(3), lat: +g.lat.toFixed(3), course: Math.round(g.course) % 360, kt: +(+v.kt).toFixed(1), total: v.total, left: v.left }); }),
       seq: Object.assign({}, raw.seq || {}, B.seq), captains: [...cap.values()], lostHulls: raw.lostHulls || [], patrol: patrol, contacts: raw.contacts || [] });
-    if (on && Array.isArray(on.weatherSystems)) rec.weather = on.weatherSystems.map(q => { const g = toTrue(id, q); return { kind: q.kind, lon: +g.lon.toFixed(2), lat: +g.lat.toFixed(2), nm: Math.round((q.r || 1) * cell(id)), course: Math.round(g.course) % 360, kt: +((q.speed || 0) * cell(id)).toFixed(1) }; }); else delete rec.weather;
+    if (on && Campaign.wxSim) rec.weather = WXSIM.rings(Campaign.wxSim(), id, []); else delete rec.weather;
     return JSON.parse(JSON.stringify(rec));
   }
   /* 받았으면 null, 아니면 까닭 */
@@ -65308,17 +65316,11 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
     B.raw = JSON.parse(JSON.stringify(M)); delete B.raw.convoys; delete B.raw.weather; B.patrol = Object.assign({}, rec.patrol || {}); B.patrolAt = t; B.at = t;
     for (const c of M.captains || []) { if (c.lost) B.dead[c.name] = 1; const r = (w.rivals || []).find(z => z.name === c.name); if (!r) continue; r.tonnage = Math.max(r.tonnage || 0, c.tonnage || 0); if (c.lost && r.status !== 'LOST') { r.status = 'MISSING'; r.missingFor = 0; } }
     B.tonBase = M.tonnage || 0; B.tonMark = ownTon(w);
-    w.warDay = t / 24; w.months += pass / 30; B.wx = Array.isArray(rec.weather) && rec.weather.length ? { t: t, list: rec.weather } : null; try { War.save(); } catch (e) {} return null;
-  }
-  /* 받은 하늘 — 사흘 안에 출항하면 그 날씨 아래로 나간다 */
-  function sky(C) {
-    const B = book(C); if (!B || !B.wx) return; const q = B.wx, h = nowH(C) - q.t; B.wx = null; if (h > 72 || h < -1) return; const id = C.theater, k = cell(id), g = TH().THEATERS[id].grid, L = [];
-    q.list.forEach((s, i) => { if (!{ haze: 1, fog: 1, squall: 1, gale: 1 }[s.kind] || !Number.isFinite(s.lon) || !Number.isFinite(s.lat)) return; const p = toGrid(id, s), a = p.course * Math.PI / 180, d = (s.kt || 0) * Math.max(0, h) / k; L.push({ id: 'WX' + (i + 1), kind: s.kind, x: ((p.x + Math.sin(a) * d) % g.w + g.w) % g.w, y: ((p.y - Math.cos(a) * d) % g.h + g.h) % g.h, r: clamp((s.nm || 200) / k, .4, 6), strength: .85, course: p.course, speed: clamp((s.kt || 0) / k, 0, .3), phase: R() * 6.28 }); });
-    if (L.length) C.weatherSystems = L;
+    w.warDay = t / 24; w.months += pass / 30; delete B.wx; try { War.save(); } catch (e) {} return null;
   }
   function init() {
     const CP = window.Campaign; if (!CP || CP._front) return; CP._front = true;
-    const np = CP.newPatrol; CP.newPatrol = function () { const r = np.apply(this, arguments); try { const C = camp(); if (C) { step(C); sky(C); } } catch (e) { console.warn('front', e); } return r; };
+    const np = CP.newPatrol; CP.newPatrol = function () { const r = np.apply(this, arguments); try { const C = camp(); if (C) step(C); } catch (e) { console.warn('front', e); } return r; };
     const ad = CP.advance; CP.advance = function () { const r = ad.apply(this, arguments); try { const C = camp(); if (C) step(C); } catch (e) {} return r; };
   }
   window.EP_FRONT = { version: '7.21.0', give: give, take: take, onReport: onReport, onEncounter: onEncounter, unseen: unseen, met: met, sunk: sunk, air: air, dead: dead, book: () => book(camp()) };
@@ -65327,7 +65329,7 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
 </script>
 <style id="ep-v726-fleet-style">
 /* 고르는 줄이 들어온 만큼 제목을 올려 「초계 개시」가 있던 자리에 그대로 있게 한다 */
-.epFleetOn #ovStart #ttl{ margin-top:max(calc(20vh - 67px), 62px); }
+.epFleetOn #ovStart #ttl{ margin-top:max(calc(20vh - 101px), 50px); }
 </style>
 <!-- 배포본을 만들 때 src/fleet/ 의 두 게임을 압축해 여기에 담는다(tools/build_dist.js) -->
 <script type="text/plain" id="ep-fleet-LD"></script>
@@ -66307,6 +66309,56 @@ window.WAR_LINK_ME = (() => {
     /* 전구 카드의 날짜 — 하던 전쟁이 있으면 그 전쟁의 달 */
     paint() { try { if (localStorage.getItem('uboatWar1')) document.getElementById('btnResume').style.display = ''; } catch (e) {} const g = window.Lang && Lang.get ? Lang.get() : 'ko'; for (const e of document.querySelectorAll('#thList .th')) { const d = window.WAR_LINK.date(EP_LATE.slot(e.dataset.th)), i = e.querySelector('i'), T = THEATERS.THEATERS[e.dataset.th]; if (!i) continue; const p = d && d.split('-'), s = p ? p[0] + '년 ' + +p[1] + '월' : T.year; i.textContent = g === 'en' && p ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][p[1] - 1] + ' ' + p[0] : g === 'ja' && p ? p[0] + '年' + +p[1] + '月' : window.Lang ? Lang.t(s) : s; } } };
 })();
+window.WAR_CLOCK_ME = { th: () => { const e = document.querySelector('#thList .th.on'); return e && EP_LATE.slot(e.dataset.th); } };
+/* ══════════ 전쟁 시계 — 그 바다의 공통 날짜와 시각 ══════════
+   세 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 글자 하나 다르지 않게 함께 쓰는 파일. 고치면 셋을 같이 바꾼다.
+   WAR_LINK_ME 다음, WAR_LINK 앞에 넣는다. window.WAR_CLOCK_ME = { th: 첫 화면에서 고른 전구의 장부 이름 }
+   · 첫 화면: 고르는 줄(#epFleet) 바로 아래에 고른 바다의 시계 하나.
+   · 게임 안: WAR_CLOCK.put(자리, 'YYYY-MM-DD', 시, 분) 이 시계판과 날짜를, WAR_CLOCK.line(자리, 날짜) 가 둘째 줄에 해를 적는다.
+   · 날짜와 시각 말고 다른 글은 붙이지 않는다(Byanka, 2026-12-28: "시계에 구구절절한 설명빼"). */
+(function WAR_CLOCK() {
+  'use strict';
+  const me = window.WAR_LINK_ME, my = window.WAR_CLOCK_ME; if (!me || !my) return;
+  const START = { ATLANTIC: '1943-03-01', MEDITERRANEAN: '1942-06-01', PACIFIC: '1943-09-01', EASTPAC: '1942-02-01', ATLANTIC_44: '1944-02-24', MEDITERRANEAN_43: '1943-05-27', PACIFIC_44: '1944-08-26', EASTPAC_44: '1944-10-01' };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], two = n => String(n).padStart(2, '0');
+  const lang = () => (window.Lang && Lang.get ? Lang.get() : 'ko'), LL = (k, e, j) => (lang() === 'en' ? e : lang() === 'ja' ? j : k);
+  const memo = {}, get = k => { let s = null; try { s = localStorage.getItem(k); } catch (e) {} const m = memo[k]; if (m && m.s === s) return m.v; let v = null; try { v = JSON.parse(s || 'null'); } catch (e) {} memo[k] = { s, v }; return v; };      /* 장부가 안 바뀌면 다시 풀지 않는다 */
+  const day = d => { const [, m, a] = d.split('-').map(Number); return LL(m + '월 ' + a + '일', a + ' ' + MON[m - 1], m + '月' + a + '日'); }, year = d => LL(d.slice(0, 4) + '년', d.slice(0, 4), d.slice(0, 4) + '年');
+  const full = d => LL(year(d) + ' ' + day(d), day(d) + ' ' + year(d), year(d) + day(d));
+  const time = (h, m) => (h == null ? '' : m != null ? two(h) + ':' + two(m) : LL(two(h) + '시', two(h) + ':00', two(h) + '時'));
+  const live = th => { const K = window.WAR_LINK; if (!K || !K.on || !K.date(th)) return null; const L = get('ww2.war.' + th); return L && L.rec ? L : null; };
+  /* 시계판 — 낮(5~19시)은 호박색, 밤은 푸른색. 시각을 모르면 바늘이 없다 */
+  function dial(h, m) {
+    const c = h != null && (h >= 19 || h < 5) ? '#8fb4d0' : '#f0b040', a = (h % 12 + (m || 0) / 60) * 30, b = (m || 0) * 6;
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'wcD');
+    s.innerHTML = '<g fill="none" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="8.4"/>' + (h == null ? '' : '<path d="M10 10V5.8" transform="rotate(' + a + ' 10 10)" stroke-width="2.4"/><path d="M10 10V3.8" transform="rotate(' + b + ' 10 10)" stroke-width="1.3"/>') + '</g>'; return s;
+  }
+  function draw(e, txt, h, m) { const k = txt + '|' + h + '|' + m; if (!e || e.wcK === k && e.firstChild) return; e.wcK = k; e.classList.add('wc'); e.replaceChildren(dial(h, m), document.createTextNode(txt)); }
+  const put = (e, d, h, m) => draw(e, (day(d) + ' ' + time(h, m)).trim(), h, m), title = (e, d, h) => draw(e, (full(d) + ' ' + time(h)).trim(), h);
+  /* 둘째 줄은 해만 */
+  const line = (e, d) => { const t = year(d); if (e.textContent !== t) e.textContent = t; };
+  /* 같은 날이면 장부의 시각도 안다(항공기는 날짜만 센다) */
+  const hour = (th, d) => { const L = live(th); return L && L.rec.date === d && L.rec.hour != null ? L.rec.hour : null; };
+  /* 그 바다의 공통 시각 — 장부와 내 기록 가운데 앞선 쪽 */
+  function now(th) {
+    const L = live(th), k = get('ww2.link.' + me.id + '.' + th), m = me.has(th) && (!L || k && k.id === L.id) ? me.give(th) : null, r = L && L.rec; if (!r && !m) return { date: START[th], hour: null };
+    if (!r || m && m.date > r.date) return { date: m.date, hour: m.hour == null ? null : m.hour }; const s = [r.hour, m && m.date === r.date ? m.hour : null].filter(x => x != null); return { date: r.date, hour: s.length ? Math.max(...s) : null };
+  }
+  function paint() {
+    const row = document.getElementById('epFleet'); if (!row || document.getElementById('epFleetGame')) return;
+    try {
+      let e = document.getElementById('warClock'); if (!e) { e = document.createElement('div'); e.id = 'warClock'; row.after(e); }
+      const th = my.th(); if (!th || !START[th]) return; const n = now(th); title(e, n.date, n.hour);
+    } catch (e) { console.warn('warclock', e); }
+  }
+  const st = document.createElement('style');
+  st.textContent = '.wc .wcD{width:1.05em;height:1.05em;flex:none;display:inline-block;vertical-align:-.17em;margin-right:.36em}#warClock{text-align:center;font-size:19px;font-weight:600;line-height:1.3;margin:2px 0 11px;color:#f0b040;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 8px #000,0 1px 3px #000}@media(max-height:480px){#warClock{font-size:16px;margin:0 0 6px}}';
+  document.head.appendChild(st);
+  /* 첫 화면을 다시 그릴 때마다 시계도 맞춘다 */
+  const draw0 = me.paint; me.paint = () => { draw0(); paint(); };
+  document.addEventListener('click', () => setTimeout(paint, 0));
+  window.WAR_CLOCK = { put, full: title, line, hour, now, paint };
+})();
 /* ══════════ 한 전쟁 — 세 게임이 같은 전쟁을 이어 간다 ══════════
    세 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 글자 하나 다르지 않게 함께 쓰는 파일. 고치면 셋을 같이 바꾼다.
    window.WAR_LINK_ME 에 그 게임의 손발을 적어 두고 부른다. 고르는 줄(EP_FLEET)이 나올 때만 켜진다. 혼자 연 게임은 전과 같다.
@@ -66549,6 +66601,7 @@ html.wide #ovStart .epMenuGrid > button, html.wide #ovStart #epLoadBtn, html.wid
 html.wide #btnTrainSortie{ color:var(--green); }
 html.wide .ov.epSceneBg:not(#ovStart){ background:rgba(3,3,3,.66) !important; }
 html.wide #ovStart{ background:linear-gradient(180deg, transparent 12vh, rgba(3,3,4,.6) 34vh, rgba(3,3,4,.72)) !important; }
+#wTop b.wc{ white-space:nowrap; color:var(--amber); } #hqClock{ display:block; font-size:12.5px; letter-spacing:0; margin-top:1px; }
 html.wide #epFleet{ background:none; } html.wide #epFleet button.on{ background:none !important; box-shadow:inset 0 -2px 0 #f0b040; }
 </style>
 </body>
