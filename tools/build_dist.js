@@ -2,9 +2,10 @@
    각 <script> 의 주석과 공백을 걷어 낸다. 코드 자체(이름·구조)는 바꾸지 않는다(compress·mangle 끔). */
 const fs = require('fs'), path = require('path');
 const zlib = require('zlib');
-/* v7.21.1 — 옛 앱(7.21.0 까지)은 16MB 넘는 게임 파일을 못 연다. 글자가 대부분인 자료 스크립트를 압축해 담고,
-   그래도 LIMIT 를 넘으면 배포본을 만들지 않는다. */
-const LIMIT = 16 * 1024 * 1024 - 256 * 1024;
+/* 자료 스크립트를 압축해 담고, 그래도 LIMIT 를 넘으면 배포본을 만들지 않는다.
+   한도 30MB: 앱(v7.21.1 부터)은 64MB 까지 열고 받지만, 시험판을 올리는 비공개 페이지가 파일 하나에 32MB 까지다.
+   v7.21.0 까지의 옛 앱은 16MB 넘는 게임 파일을 못 연다. */
+const LIMIT = 30 * 1024 * 1024;
 const PACK = ['coastlines', /* v7.60 */ 'ep-v760-auto-script', 'ep-geo-v720', 'uboat-learning', 'uboat-learning-i18n', 'uboat-live-i18n', 'ep-v659-i18n', 'ep-v667-i18n',
   'ep-main', 'uboat-sim', 'campaign', 'automission', 'ep-v730-crew3d', 'war', 'ep-v663-decide-script', 'ep-v667-aft-data',
   /* v7.42 — 3D 복기의 배 60종 자리 */ 'ep-v742-replay3d', 'ep-v687-debrief', 'sstt-script', 'v620CrewHistoryScript', 'theaters',
