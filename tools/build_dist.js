@@ -11,7 +11,8 @@ const PACK = ['coastlines', 'ep-geo-v720', 'uboat-learning', 'uboat-learning-i18
   /* v7.47 — 미국·일본 함급 31종 자리 */ 'warships', 'uboat-lang-ja', 'uboat-sound',
   /* v7.48 — 북대서양 후반기 자리 */ 'ep-v748-late-script', 'ep-v648-track-script', 'ep-v664-hydro-script', 'uboat-lang-en', 'escort-ai',
   /* v7.51 — 서태평양 후반기와 시기별 대사 자리 */ 'ep-v634-voyage-script', 'ep-v631-perifx-script', 'ep-v668-shippaint-script', 'ep-v668-captain-script', 'ep-v670-dc-script', 'ep-v657-watch-script',
-  /* v7.52 — 동태평양 후반기 자리 */ 'ep-v658-hist-script', 'learn-engine', 'ep-v673-maint-script', 'ep-v647-fx-script', 'ep-v662-lifeboat-script', 'ep-v677-training', 'ep-v721-front-script', 'ep-v672-enigma-script'];   /* v7.26.0 — 형제 게임 둘을 담을 자리를 만든다 */
+  /* v7.52 — 동태평양 후반기 자리 */ 'ep-v658-hist-script', 'learn-engine', 'ep-v673-maint-script', 'ep-v647-fx-script', 'ep-v662-lifeboat-script', 'ep-v677-training', 'ep-v721-front-script', 'ep-v672-enigma-script',
+  /* v7.54 — 두 게임의 3D 승조원과 구름, 항적 자리 */ 'ep-v658-life-script', 'career-chronicle-v618', 'ep-v629-tutorial-script', 'ep-v635-dock-script', 'ep-v626-instrument-script', 'ep-v624-combat-ux'];   /* v7.26.0 — 형제 게임 둘을 담을 자리를 만든다 */
 const FLEET = { 'ep-fleet-LD': 'LAST_DATUM.html', 'ep-fleet-HT': 'HIGH_TEA.html' };   /* src/fleet/ — 혼자서도 도는 게임 파일을 통째로 압축해 담는다 */
 const pack = raw => { const head = Buffer.alloc(4); head.writeUInt32LE(raw.length); return Buffer.concat([head, zlib.deflateRawSync(raw, { level: 9 })]).toString('base64'); };
 const UNPACK = `window.EP_UNPACK=function(b64){var bin=atob(b64),n=bin.length,s=new Uint8Array(n),i;for(i=0;i<n;i++)s[i]=bin.charCodeAt(i);
@@ -47,7 +48,8 @@ const terser = require(path.join(require('child_process').execSync('npm root -g'
     if (PACK.includes(id)) {
       code = 'EP_RUN("' + pack(Buffer.from(code, 'utf8')) + '")'; packed++;
     }
-    if (FLEET[id]) { code = pack(fs.readFileSync(path.join(path.dirname(src), 'fleet', FLEET[id]))); fleet++; }
+    if (FLEET[id]) { /* 승조원 3D 틀은 본편에 있으니 두 게임에서는 뺀다(parent.CREW3D_ENGINE 을 빌린다) */
+      const g = fs.readFileSync(path.join(path.dirname(src), 'fleet', FLEET[id]), 'utf8').replace(/(<script id="crew3d-engine">)[\s\S]*?(<\/script>)/, '$1$2'); code = pack(Buffer.from(g, 'utf8')); fleet++; }
     parts.push('<script' + attrs + '>' + code + '</script>');
     last = re.lastIndex;
   }
