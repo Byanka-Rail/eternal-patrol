@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.62.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.62.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.62.0';</script>
+<meta name="ep-build" content="7.62.1-1">
+<title>ETERNAL PATROL: Silent Seas — v7.62.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.62.1';</script>
 <style id="ep-v7521-press">
 /* 꾹 눌러도 글자가 선택되지 않게. 글자를 적는 칸은 그대로 */
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -44786,7 +44786,7 @@ window.EPSpeech = (function(){
   /* ══════════ v7.38 지도의 배·거점 카드 ══════════
      아래에 늘어서 있던 단추를 지도로 옮겼다. 내 배를 누르면 배에 내리는 명령, 거점을 누르면 그 거점에서 할 일이 나온다.
      단추는 새로 만들지 않고 있던 것을 옮겨 담는다. 여는 동안 항해를 멈추고, 닫으면 이어 간다(요격 작도와 같다). */
-  const SHIP_BTN = ['wSnork', 'wCharge', 'wAuto', 'wHome', 'wClear', 'wPlane', 'wHyDrill'];
+  const SHIP_BTN = ['wSnork', 'wCharge', 'wAuto', 'wHome', 'wPlane', 'wHyDrill'];
   let mapCard = null;                       /* { kind, ran } */
   function mapCardEl() {
     let el = $('epMapCard'); if (el) return el;
@@ -44804,7 +44804,7 @@ window.EPSpeech = (function(){
         const q = TH.portSeaPoint(TH.THEATERS[C.theater], p) || p, keep = C.route.slice(), ix = C.routeIndex, md = C.navMode, ch = C.chase;
         if (!Campaign.setRoute([{ x: q.x, y: q.y }])) { C.route = keep; C.routeIndex = ix; C.navMode = md; C.chase = ch; worldTip('그곳까지 이어지는 바닷길이 없습니다.'); }
         renderWorld(); renderWorldPanel(); Campaign.save(); }
-      else if (['wHome', 'wClear', 'wCharge', 'wPlane', 'wHyDrill'].includes(b.id)) closeMapCard(false); });
+      else if (['wHome', 'wCharge', 'wPlane', 'wHyDrill'].includes(b.id)) closeMapCard(false); });
     return el;
   }
   function openMapCard(kind) {
@@ -55618,13 +55618,13 @@ body.epMenuScene{ background:#030101; }
 #world.bridge-view #epTrackStrip{ display:none; }
 </style>
 <script id="ep-v641-worldui-script">
-/* 명령 줄: 항해 개시/정지/대기(하나만) · 잠항/부상. 나머지 명령은 지도에서 내 배나 거점을 누르면 나온다(v7.38).
+/* 명령 줄: 항해 개시/정지/대기(하나만) · 경로 지우기(경로가 있을 때만) · 잠항/부상. 나머지 명령은 지도에서 내 배나 거점을 누르면 나온다(v7.38).
    기항·접선·연안 포격처럼 그 자리에서만 되는 일은 될 때만 호박색으로 옆에 나온다.
    선단 목록 띠: 보고된 선단을 매복까지 걸리는 시간 순으로(못 따라잡으면 뒤로, 낡은 보고는 흐리게). 누르면 그 선단으로 지도가 옮겨 가고 요격 카드가 열린다. */
 (function EP_WORLD_UI(){
   'use strict';
   const $ = id => document.getElementById(id);
-  const PRI = ['wGo', 'wStop', 'wWait', 'wDive'], CTX = ['wDock', 'wEnd', 'wMeet', 'wShore'];
+  const PRI = ['wGo', 'wStop', 'wWait', 'wClear', 'wDive'], CTX = ['wDock', 'wEnd', 'wMeet', 'wShore'];
   function setupCmd() {
     const cmd = $('wCmd'); if (!cmd || cmd.classList.contains('epCompact')) return !!cmd;
     cmd.classList.add('epCompact');
@@ -55635,6 +55635,7 @@ body.epMenuScene{ background:#030101; }
     const go = $('wGo'), st = $('wStop'); if (!go || !st) return;
     const running = !st.disabled, w0 = $('wWait'), wait = !!w0 && (w0.classList.contains('on') || (go.disabled && !running));      /* v7.15 — 갈 길이 없으면 「항해 개시」 자리에 「대기」 */
     go.classList.toggle('epHide', running || wait); st.classList.toggle('epHide', !running || wait); if (w0) w0.classList.toggle('epHide', !wait);
+    const cl = $('wClear'); if (cl) cl.classList.toggle('epHide', cl.disabled);      /* v7.62.1 — 경로가 있을 때만 */
     for (const id of CTX) { const b = $(id); if (b) b.classList.toggle('epCtx', !b.disabled && b.style.display !== 'none'); }
     const w = $('wWait'); if (w && /대기 중/.test(w.textContent)) w.textContent = '대기 중 · 멈추기';
   }
