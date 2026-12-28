@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.56.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.56.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.56.0';</script>
+<meta name="ep-build" content="7.56.1-1">
+<title>ETERNAL PATROL: Silent Seas — v7.56.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.56.1';</script>
 <style id="ep-v7521-press">
 /* 꾹 눌러도 글자가 선택되지 않게. 글자를 적는 칸은 그대로 */
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -43555,16 +43555,33 @@ window.EPSpeech = (function(){
       if (ss >= 2.6 && big > 1.15 - ss * 0.13) { const F = foam[lv] || (foam[lv] = new Path2D()); F.moveTo(x - nx * h * .4 + dx * b, y - ny * h * .4 + dy * b); F.lineTo(x + nx * h * .35 + dx * b, y + ny * h * .35 + dy * b); }
     }
     for (let q = 0; q < B; q++) { const a = (q + .6) / B; c.strokeStyle = 'rgba(140,196,208,' + (a * (0.13 + ss * 0.03)).toFixed(3) + ')'; c.lineWidth = 1.2; c.stroke(wave[q]); if (foam[q]) { c.strokeStyle = 'rgba(226,240,242,' + (a * 0.34).toFixed(3) + ')'; c.lineWidth = 1.6; c.stroke(foam[q]); } }
-    /* 항적 — 뱃머리 물결 두 갈래와 고물 뒤의 거품길 */
-    const p = wpx(sc, C.x, C.y), a = (C.course || 0) * Math.PI / 180, fx = Math.sin(a), fy = -Math.cos(a), sx = -fy, sy = fx, sp = worldTimer ? Math.max(0, C.speedKn || 0) : 0;
-    if ((C.surfaced || C.snorkel) && sp > 1) {
-      const L = (24 + sp * 6) * f, k = C.surfaced ? 1 : .45;
-      for (const sd of [-1, 1]) { const g = c.createLinearGradient(p[0], p[1], p[0] - fx * L, p[1] - fy * L); g.addColorStop(0, 'rgba(214,234,238,' + .5 * k + ')'); g.addColorStop(1, 'rgba(214,234,238,0)'); c.strokeStyle = g; c.lineWidth = 1.3;
-        c.beginPath(); c.moveTo(p[0] + fx * 14, p[1] + fy * 14); c.quadraticCurveTo(p[0] - fx * 4 + sx * sd * 8, p[1] - fy * 4 + sy * sd * 8, p[0] - fx * L + sx * sd * L * .34, p[1] - fy * L + sy * sd * L * .34); c.stroke(); }
-      for (let i = 0; i < 16; i++) { const u = ((i / 16) + tt * .55) % 1, d = 19 + u * L * 1.1, w = (1 + u * 5) * (i % 2 ? 1 : -1) * cellHash(i, 1, 2);
-        c.fillStyle = 'rgba(224,240,242,' + (.5 * k * (1 - u)).toFixed(3) + ')'; c.beginPath(); c.arc(p[0] - fx * d + sx * w, p[1] - fy * d + sy * w, 1 + u * 1.2, 0, 7); c.fill(); }
-    }
+    drawOwnWake(c, sc, C, 27, f, 1);
     c.restore();
+  }
+  /* v7.56.1 — 우리 배의 항적(2026-12-28 Byanka: 「물살가르는게 이상하게보인다 파티클이 더 많고 작으면서도 성능은 더 좋았으면」).
+     잔 물방울 수백 개가 바다의 그 자리에 못박혀 스러지고 배만 앞으로 나간다. 기억하는 것은 지나온 길뿐이고, 물방울의 자리는 길의 거리로 정해져 셈이 가볍다.
+     half 는 화면에서의 배 길이의 반, K 는 크기. 진하기 여섯 단계로 묶어 색을 여섯 번만 바꾼다 */
+  const ownWake = { id: '', P: [], on: 0, at: 0, B: [[], [], [], [], [], []] };
+  const wakeHash = (i, q) => { let n = Math.imul(i, 374761393) + Math.imul(q, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1103515245); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+  function drawOwnWake(c, sc, C, half, f, K) {
+    const w = ownWake, P = w.P, now = performance.now(), cell = sc.t.grid.nmPerCell, ppn = sc.k / cell, up = C.surfaced ? 1 : C.snorkel ? .45 : 0, sp = Math.max(0, C.speedKn || 0), rad = (C.course || 0) * Math.PI / 180, hx = Math.sin(rad), hy = -Math.cos(rad);
+    let l = P[P.length - 1]; const d = l ? Math.hypot(C.x - l[0], C.y - l[1]) * cell : 1e9;
+    if (w.id !== sc.t.id || d > 90) { P.length = 0; P.push([C.x - hx * 400 / cell, C.y - hy * 400 / cell, 0], l = [C.x, C.y, 400]); w.id = sc.t.id; } else if (d > .3) { P.push(l = [C.x, C.y, l[2] + d]); if (P.length > 260) P.splice(0, 40); }
+    /* 서거나 잠기면 곧 스러지고, 다시 나아가면 살아난다 */
+    const go = worldTimer && sp > 1 ? up : 0, dt = Math.min(.5, (now - w.at) / 1000); w.at = now; w.on += (go - w.on) * Math.min(1, dt * (up ? 1.6 : 4)); const A = w.on * f; if (A < .02) return;
+    const L = (26 + Math.max(4, sp) * 9) * K, st = Math.pow(2, Math.round(Math.log2(.8 / ppn))), bow = half * .92 / ppn, S = l[2], hull = half * 1.8, arm = hull + L * .3, end = hull + L, B = w.B; for (const b of B) b.length = 0;
+    const put = (x, y, r, a) => { a *= A; if (a > .03) B[Math.min(5, a * 6 | 0)].push(x, y, r); };
+    let i = P.length - 1; const p0 = wpx(sc, l[0], l[1]);
+    for (let m = Math.floor((S + bow) / st); ; m--) {
+      const s = m * st, D = (S + bow - s) * ppn; if (D > end || s < P[0][2]) break; let x, y, tx, ty;
+      if (s >= S) { x = p0[0] + hx * (s - S) * ppn; y = p0[1] + hy * (s - S) * ppn; tx = hx; ty = hy; }
+      else { while (i > 1 && P[i - 1][2] > s) i--; const a = P[i - 1], b = P[i], q = (s - a[2]) / Math.max(1e-6, b[2] - a[2]), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, z = wpx(sc, a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q); x = z[0]; y = z[1]; tx = (b[0] - a[0]) / n; ty = (b[1] - a[1]) / n; }
+      if (D < arm) { /* 뱃머리가 가른 물 — 뱃전을 따라 흐르다 조금 벌어지며 군데군데 끊긴다 */
+        const u = D / arm; for (let e = 0; e < 2; e++) { const sd = e ? 1 : -1, cr = wakeHash(m >> 3, e + 20); for (let q = 0; q < 2; q++) { const r = wakeHash(m, e * 2 + q), o = sd * K * (Math.min(1, D / (13 * K)) * 3.1 + Math.max(0, D / K - 9) * .15 + (r - .4) * (.9 + u * 4)); put(x - ty * o, y + tx * o, .6 + r * .5, (1 - u) ** 1.3 * (.25 + .75 * cr)); } } }
+      if (D > hull * .97) { /* 고물의 거품길 — 희고 촘촘하다가 성기게 흩어진다 */
+        const u = (D - hull) / L, h = K * (1.5 + 3.6 * Math.sqrt(Math.max(0, u))), cr = .55 + .45 * wakeHash(m >> 2, 30); for (let q = 0; q < 4; q++) { const r = wakeHash(m, q + 8), o = (r + wakeHash(m, q + 14) - 1) * h; put(x - ty * o, y + tx * o, .6 + r * .6, (1 - Math.max(0, u)) ** 1.5 * cr); } }
+    }
+    c.save(); c.globalCompositeOperation = 'source-over'; for (let k = 0; k < 6; k++) { const b = B[k]; if (!b.length) continue; c.fillStyle = 'rgba(' + (k > 2 ? '232,244,246,' : '172,214,222,') + ((k + .6) / 6).toFixed(2) + ')'; for (let j = 0; j < b.length; j += 3) c.fillRect(b[j], b[j + 1], b[j + 2], b[j + 2]); } c.restore();
   }
   /* 항해 시점의 낮빛 — 낮에는 바다가 밝아진다(밤은 drawNightShade 가 맡는다) */
   function drawNearDay(c, sc, C, W, H) {
@@ -43710,14 +43727,8 @@ window.EPSpeech = (function(){
       c.beginPath(); c.moveTo(pos.p[0]-Math.cos(ang)*len*.5,pos.p[1]-Math.sin(ang)*len*.5); c.lineTo(pos.p[0]+Math.cos(ang)*len*.5,pos.p[1]+Math.sin(ang)*len*.5); c.stroke();
     }
     const nf=nearK(sc); oceanNear=nf>.5; oceanAt.z=sc.z; oceanAt.ox=sc.ox; oceanAt.oy=sc.oy; if(cvOcean.style.transform) cvOcean.style.transform=''; if(nf>.02) drawNearSea(c,sc,C,W,H,tt,ss,waveAng,nf);
-    /* 자함 항적. 부상/스노클 항해 때만 보이고 잠항하면 즉시 사라진다. */
-    const bp=wpx(sc,C.x,C.y), hd=(C.course||0)*Math.PI/180, sp=Math.max(0,C.speedKn||0);
-    if((C.surfaced||C.snorkel)&&nf<.5){
-      const backX=-Math.sin(hd), backY=Math.cos(hd), sideX=Math.cos(hd), sideY=Math.sin(hd), wl=Math.min(54,10+sp*3.1+ss*2);
-      c.strokeStyle='rgba(190,224,229,'+(C.surfaced?.20:.10)+')'; c.lineWidth=1;
-      for(const side of [-1,1]){ c.beginPath();c.moveTo(bp[0]+sideX*side*3,bp[1]+sideY*side*3);c.lineTo(bp[0]+backX*wl+sideX*side*(4+wl*.24),bp[1]+backY*wl+sideY*side*(4+wl*.24));c.stroke(); }
-      if(sp>6&&C.surfaced){ c.strokeStyle='rgba(222,239,239,.16)';c.beginPath();c.moveTo(bp[0],bp[1]);c.lineTo(bp[0]+backX*wl*.72,bp[1]+backY*wl*.72);c.stroke(); }
-    }
+    /* 멀리서 본 자함 항적 — 부호가 작으니 짧고 옅게 */
+    if(nf<.5) drawOwnWake(c,sc,C,8,.8*(1-nf),.42);
     c.restore();
     /* v6.25.5 — 전구 해도는 정보판이다. 컵·해치·차트·펌프 같은 생활 효과음이
        몇 초마다 반복되면 화면 뒤에서 다른 장면이 도는 것처럼 들린다.
