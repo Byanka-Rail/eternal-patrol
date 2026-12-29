@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.63.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.63.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.63.0';</script>
+<meta name="ep-build" content="7.63.2-1">
+<title>ETERNAL PATROL: Silent Seas — v7.63.2 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.63.2';</script>
 <style id="ep-v7521-press">
 /* 꾹 눌러도 글자가 선택되지 않게. 글자를 적는 칸은 그대로 */
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -13585,7 +13585,10 @@ window.UBOAT = (function () {
     applySpec(TH && theater ? TH.BOATS[opts.boat || theater.boat] : null);
     applyEscSpec(opts.escortSpec || null);
     const fleet = (window.EP_LATE && EP_LATE.fleet(theaterId)) || FLEET[theaterId] || FLEET.ATLANTIC;
-    const mNames = nameOrder(fleet.merchants), eNames = nameOrder(fleet.escorts);
+    /* v7.63.2 — 역사 이벤트는 그 자리에 있던 배의 이름을 앞에 세우고, 모자라는 자리만 이름표에서 채운다 */
+    const CAST = opts.cast || {}, castM = CAST.m || [], castE = CAST.e || [];
+    const castIn = (c, pool) => c.length ? c.map(q => q[0]).concat(pool.filter(n => !c.some(q => q[0] === n))) : pool;
+    const mNames = castIn(castM, nameOrder(fleet.merchants)), eNames = castIn(castE, nameOrder(fleet.escorts));
 
     /* ── 환경 먼저 ──
        지시서3 §16.1 — 같은 시드면 난이도가 달라도 **바다는 같아야 한다.**
@@ -13695,8 +13698,8 @@ window.UBOAT = (function () {
     for (let i = 0; i < nShips; i++) {
       const row = Math.floor(i / nCol), col = i % nCol;
       /* 유조선은 겉보기로 구분되지 않는다 — 잠망경으로 봐야 안다 */
-      const tanker = rnd() < tankerChance;
-      const tons = Math.round(lerpRange(fleet.tons, rnd()) / 100) * 100;
+      const tankerRoll = rnd() < tankerChance, tonsRoll = Math.round(lerpRange(fleet.tons, rnd()) / 100) * 100;
+      const known = castM[i], tanker = known ? !!known[2] : tankerRoll, tons = known ? known[1] : tonsRoll;
       ships.push({
         id: 'M' + (i + 1), kind: 'merchant', name: pick(mNames, i),
         /* 함종 — 화면은 이것을 직접 읽지 않는다. 식별 엔진이 증거로만 다룬다. */
@@ -13782,7 +13785,7 @@ window.UBOAT = (function () {
        청음으로는 둘 다 「빠른 스크류」로 들리고, 눈으로 봐야 갈린다. */
     const ddShare = window.EP_LATE && EP_LATE.ddShare(theaterId) != null ? EP_LATE.ddShare(theaterId) : clamp((opts.destroyerShare != null ? opts.destroyerShare : 0.35) + eSkill * 0.3, 0, 0.9);
     const escTypes = [];
-    for (let i = 0; i < nEsc; i++) escTypes.push(rnd() < ddShare ? 'DESTROYER' : 'ESCORT');
+    for (let i = 0; i < nEsc; i++) { const t = rnd() < ddShare ? 'DESTROYER' : 'ESCORT'; escTypes.push(castE[i] && castE[i][1] || t); }
     const escType = i => escTypes[i] || 'ESCORT';
     /* 난이도가 만지는 축 — 같은 센서, 다른 운용 능력(지시서3 §11.1).
        없으면 숙련도에서 자연스럽게 뽑는다.
@@ -13942,7 +13945,7 @@ window.UBOAT = (function () {
       const tons = cls ? cls.tons : 8000;
       const big = {
         id: 'W1', kind: 'merchant',                 /* 시뮬레이션 상의 「표적」 자리 */
-        name: cls ? cls.ko : WS.TYPES[opts.rare.type].label,
+        name: CAST.big || (cls ? cls.ko : WS.TYPES[opts.rare.type].label),
         shipType: opts.rare.type, category: 'warship',
         shipRole: WS.TYPES[opts.rare.type].role,
         classRef: cls, classId: cls ? cls.id : null,
@@ -13969,7 +13972,8 @@ window.UBOAT = (function () {
       const pool = window.WARSHIPS
         ? window.WARSHIPS.classesFor(theaterId, e.shipType, opts.escalation != null ? opts.escalation : 0.5, opts.airDate) : [];
       if (pool.length) {
-        const cls = window.WARSHIPS.pickClass(pool, rnd());
+        const roll = window.WARSHIPS.pickClass(pool, rnd()), own = castE[escorts.indexOf(e)];
+        const cls = own && own[2] && window.WARSHIPS.CLASSES.find(c => c.id === own[2]) || roll;
         e.classRef = cls; e.classId = cls.id;
         e.tonnage = cls.tons;
         e.mast = cls.mast;
@@ -19722,7 +19726,7 @@ window.UBOAT = (function () {
       const wasStale = !G.pingHeard || G.time - G.pingHeard.t > 20;
       G.pingHeard = { t: G.time, bearing: bearing(b.x, b.y, e.x, e.y), close: r < 1200 };
       if (wasStale) report('P1', 'hydro', '능동 탐신음 수신 — 방위 ' +
-        Math.round(G.pingHeard.bearing).toString().padStart(3, '0') + '도' + (r < 1200 ? ', 가깝다.' : '.'));
+        Math.round(G.pingHeard.bearing).toString().padStart(3, '0') + '도.' + (r < 1200 ? ' 소리가 크다, 가깝다.' : ''));
       emit('ping', {
         range: r, bearing: G.pingHeard.bearing,
         pan: Math.sin(d2r(angleDiff(b.heading, G.pingHeard.bearing))) * 0.88
@@ -25425,6 +25429,7 @@ window.Campaign = (function () {
       surfaced: !!C.surfaced,          /* v6.97 — 물 위에서 만났으면 물 위에서 여는 판이 잦다 */
       /* 희귀 전투함 — 시뮬레이션에는 실제 함종을 넘기지만 화면은 이것을 읽지 않는다 */
       rare: e.rare || null,
+      cast: e.cast || null,
       /* ── 그 자리의 바다 ── 여기가 얕으면 깊이 숨을 수 없다 */
       seabed: e.seabed != null ? e.seabed : (C.seabed || null),
       region: e.region || C.region || null,
@@ -32297,9 +32302,9 @@ window.LiveLang = (function () {
     r(/^(\d+)번 어뢰 발사 — 다음 발까지 (\d+)초\.$/,
       m => `Torpedo ${m[1]} away — ${m[2]} seconds to the next shot.`,
       m => `第${m[1]}魚雷発射・次弾まで${m[2]}秒。`),
-    r(/^능동 탐신음 수신 — 방위 (\d+)°(?:, 거리 약 (\d+)m)?\.$/,
-      m => `Active sonar ping received — bearing ${m[1]}°${m[2] ? `, range approximately ${m[2]} m` : ''}.`,
-      m => `アクティブ・ソナー受信・方位${m[1]}°${m[2] ? `、距離約${m[2]}m` : ''}。`),
+    r(/^능동 탐신음 수신 — 방위 (\d+)도\.( 소리가 크다, 가깝다\.)?$/,
+      m => `Active sonar ping received — bearing ${m[1]}°.${m[2] ? " It's loud, they're close." : ''}`,
+      m => `アクティブ・ソナー受信・方位${m[1]}°。${m[2] ? '音が大きい、近い。' : ''}`),
     r(/^폭뢰 투하음 — (\d+)발이 떨어진다\.$/,
       m => `Depth-charge release — ${m[1]} charges falling.`, m => `爆雷投下音・${m[1]}発落下中。`),
     r(/^함저 음영 — 공격함이 바로 위로 들어와 ASDIC 직접 접촉이 끊겼습니다\. 적은 마지막 해법으로 돌입합니다\.$/,
@@ -32316,10 +32321,12 @@ window.LiveLang = (function () {
       () => '新しいASDIC反響 — 敵が直接接触を取り戻しました。'),
     r(/^명중 — ([\d,]+)톤 격침$/,
       m => `Hit — ${m[1]} tons sunk`, m => `命中・${m[1]}トン撃沈`),
-    r(/^능동 핑 — 바로 위다!$/,
-      () => 'Active ping — directly overhead!', () => 'アクティブ・ピング。直上です！'),
-    r(/^능동 핑 감지 — 수색 중이다\.$/,
-      () => 'Active ping detected — they are searching.', () => 'アクティブ・ピングを感知。捜索中です。'),
+    r(/^능동 핑, 방위 (\d+)°\. 소리가 크다, 가깝다!$/,
+      m => `Active ping, bearing ${m[1]}°. It's loud, they're close!`, m => `アクティブ・ピング、方位${m[1]}°。音が大きい、近い！`),
+    r(/^능동 핑, 방위 (\d+)°\. 수색 중이다\.$/,
+      m => `Active ping, bearing ${m[1]}°. They are searching.`, m => `アクティブ・ピング、方位${m[1]}°。捜索中です。`),
+    r(/^바로 위다! 핑이 우리를 놓쳤다\.$/,
+      () => 'Directly overhead! Their pings have lost us.', () => '直上です！ピングがこちらを見失いました。'),
     r(/^잠망경이 발각됐다!$/,
       () => 'Periscope sighted!', () => '潜望鏡を発見された！'),
     r(/^근접 폭발! 침수!$/,
@@ -40509,7 +40516,7 @@ window.CREW3D = window.CREW3D_ENGINE(window, {roles: ['captain','exec','nav','hy
   /* v6.39.9 — 경고는 한 번 조치하면 가라앉는다.
      적은 수색하는 동안 몇 초마다 핑을 치므로, 예전에는 핑마다 같은 경고와 단추가 다시 떠서 조치를 해도 사라지지 않았다.
      이제 함장이 조치했거나(정숙 + 긴급 잠항 중이거나 25m 아래) 경고 단추를 누른 뒤 60초 안이면, 먼 핑은 20초에 한 번
-     조용한 알림(단추 없음)으로만 알린다. 상황이 나빠질 때(핑이 바로 위, 새 반향, 폭뢰, 발각)는 다시 크게 알린다. */
+     조용한 알림(단추 없음)으로만 알린다. 상황이 나빠질 때(핑이 가까움, 새 반향, 폭뢰, 발각)는 다시 크게 알린다. */
   const briefAck = { at: -1e9, quietAt: -1e9, loudAt: -1e9 };
   function situationHandled(gs) { if (!gs) return false; const crashing = gs.emergency && gs.emergency.kind === 'CRASH_DIVE';
     return crashing || (gs.boat.silent && gs.boat.depth >= 25); }
@@ -40518,6 +40525,8 @@ window.CREW3D = window.CREW3D_ENGINE(window, {roles: ['captain','exec','nav','hy
     if (kind === 'ping') {
       const gs = U.state(); if (gs) { pingLog.push({ t: gs.time, r: d.range, b: d.bearing }); if (pingLog.length > 40) pingLog.shift(); }
       const close = d.range < 1200, now = performance.now();
+      /* v7.63.1 — 음영에 들어간 동안에는 이어지는 핑이 「바로 위다!」와 변침 단추를 덮지 않는다 */
+      if (gs) { const aq = aswSituation(gs); if (aq.blind.length && !aq.direct.length) return; }
       /* 조치했거나, 같은 경고를 25초 안에 이미 크게 띄웠으면 — 조용히만 */
       if (!close && (situationHandled(gs) || now - briefAck.at < 60000 || now - briefAck.loudAt < 25000)) {
         if (now - briefAck.quietAt > 20000 && now > flashUntil) { briefAck.quietAt = now;
@@ -40525,7 +40534,8 @@ window.CREW3D = window.CREW3D_ENGINE(window, {roles: ['captain','exec','nav','hy
         return;
       }
       briefAck.loudAt = now;
-      flash(close ? '능동 핑 — 바로 위다!' : '능동 핑 감지 — 수색 중이다.', 'ping');
+      /* v7.63.1 — 듣는 쪽은 방위와 소리 크기만 안다. 「바로 위」는 함저 음영에 들어갔을 때(blind)만 쓴다 */
+      flash('능동 핑, 방위 ' + String(Math.round(d.bearing) % 360).padStart(3, '0') + '°. ' + (close ? '소리가 크다, 가깝다!' : '수색 중이다.'), 'ping');
     }
     else if (kind === 'silentfree') { renderOrders(); flash(LL('정숙 항해 해제 — ', 'Silent running off — ', '静粛航行を解除 — ') + d.kn.toFixed(1) + 'kn', 'info'); }
     else if (kind === 'spotted') flash((d && d.surfaced) || (U.state() && U.state().boat.depth <= 3) ? LL('물 위에 떠 있는 것이 발각됐다!', 'Sighted on the surface!', '浮上中を発見された！') : '잠망경이 발각됐다!');
@@ -40533,9 +40543,7 @@ window.CREW3D = window.CREW3D_ENGINE(window, {roles: ['captain','exec','nav','hy
        유효 접촉은 처음 한 번만 시계를 세운다. 그 뒤로는 배속을 빼앗지 않고
        이 줄로만 알린다 — 함장은 이미 물렸다는 것을 알고 있다. */
     else if (kind === 'tsnotice' && d && d.reason) flash(d.reason);
-    else if (kind === 'blind') flash(LL('함저 음영 — 직접 접촉이 끊겼다. 적은 마지막 해법으로 돌입 중이다.',
-      'Under-keel blind zone — direct contact is broken. The enemy is running on its last solution.',
-      '艦底死角 — 直接接触が切れました。敵は最後の諸元で突入中です。'), 'info');
+    else if (kind === 'blind') flash('바로 위다! 핑이 우리를 놓쳤다.', 'info');
     else if (kind === 'reacquired') flash(LL('새 ASDIC 반향 — 적이 직접 접촉을 되찾았다.',
       'New ASDIC echo — the enemy has regained direct contact.',
       '新しいASDIC反響 — 敵が直接接触を取り戻しました。'), 'bad');
@@ -51149,6 +51157,25 @@ function trackEvent(e){
   st.tracking=true;st.seen=true;st.arrived=false;
   Campaign.setRoute([{x:p.x,y:p.y}]);Campaign.save();if(window.WorldView&&WorldView.render)WorldView.render();closeSheet();
 }
+/* v7.63.2 — 그 자리에 실제로 있던 배. big 큰 군함 · m 상선[이름, 톤, 유조선] · e 호위[이름, 함종, 함급, 며칠째부터 없는가]
+   함급은 게임에 있는 것 가운데 가장 가까운 것이다(E급·I급·S급 구축함은 V·W급, P급·Q급은 J/K/N급).
+   테네도스는 12월 9일 18시 30분쯤 연료가 모자라 먼저 돌아갔다. 근거: Wikipedia, uboat.net, naval-history.net, combinedfleet.com */
+var DD='DESTROYER',CAST={
+  REPULSE:{big:'HMS REPULSE',e:[['HMS ELECTRA',DD,'VW'],['HMS EXPRESS',DD,'VW'],['HMAS VAMPIRE',DD,'VW'],['HMS TENEDOS',DD,'VW',0.77]]},
+  IRONCLAD:{big:'HMS ILLUSTRIOUS',e:[['HMS PALADIN',DD,'JKN'],['HMS PANTHER',DD,'JKN'],['HMS JAVELIN',DD,'JKN'],['HMS INCONSTANT',DD,'VW']]},
+  COCKPIT:{big:'HMS ILLUSTRIOUS',e:[['HMS QUILLIAM',DD,'JKN'],['HMS QUADRANT',DD,'JKN'],['HMS QUEENBOROUGH',DD,'JKN'],['USS CUMMINGS',DD,'MAHAN']]},
+  BUNKER_HILL:{big:'USS BUNKER HILL'},BUNKER_HILL_JUNE:{big:'USS BUNKER HILL'},INTREPID:{big:'USS INTREPID'},RANDOLPH:{big:'USS RANDOLPH'},TICONDEROGA:{big:'USS TICONDEROGA'},SARATOGA:{big:'USS SARATOGA'},
+  LONGWOOD:{m:[['LONGWOOD',9500,1],['SPONDILUS',7400,1]]},MIKOYAN:{m:[['MIKOYAN',2300]]},
+  KHEDIVE_ISMAIL:{m:[['KHEDIVE ISMAIL',7500]],e:[['HMS PALADIN',DD,'JKN'],['HMS PETARD',DD,'JKN']]},
+  COAST_TRADER:{m:[['COAST TRADER',3500]]},FORT_CAMOSUN:{m:[['FORT CAMOSUN',7100]]},CAMDEN:{m:[['CAMDEN',6700,1]]},LARRY_DOHENY:{m:[['LARRY DOHENY',7000,1]]},
+  UGS38:{m:[['PAUL HAMILTON',7200]]},FORT_MISSANABIE:{m:[['FORT MISSANABIE',7100]]},
+  HI72:{m:[['RAKUYO MARU',9400],['KACHIDOKI MARU',10500]]},HI81:{m:[['AKITSU MARU',9200],['MAYASAN MARU',9400]]},
+  LOCH_KILLIN_U333:{e:[['HMS LOCH KILLIN','ESCORT','LOCH']]},I12_LOST:{e:[['USS ARDENT','ESCORT'],['USS ROCKFORD','ESCORT']]}
+};
+function castOf(C,e){
+  var c=CAST[e.id];if(!c)return null;var day=currentWarDay(C)-parseHistRange(e).start;
+  return {big:c.big||null,m:c.m||[],e:(c.e||[]).filter(function(q){return q[3]==null||day<q[3];})};
+}
 function joinEvent(e){
   var C=Campaign.state();if(!C||!activeEvent(C,e))return;var st=histState(C,e.id);if(!st.arrived||st.joined||st.resolved)return;
   if(e.mode==='ABSTRACT'){
@@ -51161,6 +51188,9 @@ function joinEvent(e){
   var enc=Campaign._makeEncounter?Campaign._makeEncounter(e.kind):null;if(!enc)return;
   /* v7.52 — 이 사건의 배는 정해져 있다: [함종, 함급, 호위 수] */
   if(e.rare&&window.WARSHIPS){var rr=WARSHIPS.RARE.find(function(z){return z.type===e.rare[0];})||{};enc.kind='WARSHIP';enc.ships=0;enc.escorts=e.rare[2];enc.speedKn=15;enc.rare={type:e.rare[0],cls:e.rare[1],ko:rr.ko,note:rr.note,label:WARSHIPS.TYPES[e.rare[0]].label,escorts:e.rare[2]};}
+  var cast=castOf(C,e);
+  if(cast){enc.cast=cast;if(cast.m.length)enc.ships=Math.max(enc.ships||0,cast.m.length);
+    if(cast.big&&cast.e.length){enc.escorts=cast.e.length;if(enc.rare)enc.rare.escorts=enc.escorts;}else if(cast.e.length)enc.escorts=Math.max(enc.escorts||0,cast.e.length);}
   enc.historicalEventId=e.id;enc.historicalTitle=evTitle(e);enc.historicalBranch=true;enc.from=tx('역사 이벤트 · ','Historical event · ','史実イベント・')+evTitle(e);
   st.joined=true;st.tracking=false;Campaign.save();closeSheet();
   var go=document.getElementById('encGo');if(go)setTimeout(function(){go.click();},0);
@@ -54104,6 +54134,7 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
 #sheet.on:not(.open) #sheetMore{ display:inline-flex !important; flex:0 0 auto; align-items:center; gap:3px; min-height:28px; padding:0 9px; margin-left:4px; border:1px solid var(--steel); border-radius:6px; background:var(--btnBg); color:var(--ink) !important; font-size:11.5px !important; white-space:nowrap; }
 #sheet.on:not(.open) #sheetClose{ top:4px !important; right:6px !important; width:34px !important; height:32px !important; min-height:0 !important; }
 
+#briefMain{word-break:keep-all;overflow-wrap:anywhere}
 </style>
 <script id="ep-v635-dock-script">
 (function EP_CONSOLE(){
@@ -65313,12 +65344,12 @@ window.EP_R3D = { create, environ, ship, plane, WAR, MER, SUBS, Mesh, scene, SPR
   css.textContent =
     '#epDebrief{margin:10px 0 2px}#epDebrief h4{margin:14px 0 7px;font:600 12px system-ui;color:var(--amber,#ffb020);letter-spacing:.04em;text-align:left}' +
     '#epDebrief .epRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}' +
-    '#epDebrief .card{min-width:0;background:#e9e3d4;padding:5px 5px 7px;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.5);color:#2a2622;display:flex;flex-direction:column}' +
+    '#epDebrief .card{min-width:0;padding:5px 5px 7px;color:var(--ink);display:flex;flex-direction:column}' +
     '#epDebrief .card .ph{aspect-ratio:300/170;height:auto}' +
     '#epDebrief .ph{width:100%;display:block}' +
     '#epDebrief .cap{font:10.5px/1.45 system-ui;margin-top:5px;overflow-wrap:anywhere}#epDebrief .cap b{display:block;font:600 12px system-ui;margin-bottom:2px}' +
     '#epDebrief .cap span{display:block}#epDebrief .cap i{font-style:normal;font-weight:600}' +
-    '#epDebrief .near{color:#a8741a;font-style:normal;font-weight:700}#epDebrief .ok{color:#2e7d4f;font-style:normal;font-weight:700}#epDebrief .no{color:#b03a2e;font-style:normal;font-weight:700}' +
+    '#epDebrief .near{color:var(--amber);font-style:normal;font-weight:700}#epDebrief .ok{color:var(--green);font-style:normal;font-weight:700}#epDebrief .no{color:#ff7a6b;font-style:normal;font-weight:700}' +
     '#epDebrief #epDbTruth,#epDebrief #epDbCard{width:100%;margin-top:8px}' +
     /* v6.91.0 — 게임 전역 .bar(높이 4px·overflow hidden)와 이름이 겹쳐 단추 줄이 눌려 그림 뒤로 숨었다. 이름을 바꾸고 배경을 불투명하게 */
     '#epSummary{position:fixed;inset:0;z-index:9810;background:#03080c;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}#epSummary.on{display:flex}' +
