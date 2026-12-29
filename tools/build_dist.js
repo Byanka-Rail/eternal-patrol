@@ -39,7 +39,7 @@ const terser = require(path.join(require('child_process').execSync('npm root -g'
     const id = (attrs.match(/\bid="([^"]+)"/) || [])[1];
     if (id === 'ep-build') code += UNPACK;
     if (FLEET[id]) { /* 승조원 3D 틀은 본편에 있으니 두 게임에서는 뺀다(parent.CREW3D_ENGINE 을 빌린다) */
-      const g = fs.readFileSync(path.join(path.dirname(src), 'fleet', FLEET[id]), 'utf8').replace(/(<script id="crew3d-engine">)[\s\S]*?(<\/script>)/, '$1$2').replace(/\nconst (WXSIM|WXCLOUD|SEACOL) = \(\(\) => \{[\s\S]*?\n\}\)\(\);/g, (_, k) => { wx++; return '\nconst ' + k + ' = window.parent.' + k + ';'; });      /* 기상 시뮬레이터(v7.56)와 물빛 표(v7.63)도 본편 것을 빌린다 */
+      const g = fs.readFileSync(path.join(path.dirname(src), 'fleet', FLEET[id]), 'utf8').replace(/(<script id="crew3d-engine">)[\s\S]*?(<\/script>)/, '$1$2').replace(/(<script id="reel-font">)[\s\S]*?(<\/script>)/, '$1$2').replace(/\nconst (WXSIM|WXCLOUD|SEACOL) = \(\(\) => \{[\s\S]*?\n\}\)\(\);/g, (_, k) => { wx++; return '\nconst ' + k + ' = window.parent.' + k + ';'; });      /* 기상 시뮬레이터(v7.56)와 물빛 표(v7.63)도 본편 것을 빌린다 */
       code = pack(Buffer.from(g, 'utf8')); fleet++; }
     parts.push('<script' + attrs + '>' + code + '</script>');
     last = re.lastIndex;
