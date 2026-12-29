@@ -39,7 +39,7 @@ const terser = require(path.join(require('child_process').execSync('npm root -g'
     const id = (attrs.match(/\bid="([^"]+)"/) || [])[1];
     if (id === 'ep-build') code += UNPACK;
     if (FLEET[id]) { /* 승조원 3D 틀은 본편에 있으니 두 게임에서는 뺀다(parent.CREW3D_ENGINE 을 빌린다) */
-      const g = fs.readFileSync(path.join(path.dirname(src), 'fleet', FLEET[id]), 'utf8').replace(/(<script id="crew3d-engine">)[\s\S]*?(<\/script>)/, '$1$2').replace(/\nconst (WXSIM|WXCLOUD) = \(\(\) => \{[\s\S]*?\n\}\)\(\);/g, (_, k) => { wx++; return '\nconst ' + k + ' = window.parent.' + k + ';'; });      /* 기상 시뮬레이터도 본편 것을 빌린다(v7.56) */
+      const g = fs.readFileSync(path.join(path.dirname(src), 'fleet', FLEET[id]), 'utf8').replace(/(<script id="crew3d-engine">)[\s\S]*?(<\/script>)/, '$1$2').replace(/\nconst (WXSIM|WXCLOUD|SEACOL) = \(\(\) => \{[\s\S]*?\n\}\)\(\);/g, (_, k) => { wx++; return '\nconst ' + k + ' = window.parent.' + k + ';'; });      /* 기상 시뮬레이터(v7.56)와 물빛 표(v7.63)도 본편 것을 빌린다 */
       code = pack(Buffer.from(g, 'utf8')); fleet++; }
     parts.push('<script' + attrs + '>' + code + '</script>');
     last = re.lastIndex;
@@ -48,7 +48,7 @@ const terser = require(path.join(require('child_process').execSync('npm root -g'
   /* v7.60 — <style> 의 주석과 들여쓰기도 걷는다. 앞에서 <script> 는 이미 parts 에 따로 담겼으니 그 사이(HTML)만 만진다 */
   for (let i = 0; i < parts.length; i += 2) parts[i] = parts[i].replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g, (_, a, c, z) => { const t = c.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s+/g, '\n'); saved += c.length - t.length; return a + t + z; });
   const outS = parts.join(''), size = Buffer.byteLength(outS);
-  if (wx !== 4) { console.error('두 게임의 기상 시뮬레이터를 못 찾음 ' + wx + '/4'); process.exit(1); }
+  if (wx !== 6) { console.error('두 게임의 기상 시뮬레이터와 물빛을 못 찾음 ' + wx + '/6'); process.exit(1); }
   if (fleet !== 2) { console.error('형제 게임을 못 담음 ' + fleet + '/2'); process.exit(1); }
   if (size > LIMIT) { console.error('배포본이 너무 큼 ' + size + ' > ' + LIMIT); process.exit(1); }
   fs.writeFileSync(out, outS);
