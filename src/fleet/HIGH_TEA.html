@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1317">
-<title>HIGH TEA — v0.46.0</title>
+<title>HIGH TEA — v0.46.1</title>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -3305,7 +3305,7 @@ function fighters() {
   if (q && !q.fired) { const h = R && R.o ? brgTo(p, R.o) : (p.hd + q.side * 110) * D, k = still ? 0.9 : 0.55 + 0.45 * Math.sin(performance.now() / 90); g.strokeStyle = 'rgba(255,106,90,' + k + ')'; g.lineWidth = 4; g.beginPath(); g.arc(X, Y, 46, h - Math.PI / 2 - 0.55, h - Math.PI / 2 + 0.55); g.stroke(); }
 }
 /* 구름 속의 비행기는 흐리게 비친다 */
-function skyOver() { if (!SKY.inCloud(S)) return; const p = S.plane, X = sx(p.x), Y = sy(p.y) - FX.va(p.alt) * FX.TILT * view.k, z = Math.max(34, 60 * view.k); g.globalAlpha = 0.5; g.drawImage(skySprites()[0], X - z, Y - z, z * 2, z * 2); g.globalAlpha = 1; }
+function skyOver() { if (!SKY.inCloud(S)) return; const p = S.plane, X = sx(p.x), Y = sy(p.y) - FX.va(p.alt) * FX.TILT * view.k, z = Math.max(34, 60 * view.k); g.globalAlpha = 0.5; g.drawImage(skySprite(0, nightOn()).c, X - z, Y - z, z * 2, z * 2); g.globalAlpha = 1; }
 function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if (mode === 'OFF') { const pc = window.BIG_UI && BIG_UI.z > 1 && !$('start').classList.contains('sub'), X = pc ? W * 0.66 : innerHeight < 500 ? W * 0.22 : W / 2, mt = man && innerHeight >= 500 ? $('sh').getBoundingClientRect().bottom + 8 : 0, mg = mt && $('box').getBoundingClientRect().top - mt, Y = innerHeight < 500 ? H * 0.62 : mt ? mt + mg / 2 : H * (pc ? 0.46 : 0.36), q = Math.min(W * 0.62, H * (pc ? 0.52 : 0.36), 380) / 32, t = performance.now() / 1000, bk = Math.sin(t * 0.35) * 5; if (GFX) { const T = FRONT.T, n = man || T.show, z = man ? Math.min(q * 0.85, mt ? mg / 34 : 99) : q * Math.min(1, 34 / GFX.LEN[n]) * (GFX.LEN[n] < 26 ? 1.25 : 1); g.save(); g.globalAlpha = 0.36; model(n, X + q * 5, Y + q * 6.5, pc ? z : z * 0.97, /* 크기가 같아야 그림판을 장면마다 다시 잡지 않는다 */ { hd: 38, bank: bk, flat: true }); g.restore(); model(n, X, Y + Math.sin(t * 0.5) * 3, z, { hd: 38, bank: bk, sun: 310, rn: man ? MANUAL.nat() : n === 'pby' ? 0 : RN[T.nat] }); } return; } if (!S) return;
   const T = mode === 'REPLAY' ? rep : S.t;
