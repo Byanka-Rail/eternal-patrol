@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.58.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.59.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -2318,7 +2318,7 @@ function report(T, W) { const r = Object.assign({}, T.rep), q = warOf(W, T.th), 
 function opBattle(T, W) {
   const p = T.pend, g = T.groups[p.g], o = p.ord && T.orders.find(o => o.id === p.ord), c = p.c && T.convoys.find(c => c.id === p.c), s = T.subs.find(s => s.i === p.s), k = p.kind === 'hunt' ? 'hunt' : 'convoy';
   const S = newBattle({ mission: T.th, level: T.lv, sky: skyWx(T, g), kind: k, foe: p.s, ship: g.si, mates: opMates(T, W, g), seed: p.seed, cause: p.cause, form: c && !o ? c.form : null, mer: k !== 'convoy' ? null : o ? [o.ward] : Array.from({ length: Math.min(6, c ? c.n : 6) }, (_, i) => MISSIONS[T.th].mer[i]) });
-  S.name = groupShip(T, g).name; if (g.i) S.mates.forEach(m => m.name = groupNames(T, g)[1]); S.spec = fitSpec(T, g); S.mute = 1 + fitFx(g, 'QUIET'); S.armor = 1 + fitFx(g, 'HULL'); S.w.dc = g.dc; S.w.hh = Math.min(S.spec.hh, g.hh); S.ship.hp = g.hp; if (S.convoy) S.sub.tubes = Math.min(4, Math.max(2, s ? s.torp : 4)); S._t0 = S.sub.tubes || 0; S._op = p; S.fu = waterAt(T, g); crewBattle(T, g, S); return S;
+  S.name = groupShip(T, g).name; if (g.i) S.mates.forEach(m => m.name = groupNames(T, g)[1]); S.spec = fitSpec(T, g); S.mute = 1 + fitFx(g, 'QUIET'); S.armor = 1 + fitFx(g, 'HULL'); S.w.dc = g.dc; S.w.hh = Math.min(S.spec.hh, g.hh); S.ship.hp = g.hp; if (S.convoy) S.sub.tubes = Math.min(4, Math.max(2, s ? s.torp : 4)); S._t0 = S.sub.tubes || 0; S._op = p; S.night = isNight(T); S.fu = waterAt(T, g); crewBattle(T, g, S); return S;
 }
 /* 싸움 뒤 — v 는 verdict, r 은 warSettle 의 결과(명성·함장 교체는 거기서 이미 끝났다) */
 function opAfter(T, W, S, v) {
@@ -4280,7 +4280,7 @@ function drawPlot(S, cv, fx) {
   if (atk) { if (!View.atk) { View.atk = 1; View.z0 = View.z; } View.R = Math.min(RR, 76); const mx = Math.min(98, IW * .3), my = Math.min(98, IH * .32), z = clamp(Math.min((IW - mx - 45) / Math.max(90, atk.w), (IH - my - 40) / Math.max(90, atk.h)), .3, 1.6); View.z += (z - View.z) * .08; View.ox += (atk.x - S.ship.x - View.ox) * .1; View.oy += (atk.y - S.ship.y - View.oy) * .1; { const q = (IW / 2 - mx) / View.z, e = (IH / 2 - my) / View.z; View.ox = clamp(View.ox, -q, q); View.oy = clamp(View.oy, -e, e); }      /* 침로 손잡이가 화면 안에 남게 */ View.cx = S.ship.x + View.ox; View.cy = S.ship.y + View.oy; }
   else if (View.follow) { if (View.atk && !View.auto) { View.z += (View.z0 - View.z) * .08; if (Math.abs(View.z - View.z0) < .004) View.atk = 0; } else View.atk = 0; View.ox *= .92; View.oy *= .92; if (View.auto) { const p = S.est && trackPos(S, S.t), want = p ? clamp(RR * .62 / Math.max(110, dist(S.ship, p)), .06, .9) : RR / 2500; View.z += (want - View.z) * .06; } View.cx = S.ship.x + View.ox; View.cy = S.ship.y + View.oy; } else { View.atk = 0; View.ox = View.oy = 0; }
   voyClock(S, fx.now); drawWater(S, g, W, H, fx.now); const sea = seaOn(), s = S.ship, [sx, sy] = w2s(s), so = S.sonar;
-  if (S.convoy) drawConvoy(S, g, fx);
+  if (TS.on(g)) NightFx.lamps(S, fx); if (S.convoy) drawConvoy(S, g, fx);
   /* 거리 고리 */
   const st = [50, 100, 200, 500, 1000].find(v => v * View.z > M * .13) || 1000; for (let k = 1; k < 9; k++) { const r = k * st * View.z; if (r > Math.hypot(W, H)) break; ring(g, sx, sy, r, 'rgba(90,125,140,.17)', 1); if (r < RR - 24) txt(g, (k * st).toLocaleString() + 'm', sx + r * .707 + 3, sy + r * .707 + 4, '#7d8d9a', 'left', 12); }
   if (View.follow && !atk) rose(g, sx, sy, RR, 13.5);
@@ -4309,7 +4309,7 @@ function drawPlot(S, cv, fx) {
   for (const m of S.mates) { const [x, y] = w2s(m), a = m.mode === 'attack', key = mateTop(m), len = SHIPS[key].len, L = shipPx(S, len, 30); seaWake(g, m.trail.map(p => ({ x: p[0], y: p[1], n: Math.abs(Math.round(p[0] * 3 + p[1] * 7)) })), m, L, L * .125, m.v > 0 ? m.v / KNOT : 0, len); line(g, m.trail.map(p => w2s({ x: p[0], y: p[1] })).concat([[x, y]]), 'rgba(90,224,166,.18)', 1.2); if (a && S.est) { const [tx, ty] = w2s(trackPos(S, S.t + (m.eta || 0))); line(g, [[x, y], [tx, ty]], 'rgba(240,176,64,.75)', 1.6, [6, 5]); } const Q = seaPose(S, len * 3 + m.name.length, 1.5); bowSpray(g, x, y, m.h, L, L * .15, m.v > 0 ? Q.dip * clamp(m.v / KNOT / 9, 0, 1.2) : 0, len); if (S.convoy) ownGlow(g, x, y, m.h, L, fx.now, a ? '240,176,64' : '90,224,166', .75 * (1 - sea * .8)); if (!sailAt(g, key, x, y, m.h, L, { shade: 1, fat: 1 + (S.convoy ? .25 : .5) * (1 - sea), glow: a ? C.warn : '#4cb98d', glowA: a ? .9 : .85 - sea * .6 }, Q)) hull(g, x, y, m.h, L, clamp(L * .24, 3, 15), a ? C.warn : '#4cb98d', true); txt(g, m.name, x, y + L / 2 + 15, a ? C.warn : '#7fc7aa', 'center', 12.5); }
   const o = ownHandle(S); line(g, [[sx, sy], [sx + vx(s.h) * 60, sy - vy(s.h) * 60]], 'rgba(90,224,166,.8)', 2); if (Math.abs(angDiff(s.h, s.hCmd)) > 1.5) line(g, [[sx, sy], [o.x, o.y]], C.own, 1.5, [5, 5]); g.fillStyle = '#060b0e'; g.beginPath(); g.arc(o.x, o.y, 9, 0, 7); g.fill(); ring(g, o.x, o.y, 9, C.own, 2);
   { const L = shipPx(S, S.spec.len, 38); const P = seaPose(S, 91, 1.5); bowSpray(g, sx, sy, s.h, L, L * .15, P.dip * clamp(s.v / 9, 0, 1.2), 91); if (S.convoy) ownGlow(g, sx, sy, s.h, L, fx.now, '90,224,166', 1 - sea * .8); if (!sailAt(g, S.spec.id, sx, sy, s.h, L, { shade: 1, fat: 1 + (S.convoy ? .25 : .5) * (1 - sea), glow: C.own, glowA: 1 - sea * .72 }, P)) hull(g, sx, sy, s.h, L, clamp(L * .18, 3, 18), C.own, true); }
-  drawWeapons();
+  NightFx.draw(S, g, fx); drawWeapons();
   if (!S.tut) { txt(g, S.wx.name, p0.l + 14, p0.t + 22, '#cfdbe4', 'left', 15); txt(g, '파고 ' + S.wx.wave, p0.l + 14, p0.t + 40, S.wx.wave >= 5 ? C.warn : '#7d8d9a', 'left', 13); }
   TS.flush();
 }
@@ -4320,7 +4320,7 @@ function drawConvoy(S, g, fx) {
   for (const m of C.ships) { const [x, y] = w2s(m), L = merPx(), W = clamp(MER_W * View.z * 1.4, 5, 16), key = set[m.id % set.length]; if (x < -L * 3 || y < -L * 3 || x > View.w + L * 3 || y > View.h + L * 3) continue;
     if (!m.alive) { const a = (S.t - m.sunkT) / 240; if (a < 1 && TS.on(g)) { TS.disc(x, y, L * (.42 + a * .25), 1.1 * (1 - a), a * .6, .8 * (1 - a), m.id); TS.oil(x, y, L * .75 * Math.sqrt(a), .9 * (1 - a * .5), m.id + 3); const q = spr(key); if (q && a < .8) TS.ship(key, x, y, m.h, L, L * q.a, { sink: 2 + a * 36, trim: (hash1(m.id, 8) < .5 ? -1 : 1) * (3 + a * 16), id: m.id }); drawDebris(g, x, y, m.id + 3, clamp(a * 6, 0, 1) * sea * (1 - a)); } else if (a < 1) { stamp(g, 'foam', x, y, L * (.4 + a * .25), m.id, .8 * (1 - a)); shipAt(g, key, x, y, m.h, L * (1 - a * .12), { alpha: (1 - a) ** 1.5, tint: '#0c2a36' }); stamp(g, 'oil', x, y, L * .6 * a, m.id, .8 * (1 - a * .5)); drawDebris(g, x, y, m.id + 3, sea * (1 - a)); } line(g, [[x - 5, y - 5], [x + 5, y + 5]], 'rgba(255,106,90,.7)', 1.5); line(g, [[x - 5, y + 5], [x + 5, y - 5]], 'rgba(255,106,90,.7)', 1.5); continue; }
     const kn = Math.max(0, m.v == null ? S.convoy.v : m.v) / KNOT; const P = seaPose(S, m.id), bw = L * .13; seaWake(g, merPath(S, m.id, (wakeLen(L, kn) + L) / View.z / CONVOY_V, 12), m, L, bw, kn, m.id); bowSpray(g, x, y, m.h, L, bw, P.dip, m.id);
-    if (!sailAt(g, key, x, y, m.h, L, { shade: 1, fat: 1 + .25 * (1 - sea), glow: m.crip ? '#f0b040' : '#9db4c4', glowA: m.crip ? .9 : .5 * (1 - sea) }, P)) hull(g, x, y, m.h, L, W, m.crip ? '#f0b040' : '#9db4c4', true); if (m.crip) for (let i = 0; i < 12; i++) { const u = (fx.now / 6200 + i / 12) % 1, R = L * (.06 + u * .17); g.globalAlpha = .75 * (1 - u) * Math.min(1, u * 8); g.drawImage(smokeSpr()[4 + i % 4], x + u * L * .62 + Math.sin(i * 2 + u * 3) * L * .03 - R, y - u * L * .40 - R, R * 2, R * 2); g.globalAlpha = 1; } }
+    if (!sailAt(g, key, x, y, m.h, L, { shade: 1, fat: 1 + .25 * (1 - sea), glow: m.crip ? '#f0b040' : '#9db4c4', glowA: m.crip ? .9 : .5 * (1 - sea) }, P)) hull(g, x, y, m.h, L, W, m.crip ? '#f0b040' : '#9db4c4', true); if (m.crip) for (let i = 0; i < 12; i++) { const u = (fx.now / 6200 + i / 12) % 1, R = L * (.06 + u * .17); g.globalAlpha = (S.night ? .5 : .75) * (1 - u) * Math.min(1, u * 8); g.drawImage(smokeSpr()[4 + i % 4], x + u * L * .62 + Math.sin(i * 2 + u * 3) * L * .03 - R, y - u * L * .40 - R, R * 2, R * 2); g.globalAlpha = 1; } }
   for (const m of C.ships) if (m.alive && !m.crip) funnelSmoke(S, g, m.id, set[m.id % set.length]);
   for (const t of S.torps) if (t.seen) { const [x, y] = w2s(t), q = Math.min(700, (S.t - t.t0) * TORP_V) * View.z; line(g, [[x - vx(t.h) * q, y + vy(t.h) * q], [x, y]], 'rgba(255,90,208,.4)', 1.4); line(g, [[x - vx(t.h) * q * .5, y + vy(t.h) * q * .5], [x, y]], `rgba(226,242,246,${.5 * sea + .15})`, Math.max(1.4, 3.2 * View.z), [2, 3]); line(g, [[x, y], [x + vx(t.h) * 1200 * View.z, y - vy(t.h) * 1200 * View.z]], 'rgba(255,90,208,.35)', 1, [3, 6]); g.save(); g.translate(x, y); g.rotate(d2r(t.h)); const e = Math.max(4.5, 5 * View.z); g.fillStyle = '#ff5ad0'; g.beginPath(); g.ellipse(0, 0, e * .5 + 1.2, e * 1.35 + 1.2, 0, 0, 7); g.fill(); g.fillStyle = '#39454c'; g.beginPath(); g.ellipse(0, 0, e * .36, e * 1.25, 0, 0, 7); g.fill(); g.restore(); }
 }
@@ -4464,6 +4464,7 @@ function paintWater(S, g, W, H, now) {
   drawSwell(S, g, W, H);
   const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.hypot(W, H) * .6); v.addColorStop(0, 'rgba(2,8,12,.10)'); v.addColorStop(1, `rgba(2,8,12,${.55 * f})`); g.fillStyle = v; g.fillRect(X, X, WW, HH);
   if (S.wx.id === 'fog') { g.fillStyle = `rgba(150,170,178,${.16 * f})`; g.fillRect(X, X, WW, HH); }
+  NightFx.veil(S, g, X, WW, HH);
 }
 /* ── 거품 그림들 ── */
 const Fx = {};
@@ -4512,7 +4513,7 @@ function drawBooms(fx, g) {
     if (t > 60 && t < 3000) { const q = (t - 60) / 2940, up = Math.sin(Math.min(1, q * 1.15) * Math.PI); stamp(g, 'burst', x + z * 4, y + z * 6, (9 + 15 * Math.sqrt(q)) * z, rot, .0); g.save(); g.globalAlpha = .3 * up; g.fillStyle = '#00060a'; g.beginPath(); g.ellipse(x + 9 * z * up, y + 12 * z * up, 13 * z, 10 * z, .8, 0, 7); g.fill(); g.restore(); stamp(g, 'burst', x, y, (9 + 15 * Math.sqrt(q)) * z, rot, 1.15 * (1 - q * q)); } }
 }
 /* 부서진 자리에 뜬 널빤지와 구명환 */
-function drawDebris(g, x, y, id, a) { for (let i = 0; i < 11; i++) { const px = x + (hash1(id, i) - .5) * 44 * Math.max(View.z, .35), py = y + (hash1(id, i + 20) - .5) * 34 * Math.max(View.z, .35); g.save(); g.globalAlpha = a; g.translate(px, py); g.rotate(hash1(id, i + 40) * 6.28); if (i % 5 === 4) { ring(g, 0, 0, 2.6, '#e8e2d2', 1.5); } else { g.fillStyle = ['#8a7350', '#6d5a40', '#a08a64'][i % 3]; g.fillRect(-4, -1, 5 + hash1(id, i + 60) * 6, 2.1); } g.restore(); } }
+function drawDebris(g, x, y, id, a) { if (LD.S && LD.S.night) a *= .4; for (let i = 0; i < 11; i++) { const px = x + (hash1(id, i) - .5) * 44 * Math.max(View.z, .35), py = y + (hash1(id, i + 20) - .5) * 34 * Math.max(View.z, .35); g.save(); g.globalAlpha = a; g.translate(px, py); g.rotate(hash1(id, i + 40) * 6.28); if (i % 5 === 4) { ring(g, 0, 0, 2.6, '#e8e2d2', 1.5); } else { g.fillStyle = ['#8a7350', '#6d5a40', '#a08a64'][i % 3]; g.fillRect(-4, -1, 5 + hash1(id, i + 60) * 6, 2.1); } g.restore(); } }
 
 /* ══════════ V7.72 하늘과 바다 ══════════ 함교 · 잠망경 · 첫 화면 · 식별 훈련이 함께 쓴다
    예전에는 화소마다 자바스크립트로 셈해 작은 그림을 늘려 썼다(흐리고 무거웠다). 이제 그래픽 칩이 원래 크기로 그린다.
@@ -4563,14 +4564,22 @@ float hgt(vec2 p){float h=0.;for(int i=0;i<${NW};i++){vec4 w=uW[i];float q=dot(w
 vec3 loc(vec2 p){vec2 q=p-uB.xy;return vec3(dot(q,uB.zw),dot(q,vec2(-uB.w,uB.z)),0.);}
 float wak(vec2 p,float n){if(uBv<.01)return 0.;vec3 q=loc(p);float s=uH.x*.5-q.x;if(s<-3.||s>uH.x*2.)return 0.;float u=clamp(q.x/(uH.x*.5),-1.,1.),hb=uH.y*.5*pow(max(1.-pow(abs(u),2.6),0.),.62),e=abs(q.y)-hb,s0=max(s,0.);
 float arm=e-s0*.20-.15,w=.45+s0*.075,f=exp(-arm*arm/(w*w))*exp(-s0/(uH.x*.55))*1.15;f+=exp(-max(e,0.)/(.45+s0*.03))*(.55+.4*exp(-s0/14.));f+=step(e,s0*.2)*.34*exp(-s0/(uH.x*.8));return f*uBv*smoothstep(-3.,1.,s)*(.45+1.1*n);}`;
-  const SEA = HEAD + NO + `uniform vec3 uTop,uHor,uSun,uSc,uGlow,uDeep,uSca,uFc;uniform vec4 uAt;uniform sampler2D uD,uK,uV,uL;uniform vec2 uR;uniform float uT;uniform vec4 uE;uniform vec4 uC;uniform vec4 uFo;uniform vec2 uO;uniform vec4 uRn;` + VIEW + WAVE + BOAT + `
+  /* v7.75 — 밤 전투의 불빛. 점 빛(조명탄 · 불타는 배 · 폭발) 여덟과 탐조등 셋. 자리는 눈의 바로 아래 물 위가 (0,0,0).
+     빛 하나가 물마루에 부서지는 반짝임, 물속과 거품에 드는 빛, 공기 중에 번지는 빛을 함께 낸다 */
+  const LIT = `uniform vec4 uLq[8],uSq[3],uSd[3];uniform vec4 uLi[8];uniform vec3 uSi[3];uniform vec4 uLx;
+vec3 airL(vec3 d,float T,float E){vec3 c=vec3(0.);for(int i=0;i<8;i++){if(float(i)>=uLx.x)break;vec3 q=uLq[i].xyz-vec3(0.,0.,E);float b=dot(q,d),r2=dot(q,q),p=sqrt(max(r2-b*b,0.)+uLq[i].w*uLq[i].w);c+=uLi[i].rgb*uLx.z*exp(-sqrt(r2)*uLx.w)/p*(atan((T-b)/max(p,.45*sqrt(r2)))+atan(b/p));}
+for(int i=0;i<3;i++){if(float(i)>=uLx.y)break;vec3 q=uSq[i].xyz-vec3(0.,0.,E),a=uSd[i].xyz;float da=dot(d,a),dq=dot(d,q),aq=dot(a,q),sn=max(1.-da*da,2e-4),s=clamp((da*dq-aq)/sn,0.,uSq[i].w),t=clamp(dq+s*da,0.,T);s=clamp(t*da-aq,0.,uSq[i].w);float w=.7+s*uSd[i].w,m=length(q+a*s-d*t);
+c+=uSi[i]*uLx.z*14.*1.77/(w*sqrt(sn+.0009))*(exp(-m*m/(w*w))+.10*exp(-m/(w*2.6)))*exp(-(t+s*.6)*uLx.w)*(1.-exp(-t/350.))*smoothstep(uSq[i].w,uSq[i].w*.55,s);}return c;}`;
+  const SEA = HEAD + NO + `uniform vec3 uTop,uHor,uSun,uSc,uGlow,uDeep,uSca,uFc;uniform vec4 uAt;uniform sampler2D uD,uK,uV,uL;uniform vec2 uR;uniform float uT;uniform vec4 uE;uniform vec4 uC;uniform vec4 uFo;uniform vec2 uO;uniform vec4 uRn;` + VIEW + WAVE + BOAT + LIT + `
 vec3 dome(vec3 d){float z=clamp(d.z,.0,1.);vec2 q=vec2(atan(d.x,d.y)/6.2831853,clamp(sqrt(z)*.984+.008,.03,.97));vec3 c=(texture2D(uD,q+vec2(.011,.012)).rgb+texture2D(uD,q+vec2(-.006,.022)).rgb+texture2D(uD,q+vec2(-.011,-.012)).rgb+texture2D(uD,q+vec2(.006,-.022)).rgb)*.25;return c*c*2.;}
 vec3 rip(vec2 p,out float v,out float h){vec2 w=uFo.zw;vec4 a=texture2D(uK,vec2(dot(p,w),dot(p,vec2(-w.y,w.x)))/17.3-vec2(uT*.075,0.)),b=texture2D(uK,vec2(dot(p,vec2(w.x*.82-w.y*.57,w.y*.82+w.x*.57)),dot(p,vec2(-w.y*.82-w.x*.57,w.x*.82-w.y*.57)))/5.3-vec2(uT*.16,.0)+.37),c=texture2D(uK,vec2(dot(p,vec2(w.x*.9+w.y*.43,w.y*.9-w.x*.43)),dot(p,vec2(-w.y*.9+w.x*.43,w.x*.9+w.y*.43)))/71.-vec2(uT*.03,0.)+.71);
 vec2 A=a.xy-.5,B=b.xy-.5,C=c.xy-.5;v=max(a.a/1.4-dot(A,A)/.81,0.)+max(b.a/1.4-dot(B,B)/.81,0.)*.8+max(c.a/1.4-dot(C,C)/.81,0.)*.5;h=a.b*.5+c.b*.5;vec2 s=(A+B*.9+C*.7)/.9;vec2 g=vec2(s.x*w.x-s.y*w.y,s.x*w.y+s.y*w.x);return vec3(g,0.);}
 vec3 stars(vec3 d){if(uC.w<.01||d.z<.02)return vec3(0.);vec3 c=vec3(0.);for(int k=0;k<2;k++){float S=k==0?95.:210.;vec3 q=d*S;vec3 i=floor(q);vec2 r=texture2D(uN,(i.xy+i.z*vec2(37.,17.)+.5)/256.).rg;float m=fract(r.x*7.31+r.y*3.17);if(m>.93){vec3 o=fract(vec3(r.x*17.3,r.y*23.1,m*41.))*.5+.25;float l=length(q-i-o);float b=(m-.93)/.07;c+=mix(vec3(.75,.85,1.),vec3(1.,.9,.75),r.y)*smoothstep(.17,.0,l)*b*b*(.75+.25*sin(uT*4.+m*900.));}}return c*uC.w*smoothstep(.02,.25,d.z);}
-void main(){vec2 fc=gl_FragCoord.xy;vec3 d=ray(fc);vec2 vt=fc/uR,vo=2./uR;vec3 V=texture2D(uV,vt).rgb;if(d.z>-.06){V*=.2;for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 o=vec2(cos(a),sin(a));V+=(texture2D(uV,vt+vo*o).rgb*.12+texture2D(uV,vt+vo*(o+vec2(-o.y,o.x))).rgb*.08);}}vec3 sk=V*V*2.;float mu=dot(d,uSun);
+float glt(vec3 L,vec3 vw,vec2 s,float sg,float nv){vec3 H=normalize(vw+L);vec2 z=-H.xy/max(H.z,.05)-s;float g2=max(sg*1.15,.0012);float g=(.02+.98*pow(1.-max(dot(H,vw),0.),5.))*exp(-dot(z,z)/(2.*g2))/(6.283*g2)/(4.*pow(max(H.z,.05),4.)*max(nv,.08))*.42;return g/(1.+g*.022);}
+void main(){vec2 fc=gl_FragCoord.xy;vec3 d=ray(fc);float Tl=40000.;vec2 vt=fc/uR,vo=2./uR;vec3 V=texture2D(uV,vt).rgb;if(d.z>-.06){V*=.2;for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 o=vec2(cos(a),sin(a));V+=(texture2D(uV,vt+vo*o).rgb*.12+texture2D(uV,vt+vo*(o+vec2(-o.y,o.x))).rgb*.08);}}vec3 sk=V*V*2.;float mu=dot(d,uSun);
 if(uRn.x>.01){float e=d.z,az=atan(d.x,d.y);if(e<.16&&e>-.01){float r=n2(vec2(az*6.+e*5.+uT*.02,uT*.015))*.6+n2(vec2(az*19.+e*9.+uT*.03,3.+e*3.))*.4;r=smoothstep(.36,.80,r+e*.6)*(1.-smoothstep(.0,.15,e));sk=mix(sk,uHor*.60,r*uRn.x*.8);}}
 if(d.z>.0){float lum=dot(sk,vec3(.33));sk+=stars(d)*(1.-smoothstep(.012,.05,lum));float r=uC.z;float ds=smoothstep(r,r-uE.z*1.6-r*.05,acos(clamp(mu,-1.,1.)));if(ds>0.&&uC.y>0.){float cov=clamp(1.-uRn.y,0.,1.);sk+=uSc*uC.y*ds*cov;}}
+if(uLx.x>.5&&d.z>.004){float cb=1300.,tc=min(cb/d.z,24000.);vec3 P=d*tc;float cl0=dot(sk,vec3(.4,.4,.2)),cm=.25+.75*smoothstep(.6,2.2,cl0/max(dot(uTop+uHor*.3,vec3(.4,.4,.2)),1e-4));for(int i=0;i<8;i++){if(float(i)>=uLx.x)break;vec3 v=P-uLq[i].xyz;sk+=uLi[i].rgb*cm*.55/(dot(v,v)+2.5e5)*exp(-tc*uLx.w)*smoothstep(.004,.05,d.z);}}
 vec3 col=sk;float hz=d.z;
 if(d.z<0.){float A=uE.y,E=uE.x,iz=1./max(-d.z,1e-5),t=min(E*iz,60000.),near=1.-smoothstep(140.,420.,t);vec2 p;
 if(near>.0&&A>.02){float a=max((E-A)*iz,.05),b=min((E+A)*iz,a+260.),dt=(b-a)/uWn;float ta=a,ha=E+d.z*a-hgt(uO+d.xy*a),tb=b,hb=-1.;bool hit=false;for(int i=1;i<=14;i++){if(float(i)>uWn)break;tb=a+dt*float(i);hb=E+d.z*tb-hgt(uO+d.xy*tb);if(hb<0.){hit=true;break;}ta=tb;ha=hb;}if(hit){for(int i=0;i<3;i++){float tm=mix(ta,tb,clamp(ha/(ha-hb),.05,.95)),hm=E+d.z*tm-hgt(uO+d.xy*tm);if(hm<0.){tb=tm;hb=hm;}else{ta=tm;ha=hm;}}t=mix(t,mix(ta,tb,ha/(ha-hb)),near);}}
@@ -4586,8 +4595,13 @@ vec2 wd=uFo.zw,pw=vec2(dot(p,wd),dot(p,vec2(-wd.y,wd.x)));vec3 f1t=texture2D(uL,
 if(cv>.001){float cr=h/max(uE.y*.42,.3)+(rh-.5)*1.3+(n2(p/23.)-.5)*.8+(n2(p/5.1)-.5)*.35;float br=smoothstep(1.0-cv,1.5-cv*.95,cr),tr=smoothstep(.55-cv,1.35-cv,cr);float c=max(br*.95,tr*.42*smoothstep(.05,.5,cv));fo=smoothstep(1.-c,1.36-c,ft+.12*c)*(.55+.45*br);float st=texture2D(uL,pw/vec2(47.,31.)+rp.xy*.01).b*.6+texture2D(uL,pw/vec2(19.,11.)+.4).b*.4;fo+=uFo.y*smoothstep(.56,.95,st)*(.10+.75*ft*ft)*.8;}
 if(uB.z*uB.z+uB.w*uB.w>.1&&t<220.){vec3 q=loc(p);vec3 a=texture2D(uL,q.xy/7.3+vec2(uT*.09,0.)+rp.xy*.08).rgb,b=texture2D(uL,q.yx/2.9+vec2(.2,uT*.21)).rgb;float f=a.r*.62+b.r*.38,k=clamp(wak(p,.5),0.,1.);float w=smoothstep(1.02-k,1.42-k,f+.10*k);fo=max(fo,w*(.6+.4*k));col=mix(col,uSca*2.0+col*.45,k*.45*(1.-w));n4=mix(n4,b.g*.5+f*.5,k);}
 fo=clamp(fo,0.,.96);vec3 fl=uFc*(.46+.44*n4)+uSc*.16*max(dot(n,uSun),0.);col=mix(col,fl,fo);
+Tl=t;if(uLx.x+uLx.y>.5){vec3 q=vec3(d.xy*t,h),Ls=vec3(0.);vec3 ab=mix(vec3(.004,.020,.026)+uLx.zzz*0.,vec3(.62,.66,.68)*(.5+.5*n4),fo);
+for(int i=0;i<8;i++){if(float(i)>=uLx.x)break;vec3 v=uLq[i].xyz-vec3(d.xy*min(t,uLi[i].w),h);float r2=dot(v,v);vec3 L=v/sqrt(r2);vec3 e=uLi[i].rgb*exp(-sqrt(r2)*uLx.w)/(r2+uLq[i].w*uLq[i].w);Ls+=e*(ab*(max(dot(n,L),0.)+.25*max(L.z,0.))+glt(L,vw,s,sg,nv)*(1.-fo));}
+for(int i=0;i<3;i++){if(float(i)>=uLx.y)break;vec3 v=q-uSq[i].xyz;float a=dot(v,uSd[i].xyz);if(a<=0.)continue;float w=.7+a*uSd[i].w,m=length(v-uSd[i].xyz*a);vec3 L=-normalize(v);vec3 e=uSi[i]/(w*w)*(exp(-m*m/(w*w))+.012*exp(-m/(w*3.))*smoothstep(20.,160.,a))*exp(-a*uLx.w);Ls+=e*(ab*(max(dot(n,L),0.)*2.2+.10)+glt(L,vw,s,sg,nv)*(1.-fo));}
+col+=Ls;}
 float hzf=1.-exp(-t*uAt.z*1.5);vec3 far=mix(uHor,uGlow,uAt.y*(.12+.88*pow(.5+.5*dot(vh,normalize(uSun.xy+1e-4)),4.)));far+=uSc*uAt.x*.05*pow(max(mu,0.),5.);col=mix(col,mix(far,col,.18),hzf);
 float ed=smoothstep(0.,uE.z*1.4,-d.z);col=mix(sk,col,ed);}
+if(uLx.x+uLx.y>.5)col+=airL(d,Tl,uE.x);
 col=mix(col,uHor,uRn.z*(.55+.45*exp(-abs(d.z)*7.)));
 col=col/(1.+max(col-.72,0.)*.8);col=pow(max(col,0.),vec3(1./2.2));float g=fract(52.9829189*fract(dot(fc,vec2(.06711056,.00583715))));gl_FragColor=vec4(col+(g-.5)/170.,1.);}`;
   /* 자함 */
@@ -4661,12 +4675,20 @@ c=c/(1.+max(c-.72,0.)*.8);gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2)),1.);}`;
     gl.useProgram(Q.p); gl.uniform1i(Q.u('uN'), 0); gl.uniform1i(Q.u('uD'), 1); gl.uniform1i(Q.u('uK'), 2); gl.uniform1i(Q.u('uV'), 3); gl.uniform1i(Q.u('uL'), 4); gl.uniform2f(Q.u('uR'), w, h); view(Q, w, h); wave(Q); gl.uniform1f(Q.u('uT'), o.time % 3600);
     for (const [n, v] of [['uTop', topc], ['uHor', hor], ['uSun', sun], ['uSc', sc], ['uGlow', glow], ['uDeep', lin(o.deep)], ['uSca', lin(o.sca).map(v => v * cl((amb[0] * .25 + amb[1] * .6 + amb[2] * .15) * 3.4, .12, 1))], ['uFc', foam]]) gl.uniform3fv(Q.u(n), v); gl.uniform4fv(Q.u('uAt'), at);
     gl.uniform4f(Q.u('uE'), o.eye, sw.A, k * W / w, .10 + .26 * Math.sqrt(gust)); gl.uniform4f(Q.u('uC'), Math.max(0, 1 - dark * 1.12), o.wx === 'fog' || dark > .8 ? 0 : moon ? 5 : 14, moon ? .0052 : .0058, o.wx === 'clear' ? cl((o.n - .6) / .4, 0, 1) * .8 : o.wx === 'haze' ? cl((o.n - .7) / .3, 0, 1) * .25 : 0); gl.uniform4f(Q.u('uFo'), cl((o.sea - 1.9) * .2, 0, .8), cl((o.sea - 3.4) * .34, 0, .6), Math.sin(wd), Math.cos(wd)); gl.uniform4f(Q.u('uRn'), c[7], 0, o.wx === 'fog' ? .62 : (1 - cl(o.vis, .25, 1)) * .16, 0);
+    lamps(gl, Q, o.lights, c[8] / cl(o.vis, .25, 1), o.wx);
     if (B) { gl.uniform4f(Q.u('uB'), B.x, B.y, Math.sin(B.h), Math.cos(B.h)); gl.uniform4f(Q.u('uH'), B.L, B.B, 0, 0); gl.uniform1f(Q.u('uBv'), B.v); } else { gl.uniform4f(Q.u('uB'), 0, 0, 0, 0); gl.uniform1f(Q.u('uBv'), 0); }
     full();
     if (B && B.mesh) boat(g, o, { w, h, W, H, k, topc, hor, sun, sc, foam, wave, dark });
     /* 가끔 한 점을 읽어 실제로 걸린 시간을 잰다. 처음에는 자주, 자리가 잡히면 드물게. 가장 낮춰도 느리면 그만두고 예전 그림으로 돌아간다 */
     if (!EP_OCEAN.pin && ++g.n >= g.every) { g.n = 0; const a = new Uint8Array(4); if (!g.warm) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); g.warm = 1; g.every = 3; } else { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); const ms = g.cost = performance.now() - t0, was = g.s; if (ms > 60) g.s = Math.max(.3, s * .55); else if (ms > 30) g.s = Math.max(.3, s * .75); else if (ms > 14) g.s = Math.max(.3, s * .9); else if (ms < 6 && s < top) g.s = Math.min(top, s * 1.12); g.bad = ms > 28 && s <= .32 ? (g.bad || 0) + 1 : 0; if (g.bad >= 3) { dead = true; G = null; } g.every = Math.abs(g.s - was) > .01 ? 8 : 90; } }
     return { cv, bw: w, bh: h, s: w / W, yTop: 0, W, farCol: o.hor.map((v, i) => v * .72 + o.deep[i] * .28), sw };
+  }
+  /* 빛마다 네 번째 값: 배는 수평선에 앉혀 그리므로, 빛 너머의 바다는 빛 바로 앞의 바다처럼 비춘다(배와 불빛 사이가 뜨지 않게) */
+  /* o.lights: { pts:[{x,y,z,w,c:[r,g,b]}], spots:[{x,y,z,d:[x,y,z],tan,len,c}] } 눈 기준 m. c 는 거리 제곱으로 나누는 세기 */
+  function lamps(gl, Q, L, ext, wx) {
+    const p = L && L.pts || [], s = L && L.spots || [], np = Math.min(8, p.length), ns = Math.min(3, s.length); gl.uniform4f(Q.u('uLx'), np, ns, ({ clear: 2.4e-5, haze: 5e-5, fog: 3.4e-4, gale: 4e-5, squall: 5e-5 })[wx] || 2e-5, Math.min(ext, .0007) + 2e-5); if (!np && !ns) return;
+    if (np) { const a = new Float32Array(32), b = new Float32Array(32); for (let i = 0; i < np; i++) { a.set([p[i].x, p[i].y, p[i].z, p[i].w], i * 4); const D = Math.hypot(p[i].x, p[i].y), z = Math.max(p[i].z, 1); b.set([...p[i].c, Math.max(D * .3, D - Math.max(1.7 * z, 1.5 * p[i].w)) / cl((D / z - 2) / 1.5, .02, 1)], i * 4); } gl.uniform4fv(Q.u('uLq'), a); gl.uniform4fv(Q.u('uLi'), b); }
+    if (ns) { const a = new Float32Array(12), b = new Float32Array(12), c = new Float32Array(9); for (let i = 0; i < ns; i++) { a.set([s[i].x, s[i].y, s[i].z, s[i].len], i * 4); b.set([...s[i].d, s[i].tan], i * 4); c.set(s[i].c, i * 3); } gl.uniform4fv(Q.u('uSq'), a); gl.uniform4fv(Q.u('uSd'), b); gl.uniform3fv(Q.u('uSi'), c); }
   }
   function boat(g, o, q) {
     const { gl } = g, B = o.boat, C = o.cam; if (!g.P.boat) g.P.boat = g.prog(BVS, BFS, ['aP', 'aN', 'aK', 'aM']);
@@ -4694,6 +4716,10 @@ const TS = (() => {
   const NW = 10, HP = 'precision highp float;', lin = c => c.map(v => Math.pow(Math.max(0, v) / 255, 2.2)), ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const QV = 'attribute vec2 a;varying vec2 q;uniform vec2 uWH;uniform vec4 uQ;uniform vec2 uH;void main(){q=a;vec2 l=a*uQ.zw;vec2 p=uQ.xy+vec2(uH.y*l.x+uH.x*l.y,uH.x*l.x-uH.y*l.y);gl_Position=vec4(p.x/uWH.x*2.-1.,1.-p.y/uWH.y*2.,0.,1.);}';      /* uQ 가운데와 반너비, uH = (sin, cos) 침로. a.x 오른쪽, a.y 앞 */
   const FULL = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}', NO = 'uniform sampler2D uN;float n2(vec2 x){vec2 p=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture2D(uN,(p+f+.5)/256.).r;}';
+  /* 밤의 불빛 여덟 개(uLp = 자리와 높이, uLc = 바로 밑의 밝기와 켜짐)와 탐조등 세 줄기(uSp = 자리, 방위, 켜짐. uSr = 비추는 거리) — 51c_night.js 가 모은다. HIGH TEA 30b_topsea.js 와 같은 식 */
+  const NL = 8, LAMP = `uniform vec4 uLp[${NL}],uLc[${NL}],uSp[3];uniform vec3 uSr;float lampE(vec4 L,vec2 z){float q=1./(1.+dot(z,z)/(L.z*L.z));return q*sqrt(q);}
+float spotE(vec4 s,float R,vec2 p){if(s.w<.01)return 0.;vec2 z=p-s.xy,d=vec2(sin(s.z),cos(s.z));float a=dot(z,d),c=abs(z.x*d.y-z.y*d.x),w=5.+a*.055;if(a<0.)return 0.;return s.w*exp(-c*c/(w*w)*1.6)*(.36+.64*smoothstep(R*.45,R*.92,a))*(1.-smoothstep(R*1.12,R*1.7+60.,a))*smoothstep(0.,16.,a);}float spots(vec2 p){return spotE(uSp[0],uSr.x,p)+spotE(uSp[1],uSr.y,p)+spotE(uSp[2],uSr.z,p);}
+vec3 lamps3(vec3 w,vec3 N,float wrap){vec3 s=vec3(0.);for(int i=0;i<${NL};i++){if(uLc[i].w<.5)break;vec4 L=uLp[i];vec3 v=L.xyz-w;float d=dot(v,v),h=L.z*L.z,e=min(1.,h/(d+h*.12)*3.);e*=min(1.,h/(d+h*.12));s+=uLc[i].rgb*e*(wrap+(1.-wrap)*max(dot(N,v/sqrt(d+.01)),0.));}return s;}`;
   /* 잔물결과 거품 무늬는 51_ocean.js 와 같은 식(이어 붙여도 표가 안 난다) */
   const RIP = HP + `uniform vec2 uR;float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 u,vec2 P,float s){vec2 x=u*P,p=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(mod(p,P)+s),h1(mod(p+vec2(1.,0.),P)+s),f.x),mix(h1(mod(p+vec2(0.,1.),P)+s),h1(mod(p+1.,P)+s),f.x),f.y);}
@@ -4706,7 +4732,7 @@ float fb(vec2 u,vec2 P){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(u*P,P);P*=2
 float web(vec2 u,float P){vec2 x=u*P,p=floor(x),f=fract(x);float a=9.,b=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=h2(mod(p+g,P));float d=length(g+o-f);if(d<a){b=a;a=d;}else b=min(b,d);}return 1.-smoothstep(0.,.42,b-a);}
 void main(){vec2 u=gl_FragCoord.xy/uR;vec2 w=vec2(fb(u,vec2(5.)),fb(u+.37,vec2(5.)))-.5;vec2 q=u+w*.10;float m=fb(u+w*.05,vec2(4.)),f=fb(q,vec2(22.));float g=web(q,9.)*.40+web(q+w*.04,21.)*.34+web(q+w*.03,47.)*.26;
 gl_FragColor=vec4(clamp(g*.62+(m-.48)*1.5+(f-.5)*.5+.18,0.,1.),clamp((f-.5)*2.2+.5,0.,1.),clamp((fb(u+w*vec2(.05,.03),vec2(3.,34.))-.48)*2.4+.5,0.,1.),1.);}`;
-  const SEA = HP + NO + `uniform vec4 uV,uM,uW[${NW}],uT,uF,uG,uL;uniform vec2 uR,uD;uniform vec3 uSun,uSc,uDp,uSk,uTop,uFc,uMist;uniform sampler2D uK,uO,uA,uB,uLu;uniform float uTh;
+  const SEA = HP + NO + `uniform vec4 uV,uM,uW[${NW}],uT,uF,uG,uL;uniform vec2 uR,uD;uniform vec3 uSun,uSc,uDp,uSk,uTop,uFc,uMist;uniform sampler2D uK,uO,uA,uB,uLu;uniform float uTh,uNt;${LAMP}
 void main(){vec2 fc=gl_FragCoord.xy/uR,px=vec2(fc.x*uM.z,(1.-fc.y)*uM.w),r=vec2(px.x-uM.x,uM.y-px.y)*uV.w,p=r+uV.xy;float S=uT.x,u=uT.y,t=uT.z;
 vec4 F=texture2D(uA,fc),Kv=texture2D(uB,fc);float oil=clamp(F.b*1.3,0.,1.);
 vec2 wd=uD,wx=vec2(dot(p,wd),dot(p,vec2(-wd.y,wd.x)));float g1=mix(n2(p/(S*.55)+3.),n2(p/(S*1.1)+3.),u),g2=mix(n2(p/(S*.31)+t*.02+9.),n2(p/(S*.62)+t*.02+9.),u);
@@ -4734,6 +4760,9 @@ if(oil>.004){float x=clamp(F.b+(f1.g-.5)*.30+(g2-.5)*.25,0.,1.)*smoothstep(0.,.1
 float mt=0.;if(uG.z>.0){float m=n2(p/520.-wd*t*.02)*.5+n2(p/190.-wd*t*.035+5.)*.32+n2(p/70.-wd*t*.05)*.18;mt=uG.z*(.45+1.0*smoothstep(.28,.72,m));}
 if(uG.w>.0){float m=smoothstep(.45,.75,n2(p/vec2(260.)-wd*t*.10)*.6+n2(p/90.-wd*t*.16)*.4);mt+=uG.w*m;}
 col=mix(col,uMist,clamp(mt,0.,.9));
+if(uNt>.5){float gl2=min(gl,9.);vec3 dy=col;col=dy*vec3(.052,.076,.122)*(.75+.25*cs)+vec3(.10,.135,.19)*uSc.r*cs*(gl2*.015+hi*hi*.13);
+float be=spots(p);if(be>.003){float hf=clamp(.7+dot(n.xy,normalize(vec2(sin(uSp[0].z),cos(uSp[0].z))))*-2.2,.15,2.2);col+=be*vec3(.96,1.,.98)*(dy*hf*1.25+vec3(.010,.013,.015));}
+for(int i=0;i<${NL};i++){if(uLc[i].w<.5)break;vec4 L=uLp[i];vec2 z=L.xy-p;float E=lampE(L,z);if(E<.003)continue;vec3 l=normalize(vec3(z,L.z));float dl=clamp(.80+dot(n.xy,l.xy)*1.25,.25,1.9);vec3 hh=normalize(V+l);vec2 y=hh.xy/hh.z*.62-n.xy/n.z;float g=exp(-dot(y,y)/.026)/.082;col+=uLc[i].rgb*(E*(dy*1.0+dot(dy,vec3(.25)))*dl+vec3(.20,.225,.24)*min(g,6.)*.085*sqrt(E)*smoothstep(.003,.05,E)*(1.-clamp(mt,0.,.9))+clamp(mt,0.,.6)*sqrt(E)*.06);}}
 col=pow(max(col/(1.+max(col-.72,0.)*.8),0.),vec3(1./2.2));float e=length((px/uM.zw-.5)*vec2(uM.z,uM.w)*2./length(uM.zw)*1.05);col=mix(col*uF.z,vec3(.008,.031,.047),mix(.04,.50,smoothstep(.30,1.05,e))*(.55+.45*uF.z));
 if(uTh>.5)col=texture2D(uLu,vec2(clamp(dot(col,vec3(.30,.59,.11)),.002,.998),.5)).rgb;col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/200.;gl_FragColor=vec4(col,1.);}`;
   /* 항적의 띠: 꼭짓점마다 (지난 거리, 옆) */
@@ -4753,10 +4782,11 @@ s*=.20*w*smoothstep(.02,.10,v)*pow(1.-v,1.2)*(.30+.70*smoothstep(.10,.34,c))*uA0
   const SHC = `uniform sampler2D uC,uNh;uniform vec4 uS0,uS1;uniform vec3 uSl;vec2 uvo(vec2 l){return vec2(l.x*.5+.5,.5-l.y*.5);}float ins(vec2 l){return step(abs(l.x),.998)*step(abs(l.y),.999);}float hgt(vec2 l){vec2 u=uvo(l);vec4 a=texture2D(uNh,u);return ins(l)*a.b*32.*step(.35,texture2D(uC,u).a);}`;
   const WF = HP + SHC + `varying vec2 q;uniform vec4 uS3;float hs(vec2 l){return max(hgt(l)-max(uS3.x-l.y*uS3.z,0.)*step(.01,uS3.x),0.);}void main(){vec2 l=q*uS1.xy;float sh=0.,ao=0.;vec2 st=uSl.xy/max(uSl.z,.2);for(int i=0;i<14;i++){float t=.5+float(i)*1.25;vec2 o=l+st*t*uS0.zw;if(hs(o)>t)sh=1.;}float so=0.;for(int i=0;i<14;i++){float t=.9+float(i)*1.25;vec2 o=l+vec2(uS0.z,-uS0.w)*.7+st*t*uS0.zw;if(hs(o)>t)so=1.;}sh=sh*.55+so*.45;for(int i=0;i<8;i++){float a=float(i)*.785;ao+=step(.1,hs(l+vec2(cos(a),sin(a))*uS0.zw*uS1.z));}
 gl_FragColor=vec4(.0,.010,.018,max(sh*uS1.w,ao/8.*.42)*uS0.y);}`;
-  const SF = HP + NO + SHC + `varying vec2 q;uniform vec4 uS2,uS3;uniform vec3 uSc,uAm,uFc,uDp;void main(){vec2 l=q;vec2 u=uvo(l);vec4 c=texture2D(uC,u),m=texture2D(uNh,u);float a=c.a*ins(l);if(a<.02)discard;vec3 al=pow(c.rgb/max(c.a,.001)*uS3.w,vec3(2.2));vec2 nx=(m.xy-.5)*2.;nx*=smoothstep(.05,.14,length(nx));vec3 n=normalize(vec3(nx*.8+uS2.xy,max(sqrt(max(1.-dot(nx,nx),0.)),.25)));float z=m.b*32.;
+  const SF = HP + NO + SHC + LAMP + `varying vec2 q;uniform vec2 uH;uniform vec4 uXY,uS2,uS3;uniform float uNt;uniform vec3 uSc,uAm,uFc,uDp;void main(){vec2 l=q;vec2 u=uvo(l);vec4 c=texture2D(uC,u),m=texture2D(uNh,u);float a=c.a*ins(l);if(a<.02)discard;vec3 al=pow(c.rgb/max(c.a,.001)*uS3.w,vec3(2.2));vec2 nx=(m.xy-.5)*2.;nx*=smoothstep(.05,.14,length(nx));vec3 n=normalize(vec3(nx*.8+uS2.xy,max(sqrt(max(1.-dot(nx,nx),0.)),.25)));float z=m.b*32.;
 vec2 st=uSl.xy/max(uSl.z,.2);float sh=0.;for(int i=0;i<12;i++){float t=.55+float(i)*1.1;if(hgt(l+st*t*uS0.zw)>z+t+.35)sh+=.5;}sh=min(sh,1.);float ao=0.;for(int i=0;i<6;i++){float g=float(i)*1.047;ao+=clamp((hgt(l+vec2(cos(g),sin(g))*uS0.zw*1.5)-z)*.35,0.,1.);}ao/=6.;
 vec2 mp=l/uS0.zw;float w=n2(mp*vec2(1.7,.6)+uS2.z)*.55+n2(mp*vec2(5.,2.1)+uS2.z)*.45;al*=.80+.42*w;al=mix(al,vec3(.13,.055,.028),smoothstep(.66,.92,n2(mp*vec2(2.6,.8)+uS2.z*3.)*.6+w*.4)*.45*uS2.w);
 float df=max(dot(n,normalize(uSl)),0.)*(1.-sh)*.86;vec3 co=al*(uAm*(1.-.55*ao)*(.80+.20*n.z)+uSc*df);vec3 h=normalize(normalize(uSl)+vec3(0.,0.,1.));co+=uSc*.10*pow(max(dot(n,h),0.),38.)*(1.-sh)*uS3.y;
+if(uNt>.5){vec2 W=uXY.xy+vec2(uH.y,-uH.x)*l.x*uXY.z+uH*l.y*uXY.w;vec3 N=normalize(vec3(vec2(uH.y,-uH.x)*n.x+uH*n.y,n.z));co+=al*(1.-.5*ao)*(lamps3(vec3(W,z),N,.30)*2.0+min(spots(W),1.6)*vec3(.96,1.,.98)*(.55+.9*max(dot(N,normalize(vec3(-sin(uSp[0].z),-cos(uSp[0].z),.35))),0.))*2.2);}
 /* 가라앉는 배: 물보다 낮은 데는 물빛에 묻힌다 */
 if(uS3.x>.0){float dz=z-uS3.x+l.y*uS3.z+(w-.5)*1.4;float un=1.-smoothstep(-.25,.35,dz),dp=clamp(-dz/11.,0.,1.);co=mix(co,mix(co*.35+uDp*1.1,uDp,dp),un);float fm=exp(-pow(dz/.9,2.))*(.4+.6*w);co=mix(co,uFc*.8,fm*.8);a*=1.-un*smoothstep(.45,1.,dp);}
 co=pow(max(co/(1.+max(co-.72,0.)*.8),0.),vec3(1./2.2));gl_FragColor=vec4(co*uS0.x,1.)*a;}`;
@@ -4767,10 +4797,11 @@ void main(){float t=uA0.x,r=length(q);if(r>1.)discard;float h=den(q),d=clamp(h*3
 float ds=n2(q*30.*(1.25-.5*t)+uA0.y*17.),far=.30+.62*sqrt(t),sp=smoothstep(.80,.92,ds)*(1.-smoothstep(.0,.22,abs(r-far)))*(1.-t)*.8;
 vec3 c=uFc*(.30+.42*lit)+uSc*.40*lit*lit;float a=max(d*(1.-t*t*t),sp*(1.-smoothstep(.85,1.,r)));float fl=exp(-t*26.)*exp(-r*r*7.);c=mix(c,vec3(1.,.97,.86),fl);a=max(a,fl);
 if(uA0.w>.5){float f=clamp(1.-t*1.5,0.,1.),x=fb(q*(4.6-1.8*t)+uA0.y*9.);vec3 fr=mix(vec3(.70,.10,.015),vec3(1.,.62,.16),smoothstep(.40,.70,x+f*.12));vec3 sm=vec3(.020,.019,.018)+uAm*.10*lit+uSc*.05*lit;c=mix(sm,fr*1.3,smoothstep(.60-f*.30,.84-f*.22,x+(.5-r)*.35)*f);a=clamp(h*2.6,0.,1.)*(1.-t*t);a=max(a,fl);c=mix(c,vec3(1.,.9,.6),fl);}
+if(uA0.w>1.5){float x=fb(q*3.4+vec2(-t*5.,t*7.)+uA0.y*9.),k=clamp((1.-r*1.05)*1.25+(x-.5)*1.5-t*.55,0.,1.);c=mix(vec3(.62,.07,.01),vec3(1.,.40,.06),smoothstep(.10,.42,k));c=mix(c,vec3(1.5,1.15,.55),smoothstep(.45,.85,k));a=smoothstep(.06,.34,k);}
 c=pow(max(c/(1.+max(c-.72,0.)*.8),0.),vec3(1./2.2));if(uInk>.5&&uA0.w<.5)c=mix(vec3(.30,.22,.13),vec3(.80,.70,.50),1.-lit);gl_FragColor=vec4(c,1.)*clamp(a,0.,1.)*uA0.z;}`;
   const PS = HP + NO + `varying vec2 q;uniform vec4 uA0;void main(){float r=length(q*vec2(1.,1.));vec2 d=q/max(r,.001);float j=n2(d*3.+uA0.y*11.)*.5+.5;gl_FragColor=vec4(0.,.012,.02,(1.-smoothstep(.25,.95*j,r))*uA0.x);}`;
   const BL = HP + 'uniform sampler2D uA;uniform vec2 uR;void main(){gl_FragColor=texture2D(uA,gl_FragCoord.xy/uR);}';
-  const g60 = typeof matchMedia !== 'undefined' && matchMedia('(pointer:fine)').matches; let G = null, dead = false, lost = 0; const Q = { js: 9, on: 0, g: null, W: 0, H: 0, wk: [], hf: [], kv: [], dk: [], rg: [], sh: [], pl: [] };
+  const g60 = typeof matchMedia !== 'undefined' && matchMedia('(pointer:fine)').matches; let G = null, dead = false, lost = 0; const Q = { js: 9, on: 0, g: null, W: 0, H: 0, wk: [], hf: [], kv: [], dk: [], rg: [], sh: [], pl: [], lt: [], sp: [] };
   function init() {
     if (G || dead) return G; const cv = document.getElementById('pgl'); if (!cv || typeof WebGLRenderingContext === 'undefined') { dead = true; return null; }
     let gl = null; try { gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !window.EP_OCEAN_SW }); } catch (e) {}
@@ -4806,7 +4837,7 @@ c=pow(max(c/(1.+max(c-.72,0.)*.8),0.),vec3(1./2.2));if(uInk>.5&&uA0.w<.5)c=mix(v
   }
   function begin(S, g, W, H, now) {
     const G0 = init(); Q.on = 0; if (!G0 || !W || !H) return hide(); if (G0.cv.style.display) { G0.cv.style.display = ''; document.getElementById('psea').style.display = 'none'; }
-    for (const k of ['wk', 'hf', 'kv', 'dk', 'rg', 'sh', 'pl']) Q[k].length = 0; Object.assign(Q, { on: 1, g, W, H, S, t: CALM ? 0 : now / 1000, L: light(S, now) }); return true;
+    for (const k of ['wk', 'hf', 'kv', 'dk', 'rg', 'sh', 'pl', 'lt', 'sp']) Q[k].length = 0; Object.assign(Q, { on: 1, g, W, H, S, t: CALM ? 0 : now / 1000, L: light(S, now) }); return true;
   }
   function hide() { const c = document.getElementById('pgl'); if (c && c.style.display !== 'none') { c.style.display = 'none'; const p = document.getElementById('psea'); if (p) p.style.display = ''; } return false; }
   const on = g => Q.on && Q.g === g;
@@ -4821,7 +4852,10 @@ c=pow(max(c/(1.+max(c-.72,0.)*.8),0.),vec3(1./2.2));if(uInk>.5&&uA0.w<.5)c=mix(v
   const dip = (x, y, d) => { for (const f of Q.hf) if (f[0] === x && f[1] === y) f[7] = d; };
   function ship(k, x, y, h, L, W, o) { const q = G && shipTex(k); if (!q) return false; Q.sh.push([q, x, y, h, L, W, o || {}]); return true; }
   const disc = (x, y, r, a, hole, aer, seed) => { if (a > .01 && r > .5) Q.dk.push([x, y, r, a, hole, aer, seed]); }, oil = (x, y, r, a, seed) => Q.dk.push([x, y, r, a, 0, 2, seed]);
-  const plume = (x, y, r, t, seed, fire, a, z) => { if (t >= 0 && t < 1) Q.pl.push([x, y, r, t, seed, fire ? 1 : 0, a == null ? 1 : a, z || 0]); }, shock = (x, y, r, a) => Q.rg.push([x, y, r, a]);
+  const plume = (x, y, r, t, seed, fire, a, z) => { if (t >= 0 && t < 1) Q.pl.push([x, y, r, t, seed, +fire || 0, a == null ? 1 : a, z || 0]); }, shock = (x, y, r, a) => Q.rg.push([x, y, r, a]);
+  /* 불빛 하나(바다의 자리 m, 높이, 바로 밑의 밝기, 빛깔)와 탐조등 한 줄기 */
+  const lamp = (x, y, h, P, col) => { if (P > .01) Q.lt.push([x, y, Math.max(4, h), P, col]); }, spot = (x, y, h, r, a) => { if (Q.sp.length < 3) Q.sp.push([x, y, d2r(h), a, r]); };
+  function lampArr() { const R = Math.hypot(Q.W, Q.H) / 2 / View.z, A = Q.lt.map(q => { const d = Math.max(0, Math.hypot(q[0] - View.cx, q[1] - View.cy) - R), e = 1 + d * d / (q[2] * q[2]); return [q, q[3] / (e * Math.sqrt(e))]; }).filter(a => a[1] > .004).sort((a, b) => b[1] - a[1]).slice(0, NL), a = new Float32Array(NL * 4), b = new Float32Array(NL * 4), c = new Float32Array(12), r = [1, 1, 1]; A.forEach(([q], i) => { a.set([q[0], q[1], q[2], 0], i * 4); b.set([q[4][0] * q[3], q[4][1] * q[3], q[4][2] * q[3], 1], i * 4); }); Q.sp.forEach((q, i) => { c.set(q.slice(0, 4), i * 4); r[i] = q[4]; }); return [a, b, c, r, A.map(q => q[0])]; }
   /* 보이는 크기마다 알맞은 너울 열 겹. 바다의 실제 너울(L1)보다 긴 것은 멀리서 볼 때만 나온다 */
   function swells(wave, z, wd, t, vis) {
     const L1 = 20 + wave * 14, A = []; for (let k = 0; k < 18; k++) { const L = 4.2 * Math.pow(1.47, k), px = L * z, w = ss(5, 15, px) * Math.max(1 - ss(L1, L1 * 1.9, L), (1 - ss(34, 95, px)) * .9); if (w < .02) continue; const f = Math.pow(Math.min(1.6, px / 60), .9), dir = wd + (hash1(k, 41) - .5) * 1.7 * (1 - .45 * ss(.3, 1, L / L1)), K = 6.2832 / L; A.push([K, dir, w * f, (Math.sqrt(9.81 * K) * t + hash1(k, 5) * 6.28), px]); }
@@ -4833,6 +4867,7 @@ c=pow(max(c/(1.+max(c-.72,0.)*.8),0.),vec3(1./2.2));if(uInk>.5&&uA0.w<.5)c=mix(v
     if (!g.s) g.s = Math.min(1, big); const top = Math.min(big, 1.5), s = TS.pin || Math.min(g.s, top), sw = Math.max(16, Math.round(W * s)), sh = Math.max(16, Math.round(H * s)), same = sw === w && sh === h, need = (k, a, b) => { const o = T[k]; if (o && o.w === a && o.h === b) return o; if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); } gl.activeTexture(gl.TEXTURE7); return T[k] = g.target(a, b); }, fs = Math.max(.5, Math.min(1, s * .75)), fw = Math.max(8, Math.round(W * fs)), fh = Math.max(8, Math.round(H * fs));
     const TF = need('F', fw, fh), TK = need('K', fw, fh), TC = same ? null : need('C', sw, sh), bind = (i, x) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); }, use = p => { gl.useProgram(p.p); const a = p.u('uWH'); if (a) gl.uniform2f(a, W, H); if (p.u('uN')) gl.uniform1i(p.u('uN'), 0); return p; }, full = () => { gl.disableVertexAttribArray(1); gl.bindBuffer(gl.ARRAY_BUFFER, g.tri); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }, quads = () => { gl.disableVertexAttribArray(1); gl.bindBuffer(gl.ARRAY_BUFFER, g.quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
     const put = (p, x, y, a, b, hd) => { gl.uniform4f(p.u('uQ'), x, y, a, b); gl.uniform2f(p.u('uH'), vx(hd), vy(hd)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }, seen = (x, y, r) => x > -r && y > -r && x < W + r && y < H + r;
+    const night = S.night ? 1 : 0, LA = lampArr(), lit = p => { gl.uniform1f(p.u('uNt'), night); gl.uniform4fv(p.u('uLp'), LA[0]); gl.uniform4fv(p.u('uLc'), LA[1]); gl.uniform4fv(p.u('uSp'), LA[2]); gl.uniform3fv(p.u('uSr'), LA[3]); };
     bind(0, g.N); gl.enable(gl.BLEND);
     /* 물거품의 양 */
     gl.bindFramebuffer(gl.FRAMEBUFFER, TF.f); gl.viewport(0, 0, fw, fh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.blendFunc(gl.ONE, gl.ONE);
@@ -4847,22 +4882,60 @@ c=pow(max(c/(1.+max(c-.72,0.)*.8),0.),vec3(1./2.2));if(uInk>.5&&uA0.w<.5)c=mix(v
     const wd = d2r(windOf(S).h), near = seaOn(), Sz = Math.pow(2, Math.floor(Math.log2(256 / z))), fu = S.fu || (S.fu = midFu(S.M.id)), up = 1 + clamp((fu - 4) * .04, 0, .45), dull = .55 + .45 * L.amb, deep = lin(SEACOL.tint([6, 34, 50], fu, .75)).map(v => v * up * dull), sca = lin(SEACOL.tint([38, 118, 146], fu, .75)).map(v => v * up * (.45 + .55 * L.sun) * dull), sb = wd + 2.15, el = d2r(L.el), sun = [Math.sin(sb) * Math.cos(el), Math.cos(sb) * Math.cos(el), Math.sin(el)], sc = [1.5, 1.40, 1.22].map(v => v * L.sun), sky = lin([128, 156, 176]).map(v => v * L.amb), mist = lin(L.mist > .2 ? [128, 143, 150] : [92, 124, 144]).map(v => v * L.amb), foam = lin([228, 240, 247]).map(v => v * (.74 * L.amb + .42 * L.sun));
     { const p = use(P.sea), u = p.u; ['uN', 'uK', 'uO', 'uA', 'uB'].forEach((n, i) => gl.uniform1i(u(n), i)); { const l = themeLut(g); if (l) bind(5, l); gl.uniform1i(u('uLu'), 5); gl.uniform1f(u('uTh'), l ? 1 : 0); } gl.uniform4f(u('uV'), View.cx, View.cy, z, 1 / z); gl.uniform4f(u('uM'), vMX(), vMY(), W, H); gl.uniform2f(u('uR'), sw, sh); gl.uniform4fv(u('uW'), swells(wv, z, wd, t, .8 + .2 * near)); gl.uniform4f(u('uT'), Sz, 2 - Sz * z / 128, t % 7200, ss(.9, 1.7, s)); gl.uniform2f(u('uD'), Math.sin(wd), Math.cos(wd));
       gl.uniform4f(u('uF'), L.cv * (.55 + .45 * near), L.st * (.5 + .5 * near), .60 + .40 * near, .5 + .5 * L.sun); gl.uniform4f(u('uG'), L.rain * ss(.55, 1.3, z), L.cs, L.mist, L.spray * .6); gl.uniform4f(u('uL'), 2.2 + .6 * wv, .125 + .018 * wv, 1.15 - .07 * wv, .012 + .004 * wv);
-      for (const [n, v] of [['uSun', sun], ['uSc', sc], ['uDp', deep], ['uSk', sca], ['uTop', sky], ['uFc', foam], ['uMist', mist]]) gl.uniform3fv(u(n), v); full(); }
+      for (const [n, v] of [['uSun', sun], ['uSc', sc], ['uDp', deep], ['uSk', sca], ['uTop', sky], ['uFc', foam], ['uMist', mist]]) gl.uniform3fv(u(n), v); lit(p); full(); }
     if (TC) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const p = use(P.bl); bind(3, TC.t); gl.uniform1i(p.u('uA'), 3); gl.uniform2f(p.u('uR'), w, h); full(); }
     /* 배와 물기둥은 화면 크기 그대로 */
-    gl.enable(gl.BLEND); quads(); const soft = clamp(L.sun * 1.15, .22, 1), dim = .72 + .28 * near;
+    gl.enable(gl.BLEND); quads(); const soft = clamp(L.sun * 1.15, .22, 1) * (night ? .5 : 1), scN = night ? [.10, .135, .19].map(v => v * (.35 + .65 * L.sun)) : sc, amN = night ? [.115, .148, .205].map(v => v * L.amb) : [.40, .47, .55].map(v => v * L.amb * (1.25 - .25 * L.sun)), nk = night ? .11 : 1, near1 = (x, y) => { let b = null, m = .05; for (const q of LA[4]) { const d = Math.hypot(q[0] - x, q[1] - y), e = q[3] * Math.pow(1 + d * d / (q[2] * q[2]), -1.5); if (d > 12 && e > m) { m = e; b = q; } } return b && [b, m]; }, dim = .72 + .28 * near;
     if (Q.pl.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); const p = use(P.ps); for (const [x, y, r, q, sd, , a] of Q.pl) { const e = Math.sin(Math.min(1, q * 1.2) * Math.PI), k = r * .62 * e; gl.uniform4f(p.u('uA0'), .5 * e * soft * a, sd % 7, 0, 0); put(p, x - sun[0] * k, y + sun[1] * k, r * .62, r * .62, 0); } }
     const loc = hd => { const a = vx(hd), b = vy(hd); return [sun[0] * b - sun[1] * a, sun[0] * a + sun[1] * b, sun[2]]; }, V = Q.sh.filter(q => seen(q[1], q[2], q[4])), m = { ws: P.ws, sh: P.sh };
-    for (const k of ['ws', 'sh']) { if (!V.length) break; const p = use(m[k]); gl.uniform1i(p.u('uC'), 1); gl.uniform1i(p.u('uNh'), 2); if (k === 'ws') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); else { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.uniform3fv(p.u('uSc'), sc.map(v => v * 1.12)); gl.uniform3fv(p.u('uAm'), [.40, .47, .55].map(v => v * L.amb * (1.25 - .25 * L.sun))); gl.uniform3fv(p.u('uFc'), foam); gl.uniform3fv(p.u('uDp'), deep.map((v, i) => v * .6 + sca[i] * .3)); }
+    for (const k of ['ws', 'sh']) { if (!V.length) break; const p = use(m[k]); gl.uniform1i(p.u('uC'), 1); gl.uniform1i(p.u('uNh'), 2); if (k === 'ws') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); else { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.uniform3fv(p.u('uSc'), scN.map(v => v * 1.12)); gl.uniform3fv(p.u('uAm'), amN); gl.uniform3fv(p.u('uFc'), foam.map(v => v * nk)); gl.uniform3fv(p.u('uDp'), deep.map((v, i) => (v * .6 + sca[i] * .3) * nk)); lit(p); }
       for (const [q, x, y, hd, l, b, o] of V) { bind(1, q.c); bind(2, q.h); gl.uniform3fv(p.u('uSl'), loc(hd)); gl.uniform4f(p.u('uS0'), dim, o.a == null ? 1 : o.a, 2 / (q.m * b / l), 2 / q.m);
-        if (k === 'ws') { const ex = 1 + 34 / (q.m * b / l), ey = 1 + 34 / q.m; gl.uniform4f(p.u('uS1'), ex, ey, 1.6, .80 * soft); gl.uniform4f(p.u('uS3'), o.sink || 0, 0, o.trim || 0, 0); put(p, x, y, b / 2 * ex, l / 2 * ey, hd); }
-        else { gl.uniform4f(p.u('uS2'), o.roll || 0, o.pitch || 0, (o.id || 0) * 3.7 % 50, o.rust == null ? .5 : o.rust); gl.uniform4f(p.u('uS3'), o.sink || 0, .35 + .13 * wv, o.trim || 0, 1.10); put(p, x, y, b / 2, l / 2, hd); } } }
-    if (Q.pl.length) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); const p = use(P.pl); gl.uniform1f(p.u('uInk'), REEL.id === 'wire' ? 1 : 0); gl.uniform3fv(p.u('uSl'), sun); gl.uniform3fv(p.u('uSc'), sc); gl.uniform3fv(p.u('uAm'), sky); gl.uniform3fv(p.u('uFc'), foam.map(v => v * 1.08)); for (const [x, y, r, q, sd, fi, a] of Q.pl) if (seen(x, y, r)) { gl.uniform4f(p.u('uA0'), q, sd % 7, a, fi); put(p, x, y, r, r, 0); } }
+        if (k === 'ws') { const ex = 1 + 34 / (q.m * b / l), ey = 1 + 34 / q.m; gl.uniform4f(p.u('uS1'), ex, ey, 1.6, .80 * soft); gl.uniform4f(p.u('uS3'), o.sink || 0, 0, o.trim || 0, 0); put(p, x, y, b / 2 * ex, l / 2 * ey, hd);
+          if (night) { const X = View.cx + (x - vMX()) / z, Y = View.cy - (y - vMY()) / z, q = near1(X, Y); if (q) { const dx = q[0][0] - X, dy = q[0][1] - Y, d = Math.hypot(dx, dy, q[0][2]), a = vx(hd), c = vy(hd); gl.uniform3fv(p.u('uSl'), [(dx * c - dy * a) / d, (dx * a + dy * c) / d, Math.max(.3, q[0][2] / d)]); gl.uniform4f(p.u('uS1'), ex, ey, 0, .85 * q[1] / (q[1] + .12)); put(p, x, y, b / 2 * ex, l / 2 * ey, hd); } } }
+        else { gl.uniform4f(p.u('uXY'), View.cx + (x - vMX()) / z, View.cy - (y - vMY()) / z, b / 2 / z, l / 2 / z); gl.uniform4f(p.u('uS2'), o.roll || 0, o.pitch || 0, (o.id || 0) * 3.7 % 50, o.rust == null ? .5 : o.rust); gl.uniform4f(p.u('uS3'), o.sink || 0, .35 + .13 * wv, o.trim || 0, 1.10); put(p, x, y, b / 2, l / 2, hd); } } }
+    if (Q.pl.length) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); const p = use(P.pl); gl.uniform1f(p.u('uInk'), REEL.id === 'wire' ? 1 : 0); gl.uniform3fv(p.u('uSl'), sun); gl.uniform3fv(p.u('uSc'), scN); gl.uniform3fv(p.u('uAm'), sky.map(v => v * nk)); const fN = foam.map(v => v * 1.08 * nk); gl.uniform3fv(p.u('uFc'), fN); for (const [x, y, r, q, sd, fi, a] of Q.pl) if (seen(x, y, r)) { if (night) { const X = View.cx + (x - vMX()) / z, Y = View.cy - (y - vMY()) / z, e = [0, 0, 0]; for (const o of LA[4]) { const d = Math.hypot(o[0] - X, o[1] - Y), k = Math.min(1.1, o[3]) * Math.pow(1 + d * d / (o[2] * o[2]), -1.5); for (let i = 0; i < 3; i++) e[i] += o[4][i] * k; } gl.uniform3fv(p.u('uFc'), fN.map((v, i) => v + foam[i] * Math.min(1, e[i]) * .75)); } gl.uniform4f(p.u('uA0'), q, sd % 7, a, fi); put(p, x, y, r, r, 0); } }
     /* 가끔 걸린 시간을 재어 바다의 해상도를 맞춘다(51_ocean.js 와 같은 규칙). 배는 늘 선명하다 */
     if (!TS.pin && ++g.n >= g.every) { g.n = 0; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (!g.warm) { g.warm = 1; g.every = 3; } else { const ms = g.cost = performance.now() - t0, was = g.s; if (ms > 60) g.s = Math.max(.35, s * .55); else if (ms > 26) g.s = Math.max(.35, s * .75); else if (ms > 13) g.s = Math.max(.35, s * .9); else if (ms < 6 && s < top) g.s = Math.min(top, s * 1.12); g.bad = ms > 28 && s <= .37 ? g.bad + 1 : 0; if (g.bad >= 3) { dead = true; G = null; hide(); PSea.at = -1e9; } g.every = Math.abs(g.s - was) > .01 ? 8 : 90; } }
   }
   if (typeof document !== 'undefined' && typeof setTimeout !== 'undefined') setTimeout(() => { if (!document.hidden && !G && !dead && document.getElementById('pgl')) init(); }, 3500);      /* 첫 전투가 멈칫하지 않게 제목 화면에서 미리 준비한다 */
-  return { begin, flush, on, dip, wake, wash, ship, disc, oil, plume, shock, pin: 0, kill: () => { dead = true; G = null; hide(); PSea.at = -1e9; }, fast: () => !!G && !dead && G.warm && G.s >= 1 && g60 && Q.js < 5, js: ms => { Q.js = (Q.js || 0) * .9 + ms * .1; }, stat: () => G && { s: +G.s.toFixed(2), ms: +G.cost.toFixed(1), px: G.cv.width + 'x' + G.cv.height } };
+  return { begin, flush, on, dip, wake, wash, ship, disc, oil, plume, shock, lamp, spot, pin: 0, kill: () => { dead = true; G = null; hide(); PSea.at = -1e9; }, fast: () => !!G && !dead && G.warm && G.s >= 1 && g60 && Q.js < 5, js: ms => { Q.js = (Q.js || 0) * .9 + ms * .1; }, stat: () => G && { s: +G.s.toFixed(2), ms: +G.cost.toFixed(1), px: G.cv.width + 'x' + G.cv.height } };
+})();
+
+/* ══════════ 밤의 전투 ══════════ v0.59.0 (2026-12-30 Byanka: 「야간전투들은? 조명이 필요할건데」)
+   지금까지 전투 화면은 해도가 밤이어도 늘 낮이었다. 이제 S.night 이면 달빛만 남기고, 불빛이 있는 데만 밝아진다.
+   · 폭뢰의 섬광, 어뢰의 불기둥, 불붙은 상선, 상선이 맞으면 선단이 쏘아 올리는 조명탄, 떠오른 잠수함을 비추는 탐조등과 함포의 불꽃.
+   · 그림만이다. 발견과 명중의 규칙은 밤낮이 같다. 아직 못 본 잠수함과 어뢰는 불빛 속에서도 그리지 않는다.
+   S 를 읽기만 하고 S 의 난수도 쓰지 않는다 */
+const NightFx = (() => {
+  const FIRE = [1, .50, .18], ARC = [.80, .92, 1], MAG = [1, .97, .88], GUN = [1, .72, .40], LIFE = 55, on = S => !!(S && S.night);
+  /* 상선이 맞으면 조명탄 — 맞은 배 둘레로 셋이 차례로 뜬다. 이미 떠 있으면 더 쏘지 않는다 */
+  function hit(S, fx, e) { if (!on(S) || !S.convoy) return; const F = fx.flares || (fx.flares = []); if (F.filter(f => S.t - f.t0 < LIFE * .6).length > 1) return; for (let i = 0; i < 3; i++) { const id = Math.round(e.x * 3 + e.y * 7) + i * 17, a = hash1(id, 5) * 40 + i * 120 + S.convoy.h, r = 260 + hash1(id, 9) * 240; F.push({ x: e.x + vx(a) * r, y: e.y + vy(a) * r, t0: S.t + 3 + i * 4.5, id }); } while (F.length > 9) F.shift(); }
+  function flare(S, f) { const a = S.t - f.t0; if (a < 0 || a > LIFE) return null; const W = windOf(S), k = Math.min(1, a / 1.4) * clamp((LIFE - a) / 7, 0, 1); return { x: f.x + vx(W.h) * W.v * a * .45, y: f.y + vy(W.h) * W.v * a * .45, h: 230 - a * 2.6, k: k * (.93 + .07 * Math.sin(a * 7 + f.id)) }; }
+  const fireOf = (S, m) => m.alive ? (m.crip ? 1 : 0) : clamp(1 - (S.t - m.sunkT) / 75, 0, 1), flick = (now, id) => .92 + .05 * Math.sin(now / 190 + id * 3) + .03 * Math.sin(now / 71 + id);
+  function spots(S) { if (!S.sub.up) return []; const a = clamp((S.t - S.sub.up) / 1.2, 0, 1); return [S.ship, ...S.mates].filter(m => dist(m, S.sub) < 2200).slice(0, 3).map(m => ({ x: m.x + vx(m.h) * 8, y: m.y + vy(m.h) * 8, h: brgTo(m, S.sub), r: dist(m, S.sub), a })); }
+  function lamps(S, fx) {
+    if (!on(S)) return; const now = fx.now;
+    for (const b of fx.booms) { const t = now - b.at; if (t < 0) continue; if (b.fire) { if (t < 5200) { const u = t / 5200; TS.lamp(b.x, b.y, 58, 2.1 * Math.min(1, t / 60) * (1 - u) ** 1.5, FIRE); } } else if (t < 700) TS.lamp(b.x, b.y, 42, 1.9 * Math.min(1, t / 40) * (1 - t / 700) ** 2, ARC); }
+    if (S.convoy) for (const m of S.convoy.ships) { const k = fireOf(S, m); if (k > 0) TS.lamp(m.x, m.y, 62, 3.0 * k * flick(now, m.id), FIRE); }
+    for (const f of fx.flares || []) { const q = flare(S, f); if (q) TS.lamp(q.x, q.y, q.h, 1.05 * q.k, MAG); }
+    for (const s of spots(S)) TS.spot(s.x, s.y, s.h, s.r, s.a);
+    const g = gun(S); if (g > 0) TS.lamp(S.ship.x + vx(S.ship.h) * S.spec.len * .3, S.ship.y + vy(S.ship.h) * S.spec.len * .3, 22, 1.8 * g, GUN);
+  }
+  /* 떠오른 잠수함에 쏘는 함포 — 3초에 한 발 */
+  const gun = S => { if (!S.sub.up || S.t - S.sub.up < 1.5) return 0; const u = (S.t - S.sub.up) % 3; return u < .35 ? (1 - u / .35) ** 2 : 0; };
+  /* 불길, 조명탄, 포구의 불꽃 — 빛을 내는 것 자체 */
+  function glow(g, x, y, r, c, a) { if (a < .01 || REEL.id === 'wire') return;   /* 누런 종이 테마에서는 빛이 먹 얼룩이 된다 */ const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,250,232,${a})`); q.addColorStop(.12, `rgba(${c},${a * .75})`); q.addColorStop(.4, `rgba(${c},${a * .18})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  function draw(S, g, fx) {
+    if (!on(S)) return; const gl = TS.on(g), z = View.z; g.save(); g.globalCompositeOperation = 'lighter';
+    if (S.convoy) for (const m of S.convoy.ships) { const k = fireOf(S, m); if (k <= 0) continue; const [x, y] = w2s(m), L = merPx(); if (x < -L || y < -L || x > View.w + L || y > View.h + L) continue; if (gl) for (let i = 0; i < 4; i++) { const u = (fx.now / 1500 + i / 4 + hash1(m.id, 3)) % 1; TS.plume(x + (hash1(i, m.id) - .5) * L * .22 * Math.abs(vx(m.h)) + u * L * .05, y - (hash1(i, m.id) - .5) * L * .22 * vy(m.h) - u * L * .05, L * (.11 + .06 * u) * (.5 + .5 * k), .07 + u * .20, m.id * 3 + i * 7, 2, k * Math.sin(u * Math.PI)); } else glow(g, x, y, Math.max(16, 150 * z), '255,130,50', .55 * k); glow(g, x, y, Math.max(7, L * .32), '255,140,60', .42 * k * flick(fx.now, m.id)); }
+    for (const f of fx.flares || []) { const q = flare(S, f); if (!q) continue; const [x, y] = w2s(q); if (x < -90 || y < -90 || x > View.w + 90 || y > View.h + 90) continue; if (!gl) glow(g, x, y, Math.max(60, q.h * 1.7 * z), '205,220,225', .22 * q.k); glow(g, x, y, clamp(26 + z * 26, 26, 60), '255,240,205', .95 * q.k); }
+    const s = S.ship, k = gun(S); if (k > 0) { const [x, y] = w2s({ x: s.x + vx(s.h) * S.spec.len * .3, y: s.y + vy(s.h) * S.spec.len * .3 }); glow(g, x, y, Math.max(12, 26 * z), '255,180,90', k); }
+    if (!gl) for (const b of spots(S)) { const [x, y] = w2s(b), R = (b.r + 120) * z; g.save(); g.translate(x, y); g.rotate(d2r(b.h)); const q = g.createLinearGradient(0, 0, 0, -R); q.addColorStop(0, `rgba(225,238,245,${.34 * b.a})`); q.addColorStop(1, 'rgba(225,238,245,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(-2, 0); g.lineTo(-R * .06, -R); g.lineTo(R * .06, -R); g.lineTo(2, 0); g.fill(); g.restore(); }
+    g.restore();
+  }
+  /* 칩을 못 쓸 때 — 예전 바다를 어둡게 덮는다 */
+  function veil(S, g, X, W, H) { if (on(S)) { g.globalAlpha = 1; g.fillStyle = 'rgba(2,7,17,.72)'; g.fillRect(X, X, W, H); } }
+  return { hit, lamps, draw, veil, on };
 })();
 
 /* 제목 장면 — ETERNAL PATROL 처럼 메뉴 뒤에 움직이는 장면 하나를 깐다. 저쪽은 잠수함 함교에서 본 바다, 이쪽은 바깥에서 본 우리 배(tools/bake_hero.py) */
@@ -4960,7 +5033,7 @@ let _smk, _smT; function smokeSpr() {      /* 뭉게뭉게한 덩이 넷. 왼쪽
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = (i + .5) / N * 2 - 1, v = (j + .5) / N * 2 - 1, d = den(u, v), l = clamp(.5 + (d - den(u - .13, v - .13)) * .9, 0, 1), o = (j * N + i) * 4; const k = n > 3 ? .38 : 1;      /* 뒤의 넷은 불난 배의 검은 연기 */ D[o] = (66 + l * 128) * k; D[o + 1] = (69 + l * 128) * k; D[o + 2] = (72 + l * 126) * k; D[o + 3] = 255 * d * Math.min(1, (1 - Math.hypot(u, v)) * 5 + .0001 > 0 ? Math.max(0, (1 - Math.hypot(u, v)) * 4) : 0); } x.putImageData(im, 0, 0); return c; }); }
 function funnelSmoke(S, g, i, k) {
   const m = S.convoy.ships[i], W = windOf(S), every = 3, heavy = .55 + hash1(i, 31) * .45, life = 80 * (1 - S.wx.wave * .07) * (.7 + heavy * .4), im = smokeSpr(), oil = /T2|TANK|REEFER|C3/.test(k) ? .55 : 1; g.save();
-  for (let n = Math.ceil((S.t - life) / every); n * every <= S.t; n++) { const t = n * every, a = S.t - t, u = a / life, p = merAt(S, i, t), j = (hash1(n, i + 3) - .5) * a * .5, X = p.x - vx(m.h) * MER_LEN * .06 + vx(W.h) * W.v * a + vy(W.h) * j, Y = p.y - vy(m.h) * MER_LEN * .06 + vy(W.h) * W.v * a - vx(W.h) * j, [x, y] = w2s({ x: X, y: Y }), r = Math.max(2.8 + u * 5, (17 + a * 1.05) * View.z); if (x < -r || y < -r || x > View.w + r || y > View.h + r) continue; g.globalAlpha = .50 * heavy * oil * Math.min(1, a / 3) * (1 - u) ** 1.4 * (.85 + .15 * hash1(n, i)); const q = im[n & 3], R = r * 1.25; g.drawImage(q, x - R, y - R, R * 2, R * 2); } g.restore();
+  for (let n = Math.ceil((S.t - life) / every); n * every <= S.t; n++) { const t = n * every, a = S.t - t, u = a / life, p = merAt(S, i, t), j = (hash1(n, i + 3) - .5) * a * .5, X = p.x - vx(m.h) * MER_LEN * .06 + vx(W.h) * W.v * a + vy(W.h) * j, Y = p.y - vy(m.h) * MER_LEN * .06 + vy(W.h) * W.v * a - vx(W.h) * j, [x, y] = w2s({ x: X, y: Y }), r = Math.max(2.8 + u * 5, (17 + a * 1.05) * View.z); if (x < -r || y < -r || x > View.w + r || y > View.h + r) continue; g.globalAlpha = (S.night ? .20 : .50) * heavy * oil * Math.min(1, a / 3) * (1 - u) ** 1.4 * (.85 + .15 * hash1(n, i)); const q = im[(n & 3) + (S.night ? 4 : 0)], R = r * 1.25; g.drawImage(q, x - R, y - R, R * 2, R * 2); } g.restore();
 }
 /* 밀려오는 물마루 — 넓게 볼 때도 바다가 움직인다. 바다에 못박힌 채 바람 쪽으로 나아가다 스러진다 */
 function drawSwell(S, g, W, H) {
@@ -5262,7 +5335,7 @@ function bookHtml(B, k) {
   }
   function begin(seed, tut, o) {
     o = o || {}; stopAuto(true);
-    Snd.init(); S = o.S || (tut ? newTutorial() : newBattle({ mission: cfg.m, level: cfg.l, kind: cfg.k, foe: o.foe, ship: warShip(W, cfg.m), mates: warMates(W, cfg.m), seed: seed || (Math.random() * 1e9 | 0) + 1 })); S._o = { foe: o.foe }; chat = { at: performance.now() + 15e3, q: [] }; $('coach').hidden = !tut; $('coX').textContent = '훈련 끝내기'; $('game').classList.toggle('tut', !!tut); target(); LD.S = S; fx = { booms: [], ping: 0, now: 0 }; speed = 1; paused = false; acc = 0; last = 0; Object.assign(View, { ox: 0, oy: 0, atk: 0, atkP: null, z: 0.085, follow: true, auto: true });
+    Snd.init(); S = o.S || (tut ? newTutorial() : newBattle({ mission: cfg.m, level: cfg.l, kind: cfg.k, foe: o.foe, ship: warShip(W, cfg.m), mates: warMates(W, cfg.m), seed: seed || (Math.random() * 1e9 | 0) + 1 })); S._o = { foe: o.foe }; if (!tut && S.night == null) S.night = hash1(S.seed % 9973, 71) < .35;   /* 빠른 전투는 셋에 하나쯤 밤이다(임시 값) */ chat = { at: performance.now() + 15e3, q: [] }; $('coach').hidden = !tut; $('coX').textContent = '훈련 끝내기'; $('game').classList.toggle('tut', !!tut); target(); LD.S = S; fx = { booms: [], ping: 0, now: 0 }; speed = 1; paused = false; acc = 0; last = 0; Object.assign(View, { ox: 0, oy: 0, atk: 0, atkP: null, z: 0.085, follow: true, auto: true });
     $('title').hidden = $('debrief').hidden = $('ops').hidden = true; $('game').hidden = false; $('sheet').hidden = true;
 S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hidden = !S.spec.hh || !!S.tut; $('bMate').hidden = true; $('pSea').hidden = !S.convoy; $('pSea').classList.toggle('keep', !!S.convoy); closePop(); S.trr.manual = !!tut || cfg.l !== 'easy'; tab('scMap'); refresh(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); if (tut) { View.z = 0.17; View.auto = false; coach(0); }
   }
@@ -5329,7 +5402,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
       if (e.k === 'say') { if (e.lv >= 2) setSpeed(1); continue; }
       if (e.k === 'attention' || e.k === 'blind') setSpeed(1);
       if (e.k === 'ping') { fx.ping = fx.now; if (speed > 2) continue; }
-      if (e.k === 'thit') { for (let i = 0; i < 3; i++) fx.booms.push({ x: e.x + i * 14 - 14, y: e.y, at: fx.now + i * 160, fire: 1 }); } if (e.k === 'boom') { fx.booms.push({ x: e.x, y: e.y, at: fx.now }); if (fx.booms.length > 60) fx.booms.shift(); }
+      if (e.k === 'thit') { NightFx.hit(S, fx, e); for (let i = 0; i < 3; i++) fx.booms.push({ x: e.x + i * 14 - 14, y: e.y, at: fx.now + i * 160, fire: 1 }); } if (e.k === 'boom') { fx.booms.push({ x: e.x, y: e.y, at: fx.now }); if (fx.booms.length > 60) fx.booms.shift(); }
       Snd.fx(e.k, e);
     }
     { const td = trrNow(S, S.ship.aimWith === 'hh' ? 'hh' : 'dc'); if (td && td.t > -1) { const n = Math.ceil(td.t); if (speed > 1 && n < 16) setSpeed(1); if (n !== S._cd && [10, 5, 4, 3, 2, 1, 0].includes(n)) { S._cd = n; Snd.fx(n ? 'tick' : 'fire'); } } }
@@ -5710,7 +5783,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.58.0',
+  window.LASTDATUM_FRONT = { version: '0.59.0',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },

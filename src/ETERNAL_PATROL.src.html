@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.74.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.74.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.74.0';</script>
+<meta name="ep-build" content="7.75.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.75.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.75.0';</script>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -47341,9 +47341,11 @@ window.EPSpeech = (function(){
       c.globalAlpha = painted ? 1 : Math.max(0.16, Math.min(1,
         (0.42 + g.weather.vis * 0.58) * rangeFade));
       const fxp = env && env._fx && env._fx.pal;
+      const u7 = v.unitId != null ? [].concat(g.convoy && g.convoy.ships || [], g.escorts || []).find(u => u.id === v.unitId) : null, br7 = ((viewBrg + v.relativeBearing) * Math.PI) / 180;
+      let lamp = null; if ((g.night || 0) > 0.3 && window.EP_V647_FX) try { lamp = window.EP_V647_FX.lampOn(g, g.boat.x + Math.sin(br7) * v.range, g.boat.y + Math.cos(br7) * v.range, u7); } catch (e) {}
       const drawShipV682 = () => {
         const drew3d = !!(window.EP_SHIP3D && window.EP_SHIP3D.draw(c, v, { x: x0, waterline: waterline, pxPerDeg: pxPerDeg,
-                       paint: { night: g.night || 0, wx: g.weather.id, vis: g.weather.vis, hor: fxp ? fxp.hor : null, dusk: fxp ? fxp.dusk : null } }));
+                       paint: { lamp, night: g.night || 0, wx: g.weather.id, vis: g.weather.vis, hor: fxp ? fxp.hor : null, dusk: fxp ? fxp.dusk : null } }));
         if (!drew3d && !silCanvas(c, spec, { x: x0, waterlineY: waterline, width: w, height: h,
                                 mirror: !!v.mirror, detail: detail, color: '#050809',
                                 paint: { seed: v.unitId != null ? v.unitId : (v.contactId || v.silClass), range: v.range, speed: v.speed,
@@ -53325,14 +53327,22 @@ float hgt(vec2 p){float h=0.;for(int i=0;i<${NW};i++){vec4 w=uW[i];float q=dot(w
 vec3 loc(vec2 p){vec2 q=p-uB.xy;return vec3(dot(q,uB.zw),dot(q,vec2(-uB.w,uB.z)),0.);}
 float wak(vec2 p,float n){if(uBv<.01)return 0.;vec3 q=loc(p);float s=uH.x*.5-q.x;if(s<-3.||s>uH.x*2.)return 0.;float u=clamp(q.x/(uH.x*.5),-1.,1.),hb=uH.y*.5*pow(max(1.-pow(abs(u),2.6),0.),.62),e=abs(q.y)-hb,s0=max(s,0.);
 float arm=e-s0*.20-.15,w=.45+s0*.075,f=exp(-arm*arm/(w*w))*exp(-s0/(uH.x*.55))*1.15;f+=exp(-max(e,0.)/(.45+s0*.03))*(.55+.4*exp(-s0/14.));f+=step(e,s0*.2)*.34*exp(-s0/(uH.x*.8));return f*uBv*smoothstep(-3.,1.,s)*(.45+1.1*n);}`;
-  const SEA = HEAD + NO + `uniform vec3 uTop,uHor,uSun,uSc,uGlow,uDeep,uSca,uFc;uniform vec4 uAt;uniform sampler2D uD,uK,uV,uL;uniform vec2 uR;uniform float uT;uniform vec4 uE;uniform vec4 uC;uniform vec4 uFo;uniform vec2 uO;uniform vec4 uRn;` + VIEW + WAVE + BOAT + `
+  /* v7.75 — 밤 전투의 불빛. 점 빛(조명탄 · 불타는 배 · 폭발) 여덟과 탐조등 셋. 자리는 눈의 바로 아래 물 위가 (0,0,0).
+     빛 하나가 물마루에 부서지는 반짝임, 물속과 거품에 드는 빛, 공기 중에 번지는 빛을 함께 낸다 */
+  const LIT = `uniform vec4 uLq[8],uSq[3],uSd[3];uniform vec4 uLi[8];uniform vec3 uSi[3];uniform vec4 uLx;
+vec3 airL(vec3 d,float T,float E){vec3 c=vec3(0.);for(int i=0;i<8;i++){if(float(i)>=uLx.x)break;vec3 q=uLq[i].xyz-vec3(0.,0.,E);float b=dot(q,d),r2=dot(q,q),p=sqrt(max(r2-b*b,0.)+uLq[i].w*uLq[i].w);c+=uLi[i].rgb*uLx.z*exp(-sqrt(r2)*uLx.w)/p*(atan((T-b)/max(p,.45*sqrt(r2)))+atan(b/p));}
+for(int i=0;i<3;i++){if(float(i)>=uLx.y)break;vec3 q=uSq[i].xyz-vec3(0.,0.,E),a=uSd[i].xyz;float da=dot(d,a),dq=dot(d,q),aq=dot(a,q),sn=max(1.-da*da,2e-4),s=clamp((da*dq-aq)/sn,0.,uSq[i].w),t=clamp(dq+s*da,0.,T);s=clamp(t*da-aq,0.,uSq[i].w);float w=.7+s*uSd[i].w,m=length(q+a*s-d*t);
+c+=uSi[i]*uLx.z*14.*1.77/(w*sqrt(sn+.0009))*(exp(-m*m/(w*w))+.10*exp(-m/(w*2.6)))*exp(-(t+s*.6)*uLx.w)*(1.-exp(-t/350.))*smoothstep(uSq[i].w,uSq[i].w*.55,s);}return c;}`;
+  const SEA = HEAD + NO + `uniform vec3 uTop,uHor,uSun,uSc,uGlow,uDeep,uSca,uFc;uniform vec4 uAt;uniform sampler2D uD,uK,uV,uL;uniform vec2 uR;uniform float uT;uniform vec4 uE;uniform vec4 uC;uniform vec4 uFo;uniform vec2 uO;uniform vec4 uRn;` + VIEW + WAVE + BOAT + LIT + `
 vec3 dome(vec3 d){float z=clamp(d.z,.0,1.);vec2 q=vec2(atan(d.x,d.y)/6.2831853,clamp(sqrt(z)*.984+.008,.03,.97));vec3 c=(texture2D(uD,q+vec2(.011,.012)).rgb+texture2D(uD,q+vec2(-.006,.022)).rgb+texture2D(uD,q+vec2(-.011,-.012)).rgb+texture2D(uD,q+vec2(.006,-.022)).rgb)*.25;return c*c*2.;}
 vec3 rip(vec2 p,out float v,out float h){vec2 w=uFo.zw;vec4 a=texture2D(uK,vec2(dot(p,w),dot(p,vec2(-w.y,w.x)))/17.3-vec2(uT*.075,0.)),b=texture2D(uK,vec2(dot(p,vec2(w.x*.82-w.y*.57,w.y*.82+w.x*.57)),dot(p,vec2(-w.y*.82-w.x*.57,w.x*.82-w.y*.57)))/5.3-vec2(uT*.16,.0)+.37),c=texture2D(uK,vec2(dot(p,vec2(w.x*.9+w.y*.43,w.y*.9-w.x*.43)),dot(p,vec2(-w.y*.9+w.x*.43,w.x*.9+w.y*.43)))/71.-vec2(uT*.03,0.)+.71);
 vec2 A=a.xy-.5,B=b.xy-.5,C=c.xy-.5;v=max(a.a/1.4-dot(A,A)/.81,0.)+max(b.a/1.4-dot(B,B)/.81,0.)*.8+max(c.a/1.4-dot(C,C)/.81,0.)*.5;h=a.b*.5+c.b*.5;vec2 s=(A+B*.9+C*.7)/.9;vec2 g=vec2(s.x*w.x-s.y*w.y,s.x*w.y+s.y*w.x);return vec3(g,0.);}
 vec3 stars(vec3 d){if(uC.w<.01||d.z<.02)return vec3(0.);vec3 c=vec3(0.);for(int k=0;k<2;k++){float S=k==0?95.:210.;vec3 q=d*S;vec3 i=floor(q);vec2 r=texture2D(uN,(i.xy+i.z*vec2(37.,17.)+.5)/256.).rg;float m=fract(r.x*7.31+r.y*3.17);if(m>.93){vec3 o=fract(vec3(r.x*17.3,r.y*23.1,m*41.))*.5+.25;float l=length(q-i-o);float b=(m-.93)/.07;c+=mix(vec3(.75,.85,1.),vec3(1.,.9,.75),r.y)*smoothstep(.17,.0,l)*b*b*(.75+.25*sin(uT*4.+m*900.));}}return c*uC.w*smoothstep(.02,.25,d.z);}
-void main(){vec2 fc=gl_FragCoord.xy;vec3 d=ray(fc);vec2 vt=fc/uR,vo=2./uR;vec3 V=texture2D(uV,vt).rgb;if(d.z>-.06){V*=.2;for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 o=vec2(cos(a),sin(a));V+=(texture2D(uV,vt+vo*o).rgb*.12+texture2D(uV,vt+vo*(o+vec2(-o.y,o.x))).rgb*.08);}}vec3 sk=V*V*2.;float mu=dot(d,uSun);
+float glt(vec3 L,vec3 vw,vec2 s,float sg,float nv){vec3 H=normalize(vw+L);vec2 z=-H.xy/max(H.z,.05)-s;float g2=max(sg*1.15,.0012);float g=(.02+.98*pow(1.-max(dot(H,vw),0.),5.))*exp(-dot(z,z)/(2.*g2))/(6.283*g2)/(4.*pow(max(H.z,.05),4.)*max(nv,.08))*.42;return g/(1.+g*.022);}
+void main(){vec2 fc=gl_FragCoord.xy;vec3 d=ray(fc);float Tl=40000.;vec2 vt=fc/uR,vo=2./uR;vec3 V=texture2D(uV,vt).rgb;if(d.z>-.06){V*=.2;for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 o=vec2(cos(a),sin(a));V+=(texture2D(uV,vt+vo*o).rgb*.12+texture2D(uV,vt+vo*(o+vec2(-o.y,o.x))).rgb*.08);}}vec3 sk=V*V*2.;float mu=dot(d,uSun);
 if(uRn.x>.01){float e=d.z,az=atan(d.x,d.y);if(e<.16&&e>-.01){float r=n2(vec2(az*6.+e*5.+uT*.02,uT*.015))*.6+n2(vec2(az*19.+e*9.+uT*.03,3.+e*3.))*.4;r=smoothstep(.36,.80,r+e*.6)*(1.-smoothstep(.0,.15,e));sk=mix(sk,uHor*.60,r*uRn.x*.8);}}
 if(d.z>.0){float lum=dot(sk,vec3(.33));sk+=stars(d)*(1.-smoothstep(.012,.05,lum));float r=uC.z;float ds=smoothstep(r,r-uE.z*1.6-r*.05,acos(clamp(mu,-1.,1.)));if(ds>0.&&uC.y>0.){float cov=clamp(1.-uRn.y,0.,1.);sk+=uSc*uC.y*ds*cov;}}
+if(uLx.x>.5&&d.z>.004){float cb=1300.,tc=min(cb/d.z,24000.);vec3 P=d*tc;float cl0=dot(sk,vec3(.4,.4,.2)),cm=.25+.75*smoothstep(.6,2.2,cl0/max(dot(uTop+uHor*.3,vec3(.4,.4,.2)),1e-4));for(int i=0;i<8;i++){if(float(i)>=uLx.x)break;vec3 v=P-uLq[i].xyz;sk+=uLi[i].rgb*cm*.55/(dot(v,v)+2.5e5)*exp(-tc*uLx.w)*smoothstep(.004,.05,d.z);}}
 vec3 col=sk;float hz=d.z;
 if(d.z<0.){float A=uE.y,E=uE.x,iz=1./max(-d.z,1e-5),t=min(E*iz,60000.),near=1.-smoothstep(140.,420.,t);vec2 p;
 if(near>.0&&A>.02){float a=max((E-A)*iz,.05),b=min((E+A)*iz,a+260.),dt=(b-a)/uWn;float ta=a,ha=E+d.z*a-hgt(uO+d.xy*a),tb=b,hb=-1.;bool hit=false;for(int i=1;i<=14;i++){if(float(i)>uWn)break;tb=a+dt*float(i);hb=E+d.z*tb-hgt(uO+d.xy*tb);if(hb<0.){hit=true;break;}ta=tb;ha=hb;}if(hit){for(int i=0;i<3;i++){float tm=mix(ta,tb,clamp(ha/(ha-hb),.05,.95)),hm=E+d.z*tm-hgt(uO+d.xy*tm);if(hm<0.){tb=tm;hb=hm;}else{ta=tm;ha=hm;}}t=mix(t,mix(ta,tb,ha/(ha-hb)),near);}}
@@ -53348,8 +53358,13 @@ vec2 wd=uFo.zw,pw=vec2(dot(p,wd),dot(p,vec2(-wd.y,wd.x)));vec3 f1t=texture2D(uL,
 if(cv>.001){float cr=h/max(uE.y*.42,.3)+(rh-.5)*1.3+(n2(p/23.)-.5)*.8+(n2(p/5.1)-.5)*.35;float br=smoothstep(1.0-cv,1.5-cv*.95,cr),tr=smoothstep(.55-cv,1.35-cv,cr);float c=max(br*.95,tr*.42*smoothstep(.05,.5,cv));fo=smoothstep(1.-c,1.36-c,ft+.12*c)*(.55+.45*br);float st=texture2D(uL,pw/vec2(47.,31.)+rp.xy*.01).b*.6+texture2D(uL,pw/vec2(19.,11.)+.4).b*.4;fo+=uFo.y*smoothstep(.56,.95,st)*(.10+.75*ft*ft)*.8;}
 if(uB.z*uB.z+uB.w*uB.w>.1&&t<220.){vec3 q=loc(p);vec3 a=texture2D(uL,q.xy/7.3+vec2(uT*.09,0.)+rp.xy*.08).rgb,b=texture2D(uL,q.yx/2.9+vec2(.2,uT*.21)).rgb;float f=a.r*.62+b.r*.38,k=clamp(wak(p,.5),0.,1.);float w=smoothstep(1.02-k,1.42-k,f+.10*k);fo=max(fo,w*(.6+.4*k));col=mix(col,uSca*2.0+col*.45,k*.45*(1.-w));n4=mix(n4,b.g*.5+f*.5,k);}
 fo=clamp(fo,0.,.96);vec3 fl=uFc*(.46+.44*n4)+uSc*.16*max(dot(n,uSun),0.);col=mix(col,fl,fo);
+Tl=t;if(uLx.x+uLx.y>.5){vec3 q=vec3(d.xy*t,h),Ls=vec3(0.);vec3 ab=mix(vec3(.004,.020,.026)+uLx.zzz*0.,vec3(.62,.66,.68)*(.5+.5*n4),fo);
+for(int i=0;i<8;i++){if(float(i)>=uLx.x)break;vec3 v=uLq[i].xyz-vec3(d.xy*min(t,uLi[i].w),h);float r2=dot(v,v);vec3 L=v/sqrt(r2);vec3 e=uLi[i].rgb*exp(-sqrt(r2)*uLx.w)/(r2+uLq[i].w*uLq[i].w);Ls+=e*(ab*(max(dot(n,L),0.)+.25*max(L.z,0.))+glt(L,vw,s,sg,nv)*(1.-fo));}
+for(int i=0;i<3;i++){if(float(i)>=uLx.y)break;vec3 v=q-uSq[i].xyz;float a=dot(v,uSd[i].xyz);if(a<=0.)continue;float w=.7+a*uSd[i].w,m=length(v-uSd[i].xyz*a);vec3 L=-normalize(v);vec3 e=uSi[i]/(w*w)*(exp(-m*m/(w*w))+.012*exp(-m/(w*3.))*smoothstep(20.,160.,a))*exp(-a*uLx.w);Ls+=e*(ab*(max(dot(n,L),0.)*2.2+.10)+glt(L,vw,s,sg,nv)*(1.-fo));}
+col+=Ls;}
 float hzf=1.-exp(-t*uAt.z*1.5);vec3 far=mix(uHor,uGlow,uAt.y*(.12+.88*pow(.5+.5*dot(vh,normalize(uSun.xy+1e-4)),4.)));far+=uSc*uAt.x*.05*pow(max(mu,0.),5.);col=mix(col,mix(far,col,.18),hzf);
 float ed=smoothstep(0.,uE.z*1.4,-d.z);col=mix(sk,col,ed);}
+if(uLx.x+uLx.y>.5)col+=airL(d,Tl,uE.x);
 col=mix(col,uHor,uRn.z*(.55+.45*exp(-abs(d.z)*7.)));
 col=col/(1.+max(col-.72,0.)*.8);col=pow(max(col,0.),vec3(1./2.2));float g=fract(52.9829189*fract(dot(fc,vec2(.06711056,.00583715))));gl_FragColor=vec4(col+(g-.5)/170.,1.);}`;
   /* 자함 */
@@ -53423,12 +53438,20 @@ c=c/(1.+max(c-.72,0.)*.8);gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2)),1.);}`;
     gl.useProgram(Q.p); gl.uniform1i(Q.u('uN'), 0); gl.uniform1i(Q.u('uD'), 1); gl.uniform1i(Q.u('uK'), 2); gl.uniform1i(Q.u('uV'), 3); gl.uniform1i(Q.u('uL'), 4); gl.uniform2f(Q.u('uR'), w, h); view(Q, w, h); wave(Q); gl.uniform1f(Q.u('uT'), o.time % 3600);
     for (const [n, v] of [['uTop', topc], ['uHor', hor], ['uSun', sun], ['uSc', sc], ['uGlow', glow], ['uDeep', lin(o.deep)], ['uSca', lin(o.sca).map(v => v * cl((amb[0] * .25 + amb[1] * .6 + amb[2] * .15) * 3.4, .12, 1))], ['uFc', foam]]) gl.uniform3fv(Q.u(n), v); gl.uniform4fv(Q.u('uAt'), at);
     gl.uniform4f(Q.u('uE'), o.eye, sw.A, k * W / w, .10 + .26 * Math.sqrt(gust)); gl.uniform4f(Q.u('uC'), Math.max(0, 1 - dark * 1.12), o.wx === 'fog' || dark > .8 ? 0 : moon ? 5 : 14, moon ? .0052 : .0058, o.wx === 'clear' ? cl((o.n - .6) / .4, 0, 1) * .8 : o.wx === 'haze' ? cl((o.n - .7) / .3, 0, 1) * .25 : 0); gl.uniform4f(Q.u('uFo'), cl((o.sea - 1.9) * .2, 0, .8), cl((o.sea - 3.4) * .34, 0, .6), Math.sin(wd), Math.cos(wd)); gl.uniform4f(Q.u('uRn'), c[7], 0, o.wx === 'fog' ? .62 : (1 - cl(o.vis, .25, 1)) * .16, 0);
+    lamps(gl, Q, o.lights, c[8] / cl(o.vis, .25, 1), o.wx);
     if (B) { gl.uniform4f(Q.u('uB'), B.x, B.y, Math.sin(B.h), Math.cos(B.h)); gl.uniform4f(Q.u('uH'), B.L, B.B, 0, 0); gl.uniform1f(Q.u('uBv'), B.v); } else { gl.uniform4f(Q.u('uB'), 0, 0, 0, 0); gl.uniform1f(Q.u('uBv'), 0); }
     full();
     if (B && B.mesh) boat(g, o, { w, h, W, H, k, topc, hor, sun, sc, foam, wave, dark });
     /* 가끔 한 점을 읽어 실제로 걸린 시간을 잰다. 처음에는 자주, 자리가 잡히면 드물게. 가장 낮춰도 느리면 그만두고 예전 그림으로 돌아간다 */
     if (!EP_OCEAN.pin && ++g.n >= g.every) { g.n = 0; const a = new Uint8Array(4); if (!g.warm) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); g.warm = 1; g.every = 3; } else { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); const ms = g.cost = performance.now() - t0, was = g.s; if (ms > 60) g.s = Math.max(.3, s * .55); else if (ms > 30) g.s = Math.max(.3, s * .75); else if (ms > 14) g.s = Math.max(.3, s * .9); else if (ms < 6 && s < top) g.s = Math.min(top, s * 1.12); g.bad = ms > 28 && s <= .32 ? (g.bad || 0) + 1 : 0; if (g.bad >= 3) { dead = true; G = null; } g.every = Math.abs(g.s - was) > .01 ? 8 : 90; } }
     return { cv, bw: w, bh: h, s: w / W, yTop: 0, W, farCol: o.hor.map((v, i) => v * .72 + o.deep[i] * .28), sw };
+  }
+  /* 빛마다 네 번째 값: 배는 수평선에 앉혀 그리므로, 빛 너머의 바다는 빛 바로 앞의 바다처럼 비춘다(배와 불빛 사이가 뜨지 않게) */
+  /* o.lights: { pts:[{x,y,z,w,c:[r,g,b]}], spots:[{x,y,z,d:[x,y,z],tan,len,c}] } 눈 기준 m. c 는 거리 제곱으로 나누는 세기 */
+  function lamps(gl, Q, L, ext, wx) {
+    const p = L && L.pts || [], s = L && L.spots || [], np = Math.min(8, p.length), ns = Math.min(3, s.length); gl.uniform4f(Q.u('uLx'), np, ns, ({ clear: 2.4e-5, haze: 5e-5, fog: 3.4e-4, gale: 4e-5, squall: 5e-5 })[wx] || 2e-5, Math.min(ext, .0007) + 2e-5); if (!np && !ns) return;
+    if (np) { const a = new Float32Array(32), b = new Float32Array(32); for (let i = 0; i < np; i++) { a.set([p[i].x, p[i].y, p[i].z, p[i].w], i * 4); const D = Math.hypot(p[i].x, p[i].y), z = Math.max(p[i].z, 1); b.set([...p[i].c, Math.max(D * .3, D - Math.max(1.7 * z, 1.5 * p[i].w)) / cl((D / z - 2) / 1.5, .02, 1)], i * 4); } gl.uniform4fv(Q.u('uLq'), a); gl.uniform4fv(Q.u('uLi'), b); }
+    if (ns) { const a = new Float32Array(12), b = new Float32Array(12), c = new Float32Array(9); for (let i = 0; i < ns; i++) { a.set([s[i].x, s[i].y, s[i].z, s[i].len], i * 4); b.set([...s[i].d, s[i].tan], i * 4); c.set(s[i].c, i * 3); } gl.uniform4fv(Q.u('uSq'), a); gl.uniform4fv(Q.u('uSd'), b); gl.uniform3fv(Q.u('uSi'), c); }
   }
   function boat(g, o, q) {
     const { gl } = g, B = o.boat, C = o.cam; if (!g.P.boat) g.P.boat = g.prog(BVS, BFS, ['aP', 'aN', 'aK', 'aM']);
@@ -53833,6 +53856,8 @@ c=c/(1.+max(c-.72,0.)*.8);gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2)),1.);}`;
         boat: { key: id, mesh: () => OC().trim(window.EP_R3D.ship(R3, id), h.top), x: px, y: py, z: zz, h: a, L: h.L, B: h.B, v: br.v || 0, wet: clamp(0.25 + sea * 0.12, 0, 0.9), axes: ax } });
       if (!window.EP_R3D) o.boat.mesh = null;
     }
+    /* v7.75 — 밤 전투의 불빛 */
+    if (!br && g && g.boat && ctx.canvas && ctx.canvas.id === 'cvPeri' && window.EP_V647_FX) try { o.lights = window.EP_V647_FX.lights(g); } catch (e) {}
     const water = OC().render(o); if (!water) return null;
     ctx.imageSmoothingEnabled = true; try { ctx.imageSmoothingQuality = 'high'; } catch (e) {}
     ctx.drawImage(water.cv, 0, 0, water.bw, water.bh, 0, 0, W, H);
@@ -55018,7 +55043,7 @@ body.epTutOn #epDock, body.epTutOn #epAtk{ display:none; }
   function shipArtV682(c, wr, aspB, q, ppd, g, night) {
     const S3 = window.EP_SHIP3D; if (!S3 || !S3.enabled || !wr.spec.cls) return false;
     const v = { silClass: wr.spec.cls, aob: Math.abs(aspB), mirror: aspB < 0, range: q.r, unitId: wr.uid };
-    try { return !!S3.draw(c, v, { x: 0, waterline: 0, pxPerDeg: ppd, paint: { night: night, wx: g.weather && g.weather.id, vis: g.weather && g.weather.vis } }); } catch (e) { return false; }
+    try { return !!S3.draw(c, v, { x: 0, waterline: 0, pxPerDeg: ppd, paint: { lamp: night > 0.3 && window.EP_V647_FX ? window.EP_V647_FX.lampOn(g, wr.x, wr.y, null) : null, night: night, wx: g.weather && g.weather.id, vis: g.weather && g.weather.vis } }); } catch (e) { return false; }
   }
   function draw(c, W, H, env) {
     /* v6.68 — 전투 잠망경에만 그린다. 전투가 끝난 뒤에도 남아 있던 상태가 항해 함교·식별 훈련 화면에
@@ -56802,6 +56827,38 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
   const isPeri = c => c && c.canvas && c.canvas.id === 'cvPeri';
   const isScene = c => c && c.canvas && (c.canvas.id === 'cvPeri' || c.canvas.id === 'cvVoyageBridge');
 
+  /* ── v7.75 지금 켜진 빛 ── 그래픽 칩 바다(EP_OCEAN)와 배 그림이 같은 목록을 쓴다. 규칙(발각 등)과는 무관하다 */
+  const HOT = [1, .42, .13], WHITE = [1, .93, .78];
+  const flicker = (t, s) => 0.9 + 0.06 * Math.sin(t * 5.1 + s) + 0.04 * Math.sin(t * 11.7 + s * 2.3);
+  const beamOf = (g, e, now) => { const toMe = brgTo(e.x, e.y, g.boat.x, g.boat.y), ph = (e.id ? e.id.charCodeAt(e.id.length - 1) : 0) * 1.7; return { toMe, az: toMe + 28 * Math.sin(now / 2600 + ph) + 10 * Math.sin(now / 900 + ph * 2) }; };
+  const beamOn = (g, e) => (g.night || 0) > 0.5 && e.alive && (HUNT[e.mode] || g.time < alertUntil);
+  const flareI = f => Math.min(1, f.age * 1.6) * (1 - Math.pow(f.age / f.life, 3)) * (0.95 + 0.05 * Math.sin(f.age * 7 + f.seed));
+  let Lf = null, LfT = -1, LfG = null;
+  function lights(g) {
+    const now = performance.now(); if (LfG === g && now - LfT < 4) return Lf;
+    const b = g.boat, n = clamp(((g.night || 0) - 0.3) / 0.4, 0, 1), t = now / 1000, P = [], S = []; LfT = now; LfG = g;
+    const add = (x, y, z, w, I, c, u) => { if (I > 0.5) P.push({ x: x - b.x, y: y - b.y, z, w, c: c.map(v => v * I), u: u || null, k: I / (Math.pow(x - b.x, 2) + Math.pow(y - b.y, 2) + 4e5) }); };
+    if (n > 0) {
+      for (const f of flares) add(f.x, f.y, f.z, 14, 88000 * n * flareI(f), WHITE);
+      for (const f of flashes) { const q = (now - f.t0) / f.dur; if (q < 1) add(f.x, f.y, 24, 30, 90000 * n * f.p * Math.pow(1 - q, 2), [1, .66, .34]); }
+      for (const q of burners) { const life = clamp((q.until - g.time) / 40, 0, 1); add(q.x, q.y, 16, 26, 17000 * n * life * flicker(t, q.x), HOT, q.unit); }
+      for (const o of oils) add(o.x, o.y, 9, 18 + o.r * 0.5, (9000 + 200 * o.r) * n * Math.min(1, (o.life - o.t) / 40) * flicker(t, o.y + 3), HOT);
+      if (g.gunFlash && g.time - g.gunFlash.t < 0.45) add(b.x + Math.sin(b.periscopeBearing * d2r) * 22, b.y + Math.cos(b.periscopeBearing * d2r) * 22, 5, 8, 420 * n * (1 - (g.time - g.gunFlash.t) / 0.45), [1, .66, .34]);
+      if (bolt && now - bolt.t0 < 700) { const q = now - bolt.t0, fl = (q < 70 ? 1 : q < 150 ? 0.25 : q < 230 ? 0.8 : Math.max(0, 1 - (q - 230) / 470)) * bolt.p, v = view(g, 390), a = (v.brg + clamp((bolt.sx / Math.max(1, bolt.W || 390) - 0.5), -0.5, 0.5) * 2 * v.half) * d2r; add(b.x + Math.sin(a) * 3200, b.y + Math.cos(a) * 3200, 900, 200, 700000 * n * fl, [.72, .8, 1]); }
+      for (const e of (g.escorts || [])) if (beamOn(g, e)) { const { az } = beamOf(g, e, now), a = az * d2r, dz = 14 / 1200, l = Math.hypot(1, dz), r = Math.hypot(e.x - b.x, e.y - b.y); S.push({ x: e.x - b.x, y: e.y - b.y, z: 14, d: [Math.sin(a) / l, Math.cos(a) / l, -dz / l], tan: 0.026, len: 2600, c: [.86, .93, 1].map(v => v * 620 * n), u: e, k: 1 / (r + 1) }); }
+      /* 함교에 선 사람 눈에 큰 것부터 여덟, 탐조등은 가까운 셋 */
+      P.sort((p, q) => q.k - p.k); P.length = Math.min(8, P.length); S.sort((p, q) => q.k - p.k); S.length = Math.min(3, S.length);
+    }
+    return Lf = { pts: P, spots: S };
+  }
+  /* 배 한 척이 받는 빛: 보는 쪽 얼굴이 받는 만큼. 뒤에서 비치면 검은 그림자로 남는다 */
+  function lampOn(g, x, y, u) {
+    const L = lights(g), b = g.boat, X = x - b.x, Y = y - b.y, R = Math.hypot(X, Y) || 1, s = [0, 0, 0];
+    for (const p of L.pts) { const dx = p.x - X, dy = p.y - Y, d2 = dx * dx + dy * dy + 100, d = Math.sqrt(d2), own = p.u && p.u === u || d < 45, f = own ? 0.30 : Math.pow(0.5 - 0.5 * (dx * X + dy * Y) / (d * R), 1.3) * (d / Math.hypot(d, p.z * 0.35)) + 0.05, e = f / (own ? 5200 : d2 + p.z * p.z); for (let i = 0; i < 3; i++) s[i] += p.c[i] * e; }
+    for (const p of L.spots) { if (p.u === u) continue; const dx = X - p.x, dy = Y - p.y, a = dx * p.d[0] + dy * p.d[1]; if (a <= 0) continue; const w = 0.7 + a * p.tan, m = Math.abs(dx * p.d[1] - dy * p.d[0]), f = 0.5 + 0.5 * (dx * X + dy * Y) / (Math.hypot(dx, dy) * R || 1), e = f * Math.exp(-m * m / (w * w)) / (w * w); for (let i = 0; i < 3; i++) s[i] += p.c[i] * e; }
+    return s;
+  }
+
   /* ── 하늘 (배 그림보다 먼저) ── */
   function sky(c, W, H, env) {
     const g = U.state(); if (!g || !env) return;
@@ -56814,10 +56871,10 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
     if (bolt && now - bolt.t0 < 700) { const t = now - bolt.t0, fl = (t < 70 ? 1 : t < 150 ? 0.25 : t < 230 ? 0.8 : Math.max(0, 1 - (t - 230) / 470)) * bolt.p;
       c.fillStyle = 'rgba(190,205,255,' + (0.28 * fl).toFixed(3) + ')'; c.fillRect(0, 0, W, baseY);
       glow(c, bolt.sx, baseY * 0.25, W * 0.55, '220,228,255', 0.55 * fl); }
-    if (P) {
-      /* ① 조명탄 빛이 하늘을 밝힌다 */
+    if (P && !(env._fx && env._fx.gl && night > 0.7)) {
+      /* ① 조명탄 빛이 하늘을 밝힌다 (그래픽 칩 그림에는 이미 들어 있다) */
       for (const f of flares) { const q = P(f.x, f.y, f.z, false); if (!q || Math.abs(q.x - W / 2) > W * 1.6) continue;
-        const life = f.age / f.life, it = Math.min(1, f.age * 3) * (1 - Math.pow(life, 3)) * (0.75 + 0.25 * Math.sin(f.age * 23 + f.seed)) * night;
+        const life = f.age / f.life, it = Math.min(1, f.age * 3) * (1 - Math.pow(life, 3)) * (0.95 + 0.05 * Math.sin(f.age * 7 + f.seed)) * night;
         glow(c, q.x, q.y, Math.max(W * 0.45, 2600 * q.k), '255,246,220', 0.34 * it * Math.min(1, 3500 / q.r)); }
       /* ② 섬광 · ③ 불빛이 구름을 밝힌다 */
       for (const f of flashes) { const t = (now - f.t0) / f.dur; if (t > 1) continue; const q = P(f.x, f.y, 30, false); if (!q) continue;
@@ -56848,57 +56905,40 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
     const v = view(g, W); if (!v) return;
     const baseY = env.baseY, night = g.night || 0, vis = (g.weather && g.weather.vis) || 1, now = performance.now(), P = projector(v, W, baseY, vis);
     c.save();
-    /* ① 탐조등 */
-    if (night > 0.5) for (const e of (g.escorts || [])) { if (!e.alive || !(HUNT[e.mode] || g.time < alertUntil)) continue;
-      const toMe = brgTo(e.x, e.y, g.boat.x, g.boat.y), ph = (e.id ? e.id.charCodeAt(e.id.length - 1) : 0) * 1.7;
-      const az = toMe + 28 * Math.sin(now / 2600 + ph) + 10 * Math.sin(now / 900 + ph * 2);
-      const src = P(e.x, e.y, 14); if (!src) continue;
-      /* 빛줄기 — 탐조등 높이(약 14m)에서 1.2km 앞 수면으로 내려간다. 수면은 눈높이(약 6m) 원근으로 그린다 */
-      const dEnd = 1200, ex = e.x + Math.sin(az * d2r) * dEnd, ey = e.y + Math.cos(az * d2r) * dEnd;
-      const rEnd = Math.hypot(ex - g.boat.x, ey - g.boat.y), rbE = rel(brgTo(g.boat.x, g.boat.y, ex, ey), v.brg);
-      const E = { x: W / 2 + rbE * v.ppd, y: baseY + Math.atan2(6, Math.max(40, rEnd)) * r2d * v.ppd };
-      c.globalCompositeOperation = 'lighter';
-      const wBeam = Math.max(2.5, Math.min(40, 45000 / Math.max(300, rEnd)));
-      const gr = c.createLinearGradient(src.x, src.y, E.x, E.y);
-      gr.addColorStop(0, 'rgba(235,240,255,' + (0.55 * night).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(235,240,255,' + (0.12 * night).toFixed(3) + ')');
-      c.strokeStyle = gr; c.lineCap = 'round';
-      for (const [lw, al] of [[wBeam * 2.2, 0.25], [wBeam, 0.6], [Math.max(1, wBeam * 0.35), 1]]) { c.globalAlpha = al; c.lineWidth = lw; c.beginPath(); c.moveTo(src.x, src.y); c.lineTo(E.x, E.y); c.stroke(); }
-      c.globalAlpha = 1;
-      if (Math.abs(rbE) < v.half + 10) { c.fillStyle = 'rgba(225,235,250,' + (0.22 * night).toFixed(3) + ')'; c.beginPath(); c.ellipse(E.x, E.y, wBeam * 2.5, Math.max(1.5, wBeam * 0.4), 0, 0, 6.283); c.fill(); }
-      c.globalCompositeOperation = 'source-over';
-      const face = Math.abs(rel(az, toMe));
-      glow(c, src.x, src.y, face < 7 ? W * 0.35 * (1 - face / 7) + 14 : 10, '245,248,255', face < 7 ? 0.85 * (1 - face / 9) : 0.6);
-      c.globalCompositeOperation = 'source-over';
-    }
+    const gl = !!(env._fx && env._fx.gl);
+    /* ① 탐조등 — 빛줄기는 그래픽 칩이 그린다. 못 쓰는 기기에서는 끝으로 갈수록 풀리는 부채꼴 하나 */
+    for (const e of (g.escorts || [])) { if (!beamOn(g, e)) continue; const { toMe, az } = beamOf(g, e, now), src = P(e.x, e.y, 14); if (!src) continue;
+      const face = Math.abs(rel(az, toMe)), near = Math.min(1, 1800 / src.r); c.globalCompositeOperation = 'lighter';
+      if (!gl) { const ex = e.x + Math.sin(az * d2r) * 1200, ey = e.y + Math.cos(az * d2r) * 1200, rE = Math.max(60, Math.hypot(ex - g.boat.x, ey - g.boat.y)), rb = rel(brgTo(g.boat.x, g.boat.y, ex, ey), v.brg);
+        if (Math.abs(rb) < 120) { const x1 = W / 2 + rb * v.ppd, y1 = baseY + Math.atan2(3, rE) * r2d * v.ppd, dx = x1 - src.x, dy = y1 - src.y, l = Math.hypot(dx, dy) || 1, w1 = Math.min(H * 0.18, 34 / rE * r2d * v.ppd);
+          for (const [m, al] of [[1.5, .07], [1, .10], [.5, .14]]) { const gr = c.createLinearGradient(src.x, src.y, x1, y1); gr.addColorStop(0, 'rgba(220,232,255,' + (al * 2.2 * night).toFixed(3) + ')'); gr.addColorStop(.5, 'rgba(220,232,255,' + (al * night).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(220,232,255,0)');
+            c.fillStyle = gr; c.beginPath(); c.moveTo(src.x - dy / l, src.y + dx / l); c.lineTo(x1 - dy / l * w1 * m, y1 + dx / l * w1 * m); c.lineTo(x1 + dy / l * w1 * m, y1 - dx / l * w1 * m); c.lineTo(src.x + dy / l, src.y - dx / l); c.closePath(); c.fill(); } } }
+      const hot = Math.exp(-face * face / 14);
+      glow(c, src.x, src.y, Math.max(3, 5 * src.k) + W * 0.02 * near, '214,228,255', 0.35 * night);
+      glow(c, src.x, src.y, W * (0.05 + 0.26 * hot) * (0.4 + 0.6 * near), '206,222,255', 0.5 * hot * night); glow(c, src.x, src.y, W * (0.012 + 0.03 * hot) * (0.4 + 0.6 * near), '255,255,255', (0.5 + 0.5 * hot) * night);
+      c.globalCompositeOperation = 'source-over'; }
     /* ① 조명탄 몸체와 연기 꼬리 */
-    for (const f of flares) { const q = P(f.x, f.y, f.z); if (!q) continue; const life = f.age / f.life, it = Math.min(1, f.age * 3) * (1 - Math.pow(life, 3));
-      c.strokeStyle = 'rgba(190,190,190,' + (0.18 * it).toFixed(3) + ')'; c.lineWidth = Math.max(1, 4 * q.k); c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - 3 * q.k * 20, q.y - Math.min(60, f.age * 5 * q.k * 4)); c.stroke();
-      c.globalCompositeOperation = 'lighter'; glow(c, q.x, q.y, Math.max(6, 60 * q.k), '255,250,225', 0.95 * it); glow(c, q.x, q.y, Math.max(2, 12 * q.k), '255,255,255', it);
-      /* 수면의 반짝임 */
-      const sy = baseY + 2; c.fillStyle = 'rgba(255,248,225,' + (0.16 * it * night).toFixed(3) + ')';
-      for (let i = 0; i < 9; i++) { const yy = sy + i * i * 2.2, ww = (30 + i * 9) * (0.6 + 0.4 * Math.sin(now / 160 + i * 1.7 + f.seed)); if (yy > H) break; c.fillRect(q.x - ww / 2, yy, ww, 1.2); }
+    const streak = (x, w, len, rgb, al) => { if (al < 0.004) return; c.save(); c.beginPath(); c.rect(0, baseY + 1, W, H); c.clip(); c.translate(x, baseY + 1); c.scale(1, len / w); glow(c, 0, 0, w, rgb, al); c.restore(); };
+    for (const f of flares) { const q = P(f.x, f.y, f.z); if (!q) continue; const it = flareI(f);
+      const tw = Math.max(1.2, 7 * q.k), tx = q.x - 34 * q.k, ty = q.y - Math.min(150, 20 + f.age * 6) * q.k, tg = c.createLinearGradient(q.x, q.y, tx, ty);
+      tg.addColorStop(0, 'rgba(226,220,200,' + (0.34 * it).toFixed(3) + ')'); tg.addColorStop(1, 'rgba(200,200,196,0)'); c.fillStyle = tg; c.beginPath(); c.moveTo(q.x, q.y); c.quadraticCurveTo(q.x - 6 * q.k, (q.y + ty) / 2, tx - tw, ty); c.lineTo(tx + tw, ty); c.quadraticCurveTo(q.x + 2 * q.k, (q.y + ty) / 2, q.x, q.y); c.fill();
+      c.globalCompositeOperation = 'lighter'; glow(c, q.x, q.y, Math.max(10, 90 * q.k), '255,240,205', 0.42 * it); glow(c, q.x, q.y, Math.max(3, 22 * q.k), '255,250,232', 0.9 * it); glow(c, q.x, q.y, Math.max(1.6, 8 * q.k), '255,255,255', it);
+      if (!gl) streak(q.x, Math.max(20, 160 * q.k), (H - baseY) * 0.9, '255,244,214', 0.30 * it * night);
       c.globalCompositeOperation = 'source-over'; }
     /* ② 기름 화재 — 수면 위 불띠 */
     for (const o of oils) { const q = P(o.x, o.y, 0); if (!q) continue; const half = Math.min(W * 1.2, Math.max(4, o.r * q.k)), fade = Math.min(1, (o.life - o.t) / 40);
-      /* v6.82 — 한 줄로 이어진 불띠. 혀 모양으로 너울대며, 가장자리로 갈수록 낮다 */
-      c.globalCompositeOperation = 'lighter';
-      const hMax = Math.min(H * 0.3, Math.max(3, 14 * q.k * 3)) * fade, n = 28, stepX = half * 2 / n;
-      const gr = c.createLinearGradient(0, baseY - hMax * 1.3, 0, baseY + 1);
-      gr.addColorStop(0, 'rgba(255,210,120,0)'); gr.addColorStop(0.45, 'rgba(255,150,50,' + (0.5 * fade).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,96,24,' + (0.78 * fade).toFixed(3) + ')');
-      c.fillStyle = gr; c.beginPath(); c.moveTo(q.x - half, baseY + 1);
-      for (let k = 0; k <= n; k++) { const i = -half + k * stepX, edge = 1 - Math.pow(Math.abs(i) / half, 2) * 0.7;
-        const tongue = 0.55 + 0.45 * Math.sin(now / 90 + k * 1.9 + o.x) * Math.sin(now / 143 + k * 0.7);
-        const yTop = baseY - hMax * edge * tongue, xm = q.x + i - stepX / 2;
-        if (k) c.quadraticCurveTo(xm, yTop - hMax * 0.25 * tongue, q.x + i, baseY - hMax * edge * 0.35); else c.lineTo(q.x + i, baseY - hMax * edge * 0.35); }
-      c.lineTo(q.x + half, baseY + 1); c.closePath(); c.fill();
+      /* v7.75 — 무른 불꽃 혀 여럿이 저마다 솟았다 사그라든다. 가운데가 높고 가장자리로 갈수록 낮다 */
+      c.globalCompositeOperation = 'lighter'; c.save(); c.beginPath(); c.rect(0, 0, W, baseY + 1.5); c.clip();
+      const hMax = Math.min(H * 0.3, Math.max(4, 26 * q.k)) * fade, n = Math.round(clamp(half * 2 / Math.max(3, hMax * 0.16), 5, 26)), ts = now / 1000;
+      const tongue = (x, w, h, y0, rgb, al) => { const im = PUFF(rgb[0], rgb[1], rgb[2]); c.globalAlpha = Math.min(1, al); c.drawImage(im, x - w, baseY - y0 - h, w * 2, h * 2); };
+      tongue(q.x, half * 1.25, hMax * 0.55, 0, [200, 64, 16], 0.55 * fade);
+      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n * 2 - 1, env1 = Math.pow(Math.max(0, 1 - u * u), 0.7), sp = 0.9 + 0.5 * Math.abs(Math.sin(k * 7.3)), ph = (ts * sp + Math.abs(Math.sin(k * 12.9 + o.x)) * 7) % 1, life = Math.sin(ph * Math.PI), x = q.x + u * half + Math.sin(ts * 2.1 + k * 1.7) * hMax * 0.05, h = hMax * (0.35 + 0.65 * env1) * (0.35 + 0.65 * ph) * (0.7 + 0.3 * Math.sin(k * 5.1)), w = Math.max(1.6, half * 1.5 / n + hMax * 0.05) * (1.15 - 0.55 * ph);
+        tongue(x, w * 1.25, h, h * 0.1, [255, 96, 24], 0.55 * life * fade); tongue(x, w * 0.75, h * 0.62, 0, [255, 176, 72], 0.6 * life * fade); tongue(x, w * 0.45, h * 0.32, 0, [255, 240, 190], 0.55 * life * fade); }
+      c.restore();
       c.globalCompositeOperation = 'source-over'; }
-    /* ③ 불빛 반사 — 물결 위 세로 기둥 */
-    if (night > 0.25) for (const b of burners.concat(oils)) { const q = P(b.x, b.y, 0); if (!q) continue;
-      const wd = Math.max(3, (b.rMax ? b.r : 20) * q.k * 1.4); c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 18; i++) { const yy = baseY + 3 + i * i * 0.9 + i * 2; if (yy > H) break;
-        const jit = Math.sin(now / 130 + i * 2.1 + b.x) * (2 + i * 0.6), ww = wd * (0.5 + 0.5 * Math.abs(Math.sin(now / 210 + i * 1.3))) * (1 + i * 0.04);
-        c.fillStyle = 'rgba(255,' + (130 + (i % 3) * 25) + ',50,' + (0.3 * night * (1 - i / 20) * Math.min(1, 4000 / q.r)).toFixed(3) + ')'; c.fillRect(q.x - ww / 2 + jit, yy, ww, 1.4 + i * 0.12); }
-      c.globalCompositeOperation = 'source-over'; }
+    /* ③ 불빛 반사 — 그래픽 칩을 못 쓸 때만. 쓸 때는 바다가 스스로 되비친다 */
+    if (night > 0.25 && !gl) for (const b of burners.concat(oils)) { const q = P(b.x, b.y, 0); if (!q) continue; c.globalCompositeOperation = 'lighter';
+      streak(q.x, Math.max(8, (b.rMax ? b.r : 24) * q.k * 1.6), (H - baseY) * Math.min(0.9, 0.3 + 900 / q.r), '255,138,54', 0.42 * night * Math.min(1, 4000 / q.r) * flicker(now / 1000, b.x)); c.globalCompositeOperation = 'source-over'; }
     /* ② 불덩이 · 파편 · 기름 연기 */
     const list = parts.map(p => ({ p, q: P(p.x, p.y, Math.max(0, p.z)) })).filter(o => o.q).sort((a, b) => b.q.r - a.q.r);
     let oTot = 0; for (const o of list) if (o.p.k === 'osm') { const r = Math.min(W * 0.22, Math.max(1, o.p.s * o.q.k) * 1.35); oTot += 4 * r * r; }
@@ -56907,8 +56947,8 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
       if (p.k === 'osm') { if (oKeep < 1 && (p._kr != null ? p._kr : (p._kr = Math.random())) > oKeep) continue;
         puffAt(c, q.x, q.y, Math.max(1, p.s * q.k) * 1.35, [22, 20, 20], 0.28 * Math.min(1, p.age * 2) * a * Math.min(2.2, 1 / oKeep)); }
       else if (p.k === 'deb') { const sz = Math.max(0.8, p.s * q.k);
-        if (p.hot && night > 0.2) { c.globalCompositeOperation = 'lighter'; glow(c, q.x, q.y, sz * 4, '255,170,70', 0.7); c.globalCompositeOperation = 'source-over'; }
-        else { c.fillStyle = 'rgba(15,15,15,0.85)'; c.fillRect(q.x - sz / 2, q.y - sz / 2, sz, sz); } }
+        if (p.hot && night > 0.2) { c.globalCompositeOperation = 'lighter'; glow(c, q.x, q.y, sz * 3, '255,140,50', 0.5); glow(c, q.x, q.y, Math.max(1.1, sz * 0.9), '255,232,180', 0.95); c.globalCompositeOperation = 'source-over'; }
+        else { const r = p.age * (3 + p.s * 4) + p.x; c.fillStyle = 'rgba(15,15,15,0.85)'; c.beginPath(); c.ellipse(q.x, q.y, sz * 0.6, sz * (0.18 + 0.25 * Math.abs(Math.sin(r))), r, 0, 6.283); c.fill(); } }
       else if (p.k === 'ball') { const t = p.age / p.life, r = Math.max(4, p.s * q.k * (0.4 + 1.2 * Math.sqrt(t)));
         c.globalCompositeOperation = 'lighter'; glow(c, q.x, q.y - r * 0.4, r * 1.6, '255,190,90', 0.9 * (1 - t)); glow(c, q.x, q.y - r * 0.4, r * 0.7, '255,245,210', 0.9 * Math.max(0, 1 - t * 2)); c.globalCompositeOperation = 'source-over'; } }
     /* ② 섬광의 몸통 */
@@ -56933,7 +56973,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
     nextBolt = now + rnd(5000, 17000) / Math.max(0.5, MUL());
     const near = Math.random() < 0.4, path = []; let n = 9 + Math.floor(Math.random() * 6);
     for (let i = 0; i < n; i++) path.push([rnd(-14, 14), rnd(10, 26)]);
-    bolt = { t0: now, sx: rnd(W * 0.1, W * 0.9), p: near ? 1 : 0.55, near, path };
+    bolt = { t0: now, W, sx: rnd(W * 0.1, W * 0.9), p: near ? 1 : 0.55, near, path };
   }
 
   /* ── ⑥ 렌즈의 물 ── */
@@ -56980,7 +57020,7 @@ button[data-ico="cd"]{ --ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
   }
   /* seafx 보다 나중에 끼워야 그 위에 그려진다 */
   setTimeout(() => requestAnimationFrame(loop), 300);
-  window.EP_V647_FX = { version: '6.47.0', stats: () => ({ parts: parts.length, flares: flares.length, burners: burners.length, oils: oils.length }),
+  window.EP_V647_FX = { version: '6.47.0', lights, lampOn, stats: () => ({ parts: parts.length, flares: flares.length, burners: burners.length, oils: oils.length }),
     test: { flare: () => { const g = U.state(); if (!g) return; flares.push({ x: g.boat.x + Math.sin(g.boat.periscopeBearing * d2r) * 2000, y: g.boat.y + Math.cos(g.boat.periscopeBearing * d2r) * 2000, z: 380, age: 1, life: 40, seed: 1 }); },
             hit: () => { const g = U.state(); if (!g) return; const u = (g.convoy.ships || []).find(s => s.alive); if (u) hit(g, { x: u.x, y: u.y }, u, 1.25); },
             bolt: () => { nextBolt = 1; }, aurora: on => { const g = U.state(); if (g) aurora.set(g, !!on); } } };
@@ -64186,6 +64226,14 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     cache.set(key, cv);
     return cv;
   }
+  /* v7.75 — 밤에 배가 받는 불빛. 같은 그림을 불빛 색으로 물들여 더한다. 색은 거칠게 묶고 세기는 투명도로 */
+  const lampC = new Map();
+  function lampArt(cls, i, im, L, hz) {
+    const m = Math.max(L[0], L[1], L[2]) * 2.2 * Math.exp(-hz * 0.8); if (!(m > 0.012)) return null;
+    const hue = L.map(v => Math.round(Math.pow(v / Math.max(L[0], L[1], L[2]), 1 / 2.2) * 8) / 8), key = cls + i + '|' + hue; let cv = lampC.get(key);
+    if (!cv) { cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const c = cv.getContext('2d'); c.drawImage(im, 0, 0); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + hue.map(v => Math.round(v * 255)) + ')'; c.fillRect(0, 0, cv.width, cv.height); c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0); if (lampC.size > 40) lampC.clear(); lampC.set(key, cv); }
+    return { cv, a: Math.min(0.95, Math.pow(m / (1 + m * 0.35), 1 / 1.9)) };
+  }
   /* v: getPeriscopeVisuals 항목(aob·mirror·range·silClass). o: {x, waterline, pxPerDeg, paint}. 그렸으면 true */
   function draw(ctx, v, o) {
     const cls = v.silClass, d = D[cls];
@@ -64196,14 +64244,15 @@ window.EP_SHIP3D_DATA={"LIBERTY":{"R0":600.0,"ppd":71.4286,"step":10,"views":[{"
     const w = mv.w * s, h = mv.h * s;
     if (h < 3) return false;
     const P = o.paint || {};
-    const cv = tinted(cls, i, im, light({ wx: P.wx, night: P.night, dusk: P.dusk, hor: P.hor, vis: P.vis, range: v.range }));
+    const E = light({ wx: P.wx, night: P.night, dusk: P.dusk, hor: P.hor, vis: P.vis, range: v.range }), cv = tinted(cls, i, im, E), lp = P.lamp ? lampArt(cls, i, im, P.lamp, E.hz) : null;
     /* 기준점 — 배 중심의 흘수선. 렌더는 뱃머리가 오른쪽이다; 반대쪽에서 보면 좌우를 뒤집는다 */
     const ax = (v.mirror ? mv.ax : mv.w - mv.ax) * s, y = o.waterline - mv.ay * s;
     ctx.save();
     ctx.globalAlpha = 1;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    if (v.mirror) ctx.drawImage(cv, o.x - ax, y, w, h);
-    else { ctx.translate(o.x - ax + w, y); ctx.scale(-1, 1); ctx.drawImage(cv, 0, 0, w, h); }
+    if (v.mirror) ctx.translate(o.x - ax, y); else { ctx.translate(o.x - ax + w, y); ctx.scale(-1, 1); }
+    ctx.drawImage(cv, 0, 0, w, h);
+    if (lp) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = lp.a; ctx.drawImage(lp.cv, 0, 0, w, h); }
     ctx.restore();
     return true;
   }
