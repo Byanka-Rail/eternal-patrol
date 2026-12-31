@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1317">
-<title>HIGH TEA — v0.68.1</title>
+<title>HIGH TEA — v0.70.0</title>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -1525,17 +1525,48 @@ const SIM = (() => {
   const lookR = S => veil(S, S.sub) * (S.F.night ? NIGHT.look * (S.plane.alt > 150 ? 0.9 : 1) * (sunside(S) ? 1.6 : 1) : LOOK * seaF(S) * (S.plane.alt > 150 ? 1.15 : 0.75) * (sunside(S) ? 0.5 : 1) * (S.F.yehudi ? 0.4 : 1)) * (S.F.bold ? 0.6 : 1) * (1 + fitK(S, 'PAINT')) * (1 + 0.2 * (S.F.vet || 0)) * (S.F.snort ? SNORT.look : 1);
   const beam = 40, lit = (S, d) => S.light && d < NIGHT.lamp && Math.abs(dif(S.plane.hd, brg(S.plane.x, S.plane.y, S.sub.x, S.sub.y))) < 40;
   const sees = (S, d) => S.F.night ? lit(S, d) || d < NIGHT.eye * (1 + 0.2 * crewK(S, 'look')) * (1 + fitK(S, 'LOOK')) * (Math.abs(dif(brg(S.plane.x, S.plane.y, S.sub.x, S.sub.y), S.sun)) < 30 ? NIGHT.moon : 1) * (S.plane.alt > 150 ? 0.7 : 1) : d < eyeR(S);
+  /* 지도에 그리는 두 거리(v0.69.0, Byanka: 「고도는 무슨의미가있지?」 → 「지도에 두 거리 그리기」) — alt 로 날 때 침로마다 [우리 눈, 저쪽 견시].
+     위의 sees·lookR 과 같은 셈이되 조종사가 아는 것(고도, 날씨, 구름과 비, 해와 달, 탐조등, 우리 승조원과 개조)만 쓴다.
+     S.sub, 저쪽의 솜씨와 성향(vet·bold), 스노클은 쓰지 않는다. 위의 셈을 고치면 여기도 고친다 */
+  function reach(S, alt, n) {
+    const p = S.plane, hi = alt > 150, N = S.F.night, raft = S.F.raft, V = { __proto__: S, plane: { x: p.x, y: p.y, alt } }, fog = SKY.inCloud(V), up_ = (1 + 0.2 * crewK(S, 'look')) * (1 + fitK(S, 'LOOK')), eye = [], foe = [];
+    const rain = S.wx && S.wx.rain ? S.sky.filter(c => c.k === 'rain') : [];
+    const wet = (q, r) => { let e = r; const ux = Math.sin(q * D), uy = Math.cos(q * D); for (const c of rain) { const x = c.x - p.x, y = c.y - p.y, R = c.r * 0.8, t = x * ux + y * uy, m = x * x + y * y; if (m < R * R) e = 0; else if (t > 0 && m - t * t < R * R) e = Math.min(e, t - Math.sqrt(R * R - m + t * t)); } return Math.max(e, r * 0.35); };
+    for (let i = 0; i < n; i++) {
+      const q = i * 360 / n, to = Math.abs(dif(q, S.sun)) < 30, back = Math.abs(dif(q + 180, S.sun)) < 30;
+      let a = N ? NIGHT.eye * up_ * (to ? NIGHT.moon : 1) * (hi ? 0.7 : 1) : fog ? 0 : wet(q, (raft ? hi ? 1800 : 2600 : hi ? 10000 : 7000) * up_ * seaF(S));
+      if (N && S.light && Math.abs(dif(p.hd, q)) < 40) a = Math.max(a, NIGHT.lamp);
+      let b = fog ? 0 : wet(q, (N ? NIGHT.look * (hi ? 0.9 : 1) * (back ? 1.6 : 1) : LOOK * seaF(S) * (hi ? 1.15 : 0.75) * (back ? 0.5 : 1) * (S.F.yehudi ? 0.4 : 1)) * (1 + fitK(S, 'PAINT')));
+      if (N && S.light) b = Math.max(b, NIGHT.glare);
+      eye.push(a); foe.push(raft ? 0 : b);
+    }
+    return [eye, foe];
+  }
   function crash(S, why) {
     const b = S.sub, U = (a, c) => a + S.r() * (c - a); b.st = 'SPRINT'; b.dive = S.t; b.first = true; b.wantV = 6.8; b.wantZ = U(50, 80); b.until = S.t + 35 + U(30, 70); b.turnAt = S.t + 35 + U(40, 150);
     if (S.conv && (why === 'metox' || why === 'sd')) S.F.nerve *= 2.4; S.slog.push({ t: S.t, k: why }); if (S.eye) ev(S, 'diving');
   }
   /* 좌표의 원점을 잠항 지점으로 옮긴다 — 그 뒤의 청음·작도는 모두 원점 둘레에서 벌어진다 */
+  /* ── 발연통 ── (v0.70.0, Byanka: 「발연통은 자동으로 떨어트려? 그위로 날지도않았는데」 → 카드 「위로 지나갈 때 저절로」)
+     잠항한 자리(spot)는 해도에 어림으로 적어 둔다. 비행기가 그 위를 지나면 발연통이 떨어지고, 그때부터 자리가 굳는다. 안 지나가면 끝까지 어림이다.
+     소용돌이가 보이는 처음 1분은 어림이 정확하고, 그 뒤로 초속 0.9m 로 어긋난다(1.5km 까지). 어느 쪽으로 어긋나는지는 모른다. 높은 데서 떨굴수록 조금 더 흩어진다. 숫자는 임시.
+     선단 호위의 번호 자리(GUARD 의 pins)도 같다. 자동 비행과 부른 배도 이 자리만 안다 */
+  const SMK = { over: 300, hold: 60, rate: 0.9, max: 1500 }, off = (S, t) => clamp((S.t - t - SMK.hold) * SMK.rate, 0, SMK.max), at0 = { x: 0, y: 0, t: 0, vis: true, e: 0, sm: null }, spot = S => S.datum ? S.datum.at || at0 : S.mark;
+  const newSpot = (S, x, y, t, vis) => ({ x, y, t, vis: !!vis, u: S.r() * 2 * Math.PI, e: 0, sm: null });
+  function smoke(S, dt) {
+    if (S.sinkSeen) return; const p = S.plane, M = S.datum ? S.datum.at : S.mark, cur = S.phase === 'HUNT' ? S.pinCur : null;
+    for (const o of [M, ...(S.pins || [])]) {
+      if (!o || o.sm) continue; const e = off(S, o.t), k = e - o.e; o.e = e; if (k > 0) { o.x += Math.sin(o.u) * k; o.y += Math.cos(o.u) * k; } if (o === cur) continue;
+      const q = hyp(p.x - o.x, p.y - o.y), go = q < SMK.over && (q < 60 || o.pd != null && q > o.pd); o.pd = q < SMK.over ? q : null; if (!go) continue;
+      const g = 12 + p.alt * 0.05; o.x += gs(S) * g; o.y += gs(S) * g; o.sm = { x: o.x, y: o.y, t: S.t + fall(p.alt) }; if (o === M && cur) cur.sm = Object.assign({}, o.sm); ev(S, 'smoke', { n: o.n || (o === M && cur ? cur.n : 0), late: S.t - o.t > 150, vis: o.vis });
+    }
+  }
   function startHunt(S, x, y, hd, t0, vis) {
     if (S.mute) { if (GUARD.on(S) && S.sub.sunkAt == null) ev(S, 'pinned', { n: GUARD.pin(S, x, y, vis).n }); S.blips.length = 0; if (!(S.sub.upAt > S.t)) S.sub.upAt = S.sub.st === 'ATTACK' ? 1e9 : S.t + 480 + S.r() * 420; return; }
-    if (S.conv) { S.pend = null; if (S.sub.sunkAt == null && !GUARD.on(S) && pinDown(S, x, y)) { S.sub.held = true; ev(S, 'pin'); } shiftConvoy(S, x, y); if (GUARD.on(S) && S.sub.sunkAt == null) S.pinCur = GUARD.pin(S, 0, 0, vis); }
-    const mv = o => { o.x -= x; o.y -= y; }; [S.sub, S.plane, S.loiter, S.zone, ...(S.mark ? [S.mark] : []), ...(S.ship ? [S.ship, ...S.ship.way, ...(S.ship.bl || [])] : []), ...S.queue, ...S.buoys, ...S.fidos, ...S.blasts, ...S.drops, ...S.oil, ...S.blips, ...S.falls, ...S.mads, ...(S.sky || []), ...(S.ftr ? [S.ftr, ...S.ftr.falls, ...S.ftr.J, S.ftr.run && S.ftr.run.x != null ? S.ftr.run : null, S.ftr.wp, S.ftr.last].filter(Boolean) : [])].forEach(mv); if (S.salvo) mv(S.salvo); for (const f of S.falls) { f.x0 -= x; f.y0 -= y; }
+    if (S.conv) { S.pend = null; if (S.sub.sunkAt == null && !GUARD.on(S) && pinDown(S, x, y)) { S.sub.held = true; ev(S, 'pin'); } shiftConvoy(S, x, y); if (GUARD.on(S) && S.sub.sunkAt == null) { S.pinCur = GUARD.pin(S, 0, 0, vis); S.pinCur.t = t0; } }
+    const mv = o => { o.x -= x; o.y -= y; }; [S.sub, S.plane, ...(S.loiter === S.mark ? [] : [S.loiter]), S.zone, ...(S.mark ? [S.mark] : []), ...(S.ship ? [S.ship, ...S.ship.way, ...(S.ship.bl || [])] : []), ...S.queue, ...S.buoys, ...S.fidos, ...S.blasts, ...S.drops, ...S.oil, ...S.blips, ...S.falls, ...S.mads, ...(S.sky || []), ...(S.ftr ? [S.ftr, ...S.ftr.falls, ...S.ftr.J, S.ftr.run && S.ftr.run.x != null ? S.ftr.run : null, S.ftr.wp, S.ftr.last].filter(Boolean) : [])].forEach(mv); if (S.salvo) mv(S.salvo); for (const f of S.falls) { f.x0 -= x; f.y0 -= y; }
     for (const f of S.fidos) for (const p of f.trk) { p[1] -= x; p[2] -= y; } for (const p of S.track) { p[1] -= x; p[2] -= y; p[5] -= x; p[6] -= y; }
-    S.phase = 'HUNT'; S.datum = { hd: Math.round(hd / 10) * 10 % 360, ago: -t0, vis, err: vis ? 60 : 500 }; S.mark = null; S.hold = null; if (S.ship) S.ship.st = 'GO'; S.radar.on = false; S.light = false; S.loiter = { x: 0, y: 0 }; for (const q of S.queue) q.track = false; ev(S, 'hunt', { dx: x, dy: y, vis });
+    S.phase = 'HUNT'; S.datum = { hd: Math.round(hd / 10) * 10 % 360, ago: -t0, vis, err: vis ? 60 : 500, at: newSpot(S, 0, 0, t0, vis) }; if (S.pinCur && S.conv) S.datum.at.u = S.pinCur.u; S.mark = null; S.hold = null; if (S.ship) S.ship.st = 'GO'; S.radar.on = false; S.light = false; S.loiter = S.datum.at; for (const q of S.queue) q.track = false; ev(S, 'hunt', { dx: x, dy: y, vis });
   }
   function stepSearch(S, dt) {
     const b = S.sub, p = S.plane, R = S.radar, F = S.F, d = hyp(b.x - p.x, b.y - p.y), up = b.surf && b.z < SUBM && b.sunkAt == null, last = S.blips[S.blips.length - 1];
@@ -1615,7 +1646,7 @@ const SIM = (() => {
   }
   /* 맞은 배 곁의 배들이 저마다 늦고 빠르게 바깥으로 꺾는다 */
   function scatter(C, h, t) { const [, c0] = relTo(C, h.x, h.y); for (const o of C.ships) { if (o === h || o.hit || hyp(o.x - h.x, o.y - h.y) > 2400) continue; const c = relTo(C, o.x, o.y)[1]; o.evT = t + 4 + o.p * 5; o.evN = 60 + o.q * 14; o.evH = (c >= c0 ? 1 : -1) * (22 + o.p * 4); } }
-  function shiftConvoy(S, x, y) { const C = S.conv, mv = o => { o.x -= x; o.y -= y; }; (S.pins || []).forEach(mv); mv(C); C.x0 -= x; C.y0 -= y; C.ships.forEach(mv); C.esc.forEach(e => { mv(e); if (e.go) mv(e.go); }); C.calls.forEach(mv); for (const b of S.pack) { if (b !== S.sub) { mv(b); b.blips.forEach(mv); } for (const p of b.trk) { p[1] -= x; p[2] -= y; } } if (S.ptrk) for (const p of S.ptrk) { p[1] -= x; p[2] -= y; } }
+  function shiftConvoy(S, x, y) { const C = S.conv, mv = o => { o.x -= x; o.y -= y; }; (S.pins || []).forEach(p => { mv(p); if (p.sm) mv(p.sm); }); mv(C); C.x0 -= x; C.y0 -= y; C.ships.forEach(mv); C.esc.forEach(e => { mv(e); if (e.go) mv(e.go); }); C.calls.forEach(mv); for (const b of S.pack) { if (b !== S.sub) { mv(b); b.blips.forEach(mv); } for (const p of b.trk) { p[1] -= x; p[2] -= y; } } if (S.ptrk) for (const p of S.ptrk) { p[1] -= x; p[2] -= y; } }
   const relTo = (C, x, y) => { const dx = x - C.x, dy = y - C.y; return [dx * Math.sin(C.hd * D) + dy * Math.cos(C.hd * D), dx * Math.cos(C.hd * D) - dy * Math.sin(C.hd * D)]; };
   /* 선단이 실제로 가는 쪽으로 본 자리. 변침하면 진형의 축(hd)과 침로(crs)가 달라진다(13a_guard.js) */
   const way = C => ({ x: C.x, y: C.y, hd: C.crs });
@@ -1680,14 +1711,16 @@ const SIM = (() => {
   const canAgain = S => S.stock.DC > 0 && canHold(S);
   function again(S, hold) {
     const b = S.sub, a = S.datum.hd * D, t0 = -S.datum.ago; if (b.sunkAt == null) { b.upAt = Math.max(S.t + 90, t0 + 600 + S.r() * 600); if (b.until > 1e8) b.until = S.t + 200; b.passed = false; }
-    S.zone = { x: Math.sin(a) * 1500, y: Math.cos(a) * 1500, r: 6500, hd: S.datum.hd, far: 1, again: true }; S.agains = (S.agains || 0) + 1; S.zone.t = S.t; S.mark = { x: 0, y: 0, t: t0, vis: S.datum.vis }; S.zone.hold = !!hold; if (hold) callShip(S);
-    S.blips.length = 0; b.eye = b.eyeWas = false; S.eye = S.eyeWas = false; S.phase = 'SEARCH'; S.datum = null; S.salvo = null; S.reverb = 0; for (const k of ['falls', 'buoys', 'fidos', 'oil', 'mads', 'blasts', 'queue']) S[k].length = 0; S.loiter = hold ? { x: 0, y: 0 } : { x: S.zone.x, y: S.zone.y };
+    const M = spot(S); S.zone = { x: M.x + Math.sin(a) * 1500, y: M.y + Math.cos(a) * 1500, r: 6500, hd: S.datum.hd, far: 1, again: true }; S.agains = (S.agains || 0) + 1; S.zone.t = S.t; S.mark = S.datum.at || newSpot(S, 0, 0, t0, S.datum.vis); S.zone.hold = !!hold; if (hold) callShip(S);
+    S.blips.length = 0; b.eye = b.eyeWas = false; S.eye = S.eyeWas = false; S.phase = 'SEARCH'; S.datum = null; S.salvo = null; S.reverb = 0; for (const k of ['falls', 'buoys', 'fidos', 'oil', 'mads', 'blasts', 'queue']) S[k].length = 0; S.loiter = hold ? S.mark : { x: S.zone.x, y: S.zone.y }; if (hold) over(S, S.mark);
   }
+  /* 위를 지키기 전에 그 위부터 지난다. 돌기만 해서는 발연통을 떨굴 수 없다 */
+  const over = (S, m) => { if (!m.sm) S.queue.push({ type: 'GO', x: m.x, y: m.y, track: false, hold: true }); };
   /* 수상함 — 가까이 있던 구잠정이 있으면(둘에 하나) 12~22분 뒤에 온다. 비행기가 이끈 자리에서 나선으로 돌며 탐신하고, 잡으면 폭뢰를 떨군다. 배가 가까우면 잠수함은 떠오르지 못한다. 숫자는 모두 임시 */
   const SHIP = { p: 0.5, v: 15, sw: 0.8, else: 0.3, near: 1300, ping: 0.012, stay: 1500, gap: 150, hit: 0.14 };
   function callShip(S) { if (S.called) return; S.called = true; if (S.r() > (S.F.nat === 'JP' ? SHIP.p : S.F.swamp ? SHIP.sw : SHIP.else)) return ev(S, 'noship'); const a = S.r() * 360 * D, T = 720 + S.r() * 600, d = T * SHIP.v * KT; S.ship = { x: Math.sin(a) * d, y: Math.cos(a) * d, hd: n360(a / D + 180), v: SHIP.v, st: 'GO', way: [], n: 0, w: 0 }; ev(S, 'ship', { m: Math.round(T / 60), b: Math.round(a / D) }); }
   function stepShip(S, dt) {
-    const o = S.ship, b = S.sub, m = S.mark || { x: 0, y: 0 }; if (o.st === 'GONE') return; let tx = m.x, ty = m.y, v = SHIP.v;
+    const o = S.ship, b = S.sub, m = spot(S) || at0; if (o.st === 'GONE') return; let tx = m.x, ty = m.y, v = SHIP.v;
     if (o.st === 'GO' && hyp(m.x - o.x, m.y - o.y) < 250) { o.st = 'SWEEP'; if (o.at == null) { o.at = S.t; ev(S, 'shipon'); } o.w = 0; o.next = S.t + 40; }
     if (o.st === 'SWEEP') {
       o.w += dt / 60; const R = 300 + o.w * 95, a = o.w * 1.15; tx = m.x + Math.sin(a) * R; ty = m.y + Math.cos(a) * R; v = 12;
@@ -1941,7 +1974,7 @@ const SIM = (() => {
   }
   function step(S, dt) {
     if (S.over) return; S.t += dt;
-    stepSub(S, dt); stepPlane(S, dt); stepWeapons(S, dt); if (S.sky) SKY.step(S, dt); if (S.ftr) AIR.step(S, dt); if (S.conv) { stepPack(S, dt); GUARD.step(S, dt); } if (S.ship) stepShip(S, dt); if (S.phase === 'SEARCH') stepSearch(S, dt);
+    stepSub(S, dt); stepPlane(S, dt); stepWeapons(S, dt); if (S.sky) SKY.step(S, dt); if (S.ftr) AIR.step(S, dt); if (S.conv) { stepPack(S, dt); GUARD.step(S, dt); } smoke(S, dt); if (S.ship) stepShip(S, dt); if (S.phase === 'SEARCH') stepSearch(S, dt);
     /* 탐색 — 쫓기는 유보트는 물 위에 오래 있지 않는다. 9~16분 떠서 전지를 채우고 7~14분 잠긴다. 잠겨 있으면 어디를 훑어도 없다.
        떠오른 뒤 전파를 쏘면 해안 방위가 교차해 동그라미가 좁아진다 — 그때가 달려들 때다 */
     if (S.zone && S.zone.again && !S.conv && S.phase === 'SEARCH') GUARD.over(S);
@@ -1958,12 +1991,12 @@ const SIM = (() => {
     if (S.left <= 0) { S.over = true; ev(S, 'fuel'); }
   }
   const truth = S => S.sub.sunkAt != null ? 'SUNK' : S.sub.hp < 2 ? 'HURT' : 'NONE';
-  return { setOf, shots, route, fall, throwOf, drop, retro, NIGHT, sees, eyeR, seaF, RAD, create, step, order, leadOf, byEye, dropNow, lead, resume, again, canAgain, canHold, doct, late, trust, sink, winLo, winHi, dzOf, dived, BIG, aftermath, subTruth, convXY, relTo, setConvoy, sail, FORMS, formKey, formCols, formSize, level, source, heard, truth, hyp, brg, n360, dif, clamp, D, KT, RPM_PER_KT, FIDO, hiOf, DIFF };
+  return { spot, newSpot, over, reach, lookR, setOf, shots, route, fall, throwOf, drop, retro, NIGHT, sees, eyeR, seaF, RAD, create, step, order, leadOf, byEye, dropNow, lead, resume, again, canAgain, canHold, doct, late, trust, sink, winLo, winHi, dzOf, dived, BIG, aftermath, subTruth, convXY, relTo, setConvoy, sail, FORMS, formKey, formCols, formSize, level, source, heard, truth, hyp, brg, n360, dif, clamp, D, KT, RPM_PER_KT, FIDO, hiOf, DIFF };
 })();
 
 /* ══════════ 선단 지키기 — 누르고 옮겨 다니기 ══════════ (v0.54.0)
    Byanka: 「호위가 우선이잖아 … 유저는 아무런 액션을 할게 없잖아」 → 「일종의 두더지 잡기 게임으로 바쁘게 하면 되겠어」, 카드 「넷 다 넣기」. 이리떼면 바쁘고, 한두 척이면 어디서 언제 나올지 겨루는 눈치 싸움이 된다. 배 수는 늘리지 않는다.
-     · 표지: 잠항을 보거나 레이더에서 사라지면 그 자리에 표지가 남는다. 고리는 그 뒤로 기어갔을 만한 넓이이고, 선단이 가는 쪽으로 밀린다(눌린 배는 선단을 따라가려 한다). 승조원이 떠오를 때를 어림한다. 실제 시각은 보지 않는다. 어림은 ±1분쯤 틀리고, 상대의 버릇도 모른다.
+     · 표지: 잠항을 보거나 레이더에서 사라지면 그 자리에 번호를 적는다. 그 위를 지나야 발연통이 떨어져 「표지」가 되고, 그 전에는 「자리」라 부르며 점점 어긋난다(13_sim 의 smoke, v0.70.0). 고리는 그 뒤로 기어갔을 만한 넓이이고, 선단이 가는 쪽으로 밀린다(눌린 배는 선단을 따라가려 한다). 승조원이 떠오를 때를 어림한다. 실제 시각은 보지 않는다. 어림은 ±1분쯤 틀리고, 상대의 버릇도 모른다.
      · 떠오르기 전에 잠망경으로 본다: 비행기가 5km(시정이 나쁘면 짧다) 안에 있으면 3~5분 더 숨는다. 두 번 들키면 옆으로 빠져나가려 든다. 그래서 멀찍이 물러나 있으면 나오고, 그때 덮칠 수 있다.
      · 위협 비행(BUZZ): 폭뢰 없이 낮게(90m 아래) 지나간다. 1.3km 안의 물속 배는 4분 더 숨고, 잠망경으로 선단을 노리던 배는 공격을 버린다. 대공포로 맞서는 배에게는 폭뢰로 덮칠 때와 똑같이 맞을 수 있다.
      · 호위함: 유저가 부른 표지로 한 척이 간다. 14분 안에 닿을 곳만, 한 번에 두 척까지. 12분 돌며 탐신한다. 잘 잡지만 그동안 그 배가 맡던 쪽은 잠망경을 못 잡는다. 전에는 저절로 달려갔다.
@@ -1977,9 +2010,10 @@ const GUARD = (() => {
   const near = S => (S.F.night ? 1500 : NEAR) * clamp(SIM.seaF(S), 0.5, 1), wob = S => (S.r() + S.r() - 1) * 90;
   function pin(S, x, y, vis, mean) {
     const L = S.pins = S.pins || [], old = L.find(p => hyp(p.x - x, p.y - y) < 2500); if (old) drop(S, old);
-    const p = { n: S.pinN = (S.pinN || 0) % 9 + 1, x, y, t: S.t, vis: !!vis, r: vis ? 250 : 600, due: S.t + (mean || 600) + wob(S), told: false }; p.d0 = p.due; L.push(p); return p;
+    const p = Object.assign(SIM.newSpot(S, x, y, S.t, vis), { n: S.pinN = (S.pinN || 0) % 9 + 1, r: vis ? 250 : 600, due: S.t + (mean || 600) + wob(S), told: false }); p.d0 = p.due; L.push(p); return p;
   }
   function drop(S, p) { if (p.esc && p.esc.go && p.esc.go.pin === p) p.esc.go = null; S.pins = S.pins.filter(q => q !== p); if (S.pinCur === p) S.pinCur = null; }
+  const nm = p => p.n + (p.sm ? '번 표지' : '번 자리');
   const push = (S, p, t) => { p.due = t; p.d0 = t; p.t1 = S.t; p.told = false; };
   /* 쫓던 배를 두고 선단으로 돌아간다 */
   function left(S, b) {
@@ -1988,7 +2022,7 @@ const GUARD = (() => {
   }
   const canLeave = S => on(S) && S.phase === 'HUNT' && !S.sinkSeen && !(S.salvo && !S.salvo.done) && !S.falls.some(f => f.live) && !S.fidos.some(f => f.run) && !S.queue.some(q => q.type !== 'GO' && q.type !== 'BUOY') && !S.oil.some(o => o.seen) && !S.drops.some(d => d.type === 'DC' && S.t - d.t < 75);
   /* 위를 지키기 — 표지 위를 떠나지 않는다. 다른 데로 가면 풀린다 */
-  function hold(S, p) { S.hold = p && S.pins.includes(p) ? p : null; if (S.hold) { S.holdT = S.t; S.queue.length = 0; S.loiter = { x: p.x, y: p.y }; } return S.hold; }
+  function hold(S, p) { S.hold = p && S.pins.includes(p) ? p : null; if (S.hold) { S.holdT = S.t; S.queue.length = 0; S.loiter = { x: p.x, y: p.y }; SIM.over(S, p); } return S.hold; }
   /* 사냥에서도 떠오르기 전에 잠망경으로 본다 — 비행기가 가까우면 3~5분 더 숨고, 두 번에 한 번은 옆으로 기어간다 */
   function over(S) { const b = S.sub; if (b.sunkAt != null || b.surf || b.z < 8 || b.upAt > 1e8 || S.t < b.upAt - 30 || hyp(S.plane.x - b.x, S.plane.y - b.y) > near(S)) return; b.upAt = S.t + 180 + S.r() * 120; b.peek = (b.peek || 0) + 1; if (b.peek % 2 === 0) { b.wantHd = n360(brg(S.plane.x, S.plane.y, b.x, b.y) + (S.r() - 0.5) * 80); b.st = 'CREEP'; b.wantV = 3; b.until = S.t + 300; } }
   /* 낮게 지나갔다 */
@@ -2002,16 +2036,16 @@ const GUARD = (() => {
   /* 호위함 */
   const free = S => S.conv.esc.filter(e => !e.go).length, out = S => S.conv.esc.filter(e => e.go && e.go.call).length;
   function reach(S, p) { if (p.esc || out(S) >= 2) return null; let e = null, m = 1e9; for (const o of S.conv.esc) if (!o.go) { const d = hyp(o.x - p.x, o.y - p.y); if (d < m) { m = d; e = o; } } const s = m / (KN * KT); return e && s <= 840 ? { e, s } : null; }
-  function send(S, p) { const q = reach(S, p); if (!q) return false; q.e.go = { x: p.x, y: p.y, t: S.t, call: true, pin: p, next: 0, a: 0, n: 0 }; p.esc = q.e; ev(S, 'esend', { n: p.n, m: Math.max(1, Math.round(q.s / 60)) }); return true; }
-  function recall(S, p) { if (!p.esc) return; p.esc.go = null; p.esc = null; push(S, p, S.t + 420 + wob(S)); ev(S, 'eback', { n: p.n }); }
+  function send(S, p) { const q = reach(S, p); if (!q) return false; q.e.go = { x: p.x, y: p.y, t: S.t, call: true, pin: p, next: 0, a: 0, n: 0 }; p.esc = q.e; ev(S, 'esend', { w: nm(p), n: p.n, m: Math.max(1, Math.round(q.s / 60)) }); return true; }
+  function recall(S, p) { if (!p.esc) return; p.esc.go = null; p.esc = null; push(S, p, S.t + 420 + wob(S)); ev(S, 'eback', { w: nm(p), n: p.n }); }
   const P0 = S => S.plane;
   function escort(S, e, dt) {
     const g = e.go, p = g.pin; g.x = p.x; g.y = p.y;
-    if (g.at == null) { if (hyp(e.x - p.x, e.y - p.y) < 500) { g.at = S.t; ev(S, 'eson', { n: p.n }); } else if (S.t - g.t > 1300) return recall(S, p); }
-    else { const up = hyp(P0(S).x - p.x, P0(S).y - p.y) < near(S) ? 1.6 : 1; /* 위에서 이끌면 잘 잡는다 */ e.up = up; const R = 250 + (S.t - g.at) * 1.6; g.a += 7 / R * dt; g.x = p.x + Math.sin(g.a) * R; g.y = p.y + Math.cos(g.a) * R; if (S.t - g.at > 720) { e.go = null; p.esc = null; push(S, p, S.t + 420 + wob(S)); return ev(S, 'esoff', { n: p.n }); } }
+    if (g.at == null) { if (hyp(e.x - p.x, e.y - p.y) < 500) { g.at = S.t; ev(S, 'eson', { w: nm(p), n: p.n }); } else if (S.t - g.t > 1300) return recall(S, p); }
+    else { const up = hyp(P0(S).x - p.x, P0(S).y - p.y) < near(S) ? 1.6 : 1; /* 위에서 이끌면 잘 잡는다 */ e.up = up; const R = 250 + (S.t - g.at) * 1.6; g.a += 7 / R * dt; g.x = p.x + Math.sin(g.a) * R; g.y = p.y + Math.cos(g.a) * R; if (S.t - g.at > 720) { e.go = null; p.esc = null; push(S, p, S.t + 420 + wob(S)); return ev(S, 'esoff', { w: nm(p), n: p.n }); } }
     for (const b of S.pack) { if (b.sunkAt != null || b.surf || b.z < 8) continue; const d = hyp(b.x - e.x, b.y - e.y); if (d < 3000 && b.upAt < 1e8) b.upAt = Math.max(b.upAt, S.t + 240);
       if (g.at == null || d > 1400 || S.t < g.next || S.r() > 0.014 * (e.up || 1) * (b.v > 4 ? 1.4 : 1) * dt) continue; g.next = S.t + 110; g.n++; ev(S, 'escdc', { x: b.x, y: b.y, n: p.n }); if (hyp(b.x - S.plane.x, b.y - S.plane.y) < 5000) S.reverb = 20;
-      if (S.r() < (e.up > 1 ? 0.28 : 0.2)) { b.hp = S.r() < 0.5 ? 0 : b.hp - 1; if (b.hp <= 0) { b.sunkAt = S.t; b.byEsc = true; ev(S, 'esckill', { n: p.n }); drop(S, p); return; } b.upAt = 1e9; }
+      if (S.r() < (e.up > 1 ? 0.28 : 0.2)) { b.hp = S.r() < 0.5 ? 0 : b.hp - 1; if (b.hp <= 0) { b.sunkAt = S.t; b.byEsc = true; ev(S, 'esckill', { w: nm(p), n: p.n }); drop(S, p); return; } b.upAt = 1e9; }
       b.st = 'SPRINT'; b.wantV = 5.5; b.wantZ = 120; b.until = S.t + 120; b.wantHd = n360(brg(e.x, e.y, b.x, b.y) + (S.r() - 0.5) * 90); }
   }
   /* 변침 — dir -1 왼쪽, 1 오른쪽, 0 원침로 */
@@ -2039,22 +2073,22 @@ const GUARD = (() => {
   function step(S, dt) {
     if (!on(S)) return; const C = S.conv, P = S.plane, n = near(S);
     if (C.relief && S.t >= C.relief && !S.relieved) { S.relieved = true; ev(S, 'relief'); } if (C.relief && S.t >= C.relief - 600 && !S.rl10) { S.rl10 = true; const w = S.wx ? S.wx.id : 'clear', q = w === 'clear' || w === 'haze' ? 0 : 0.5, L = S.F.conv.late, m = L != null ? Math.round(L / 60) : q && S.r() < q ? Math.round(5 + S.r() * 7) : 0; C.relief += m * 60; ev(S, 'relief10', { m }); /* 궂은 날에는 둘에 하나꼴로 늦는다 */ }
-    if (S.hold) { if (!S.pins.includes(S.hold) || S.queue.length) S.hold = null; else S.loiter = { x: S.hold.x, y: S.hold.y }; }
+    if (S.hold) { if (!S.pins.includes(S.hold) || S.queue.some(q => !q.hold)) S.hold = null; else S.loiter = { x: S.hold.x, y: S.hold.y }; }
     if (C.tn && S.t > C.tn.end) { C.tn = null; C.tnNext = S.t + 300; ev(S, 'turned'); }
     const w = C.hd + (C.tn && S.t > C.tn.at ? C.tn.dir * 45 : 0), k = clamp(dif(C.crs, w), -0.5 * dt, 0.5 * dt); if (k) C.crs = n360(C.crs + k); const o = dif(C.crs, C.hd); if (o) C.late = (C.late || 0) + dt * (1 - Math.cos(o * D));
     for (const p of (S.pins || []).slice()) {
-      p.x += Math.sin(C.crs * D) * 1.3 * dt; p.y += Math.cos(C.crs * D) * 1.3 * dt; p.r = Math.min(2600, p.r + 0.8 * dt); if (p === S.pinCur) continue;
+      p.x += Math.sin(C.crs * D) * 1.3 * dt; p.y += Math.cos(C.crs * D) * 1.3 * dt; p.r = Math.min(2600, p.r + (p.sm ? 0.8 : 1.7) * dt); if (p === S.pinCur) continue;
       if (p.esc) { if (p.esc.go && p.esc.go.at != null) p.due = S.t + 420; continue; }
-      if (S.t > p.due - 30 && hyp(P.x - p.x, P.y - p.y) < n) { push(S, p, S.t + 230 + wob(S) * 0.4); ev(S, 'again', { n: p.n }); }
+      if (S.t > p.due - 30 && hyp(P.x - p.x, P.y - p.y) < n) { push(S, p, S.t + 230 + wob(S) * 0.4); ev(S, 'again', { w: nm(p), n: p.n }); }
       /* 그 근처에서 다시 잡혔으면 같은 배로 본다 */
       if (S.t - p.t > 200 && S.pack.some(b => b.blips.length && S.t - b.blips[b.blips.length - 1].t < 2 && hyp(b.blips[b.blips.length - 1].x - p.x, b.blips[b.blips.length - 1].y - p.y) < p.r + 1800)) { drop(S, p); continue; }
-      if (!p.told && S.t > p.due) { p.told = true; ev(S, 'due', { n: p.n, m: Math.round((S.t - p.t) / 60) }); } if (S.t > p.due + 600) drop(S, p);
+      if (!p.told && S.t > p.due) { p.told = true; ev(S, 'due', { w: nm(p), n: p.n, m: Math.round((S.t - p.t) / 60) }); } if (S.t > p.due + 600) drop(S, p);
     }
     for (const b of S.pack) { if (b.sunkAt != null || b.surf || b.z < 8 || b.st === 'ATTACK' || b.fired) continue; b.dn = (b.dn || 0) + dt;
       if (b.upAt < 1e8 && S.t > b.upAt - 30 && !(b === S.sub && S.phase === 'HUNT') && hyp(P.x - b.x, P.y - b.y) < n) { b.upAt = S.t + 180 + S.r() * 120; b.peek = (b.peek || 0) + 1; if (b.peek % 2 === 0) { b.wantHd = n360(C.crs + (S.r() < 0.5 ? -1 : 1) * (60 + S.r() * 40)); b.st = 'MOVE'; b.wantV = 4.5; b.until = S.t + 300; } } }
     for (const e of C.esc) if (e.go && e.go.call) escort(S, e, dt);
   }
-  return { hold, over, on, pin, left, canLeave, buzz, free, reach, send, recall, turn, canTurn, step, near, shift, ahead, gap, LOWP };
+  return { nm, hold, over, on, pin, left, canLeave, buzz, free, reach, send, recall, turn, canTurn, step, near, shift, ahead, gap, LOWP };
 })();
 </script>
 <script>
@@ -3681,6 +3715,8 @@ const BRAIN = (() => {
   function flip(B, p) { if (loud(p)) { p.v = B.U(2, 2.7); p.z = B.U(90, 150); } else { p.v = p.hurt ? 3.6 : B.U(4.8, 6.4); p.z = B.U(50, 90); } }
   function run(B, dt) { for (const p of B.P) { if (p.ta > 0 && (p.ta -= dt) <= 0) p.h += (B.r() < 0.5 ? -1 : 1) * B.U(45, 160); if (p.tc > 0) { if ((p.tc -= dt) <= 0) flip(B, p); } else if (B.r() < dt * (loud(p) ? 1 / 380 : 1 / 230)) flip(B, p); if (B.r() < dt / 280) p.h += (B.r() < 0.5 ? -1 : 1) * B.U(25, 110); p.x += Math.sin(p.h * D) * p.v * KT * dt; p.y += Math.cos(p.h * D) * p.v * KT * dt; } }
   function update(B, S) {
+    /* 발연통이 없으면 잠항한 자리도 어림이다 — 그만큼 겨눌 자리도 함께 어긋난다 */
+    { const M = SIM.spot(S) || { x: 0, y: 0 }, dx = M.x - (B.mx || 0), dy = M.y - (B.my || 0); if (dx || dy) { for (const p of B.P) { p.x += dx; p.y += dy; } B.mx = M.x; B.my = M.y; } }
     while (S.t - B.t >= 2) { run(B, 2); B.t += 2; }
     /* 내가 떨군 폭뢰 — 가까우면 놀라 달아난다 */
     const dc = S.drops.filter(d => d.type === 'DC'); if (dc.length > B.dcs && S.t > dc[dc.length - 1].t + 9 + SIM.sink(S)) { B.dcs = dc.length; const c = dc[dc.length - 1]; for (const p of B.P) if (hyp(p.x - c.x, p.y - c.y) < 1600) { p.v = B.U(5.8, 7); p.z = B.U(60, 110); p.h = brg(c.x, c.y, p.x, p.y) + B.U(-40, 40); } }
@@ -3784,6 +3820,9 @@ const BRAIN = (() => {
   /* 숨은 배를 기다리는 법 — 나라별 교리(13_sim 의 doct). 부이가 있던 기체는 처음 보는 곳이라 둘레를 돈다 */
   function lurk(S, m, eyes, zx, zy) {
     const p = S.plane, q = S.queue[0], K = SIM.doct(S), t = S.t - S.zone.t, M = S.mark || { x: zx, y: zy }, at = (a, d) => ({ x: M.x + Math.sin(a * D) * d, y: M.y + Math.cos(a * D) * d }), go = (o, id) => ({ k: 'LEG', id, x: o.x, y: o.y }), wait = id => ({ k: 'WAIT', id, x: 15 });
+    /* 교리는 셋 다 표지부터 떨군다. 2분 안에 닿을 만하면 먼저 그 위를 지난다. 멀면 표지 없이 간다 */
+    if (S.mark && !M.sm && !S.zone.hold && K && !m.mk) { m.mk = 1; if (eta(S, M.x, M.y) < 120) { m.mk = 2; return go(M, 'smoke'); } }
+    if (m.mk === 2) { if (!M.sm && q) return { k: 'WAIT', id: 'smoke', x: 5 }; m.mk = 1; }
     if (K === 'JP' && (!S.called || S.ship && S.ship.st !== 'GONE')) {      /* 올 배가 없으면 물러나 둘레를 돈다. 표지 위를 지킨다. 배가 오면 그 위에서 이끈다 */
       if (q) return wait(S.ship && S.ship.st !== 'GONE' ? 'guide' : 'stay'); const n = m.n = (m.n || 0) + 1; return go(at(n * 75, 2600), n > 1 ? '' : 'stay');
     }
@@ -3900,7 +3939,7 @@ const SFX = (() => {
     /* 무전 — 좁은 대역에 조금 찌그러뜨린다 */
     const sh = ac.createWaveShaper(), c = new Float32Array(512); for (let i = 0; i < 512; i++) c[i] = Math.tanh((i / 255.5 - 1) * 2.2); sh.curve = c; B.radio = F('highpass', 480, 0.7); const lp = F('lowpass', 2700, 0.8, B.radio0); B.radio.connect(sh); sh.connect(lp);
     buf.w = B1(2.5, q => { for (let i = 0; i < q.length; i++) q[i] = R() * 2 - 1; });
-    buf.p = B1(3.5, q => { let a = 0, b = 0, c = 0; for (let i = 0; i < q.length; i++) { const w = R() * 2 - 1; a = 0.997 * a + 0.03 * w; b = 0.96 * b + 0.08 * w; c = 0.6 * c + 0.2 * w; q[i] = a + b + c; } const k = 2000; for (let i = 0; i < k; i++) { const u = i / k; q[q.length - k + i] = q[q.length - k + i] * (1 - u) + q[i] * u; } norm(q, 0.9); });
+    buf.p = B1(7.3, q => { let a = 0, b = 0, c = 0; for (let i = 0; i < q.length; i++) { const w = R() * 2 - 1; a = 0.997 * a + 0.03 * w; b = 0.96 * b + 0.08 * w; c = 0.6 * c + 0.2 * w; q[i] = a + b + c; } const k = 2000; for (let i = 0; i < k; i++) { const u = i / k; q[q.length - k + i] = q[q.length - k + i] * (1 - u) + q[i] * u; } norm(q, 0.9); });
     /* 넓은 바다에 번지는 메아리 */
     const ir = B1(1.9, (q, r) => { let a = 0; for (let i = 0; i < q.length; i++) { const t = i / r; a += (0.5 * Math.exp(-t * 2) + 0.05) * (R() * 2 - 1 - a); q[i] = a * Math.exp(-t * 3.1) * Math.min(1, t * 30); } }), cv = ac.createConvolver(); cv.buffer = ir; B.echo = G(1); B.echo.connect(cv); cv.connect(G(0.8, B.world));
     /* 총성 — 한 발씩 미리 구워 둔다 */
@@ -3942,18 +3981,20 @@ const SFX = (() => {
 
   /* ── 엔진 ── 실린더가 하나씩 터지는 소리를 두 바퀴 단위로 구워 돌린다. 엔진마다 회전이 조금씩 달라 웅웅거린다 */
   const ENG = { pby: [2, 14, 2050], b24: [4, 14, 2100], b17: [4, 9, 1950], well: [2, 9, 2200], hud: [2, 9, 2000], h6k: [4, 14, 2000], g3m: [2, 14, 2100], b5n: [1, 14, 2150] };
-  function engine(cyl, rpm) {
-    const cyc = 120 / rpm, N = 36; return B1(cyc * N, (q, r, n) => {
+  /* v0.68.2 「비행기엔진소리는 좀 작게하는게나을듯, 영원히 반복되는」 — 되풀이가 들리던 까닭은 한 바퀴마다 다른 우연이 2초마다 똑같이 돌아온 것.
+     구운 소리는 고르게 두고, 흔들림은 tick 에서 그때그때 준다. 엔진마다 길이가 다른 고리를 쓴다 */
+  function engine(cyl, rpm, N = 36) {
+    const cyc = 120 / rpm; return B1(cyc * N, (q, r, n) => {
       const amp = Array.from({ length: cyl }, () => U(0.72, 1.2)), len = Math.round(r * 0.016), bl = Math.round(N * 2 * 0.5625 * 3);
-      for (let k = 0; k < N; k++) for (let c = 0; c < cyl; c++) { const i0 = Math.round((k + c / cyl) * cyc * r + U(-0.0002, 0.0002) * r), a = amp[c] * U(0.88, 1.12); let y = 0; for (let j = 0; j < len; j++) { const t = j / r; y += 0.4 * (R() * 2 - 1 - y); q[(i0 + j + n) % n] += a * (Math.sin(2 * Math.PI * 165 * t) * Math.exp(-t * 260) + 0.45 * Math.sin(2 * Math.PI * 430 * t) * Math.exp(-t * 330) + 0.55 * y * Math.exp(-t * 300)); } }
+      for (let k = 0; k < N; k++) for (let c = 0; c < cyl; c++) { const i0 = Math.round((k + c / cyl) * cyc * r + U(-0.00008, 0.00008) * r), a = amp[c] * U(0.97, 1.03); let y = 0; for (let j = 0; j < len; j++) { const t = j / r; y += 0.4 * (R() * 2 - 1 - y); q[(i0 + j + n) % n] += a * (Math.sin(2 * Math.PI * 165 * t) * Math.exp(-t * 260) + 0.45 * Math.sin(2 * Math.PI * 430 * t) * Math.exp(-t * 330) + 0.3 * y * Math.exp(-t * 300)); } }
       for (let i = 0; i < n; i++) q[i] *= 0.78 + 0.22 * Math.cos(2 * Math.PI * bl * i / n); let m = 0; for (const v of q) m += v; m /= n; for (let i = 0; i < n; i++) q[i] -= m; norm(q, 0.8);
     });
   }
   const loop = (b, type, f, q) => { const s = ac.createBufferSource(), g = G(0, B.cabin), fl = F(type, f, q, g); s.buffer = b; s.loop = true; s.connect(fl); s.start(0, R() * b.duration * 0.9); return { s, fl, g }; };
   function cabin(S) {
-    if (L) stop(); const ac_ = S.F.ac || (S.F.lib ? 'b24' : 'pby'), [n, cyl, rpm] = ENG[ac_] || ENG.pby; key = ac_; buf['e' + ac_] = buf['e' + ac_] || engine(cyl, rpm);
-    L = { S, n, th: 1.12, eng: [], wind: loop(buf.p, 'bandpass', 900, 0.5), rain: loop(buf.w, 'highpass', 2600, 0.5), sea: loop(buf.p, 'bandpass', 430, 0.5), arc: loop(buf.w, 'bandpass', 2300, 3) };
-    const body = F('peaking', 340, 0.9, B.cabin); body.gain.value = 5; const lp = L.lp = F('lowpass', 1500, 0.6, body); for (let i = 0; i < n; i++) { const s = ac.createBufferSource(), g = G(0.5 / Math.sqrt(n), n > 1 ? pan(i % 2 ? 0.45 : -0.45, lp) : lp); s.buffer = buf['e' + ac_]; s.loop = true; s.connect(g); s.start(0, R()); L.eng.push({ s, g, k: 1 + (i - (n - 1) / 2) * 0.0065 }); }
+    if (L) stop(); const ac_ = S.F.ac || (S.F.lib ? 'b24' : 'pby'), [n, cyl, rpm] = ENG[ac_] || ENG.pby; key = ac_; for (const q of [0, 1]) buf['e' + ac_ + q] = buf['e' + ac_ + q] || engine(cyl, rpm, [46, 62][q]);
+    L = { S, n, th: 1.12, up: 1, was: '', wf: 0, eng: [], wind: loop(buf.p, 'bandpass', 900, 0.5), rain: loop(buf.w, 'highpass', 2600, 0.5), sea: loop(buf.p, 'bandpass', 430, 0.5), arc: loop(buf.w, 'bandpass', 2300, 3) };
+    const body = F('peaking', 340, 0.9, L.eg = G(0.85, B.cabin)); body.gain.value = 5; const lp = L.lp = F('lowpass', 1500, 0.6, body); for (let i = 0; i < n; i++) { const s = ac.createBufferSource(), g = G(0.5 / Math.sqrt(n), n > 1 ? pan(i % 2 ? 0.45 : -0.45, lp) : lp); s.buffer = buf['e' + ac_ + i % 2]; s.loop = true; s.connect(g); s.start(0, R()); L.eng.push({ s, g, k: 1 + (i - (n - 1) / 2) * 0.0065, w: 0, to: 0, left: 0 }); }
   }
   function stop() { const l = L, t = ac.currentTime; L = null; for (const o of [...l.eng, l.wind, l.rain, l.sea, l.arc]) { o.g.gain.setTargetAtTime(0, t, 0.15); o.s.stop(t + 1); } }
 
@@ -3968,9 +4009,11 @@ const SFX = (() => {
       L.th += (burn + cl((p.vz || 0) * 0.012, -0.05, 0.05) - L.th) * Math.min(1, dt * 0.8);
       if ((gustT -= dt) < 0) { gustT = U(0.4, 1.6); gust = U(-1, 1) * (0.12 + 0.09 * sea + (cloud ? 0.35 : 0)); } swell += dt * 0.9;
       const out = [S.dmg > 0 || S.flak > 2 ? 1 : 0, S.flak > 2 && S.dmg > 0 && L.n > 2 ? 1 : 0].reduce((a, b) => a + b);
-      L.eng.forEach((e, i) => { const dead = i < out, cough = !dead && S.flak === 2 && i === 0 && Math.sin(t * 7) * Math.sin(t * 2.3) > 0.55; set(e.s.playbackRate, dead ? 0.3 : L.th * e.k, dead ? 1.2 : 0.25); set(e.g.gain, dead ? 0 : (cough ? 0.1 : 0.5) / Math.sqrt(L.n), dead ? 0.9 : 0.05); });
-      set(L.lp.frequency, 1150 + 700 * (L.th - 0.9) * 4, 0.4); const v = Math.pow(p.kt / 130, 2);
-      set(L.wind.g.gain, 0.16 * v * (1 + gust), 0.35); set(L.wind.fl.frequency, 800 + 330 * v + 260 * gust, 0.4); set(L.rain.g.gain, rain ? 0.11 : cloud ? 0.02 : 0, 0.8); set(L.sea.g.gain, low * (0.10 + 0.05 * sea) * (0.75 + 0.25 * Math.sin(swell)), 0.3);
+      L.eng.forEach((e, i) => { if ((e.left -= dt) < 0) { e.left = U(1.5, 5); e.to = U(-0.007, 0.007); } e.w += (e.to - e.w) * Math.min(1, dt * 0.7); const dead = i < out, cough = !dead && S.flak === 2 && i === 0 && Math.sin(t * 7) * Math.sin(t * 2.3) > 0.55; set(e.s.playbackRate, dead ? 0.3 : L.th * (e.k + e.w), dead ? 1.2 : 0.25); set(e.g.gain, dead ? 0 : (cough ? 0.1 : 0.5) / Math.sqrt(L.n), dead ? 0.9 : 0.05); });
+      /* 귀에 익으면 뒤로 물러난다 — 속력이나 고도를 바꾸거나 맞았을 때만 잠깐 앞으로 나온다. 값은 임시 */
+      const now = p.spd + '/' + p.altSet + '/' + S.flak + '/' + (S.dmg || 0); if (now !== L.was) { L.was = now; L.up = 1; } L.up *= Math.exp(-dt / 3.5); set(L.eg.gain, 0.24 + 0.36 * L.up, 0.3);
+      L.wf += (U(-1, 1) - L.wf) * Math.min(1, dt * 0.6); set(L.lp.frequency, 1150 + 700 * (L.th - 0.9) * 4 + 500 * L.wf, 0.4); const v = Math.pow(p.kt / 130, 2);
+      set(L.wind.g.gain, 0.11 * v * (1 + gust), 0.35); set(L.wind.fl.frequency, 800 + 330 * v + 260 * gust, 0.4); set(L.rain.g.gain, rain ? 0.11 : cloud ? 0.02 : 0, 0.8); set(L.sea.g.gain, low * (0.10 + 0.05 * sea) * (0.75 + 0.25 * Math.sin(swell)), 0.3);
       set(L.arc.g.gain, S.light ? 0.035 + 0.02 * R() : 0, 0.05);
       set(B.cabin.gain, s.mode === 'JUDGE' ? 0.08 : s.tab === 'ear' ? 0.06 : 0.17, 0.35);
     }
@@ -4132,11 +4175,12 @@ function events() {
     if (e.k === 'flost') { say('기총사수', '안 보인다. 따돌렸다', 1); touched = false; }
     if (e.k === 'fhome') { say('기총사수', '돌아간다. 다들 무사한가', 1); touched = false; if (alarm) calm(); }
     if (e.k === 'sinking') { say('기수 견시', '선체가 들렸다. 그대로 가라앉는다!', 1); if (!tut) alert_('기수 견시 — 유보트가 가라앉는다!', '판정', () => judge(), 30000); }
-    if (e.k === 'hunt') { S.tHunt = S.t; for (const m of marks) { m.x -= e.dx; m.y -= e.dy; } marks.length = 0; if (aim) { aim.x -= e.dx; aim.y -= e.dy; aim.track = false; } view.x -= e.dx; view.y -= e.dy; touched = false; if (tool === 'GO') tool = 'BUOY'; if (!S.sinkSeen) { say('기장', e.vis ? '잠항했다. 소용돌이에 발연통 투하' : '물 위에 없다. 잠항했다', 1); if (!tut && !au) { const nb = S.stock.BUOY <= 0, gd = GUARD.on(S); /* 선단에서는 지도 위에 「선단으로」 단추가 뜬다 */ if (nb && gd) calm(); else alert_(e.vis ? '기장 — 잠항했다' : '기장 — 접촉이 끊겼다. 잠항했다', nb ? '판정' : '부이', () => { if (nb) return judge(); go('situ'); tool = 'BUOY'; ui(); }); } } }
+    if (e.k === 'hunt') { S.tHunt = S.t; for (const m of marks) { m.x -= e.dx; m.y -= e.dy; } marks.length = 0; if (aim) { aim.x -= e.dx; aim.y -= e.dy; aim.track = false; } view.x -= e.dx; view.y -= e.dy; touched = false; if (tool === 'GO' && S.stock.BUOY > 0) tool = 'BUOY'; if (!S.sinkSeen) { say('기장', e.vis ? '잠항했다. 소용돌이가 남았다' : '물 위에 없다. 잠항했다', 1); if (!tut && !au) { const nb = S.stock.BUOY <= 0, gd = GUARD.on(S); /* 선단에서는 지도 위에 「선단으로」 단추가 뜬다 */ if (nb && gd) calm(); else alert_(e.vis ? '기장 — 잠항했다' : '기장 — 접촉이 끊겼다. 잠항했다', nb ? '판정' : '부이', () => { if (nb) return judge(); go('situ'); tool = 'BUOY'; ui(); }); } } }
+    if (e.k === 'smoke') say('폭격수', (e.late || !e.vis ? '어림한 자리에 발연통 투하' : '소용돌이에 발연통 투하') + (e.n ? '. ' + e.n + '번 표지' : ''));
     /* 수상함(v0.52.0) */
     if (e.k === 'ship') { say('무전병', shipKo() + '이 온다. 방위 ' + p3(e.b) + ', ' + e.m + '분', 1); }
     if (e.k === 'noship') say('무전병', '가까이에 배가 없다. 우리뿐이다', 1);
-    if (e.k === 'shipon') { say('무전병', shipKo() + '이 표지에 닿았다. 탐신을 시작한다', 1); }
+    if (e.k === 'shipon') { say('무전병', shipKo() + '이 ' + (S.mark && S.mark.sm ? '표지' : '알려 준 자리') + '에 닿았다. 탐신을 시작한다', 1); }
     if (e.k === 'shipdc') { say('기수 견시', shipKo() + '이 폭뢰를 떨군다', 1); }
     if (e.k === 'shipoff') say('무전병', shipKo() + '이 놓쳤다. 돌아간다고 한다', 1);
     if (e.k === 'fix') { say('무전병', '해안 방위 교차. 구역이 좁아졌다', 1); touched = false; }
@@ -4192,7 +4236,9 @@ const close = () => { if (AIR.hot(S) && S.ftr.st === 'ATK') return true; const q
 const sinking = () => S && S.sinkSeen && S.sub.sunkAt != null && S.t - S.sub.sunkAt < 22 * Math.max(1, X * 0.5);
 const vis_ = () => { const wide = innerWidth >= 850 || (innerHeight <= 500 && innerWidth > innerHeight); return $('sheet').hidden || wide ? H - PD.b - PD.t : Math.min(H - PD.b - PD.t, Math.max(140, $('sheet').getBoundingClientRect().top - $('mapWrap').getBoundingClientRect().top - PD.t)); };
 /* 수색 중에는 비행기와 볼 것(추정 구역, 접촉이 있으면 그것)을 함께 담는다 */
-function goal() { return aimAt(W - PD.r, H - PD.b - PD.t); }
+function goal() { const o = aimAt(W - PD.r, H - PD.b - PD.t); if (!S || mode !== 'PLAY' || S.phase !== 'SEARCH' || performance.now() > RCH.till || tut || AIR.hot(S) || close()) return o;
+  /* 고도 단추를 누른 뒤 잠깐은 두 거리가 다 들게 물러선다 */
+  const v = vis_(), r = Math.max(...SIM.reach(S, S.plane.altSet ? SIM.hiOf(S) : 60, 60).flat(), ...SIM.reach(S, S.plane.alt, 60).flat()); if (r < 1) return o; const k = Math.min(o.k, (W - PD.r - 60) / 2 / r, (v - 80) / 2 / r); return { x: S.plane.x, y: S.plane.y - (v < H - PD.b - PD.t ? (H - PD.b - PD.t - v) / 2 / k : 0), k }; }
 function aimAt(W, H) {
   /* 전투기가 붙었으면 그쪽을 담는다 */
   if (S && mode === 'PLAY' && AIR.hot(S)) { const p = S.plane, f = S.ftr, v = Math.max(120, H - 90); if (f.st === 'ATK') return { x: p.x, y: p.y, k: Math.min(W, v) / 2 / 2150 }; const x0 = Math.min(p.x, f.x), x1 = Math.max(p.x, f.x), y0 = Math.min(p.y, f.y), y1 = Math.max(p.y, f.y); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: SIM.clamp(Math.min((W - 110) / Math.max(1800, x1 - x0), (v - 90) / Math.max(1800, y1 - y0)), 0.004, 0.25) }; }
@@ -4211,22 +4257,48 @@ function aimAt(W, H) {
     const a = P.map(p => p[0]), b = P.map(p => p[1]), x0 = Math.min(...a), x1 = Math.max(...a), y0 = Math.min(...b), y1 = Math.max(...b); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: SIM.clamp(Math.min((W - 90) / Math.max(1400, x1 - x0), (v - 110) / Math.max(1400, y1 - y0)), 0.0028, 0.12) };
   }
   let r = 2000; if (S) { for (const b of S.buoys.concat(S.queue)) r = Math.max(r, Math.abs(b.x) + 350, Math.abs(b.y) + 350); if (mode === 'REPLAY') for (const t of S.track) if (t[0] > (S.tHunt || 0) - 60) r = Math.max(r, Math.abs(t[1]) + 300, Math.abs(t[2]) + 300); }
-  const o = { x: 0, y: 0, k: Math.min(W, Math.max(120, v)) / 2 / r }; if (v < H) o.y = -(H - v) / 2 / o.k; return o;
+  const m = S && mode === 'PLAY' && S.datum && S.datum.at, o = { x: m ? m.x : 0, y: m ? m.y : 0, k: Math.min(W, Math.max(120, v)) / 2 / r }; if (v < H) o.y -= (H - v) / 2 / o.k; return o;
 }
 function fit() { touched = false; view = goal(); }
 const line = (a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
 const ring = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); };
 const text = (t, x, y, c, f) => { g.font = (f || '600 12px') + ' system-ui,sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(6,14,18,.85)'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
 /* 조준점 — 아직 명령 전 */
-/* 거품 자국과 발연통 연기 */
-function datumMark(x, y, age, M) {
+/* 거품 자국 — 2분 남짓이면 흩어진다 */
+function swirlMark(x, y, age) {
   if (TS.on) { const f = Math.max(0, 1 - age / 150), u = Math.min(1, age / 150), r = Math.max(13 + 7 * u, (22 + 40 * u) * view.k); TS.disc(x, y, r * 1.3, 0.95 * f, u * 0.55, 0.9 * f, 3); TS.disc(x + r * 0.5, y + r * 0.35, r * 0.8, 0.7 * f, u * 0.6, 0.6 * f, 11); }
-  if (TS.on && mode !== 'REPLAY') TS.lamp(M ? M.x : 0, M ? M.y : 0, 13, .75, [1, .60, .26]);   /* 발연통의 불꽃 */
   const n = nightOn() ? 0.45 : 1, f = Math.max(0, 1 - age / 150), u = Math.min(1, age / 150), r = Math.max(13 + 7 * u, (22 + 40 * u) * view.k); g.save();
-  if (f > 0 && !TS.on) { g.globalAlpha = 0.85 * f * n; g.translate(x, y); g.rotate((S.datum ? S.datum.hd : 0) * D); g.drawImage(FX.T.lace[0], -r, -r * 1.35, r * 2, r * 2.7); g.rotate(2.1); g.globalAlpha *= 0.6; g.drawImage(FX.T.lace[1], -r * 0.7, -r * 0.7, r * 1.4, r * 1.4); g.restore(); g.save(); }
+  if (f > 0 && !TS.on) { g.globalAlpha = 0.85 * f * n; g.translate(x, y); g.rotate((S.datum ? S.datum.hd : 0) * D); g.drawImage(FX.T.lace[0], -r, -r * 1.35, r * 2, r * 2.7); g.rotate(2.1); g.globalAlpha *= 0.6; g.drawImage(FX.T.lace[1], -r * 0.7, -r * 0.7, r * 1.4, r * 1.4); } g.restore();
+}
+/* 발연통 — 비행기가 떨군 자리에 떠서 바람을 따라 연기를 눕힌다 */
+function smokeMark(m) {
+  if (TS.on && mode !== 'REPLAY') TS.lamp(m.x, m.y, 13, .75, [1, .60, .26]);
+  const x = sx(m.x), y = sy(m.y), n = nightOn() ? 0.45 : 1; g.save();
   const w = (S.wind ? S.wind.hd : 80) * D, v = S.wind ? S.wind.v : 8, t = still ? 0.4 : performance.now() / 5200, L = 34 + Math.min(20, v) * 1.1, z0 = Math.max(1, Math.min(1.8, view.k * 3)), N = 16;
   for (let i = 0; i < N; i++) { const q = (i / N + t) % 1, d = q * L * z0, m = Math.sin(i * 2.4 + t * 5) * 2.4 * q * z0, z = (2.2 + q * 8.5) * z0, X = x + Math.sin(w) * d + Math.cos(w) * m, Y = y - Math.cos(w) * d + Math.sin(w) * m; FX.blob(g, FX.T.w[i & 3], X, Y, z, i * 1.7, 0.62 * Math.pow(1 - q, TS.on ? 0.8 : 1.3) * Math.min(1, q * 9) * n, q * 0.8); }
   g.globalAlpha = 1; g.fillStyle = '#141517'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); g.fillStyle = '#ffb060'; g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); g.restore();
+}
+/* 잠항한 자리 — 소용돌이, 어림의 넓이(점선), 떨궜으면 발연통. T 는 그리는 때 */
+function spotMark(m, T) {
+  const X = sx(m.x), Y = sy(m.y), on = m.sm && T >= m.sm.t, r = (m.e + (m.vis ? 0 : 150)) * view.k; if (m.vis) swirlMark(X, Y, T - m.t);
+  if (on ? r > 16 : !m.vis || r > 9 || T - m.t > 60) { g.strokeStyle = 'rgba(228,240,240,.6)'; g.lineWidth = 1.3; g.setLineDash([3, 4]); ring(X, Y, Math.max(9, r)); g.setLineDash([]); } if (on) smokeMark(m.sm);
+}
+/* 우리가 보는 거리(하늘색)와 저쪽 견시에게 들키기 쉬운 거리(붉은 점선). 고도를 바꾸는 동안은 가려는 고도의 것을 옅게 미리 그린다 */
+const RCH = { n: 120, s: null, at: 0, v: null, till: 0, lb: [0, 180] /* 이름이 자리를 옮겨 다니지 않게 앞의 자리를 먼저 쓴다 */ };
+const rchKm = r => (r < 3000 ? Math.max(0.1, r / 1000).toFixed(1) : Math.round(r / 1000)) + 'km';
+function reachPath(L) { g.beginPath(); for (let i = 0; i < RCH.n; i++) { const q = i * 2 * Math.PI / RCH.n, X = sx(S.plane.x + Math.sin(q) * L[i]), Y = sy(S.plane.y + Math.cos(q) * L[i]); i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.closePath(); }
+function reachDraw() {
+  const p = S.plane, n = RCH.n, now = performance.now(), V = SIM.reach(S, p.alt, n), C = ['#cfe6f5', '#ff8a7c'], dash = [[], [7, 5]];
+  if (RCH.s !== S || !RCH.v) { RCH.s = S; RCH.v = V; } else { const f = still ? 1 : 1 - Math.exp(-Math.min(200, now - RCH.at) / 180); RCH.v.forEach((L, j) => L.forEach((r, i) => { L[i] = r + (V[j][i] - r) * f; })); } RCH.at = now;
+  g.save(); g.lineJoin = 'round';
+  const arm = S.queue[0] && S.queue[0].type !== 'GO'; if (!arm && p.altSet !== (p.alt > 150 ? 1 : 0)) { const G = SIM.reach(S, p.altSet ? SIM.hiOf(S) : 60, n); g.globalAlpha = 0.5; g.lineWidth = 1.2; G.forEach((L, j) => { if (Math.max(...L) < 1) return; g.strokeStyle = C[j]; g.setLineDash([2, 5]); reachPath(L); g.stroke(); }); }
+  const Z = S.zone, used = !S.blips.length && !S.conv ? [[sx(Z.x), sy(Z.y) - Z.r * view.k - 8]] : []; RCH.v.forEach((L, j) => {
+    if (Math.max(...L) < 60) return; g.globalAlpha = 0.75; g.lineWidth = 1.5; g.strokeStyle = C[j]; g.setLineDash(dash[j]); reachPath(L); g.stroke(); g.setLineDash([]);
+    /* 이름은 화면 안에 드는 자리에 하나씩. 움푹한 자리(해 쪽, 비 뒤)는 피한다 */
+    const mid = V[j].slice().sort((a, b) => a - b)[n >> 1]; for (const q of [RCH.lb[j]].concat(j ? [180, 150, 210, 120, 240, 90, 270, 60, 300, 30, 330, 0] : [0, 330, 30, 300, 60, 270, 90, 240, 120, 210, 150, 180])) {
+      const i = q * n / 360 % n, a = q * D; if (Math.abs(V[j][i] - mid) > mid * 0.02) continue; const X = sx(p.x + Math.sin(a) * L[i]), Y = sy(p.y + Math.cos(a) * L[i]) + (j ? 15 : -7); if (X < 62 || X > W - PD.r - 62 || Y < PD.t + 16 || Y > PD.t + vis_() - 24 || used.some(u => Math.abs(u[0] - X) < 120 && Math.abs(u[1] - Y) < 18)) continue;
+      RCH.lb[j] = q; used.push([X, Y]); g.globalAlpha = 0.95; g.textAlign = 'center'; text((j ? '적 견시 ' : '우리 눈 ') + rchKm(mid), X, Y, C[j], '600 11px'); break; } });
+  g.restore();
 }
 /* 수색 화면 — 추정 구역, 해, 레이더, 접촉점, 물 위의 유보트 */
 function boat(x, y, hd, c, z, X_, Y_) {
@@ -4237,8 +4309,9 @@ function boat(x, y, hd, c, z, X_, Y_) {
 function searchDraw(T) {
   const P = mode === 'PLAY', se = S.phase === 'SEARCH';
   if (S.conv) convoyDraw(T); if (mode === 'REPLAY' && S.conv) return;
-  if (P && se && S.mark && S.mark.vis) datumMark(sx(S.mark.x), sy(S.mark.y), S.t - S.mark.t, S.mark); if (P && se && S.mark && S.zone.hold && !S.queue.some(q => q.type === 'GO')) { g.textAlign = 'center'; text('지키는 중', sx(S.mark.x), sy(S.mark.y) + 34, '#cfe6f5', '600 11.5px'); }
+  if (P && se && S.mark && !S.conv) spotMark(S.mark, S.t); if (P && se && S.mark && S.zone.hold && !S.queue.some(q => q.type === 'GO')) { g.textAlign = 'center'; text('지키는 중', sx(S.mark.x), sy(S.mark.y) + 34, '#cfe6f5', '600 11.5px'); }
   if (P && S.ship && S.ship.st !== 'GONE') { const o = S.ship, X = sx(o.x), Y = sy(o.y); if (X > -60 && Y > -60 && X < W + 60 && Y < H + 60) { wash(X, Y, o.hd, 31, 9, o.way.map(q => [q.x, q.y, q.i]), o.v, 5); vessel('corv', X, Y, o.hd, shipPx(view.k)); if (view.k < 0.12) { g.textAlign = 'center'; text(shipKo(), X, Y + 20, '#8fd0ff', '600 11px'); } } }
+  if (P && se) reachDraw();
   if (se) {
     const Z = S.zone, a = Z.far ? 0 : S.t * 13 * KT, X = sx(Z.x), Y = sy(Z.y), h = Z.hd * D, l = S.blips.length; if (!l && !S.conv) { g.strokeStyle = 'rgba(240,176,64,.75)'; g.fillStyle = 'rgba(240,176,64,' + 0.06 * SIM.clamp(1.6 - Z.r * view.k / Math.max(W, H) * 2, 0, 1) + ')'; g.lineWidth = 1.5; g.setLineDash([7, 6]); g.beginPath(); g.arc(X, Y, Z.r * view.k, 0, 7); g.fill(); g.stroke(); g.setLineDash([]); g.strokeStyle = 'rgba(240,176,64,.75)'; if (!Z.far) line(X, Y, X + Math.sin(h) * (a * view.k + 26), Y - Math.cos(h) * (a * view.k + 26)); g.textAlign = 'center'; text(Z.again ? '잠항한 자리 둘레' : Z.far ? '마지막 접촉 ' + Z.far + '시간 전' : '추정 구역 · 침로 ' + p3(Z.hd) + '°', X, Y - Z.r * view.k - 8, '#f0b040', '600 11.5px'); }
     if (S.F.night) {
@@ -4371,10 +4444,10 @@ function draw() {
   if (S.zone) searchDraw(T);
   if (S.datum && T >= -S.datum.ago - 1) {
   /* 잠항한 자리와 마지막에 본 침로 — v0.14.1: 나선 기호를 버리고(「소용돌이 조금..」) 실제로 남는 것을 그린다.
-     거품 자국은 2분 남짓이면 흩어지고, 그 자리에 떨군 발연통의 연기가 바람을 따라 누워 끝까지 남는다. 잠항을 못 봤으면 떨군 것이 없으니 점선 고리만. */
-  const ox = sx(0), oy = sy(0); if (S.datum.vis === false) { g.strokeStyle = 'rgba(228,240,240,.6)'; g.lineWidth = 1.3; g.setLineDash([3, 4]); ring(ox, oy, 9); g.setLineDash([]); } else datumMark(ox, oy, T + S.datum.ago);
+     거품 자국은 2분 남짓이면 흩어지고, 그 위로 지나가며 떨군 발연통의 연기가 바람을 따라 누워 끝까지 남는다(v0.70.0). 떨구기 전에는 어림한 점선 고리만. */
+  const M = S.datum.at || { x: 0, y: 0, t: -S.datum.ago, vis: true, e: 0, sm: { x: 0, y: 0, t: -S.datum.ago } }, ox = sx(M.x), oy = sy(M.y); spotMark(M, T);
   const h = S.datum.hd * D; g.setLineDash([4, 4]); g.strokeStyle = 'rgba(228,240,240,.65)'; g.lineWidth = 1.4; line(ox + Math.sin(h) * 14, oy - Math.cos(h) * 14, ox + Math.sin(h) * 46, oy - Math.cos(h) * 46); g.setLineDash([]); g.textAlign = 'center'; { /* 부이·예정점에서 가장 먼 쪽에 적는다 */
-    const P = S.buoys.concat(mode === 'REPLAY' ? [] : S.queue).map(b => [sx(b.x), sy(b.y)]); if (S.datum.vis !== false) { const w = (S.wind ? S.wind.hd : 80) * D; for (const q of [18, 40]) P.push([ox + Math.sin(w) * q, oy - Math.cos(w) * q]); } let best = [0, 34], bs = -1;
+    const P = S.buoys.concat(mode === 'REPLAY' ? [] : S.queue).map(b => [sx(b.x), sy(b.y)]); if (M.sm) { const w = (S.wind ? S.wind.hd : 80) * D; for (const q of [18, 40]) P.push([ox + Math.sin(w) * q, oy - Math.cos(w) * q]); } let best = [0, 34], bs = -1;
     for (const [dx, dy] of [[Math.sin(h) * 84, -Math.cos(h) * 60 + 4], [0, 34], [0, -26], [66, 4], [-66, 4]]) { const s = Math.min(60, ...P.map(p => Math.hypot(Math.max(0, Math.abs(p[0] - ox - dx) - 42), p[1] - oy - dy))); if (s > bs + 6) { bs = s; best = [dx, dy]; } }
     if (!S.sinkSeen) text(Math.floor((T + S.datum.ago) / 60) + '분 전 ' + (S.datum.vis === false ? '접촉 끊김 ' : '잠항 ') + p3(S.datum.hd) + '°', ox + best[0], oy + best[1], '#d3dedf', '500 11px'); }
   }
@@ -4467,6 +4540,7 @@ function press(X, Y) {
   if (tool === 'AIM') { aim = aim && hyp(sx(aim.x) - X, sy(aim.y) - Y) < 20 ? null : { x, y }; return ui(); }
   if (tool === 'MARK') return mark(x, y);
   const bi = S.buoys.findIndex(b => b.on - 15 <= S.t && hyp(sx(b.x) - X, sy(b.y) - Y) < 20); if (bi >= 0) { scan = false; return tune(bi); }
+  { const m = tool === 'GO' && SIM.spot(S); if (m && !m.sm && hyp(sx(m.x) - X, sy(m.y) - Y) < 26) { SIM.order(S, 'GO', m.x, m.y); return ui(); } }
   if (tool) SIM.order(S, tool, x, y); ui();
 }
 
@@ -5070,15 +5144,15 @@ const GU = (() => {
   function leave(how) { if (!GUARD.canLeave(S)) return; if (alarm) calm(); convClaim(undefined, how); }
   /* 위를 지키기, 떠난 척하기 — 떠난 척은 선단 쪽으로 물러나 떠오를 때를 기다린다 */
   function hold() { const p = S.pinCur; if (!p || !GUARD.canLeave(S)) return; leave('위를 지킨다. 떠오를 생각 마라'); GUARD.hold(S, p); ui(); }
-  function feign() { const p = S.pinCur; if (!GUARD.canLeave(S)) return; leave('표지만 남기고 떠난 척한다'); if (!p || !S.pins.includes(p)) return; const c = S.conv, b = SIM.brg(p.x, p.y, c.x, c.y) * D, d = Math.max(9500, Math.min(14000, hyp(p.x - c.x, p.y - c.y))); SIM.order(S, 'GO', p.x + Math.sin(b) * d, p.y + Math.cos(b) * d); ui(); }
+  function feign() { const p = S.pinCur; if (!GUARD.canLeave(S)) return; leave(p && p.sm ? '표지만 남기고 떠난 척한다' : '떠난 척한다'); if (!p || !S.pins.includes(p)) return; const c = S.conv, b = SIM.brg(p.x, p.y, c.x, c.y) * D, d = Math.max(9500, Math.min(14000, hyp(p.x - c.x, p.y - c.y))); SIM.order(S, 'GO', p.x + Math.sin(b) * d, p.y + Math.cos(b) * d); ui(); }
   /* 폭뢰 없이 지나가기 */
   function fly(p, track) { if (S.phase === 'HUNT') { if (!GUARD.canLeave(S)) return false; leave(); } S.queue.length = 0; SIM.order(S, 'BUZZ', p.x, p.y, track); if (!track && p.n) S.queue[0].pin = p; aim = null; if (alarm) calm(); ui(); return true; }
   /* 위협 단추가 겨눌 것 — 조준점, 보이는 배, 갓 잡힌 접촉, 떠오를 때가 된 표지 순 */
   function mark() {
-    if (S.phase === 'HUNT') return S.pinCur ? { p: { x: 0, y: 0 }, t: '소용돌이', cur: true } : null; if (aim) return { p: aim, t: aim.track ? loc('유보트') : '조준점', k: aim.track }; if (S.eye) return { p: S.sub, t: loc('유보트'), k: true };
-    const l = S.blips[S.blips.length - 1]; if (l && S.t - l.t < 240) return { p: l, t: '접촉' }; const q = pins().filter(p => !p.esc).sort((a, b) => a.due - b.due)[0]; return q ? { p: q, t: q.n + '번 표지' } : null;
+    if (S.phase === 'HUNT') return S.pinCur ? { p: SIM.spot(S), t: '잠항한 자리', cur: true } : null; if (aim) return { p: aim, t: aim.track ? loc('유보트') : '조준점', k: aim.track }; if (S.eye) return { p: S.sub, t: loc('유보트'), k: true };
+    const l = S.blips[S.blips.length - 1]; if (l && S.t - l.t < 240) return { p: l, t: '접촉' }; const q = pins().filter(p => !p.esc).sort((a, b) => a.due - b.due)[0]; return q ? { p: q, t: GUARD.nm(q) } : null;
   }
-  function bz() { const m = mark(); if (!m || armed()) return; if (S.queue[0] && S.queue[0].type === 'BUZZ') { S.queue.shift(); return ui(); } if (m.cur) { S.queue.length = 0; SIM.order(S, 'BUZZ', 0, 0); return ui(); } fly(m.p, m.k); }
+  function bz() { const m = mark(); if (!m || armed()) return; if (S.queue[0] && S.queue[0].type === 'BUZZ') { S.queue.shift(); return ui(); } if (m.cur) { S.queue.length = 0; SIM.order(S, 'BUZZ', m.p.x, m.p.y); return ui(); } fly(m.p, m.k); }
   function tap(X, Y) {
     if (!GUARD.on(S)) return false; const near = pins().filter(p => p !== S.pinCur || tool === 'ESC').map(p => [Math.hypot(sx(p.x) - X, sy(p.y) - Y), p]).sort((a, b) => a[0] - b[0])[0], p = near && near[0] < (tool === 'ESC' ? 44 : 26) ? near[1] : null;
     if (tool === 'ESC') { if (p) { if (p.esc) GUARD.recall(S, p); else GUARD.send(S, p); tool = 'GO'; } return true; }
@@ -5098,7 +5172,7 @@ const GU = (() => {
     if (!GUARD.on(S) || mode !== 'PLAY') return; const now = performance.now(); g.textAlign = 'center';
     for (const p of pins()) {
       const X = sx(p.x), Y = sy(p.y), due = isDue(p), cur = p === S.pinCur, col = due ? C.due : C.held, r = Math.max(15, p.r * view.k); if (X < -r || Y < -r || X > W + r || Y > H + r) continue;
-      if (p.vis && !cur && S.t - p.t < 900) datumMark(X, Y, S.t - p.t, p);
+      if (!cur) { if (p.vis) swirlMark(X, Y, S.t - p.t); if (p.sm && S.t >= p.sm.t && S.t - p.sm.t < 900) smokeMark(p.sm); }
       g.globalAlpha = due ? 0.9 : 0.55; g.strokeStyle = col; g.lineWidth = due ? 1.8 : 1.2; g.setLineDash([5, 6]); ring(X, Y, r + 4); g.setLineDash([]); if (due) { const a = still ? 0.5 : (now / 1100) % 1; g.globalAlpha = 1 - a; g.lineWidth = 2.4; ring(X, Y, 15 + a * 16); } g.globalAlpha = 1; if (cur && tool !== 'ESC') continue;
       /* 둘레의 호 — 승조원이 어림한 때까지 */
       const f = p.esc ? 0 : SIM.clamp((S.t - (p.t1 || p.t)) / Math.max(1, p.d0 - (p.t1 || p.t)), 0, 1); g.fillStyle = 'rgba(8,20,25,.82)'; g.beginPath(); g.arc(X, Y, 12, 0, 7); g.fill(); g.strokeStyle = 'rgba(143,208,255,.3)'; g.lineWidth = 2.6; ring(X, Y, 13); g.strokeStyle = col; g.beginPath(); g.arc(X, Y, 13, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke(); text(p.n, X, Y + 4.5, due ? C.due : '#fff', '800 13px');
@@ -5113,15 +5187,15 @@ const GU = (() => {
   function event(e) {
     if (e.k === 'relief10') say('무전병', e.m ? '교대기가 날씨에 막혔다. ' + e.m + '분 늦는다' : '교대기가 10분 거리에 있다', 1);
     if (e.k === 'relief') { X = Math.min(X, 5); say('교대기', S.phase === 'HUNT' || S.eye || armed() ? '선단은 넘겨받는다. 그쪽 일을 마저 해라' : '선단은 넘겨받는다. 돌아가서 쉬어라', 1); }
-    if (e.k === 'pinned') say('기수 견시', '저쪽도 잠항한다. 그 자리에 ' + e.n + '번 표지를 띄운다', 1);
-    if (e.k === 'due') { say('항법사', e.n + '번 표지, 유보트가 잠항한 지 ' + e.m + '분 됐다. 선단을 따라가려면 이제 올라와야 할걸', 1); if (!au && S.phase === 'SEARCH' && !S.eye && !armed()) { X = Math.min(X, 5); alert_('항법사 — ' + e.n + '번 유보트, 잠항한 지 ' + e.m + '분. 이제 올라와야 한다', '누른다', () => { const p = pins().find(p => p.n === e.n); if (p) fly(p); }, 15000); } }
+    if (e.k === 'pinned') say('기수 견시', '저쪽도 잠항한다. 해도에 ' + e.n + '번으로 적는다', 1);
+    if (e.k === 'due') { say('항법사', e.w + ', 유보트가 잠항한 지 ' + e.m + '분 됐다. 선단을 따라가려면 이제 올라와야 할걸', 1); if (!au && S.phase === 'SEARCH' && !S.eye && !armed()) { X = Math.min(X, 5); alert_('항법사 — ' + e.n + '번 유보트, 잠항한 지 ' + e.m + '분. 이제 올라와야 한다', '누른다', () => { const p = pins().find(p => p.n === e.n); if (p) fly(p); }, 15000); } }
     if (e.k === 'buzz') { say('기장', S.phase === 'HUNT' ? '낮게 훑었다. 한동안 못 나온다' : '낮게 훑는다. 고개 들지 마라'); if (S.phase === 'HUNT' && !S.buoys.length && !au) leave(); }
-    if (e.k === 'again') say('기장', e.n + '번 표지 위다. 유보트는 못 나온다');
-    if (e.k === 'esend') { say('호위함', e.n + '번 표지로 간다. ' + e.m + '분', 1); }
-    if (e.k === 'eson') { say('호위함', e.n + '번 표지에 닿았다. 탐신한다', 1); }
+    if (e.k === 'again') say('기장', e.w + ' 위다. 유보트는 못 나온다');
+    if (e.k === 'esend') { say('호위함', e.w + '로 간다. ' + e.m + '분', 1); }
+    if (e.k === 'eson') { say('호위함', e.w + '에 닿았다. 탐신한다', 1); }
     if (e.k === 'escdc') { say('호위함', '아스딕 접촉. 폭뢰 투하', 1); for (let i = 0; i < 5; i++) FX.event({ k: 'boom', kind: 'DC', x: e.x + (Math.random() - 0.5) * 220, y: e.y + (Math.random() - 0.5) * 220 }, S); }
-    if (e.k === 'esckill') { say('호위함', '기름과 판자가 떠오른다. 격침이다', 1); if (!au && !tut) alert_('호위함 — ' + e.n + '번 표지, 격침', '확인', () => {}, 9000); }
-    if (e.k === 'esoff') say('호위함', e.n + '번 표지, 접촉이 없다. 자리로 돌아간다', 1);
+    if (e.k === 'esckill') { say('호위함', '기름과 판자가 떠오른다. 격침이다', 1); if (!au && !tut) alert_('호위함 — ' + e.w + ', 격침', '확인', () => {}, 9000); }
+    if (e.k === 'esoff') say('호위함', e.w + ', 접촉이 없다. 자리로 돌아간다', 1);
     if (e.k === 'eback') say('호위함', '알았다. 자리로 돌아간다');
     if (e.k === 'turn') say('선단', e.dir ? '전 선박에 알린다. 침로 ' + p3(e.b) + '로 튼다' : '원침로 ' + p3(e.b) + '로 되돌린다', 1);
     if (e.k === 'turned') say('선단', '원침로로 돌아간다. 갈 길이 멀다');
@@ -5183,8 +5257,9 @@ const told = t => { note(t); au.nx = ''; au.read = performance.now() + 700 + t.l
 const note = t => { t = loc(t); const c = $('coach').firstElementChild; if (c.textContent !== t) c.textContent = t; };
 const clearCue = () => document.querySelectorAll('.cue').forEach(e => e.classList.remove('cue'));
 const q1 = s => document.querySelector(s), step = (t, el, fn, o) => Object.assign({ t, el, fn }, o);
-const LURK = { away: '표지만 남기고 떠난 척한다', back: '유보트가 떠올랐을 때다. 해를 등지고 돌아간다', square: '보이지 않을 만큼 떨어져 네모로 돈다', stay: '표지 위를 지킨다' };
-const SEEK = { away: '보이지 않는 곳에서 떠오르기를 기다린다', back: '해를 등지고 돌아가며 찾는다', square: '한 바퀴마다 네모를 넓힌다', stay: '표지 위를 돌며 유보트가 떠오르지 못하게 한다', guide: '수상함을 표지로 이끈다', transit: '추정 구역으로 간다', sweep: '접촉이 뜨나 본다', sun: '견시가 못 볼 만큼 떨어져 해 쪽으로 돈다', run: '해를 등지고 덮친다', dark: '불을 끄고 다가간다. 일찍 켜면 잠항할 틈을 준다', moon: '달을 마주 보는 쪽으로 돈다. 그래야 저쪽만 드러난다' };
+const LURK = { away: '표지만 남기고 떠난 척한다', back: '유보트가 떠올랐을 때다. 해를 등지고 돌아간다', square: '보이지 않을 만큼 떨어져 네모로 돈다', stay: '위를 지킨다', smoke: '잠항한 자리 위로 지나가며 발연통을 떨군다' };
+const lurkT = id => id === 'away' && !(S.mark && S.mark.sm) ? '떠난 척한다' : LURK[id];
+const SEEK = { away: '보이지 않는 곳에서 떠오르기를 기다린다', back: '해를 등지고 돌아가며 찾는다', square: '한 바퀴마다 네모를 넓힌다', stay: '위를 돌며 유보트가 떠오르지 못하게 한다', smoke: '잠항한 자리 위로 간다', guide: '수상함을 잠항한 자리로 이끈다', transit: '추정 구역으로 간다', sweep: '접촉이 뜨나 본다', sun: '견시가 못 볼 만큼 떨어져 해 쪽으로 돈다', run: '해를 등지고 덮친다', dark: '불을 끄고 다가간다. 일찍 켜면 잠항할 틈을 준다', moon: '달을 마주 보는 쪽으로 돈다. 그래야 저쪽만 드러난다' };
 const WAITS = { mad: '바늘이 튀는지 본다. 신호가 없으면 폭탄은 남는다', drop: '떨어질 때까지 기다린다', quiet: '소리가 끊겼다. 숨죽인 것이다. 다시 달릴 때까지 기다린다', few: '한 부이에만 들린다. 하나로는 어느 쪽인지 모른다', wide: '있을 만한 자리가 아직 넓다. 더 듣는다', move: '유보트가 움직이길 기다렸다가 다시 찍는다', fido: 'FIDO 어뢰가 소리를 쫓는다. 그동안 계속 듣는다', after: '맞았다. 기름이 얼마나 번지는지 본다', after0: '물기둥이 가라앉기를 기다린다. 기름이 뜨는지 본다', deep: '아직 얕다. 맞춰 둔 심도까지 가라앉기를 기다린다', hold: '물속의 배를 찾을 것이 없다. 떠오르지 못하게 위를 돈다' };
 const BUOYS = { ahead: '멀어지고 있다. 가는 길 앞에 부이를 하나 더 놓는다', fine: '자리를 좁히려고 가까이에 부이를 하나 더 놓는다', lost: '놓쳤다. 갔을 만한 곳에 부이를 새로 놓는다' };
 const DCS = { swirl: ['아직 얕다. 폭뢰를 한 번 더 떨군다', '소용돌이보다 앞쪽을 겨눈다'], swirl1: ['막 잠항했다. 아직 얕다. 폭뢰다', '소용돌이보다 앞쪽을 겨눈다'], late: ['먼저 잠항했다. 그래도 떨군다', '잠항한 자리 앞쪽을 겨눈다'], lateX: ['접촉이 사라졌다. 그래도 떨군다', '사라진 자리 앞쪽을 겨눈다'], late2: ['폭뢰를 한 번 더 떨군다', '달아났을 만한 곳을 겨눈다'], fin: ['어뢰는 다 썼다. 남은 폭뢰를 떨군다', '들은 자리 가운데 가장 그럴듯한 곳을 겨눈다'] };
@@ -5219,7 +5294,7 @@ function seekConv() {
   else if (a.k === 'LOW' || a.k === 'HIGH') L.push(step(a.k === 'LOW' ? S.F.raft ? '낮게 난다. 뗏목은 작다' : a.id === 'low' ? '낮게 난다. 높이 나니 다가가기 전에 숨었다' : '낮게 난다. 저쪽 견시가 늦게 본다' : '높이 올라 넓게 본다', '#kA', () => { S.plane.altSet = a.k === 'LOW' ? 0 : 1; ui(); }));
   else if (a.k === 'LEG') { situ(); L.push(step(a.id === 'call' ? (a.fix ? '해안에서 무전을 잡았다. 그 구역으로 간다' : '선단이 불렀다. 방위 ' + p3(a.b) + '로 간다') : a.id === 'press' ? CONVT.press : S.conv.gate ? GATET.round : CONVT.round, '#p-situ [data-t=GO]', () => { tool = 'GO'; ui(); }), step('', null, () => { SIM.order(S, 'GO', a.x, a.y); ui(); }, { pt: a, ms: 280 })); }
   else if (a.k === 'BUZZ') { situ(); L.push(step(a.id === 'due' ? a.p.n + '번 유보트, 잠항한 지 ' + Math.round((S.t - a.p.t) / 60) + '분이다. 올라오기 전에 다시 누른다' : '폭뢰가 없다. 낮게 덮쳐 잠항시킨다', null, () => { !a.p || (S.pins || []).includes(a.p) ? GU.fly(a.p || { x: a.x, y: a.y }, a.track) : 0; }, { pt: a.p || a, ms: 280 })); }
-  else if (a.k === 'ESC') { situ(); L.push(step(a.p.n + '번 표지로 호위함을 보낸다', '#esB', () => { tool = 'ESC'; ui(); }), step('', null, () => { GUARD.send(S, a.p); tool = 'GO'; ui(); }, { pt: a.p, ms: 280 })); }
+  else if (a.k === 'ESC') { situ(); L.push(step(GUARD.nm(a.p) + '로 호위함을 보낸다', '#esB', () => { tool = 'ESC'; ui(); }), step('', null, () => { GUARD.send(S, a.p); tool = 'GO'; ui(); }, { pt: a.p, ms: 280 })); }
   else if (a.k === 'TURN') { situ(); L.push(step('앞에 몰려 있다. 선단을 돌린다', '#tnB', () => $('tnB').onclick()), step('', '[data-tn="' + a.dir + '"]', () => { GUARD.turn(S, a.dir); GU.close(); ui(); })); }
   else if (a.k === 'RUN' && a.again) { const q = S.queue[0]; if (q) q.track = true; return; }
   else if (a.k === 'RUN') { if (tab !== 'atk') L.push(step(S.eye ? '보인다. 덮친다' : '있을 자리로 들어간다', '[data-tab=atk]', () => go('atk'))); if (S.plane.spd !== 2) L.push(step('', '#kS', () => { S.plane.spd = 2; ui(); })); L.push(step('', null, () => { aim = { x: a.x, y: a.y, track: S.eye }; if (S.eye) { aim.x = S.sub.x; aim.y = S.sub.y; } ui(); }, { pt: a, ms: 280 }), step('', '#fD', () => { S.queue.length = 0; hb = $('fD'); hold = performance.now() - 400; }, { after: 280 })); }
@@ -5240,7 +5315,7 @@ function seek() {
   if (a.k === 'LIGHT') { L.push(step(a.on ? '지금이다. 탐조등을 켠다' : '지나쳤다. 끈다', '#lt', () => { S.light = a.on; ui(); }, { ms: a.on ? 350 : 280, slow: 0.25 })); au.q = L; return; }
   if (a.k === 'RADAR') return pulse(a.on, a.id === 'keep' ? '레이더를 켜 둔다' : a.on ? (a.id === 'again' ? '한 번만 더 잠깐 켠다' : '레이더를 잠깐 켠다') : a.id === 'got' ? '잡았다. 끈다' : '여기엔 없다. 끈다');
   else if (a.k === 'LOW' || a.k === 'HIGH') L.push(step(a.k === 'LOW' ? S.F.raft ? '낮게 난다. 뗏목은 작다' : a.id === 'low' && !S.zone.again ? '낮게 난다. 높이 나니 다가가기 전에 숨었다' : '낮게 난다. 저쪽 견시가 늦게 본다' : '높이 올라 넓게 본다', '#kA', () => { S.plane.altSet = a.k === 'LOW' ? 0 : 1; ui(); }));
-  else if (a.k === 'LEG' || a.k === 'SUN') { situ(); L.push(step(a.k === 'SUN' ? (S.F.night ? '달 반대쪽으로 돌아간다. 달을 등지면 내 그림자가 보인다' : '해가 있는 쪽으로 돌아간다. 견시는 눈이 부셔 늦게 본다') : (S.zone.again ? S.F.night && a.id === 'back' ? '유보트가 떠올랐을 때다. 돌아간다' : LURK[a.id] || '' : S.zone.far ? (au.m.n > 1 ? '동그라미 안쪽을 돌며 훑는다' : S.F.raft ? '마지막으로 알려진 자리로 간다' : '마지막 접촉 자리로 간다') : au.m.n > 1 ? '유보트가 가는 쪽으로 구역을 따라간다' : '추정 구역 한가운데로 간다'), '#p-situ [data-t=GO]', () => { tool = 'GO'; ui(); }), step('', null, () => { SIM.order(S, 'GO', a.x, a.y); ui(); }, { pt: a, ms: 280 })); }
+  else if (a.k === 'LEG' || a.k === 'SUN') { situ(); L.push(step(a.k === 'SUN' ? (S.F.night ? '달 반대쪽으로 돌아간다. 달을 등지면 내 그림자가 보인다' : '해가 있는 쪽으로 돌아간다. 견시는 눈이 부셔 늦게 본다') : (S.zone.again ? S.F.night && a.id === 'back' ? '유보트가 떠올랐을 때다. 돌아간다' : lurkT(a.id) || '' : S.zone.far ? (au.m.n > 1 ? '동그라미 안쪽을 돌며 훑는다' : S.F.raft ? '마지막으로 알려진 자리로 간다' : '마지막 접촉 자리로 간다') : au.m.n > 1 ? '유보트가 가는 쪽으로 구역을 따라간다' : '추정 구역 한가운데로 간다'), '#p-situ [data-t=GO]', () => { tool = 'GO'; ui(); }), step('', null, () => { SIM.order(S, 'GO', a.x, a.y); ui(); }, { pt: a, ms: 280 })); }
   else if (a.k === 'RUN' && a.again) { const q = S.queue[0]; if (q) q.track = true; return; }
   else if (a.k === 'RUN') { if (tab !== 'atk') L.push(step(S.F.raft ? '보인다. 낮게 지나며 떨군다' : a.track ? '보인다. 덮친다' : '있을 자리로 들어간다', '[data-tab=atk]', () => go('atk'))); if (S.plane.spd !== 2 && !S.F.raft) L.push(step('빨라야 잠항할 틈을 주지 않는다', '#kS', () => { S.plane.spd = 2; ui(); })); L.push(step('', null, () => { aim = { x: a.x, y: a.y, track: S.eye }; if (S.eye) { aim.x = S.sub.x; aim.y = S.sub.y; } ui(); }, { pt: a, ms: 280 }), step('', '#fD', () => { S.queue.length = 0; hb = $('fD'); hold = performance.now() - 400; }, { after: 280 })); }
   au.q = L; L.fly = FLY(a);
@@ -5777,9 +5852,9 @@ const STORY = (() => {
     { id: 'ear', on: () => S.phase === 'HUNT' && S.buoys.some(b => b.live), who: 'ear', say: () => '들어옵니다. 크게 들리는 부이 쪽에 있습니다.', el: q1('[data-tab=ear]'), done: () => tab === 'ear' || S.phase !== 'HUNT' },
     { id: 'buoy', on: () => S.phase === 'HUNT' && !S.sinkSeen && buo() && !S.buoys.length, who: 'ear', say: () => '물속에 있으면 눈으로는 못 찾습니다. 부이를 놓아 주시면 듣겠습니다.', el: q1('#p-situ [data-t=BUOY]'), done: () => S.buoys.length + S.queue.length > 0 || S.phase !== 'HUNT' },
     { id: 'down', on: () => S.phase === 'HUNT' && !S.sinkSeen && !buo() && !S.buoys.length && (!S.salvo || S.salvo.done), who: '부기장', say: () => S.conv && !S.conv.gate ? '물속으로 들어갔습니다. 저 밑에서는 선단을 못 따라옵니다.' : '물속으로 들어갔습니다. 우리가 위에 있는 동안은 마음대로 못 나옵니다.', done: c => S.phase !== 'HUNT' || sec(60)(c) },
-    { id: 'pin', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && GU.pins().length > 0, who: '항법사', say: () => '유보트가 잠항한 자리에 연기 나는 부표를 띄웠습니다. 부표는 그대로 떠 있고, 유보트는 그 밑 어딘가에 숨어 있겠죠. 물속에서는 선단보다 느리니 따라오려면 다시 올라와야 합니다. 그때쯤 부르겠습니다.', done: sec(60) },
+    { id: 'pin', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && GU.pins().length > 0, who: '항법사', say: () => (GU.pins().some(p => p.sm) ? '유보트가 잠항한 자리에 연기 나는 부표를 띄웠습니다. 부표는 그대로 떠 있고, 유보트는 그 밑 어딘가에 숨어 있겠죠.' : '유보트가 잠항한 자리를 해도에 적어 뒀습니다. 그 위로 지나가면 연기 나는 부표를 떨구겠습니다. 늦으면 자리를 어림할 수밖에 없고요.') + ' 물속에서는 선단보다 느리니 따라오려면 다시 올라와야 합니다. 그때쯤 부르겠습니다.', done: sec(60) },
     { id: 'due', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && !armed() && GU.pins().some(p => p.told && !p.esc), who: '부기장', say: () => '낮게 지나가면 더 눌러 둘 수 있습니다. 멀찍이 물러나 있다가 나오는 놈을 덮쳐도 되고요.', el: () => vis($('act')) ? $('act') : null, done: c => S.eye || S.queue.some(q => q.type === 'BUZZ') || S.phase !== 'SEARCH' || sec(90)(c) },
-    { id: 'esc', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && GU.pins().some(p => GUARD.reach(S, p)), who: '무전병', say: () => '저 표지면 호위함이 갈 만합니다. 대신 그쪽 옆구리가 비겠죠.', el: q1('#esB'), done: c => S.eye || GU.pins().some(p => p.esc) || S.phase !== 'SEARCH' || sec(120)(c) },
+    { id: 'esc', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && GU.pins().some(p => GUARD.reach(S, p)), who: '무전병', say: () => '저 자리면 호위함이 갈 만합니다. 대신 그쪽 옆구리가 비겠죠.', el: q1('#esB'), done: c => S.eye || GU.pins().some(p => p.esc) || S.phase !== 'SEARCH' || sec(120)(c) },
     { id: 'turn', on: () => GUARD.canTurn(S) && S.phase === 'SEARCH' && !S.eye && S.conv.calls.filter(c => S.t - c.t < 300 && Math.abs(SIM.dif(S.conv.hd, c.b)) < 45).length > 1, who: '무전병', say: () => '앞쪽에서 무전이 잇따라 잡힙니다. 선단에 방향을 틀라고 할까요. 조금 늦기는 하겠죠.', el: q1('#tnB'), done: c => S.eye || !!S.conv.tn || S.phase !== 'SEARCH' || sec(120)(c) },
     { id: 'fuel', on: () => S.f10, who: 'eng', say: () => '이만하면 돌아갈 때입니다. 더 있으면 기지까지 못 갑니다.', el: q1('#end'), done: c => sec(90)(c) },
   ];
@@ -6731,7 +6806,7 @@ $('op').onclick = () => { wake(); if (askYear()) return; if (window.WAR_LINK) { 
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = b.dataset.t; ui(); });
 $('ts2').onclick = $('ts').onclick = () => { X = X === 1 ? 5 : X === 5 ? 15 : 1; ui(); }; $('fit').onclick = () => fit(); $('end').onclick = () => { if (mode === 'PLAY') judge(false); };
-$('kA').onclick = () => { S.plane.altSet ^= 1; ui(); }; $('kS').onclick = () => { S.plane.spd = (S.plane.spd + 1) % 3; ui(); }; $('kH').onclick = () => { go('situ'); tool = 'GO'; ui(); };
+$('kA').onclick = () => { S.plane.altSet ^= 1; RCH.till = performance.now() + 6000; ui(); }; $('kS').onclick = () => { S.plane.spd = (S.plane.spd + 1) % 3; ui(); }; $('kH').onclick = () => { go('situ'); tool = 'GO'; ui(); };
 const jink = s => { if (mode === 'PLAY' && !paused && S.ftr && AIR.dodge(S, s)) { blip('jink'); ui(); } }; $('ag').onclick = () => { if (agOn() && SIM.canAgain(S)) { blip('ag'); huntOn(); } }; $('hd').onclick = () => { if (agOn()) { blip('ag'); huntOn(true); } }; $('jL').onclick = () => jink(-1); $('jR').onclick = () => jink(1); addEventListener('keydown', e => { if (tut) return; if (e.key === 'ArrowLeft') jink(-1); else if (e.key === 'ArrowRight') jink(1); });
 $('act').onclick = () => { const f = alarm && alarm.fn; calm(); if (f) f(); };
 $('ho').onclick = () => { wake(); $('sheet').innerHTML = '<h2>옵션</h2><p>화면</p>' + SKIN.row() + NOSE.row() + RDR.row() + HELP.row() + '<p class="ot">소리</p><div class="row"><button data-sn="1" class="' + (mute ? '' : 'on') + '">켜짐</button><button data-sn="0" class="' + (mute ? 'on' : '') + '">꺼짐</button></div><p class="ot">음악</p><div class="row"><button data-mu="1" class="' + (MENU_MUSIC.on ? 'on' : '') + '">켜짐</button><button data-mu="0" class="' + (MENU_MUSIC.on ? '' : 'on') + '">꺼짐</button></div><div class="row"><button class="go" id="oK">닫기</button></div>'; $('sheet').hidden = false; SKIN.bind(); NOSE.bind(); RDR.bind(); HELP.bind(); $('oK').onclick = () => { $('sheet').hidden = true; }; document.querySelectorAll('[data-mu]').forEach(b => b.onclick = () => { MENU_MUSIC.set(+b.dataset.mu); document.querySelectorAll('[data-mu]').forEach(q => q.classList.toggle('on', q === b)); }); document.querySelectorAll('[data-sn]').forEach(b => b.onclick = () => { if (mute === !!+b.dataset.sn) $('hs').onclick(); document.querySelectorAll('[data-sn]').forEach(q => q.classList.toggle('on', q === b)); }); };
