@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.81.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.81.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.81.0';</script>
+<meta name="ep-build" content="7.82.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.82.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.82.0';</script>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -27064,8 +27064,8 @@ window.War = (function () {
     ATLANTIC: [[60000, '철십자 1급'], [140000, '기사철십자장']],
     MEDITERRANEAN: [[6, '철십자 1급'], [12, '기사철십자장']],
     PACIFIC: [[4, 'Silver Star'], [9, 'Navy Cross']],
-    EASTPAC: [[40, '감상 (感狀)'], [95, '개인 감상']],
-    INDIAN: [[6, '감상 (感狀)'], [15, '개인 감상']],
+    EASTPAC: [[40, '표창장 (感狀)'], [95, '개인 표창장']],
+    INDIAN: [[6, '표창장 (感狀)'], [15, '개인 표창장']],
   };
 
   /* ══════════ v6.9 초계 경력 · v6.73 명성 하나로 ══════════
@@ -28254,10 +28254,12 @@ window.War = (function () {
     return !!(a && typeof a.id==='string' && typeof a.theater==='string' && T().THEATERS[a.theater] &&
       Number.isFinite(Number(a.patrols)) && Array.isArray(a.history) && Array.isArray(a.kills) && Array.isArray(a.captains));
   }
+  /* 훈장 이름이 「감상」이던 저장을 이어받는다 */
+  const medalKo = s => s.replace(/"감상 \(感狀\)"/g, '"표창장 (感狀)"').replace(/"개인 감상"/g, '"개인 표창장"');
   function loadArchives() {
     try {
       const raw=localStorage.getItem(ARCHIVE_KEY); if(!raw) return [];
-      const o=JSON.parse(raw), list=Array.isArray(o)?o:(o&&Array.isArray(o.archives)?o.archives:[]);
+      const o=JSON.parse(medalKo(raw)), list=Array.isArray(o)?o:(o&&Array.isArray(o.archives)?o.archives:[]);
       return list.filter(validArchiveEntry);
     } catch(e) { return []; }
   }
@@ -28318,7 +28320,7 @@ window.War = (function () {
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) { W = null; return null; }
-      const o = JSON.parse(raw);
+      const o = JSON.parse(medalKo(raw));
       if (!o || o.v !== 1 || !validSavedWar(o.W)) { W = null; return null; }
       W = o.W; if (window.EP_LATE) EP_LATE.sync(W);
       _seed = Number.isFinite(o.seed) ? (o.seed >>> 0) : 1;
@@ -34846,8 +34848,8 @@ Order deadline passed — @|Order deadline passed — @1|命令期限超過・@1
 철십자 1급|Iron Cross 1st Class|一級鉄十字章
 철십자 2급|Iron Cross 2nd Class|二級鉄十字章
 기사철십자장|Knight's Cross|騎士鉄十字章
-감상 (感狀)|Citation|感状
-개인 감상|Individual citation|個人感状
+표창장 (感狀)|Citation|感状
+개인 표창장|Individual citation|個人感状
 다음 초계 시작 때 신선한 선단 무전 1건을 받고 보고 빈도도 조금 오른다.|Start the next patrol with one fresh convoy report, and get reports a little more often.|次の哨戒開始時に新しい船団無電を1件受け、報告頻度も少し上がる。
 다음 초계 예비 어뢰 2발을 추가 배정한다.|Two extra spare torpedoes for the next patrol.|次の哨戒に予備魚雷2本を追加配当する。
 현재 주 임무를 한 번 새로 받는다.|Draw a new main order once.|現在の主任務を一度引き直す。
@@ -56357,7 +56359,7 @@ body.epMenuScene{ background:#030101; }
     setInterval(tick, 250); tick();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, { once: true }); else build();
-  window.EP_V6396_MUSIC = { version: '7.81.0', state: () => MENU_MUSIC.state() };
+  window.EP_V6396_MUSIC = { version: '7.82.0', state: () => MENU_MUSIC.state() };
 })();
 </script>
 <script id="menu-music-script">
