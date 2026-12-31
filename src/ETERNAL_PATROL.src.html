@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.78.3-1">
-<title>ETERNAL PATROL: Silent Seas — v7.78.3 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.78.3';</script>
+<meta name="ep-build" content="7.79.0-1">
+<title>ETERNAL PATROL: Silent Seas — v7.79.0 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.79.0';</script>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -56339,38 +56339,135 @@ body.epMenuScene{ background:#030101; }
         bt += d * BEAT; }
     }
     function stop() { try { w1.stop(); w2.stop(); cs.stop(); } catch (e) {} }
-    return { bar, stop, BAR, BARS: PROG.length };
+    return { bar, stop, BAR, BEAT, BARS: PROG.length };
   }
   window.EP_MUSIC_SONG = makeSong;   /* 미리듣기 렌더용 */
 
-  /* ── 메뉴에서 틀기 ── */
-  let AC = null, master = null, song = null, nextT = 0, barI = 0, pass = 0, playing = false, duckUntil = 0;
-  window.EP_MUSIC_DUCK = sec => { duckUntil = Math.max(duckUntil, performance.now() + (sec || 3) * 1000); if (playing && AC) master.gain.setTargetAtTime(0.13 * sndLevel() * 0.35, AC.currentTime, 0.12); };
+  /* ── 메뉴에서 틀기 — v7.79 부터 세 게임이 함께 쓰는 MENU_MUSIC(menu-music-script)이 튼다. 여기서는 언제 얼마나 크게인지만 알려 준다 ── */
+  window.EP_MUSIC_DUCK = sec => { if (window.MENU_MUSIC) MENU_MUSIC.duck(sec); };
   const userOn = () => { try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } };
   function sndLevel() { try { const lv = window.Snd && Snd.get ? Snd.get() : 'off'; return { off: 0, quiet: .38, on: 1, hydro: .9, cinematic: 1 }[lv] || 0; } catch (e) { return 0; } }
-  function want() { return userOn() && sndLevel() > 0 && typeof window.EP_MENU_ACTIVE === 'function' && window.EP_MENU_ACTIVE() && !document.hidden; }
-  function ensure() { if (AC) return true; const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; try { AC = new C({ latencyHint: 'playback' }); } catch (e) { AC = new C(); } master = AC.createGain(); master.gain.value = 0.0001; master.connect(AC.destination); return true; }
-  function tick() {
-    const w = want();
-    if (w) { if (!ensure()) return; if (AC.state === 'suspended') AC.resume().catch(() => {});
-      if (!playing) { playing = true; if (!song) song = makeSong(AC, master); nextT = AC.currentTime + 1.2; barI = 0; pass = 0; }
-      /* 들릴 듯 말 듯 — 효과음이 주인공이다(예전 0.55 → 0.13). 폭뢰·압궤 같은 큰 소리 때는 더 물러난다. */
-      const duckK = performance.now() < duckUntil ? 0.35 : 1;
-      master.gain.setTargetAtTime(0.13 * sndLevel() * duckK, AC.currentTime, duckK < 1 ? 0.15 : 1.2);
-      while (nextT < AC.currentTime + 1.6) { song.bar(barI, nextT, pass); nextT += BAR; barI++; if (barI >= PROG.length) { barI = 0; pass++; } }
-    } else if (playing && AC) { playing = false; master.gain.setTargetAtTime(0.0001, AC.currentTime, 0.7); }
-    const b = $('epTitleMus'); if (b) { const on = userOn(); b.classList.toggle('on', on && sndLevel() > 0); b.textContent = on ? '음악 ●' : '음악 ○'; }
-  }
+  window.MENU_MUSIC_ME = { id: 'EP', level: sndLevel, want: () => sndLevel() > 0 && typeof window.EP_MENU_ACTIVE === 'function' && window.EP_MENU_ACTIVE() };
+  function tick() { const b = $('epTitleMus'); if (b) { const on = userOn(); b.classList.toggle('on', on && sndLevel() > 0); b.textContent = on ? '음악 ●' : '음악 ○'; } }
   function build() {
     const ov = $('ovStart'); if (!ov || $('epTitleMus')) return;
     const b = document.createElement('button'); b.id = 'epTitleMus'; b.type = 'button'; ov.appendChild(b);
-    b.addEventListener('click', e => { e.stopPropagation(); try { localStorage.setItem(KEY, userOn() ? '0' : '1'); } catch (err) {}
-      if (userOn() && window.Snd && sndLevel() === 0) { try { Snd.unlock && Snd.unlock(); Snd.set('on', true); } catch (err) {} } ensure(); tick(); });
-    document.addEventListener('pointerdown', () => { if (want()) { ensure(); if (AC.state === 'suspended') AC.resume().catch(() => {}); } }, { passive: true });
+    b.addEventListener('click', e => { e.stopPropagation(); const v = !userOn(); try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (err) {}
+      if (v && window.Snd && sndLevel() === 0) { try { Snd.unlock && Snd.unlock(); Snd.set('on', true); } catch (err) {} } if (window.MENU_MUSIC) MENU_MUSIC.set(v); tick(); });
     setInterval(tick, 250); tick();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, { once: true }); else build();
-  window.EP_V6396_MUSIC = { version: '6.39.6', state: () => ({ playing, bar: barI, pass, want: want() }) };
+  window.EP_V6396_MUSIC = { version: '7.79.0', state: () => MENU_MUSIC.state() };
+})();
+</script>
+<script id="menu-music-script">
+/* ══════════ 메뉴 음악 — 세 게임이 한 전축을 함께 쓴다 ══════════
+   세 게임(ETERNAL PATROL · LAST DATUM · HIGH TEA)이 글자 하나 다르지 않게 함께 쓰는 파일. 고치면 셋을 같이 바꾼다.
+   본편의 곡은 본편 것(EP_MUSIC_SONG)을 쓴다. Byanka(2026-12-31): 「메뉴바꿀때 자연스럽게 트랜지션되게해」
+   Byanka(2026-12-31): 「하이티나 라스트 데이텀도 배경음악이 비슷하게」. 본편의 「깊은 곳의 노래」(ep-v6396-music-script)와
+   같은 악기, 같은 축음기 소리, 같은 크기로 합성하고 가락만 게임마다 다르다. 두 곡 모두 새로 지은 것이다.
+   · LD 「호위의 노래」 사 단조, 4박자. 본편보다 북이 자주 울린다. HT 「높은 곳의 노래」 본편과 같은 라 단조, 느린 왈츠.
+   · 뭍에 있을 때만 흐른다(첫 화면, 정박 중, 기지). 바다와 하늘에 나가면 잦아든다. 본편의 사령부와 같다.
+   · 게임 소리를 끄면 함께 꺼지고, 옵션의 음악으로 따로 끈다. 켜고 끔은 본편과 한 자리(ep.music.on)를 쓴다.
+   window.MENU_MUSIC_ME = { id: 'LD'|'HT', want: () => 뭍에 있고 소리가 켜졌는가 } 를 적어 둔다. */
+(function MENU_MUSIC() {
+  'use strict';
+  const KEY = 'ep.music.on', LOUD = 0.13;
+  const SONGS = {
+    LD: { bpm: 56, beats: 4, drum: [[0, 1], [2, 0.45]], lead: 'reed',
+      ch: { Gm: [55, 58, 62], F: [53, 57, 60], Eb: [51, 55, 58], D: [50, 54, 57], Cm: [48, 51, 55], D7: [50, 54, 60], Bb: [50, 53, 58] }, bass: { Gm: 43, F: 41, Eb: 39, D: 38, Cm: 36, D7: 38, Bb: 46 },
+      prog: 'Gm F Eb D Gm Cm D7 Gm Bb F Cm Gm Eb Cm D7 Gm'.split(' '),
+      mel: [[[74, 2], [70, 1], [69, 1]], [[72, 1.5], [69, .5], [65, 2]], [[67, 1], [70, 1], [67, 2]], [[66, 2], [69, 1], [62, 1]],
+        [[67, 1.5], [69, .5], [70, 2]], [[72, 1.5], [70, .5], [67, 1], [63, 1]], [[66, 1], [69, 1], [72, 1], [69, 1]], [[67, 4]],
+        [[70, 1], [72, 1], [74, 2]], [[72, 1.5], [69, .5], [65, 2]], [[75, 2], [74, 1], [72, 1]], [[70, 3], [67, 1]],
+        [[67, 1], [70, 1], [75, 2]], [[75, 1], [72, 1], [67, 2]], [[69, 1.5], [70, .5], [69, 1], [66, 1]], [[67, 4]]] },
+    HT: { bpm: 72, beats: 3, drum: [[0, 0.6]], lead: 'clar', waltz: true,
+      ch: { Dm: [50, 53, 57], Gm: [55, 58, 62], C: [48, 52, 58], F: [53, 57, 60], Bb: [50, 53, 58], A7: [49, 55, 57] }, bass: { Dm: 38, Gm: 43, C: 36, F: 41, Bb: 46, A7: 45 },
+      prog: 'Dm Dm Gm C F Bb A7 A7 Dm Bb Gm C F Gm A7 Dm F C Dm Bb Gm F A7 Dm'.split(' '),
+      mel: [[[69, 2], [65, 1]], [[64, 1], [62, 2]], [[67, 1], [70, 1], [74, 1]], [[72, 2], [70, 1]], [[69, 2], [72, 1]], [[74, 2], [70, 1]], [[69, 1], [67, 1], [64, 1]], [[61, 2], [64, 1]],
+        [[69, 2], [65, 1]], [[62, 1], [65, 1], [70, 1]], [[70, 2], [69, 1]], [[67, 2], [64, 1]], [[65, 1], [69, 1], [72, 1]], [[70, 2], [67, 1]], [[64, 1], [67, 1], [61, 1]], [[62, 3]],
+        [[72, 2], [69, 1]], [[67, 2], [72, 1]], [[74, 2], [69, 1]], [[70, 2], [74, 1]], [[74, 1], [70, 1], [67, 1]], [[69, 2], [65, 1]], [[64, 1], [67, 1], [61, 1]], [[62, 3]]] } };
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function makeSong(ac, dest, Q) {
+    const BEAT = 60 / Q.bpm, BAR = BEAT * Q.beats, G = v => { const g = ac.createGain(); g.gain.value = v; return g; }, F = (type, f, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; };
+    /* 축음기 — 살짝 찌그러뜨리고 대역을 좁힌다 */
+    const inG = G(0.8), sh = ac.createWaveShaper(), cur = new Float32Array(1024); for (let i = 0; i < 1024; i++) cur[i] = Math.tanh((i / 511.5 - 1) * 1.6) / Math.tanh(1.6); sh.curve = cur;
+    const hp = F('highpass', 120, 0.6), lp = F('lowpass', 3200, 0.5), lp2 = F('lowpass', 4200); inG.connect(sh); sh.connect(hp); hp.connect(lp); lp.connect(lp2); lp2.connect(dest);
+    /* 회전이 느리게 흔들린다 */
+    const wow = G(1), on = [], lfo = (f, v) => { const o = ac.createOscillator(), g = G(v); o.frequency.value = f; o.connect(g); g.connect(wow); o.start(); on.push(o); }; lfo(0.55, 7); lfo(5.7, 2);
+    /* 바늘 긁힘과 잡음 */
+    const R = ac.sampleRate, crk = ac.createBuffer(1, R * 3, R), cd = crk.getChannelData(0), nb = ac.createBuffer(1, R, R), nd = nb.getChannelData(0); for (let i = 0; i < R; i++) nd[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < cd.length; i++) { cd[i] += (Math.random() * 2 - 1) * 0.02; if (Math.random() < 14 / R) { const a = (Math.random() < 0.2 ? 0.9 : 0.35) * (Math.random() < 0.5 ? -1 : 1); for (let k = 0; k < 24 && i + k < cd.length; k++) cd[i + k] += a * Math.exp(-k / 5); } }
+    const cs = ac.createBufferSource(), cf = F('bandpass', 2400, 0.7), cg = G(0.05); cs.buffer = crk; cs.loop = true; cs.connect(cf); cf.connect(cg); cg.connect(dest); cs.start(); on.push(cs);
+    const osc = (type, f, t0, t1, det) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det || 0; wow.connect(o.detune); o.start(t0); o.stop(t1); return o; };
+    const vibr = (os, f, v, t, up, end) => { const o = ac.createOscillator(), g = G(0); o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + up); o.connect(g); for (const q of os) g.connect(q.detune); o.start(t); o.stop(end); };
+    const env = (L, t, a, hold, end) => { const g = G(0); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(L, t + a); g.gain.setValueAtTime(L, Math.max(t + a, hold)); g.gain.exponentialRampToValueAtTime(0.0001, end); g.connect(inG); return g; };
+    function voice(parts, cut, q, g) { const f = F('lowpass', cut, q); for (const [o, v] of parts) { const k = G(v); o.connect(k); k.connect(f); } f.connect(g); }
+    const play = {
+      reed(m, t, d, v) { const f = hz(m), end = t + d + 0.35, a = osc('sawtooth', f, t, end, 5), b = osc('square', f, t, end, -5); vibr([a, b], 4.8, 9, t, Math.min(0.9, d * 0.6), end); voice([[a, 0.55], [b, 0.28]], 1100, 0.9, env(0.075 * v, t, 0.09, t + d - 0.1, end)); },
+      /* 클라리넷 — 홀수 배음만 나는 네모파를 어둡게 */
+      clar(m, t, d, v) { const f = hz(m), end = t + d + 0.3, a = osc('square', f, t, end), b = osc('triangle', f, t, end, 4); vibr([a, b], 5.1, 7, t, Math.min(0.8, d * 0.7), end); voice([[a, 0.42], [b, 0.6]], 1300, 0.7, env(0.075 * v, t, 0.07, t + d - 0.1, end)); },
+      cello(m, t, d, v) { const f = hz(m), end = t + d + 0.5, a = osc('sawtooth', f, t, end); vibr([a], 4.3, 7, t, 0.6, end); voice([[a, 1]], 700, 1.2, env(0.1 * v, t, 0.28, t + d * 0.7, end)); } };
+    function pad(ch, t, d, v, a, rel) { for (const m of ch) { const f = hz(m), end = t + d + rel; voice([[osc('triangle', f, t, end), 1], [osc('sawtooth', f, t, end, 7), 0.25]], 650, 0, env(0.028 * v, t, a, t + d, end)); } }
+    function drum(t, v) {
+      const o = ac.createOscillator(), g = env(0.16 * v, t, 0.015, 0, t + 0.9); o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.5); o.connect(g); o.start(t); o.stop(t + 1);
+      const n = ac.createBufferSource(), nf = F('lowpass', 380); n.buffer = nb; n.connect(nf); nf.connect(env(0.08 * v, t, 0.01, 0, t + 0.35)); n.start(t, Math.random() * 0.5, 0.4);
+    }
+    /* 한 마디. 되풀이할 때마다 편성이 바뀐다: 앞장서는 악기, 첼로와 북, 둘이 겹침 */
+    function bar(i, t, pass) {
+      const c = Q.prog[i], v = pass % 3, w = v === 1 ? 0.8 : 1; pad(Q.ch[c], t, BAR, w * (Q.waltz ? 0.7 : 1), 0.6, 1.1); play.cello(Q.bass[c], t, BAR * (Q.waltz ? 0.6 : 0.95), v === 1 ? 0.7 : 0.9);
+      if (Q.waltz) for (const b of [1, 2]) pad(Q.ch[c], t + b * BEAT, BEAT * 0.25, w, 0.05, 0.4);
+      if (v === 1) for (const [b, k] of Q.drum) drum(t + b * BEAT, k * (b || i % 4 === 0 ? 1 : 0.6));
+      let bt = t; for (const [m, n] of Q.mel[i]) { const d = n * BEAT * 0.96; if (v === 1) play.cello(m - 12, bt, d, 1.25); else { play[Q.lead](m, bt, d, v ? 0.9 : 1); if (v) play.reed(m - 12, bt, d, 0.45); } bt += n * BEAT; }
+    }
+    return { bar, BAR, BEAT, BARS: Q.prog.length, stop() { for (const o of on) try { o.stop(); } catch (e) {} } };
+  }
+
+  let ac = null, cur = null, idle = 0, did = true, busy = false, duck = 0, away = 0, guest = null; const spot = {};
+  const chosen = () => { try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } }, me = () => window.MENU_MUSIC_ME;
+  const mine = () => { try { return !!me() && chosen() && !!me().want(); } catch (e) { return false; } };
+  /* 본편 위에 뜬 게임은 스스로 틀지 않고 본편에 부탁한다. 전축이 하나라서 게임을 오가도 곡이 끊기지 않고 겹쳐 넘어간다 */
+  let host = null; try { if (window.parent !== window && window.parent.MENU_MUSIC && window.parent.MENU_MUSIC.ask) host = window.parent.MENU_MUSIC; } catch (e) {}
+  const LOAD = 20000, GRACE = 1500;
+  /* 지금 흘러야 할 곡. undefined 는 「하던 대로」 — 새 게임을 여는 동안과 본편으로 막 돌아온 순간 */
+  function target() {
+    const f = document.getElementById('epFleetGame'), now = Date.now(); if (!chosen()) return null;
+    if (f) { if (away !== f) { away = f; guest = null; f.mmAt = now; } if (guest && guest.w === f.contentWindow) return guest.on ? guest.id : null; return now - f.mmAt < LOAD ? undefined : null; }
+    if (away && typeof away !== 'number') away = now;
+    if (mine()) { away = 0; return me().id; } return away && now - away < GRACE ? undefined : null;
+  }
+  /* 재우기와 깨우기를 겹쳐 시키면 「울리는 중」이라면서 멈춰 버린다. 하나가 끝난 뒤에 다음을 시킨다. 쉴 때는 소리 장치도 재운다 */
+  const awake = () => !document.hidden && (!!cur || Date.now() < idle);
+  async function settle() { if (!ac || busy) return; busy = true; try { while (did !== awake()) { did = awake(); await (did ? ac.resume() : ac.suspend()).catch(() => {}); } } finally { busy = false; } }
+  /* 크기는 본편의 소리 단계를 따른다. 본편이 없거나 꺼져 있으면 본편의 처음 값(작게)과 같다 */
+  const vol = () => { const e = me() && me().level ? me().level() : 0, l = cur.id === 'EP' ? e : e || 0.38; return Math.max(0.0001, LOUD * l * (cur.id === 'EP' && performance.now() < duck ? 0.35 : 1)); };
+  /* 하던 곡은 네 마디 묶음의 처음을 적어 두었다가 다시 틀 때 거기서 잇는다 */
+  function fade(c, at, tc) { spot[c.id] = { i: c.i - c.i % 4, pass: c.pass }; c.out.gain.cancelScheduledValues(at); c.out.gain.setTargetAtTime(0.0001, at, tc); setTimeout(() => { c.song.stop(); c.out.disconnect(); }, (at - ac.currentTime + tc * 7) * 1000); }
+  function start(id) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!ac) { try { ac = new C({ latencyHint: 'playback' }); } catch (e) { ac = new C(); } }
+    const t = ac.currentTime, old = cur, out = ac.createGain(), song = SONGS[id] ? makeSong(ac, out, SONGS[id]) : window.EP_MUSIC_SONG(ac, out), p = spot[id] || { i: 0, pass: 0 }; out.gain.value = 0.0001; out.connect(ac.destination);
+    /* 흐르던 곡이 있으면 그 곡의 다음 박에 맞춰 들어가고, 그때부터 앞 곡이 잦아든다 */
+    let at = t + (old ? 0.4 : 1.2); if (old) { const b = old.song.BEAT; at = old.next - Math.floor((old.next - at) / b) * b; if (!(at > t)) at = t + 0.4; }
+    cur = { id, out, song, next: at, i: p.i, pass: p.pass, from: at, tc: old ? 0.7 : 1.2, v: 0 }; if (old) fade(old, at, 0.7);
+  }
+  function tick() {
+    if (host) { try { host.ask(window, me() && me().id, mine()); } catch (e) {} return; }
+    if (document.hidden) return settle(); const id = target();
+    if (id && (!cur || cur.id !== id)) start(id); else if (id === null && cur) { const c = cur; cur = null; idle = Date.now() + 5500; fade(c, ac.currentTime, 0.7); }
+    if (cur) { const t = ac.currentTime, v = vol(), c = cur;
+      if (v !== c.v) { c.out.gain.setTargetAtTime(v, c.v ? t : Math.max(t, old0(c)), c.v ? (v < c.v ? 0.15 : 1.2) : c.tc); c.v = v; }
+      if (c.next < t) c.next = t + 0.05; while (c.next < t + 1.6) { c.song.bar(c.i, c.next, c.pass); c.next += c.song.BAR; if (++c.i >= c.song.BARS) { c.i = 0; c.pass++; } } }
+    settle();
+  }
+  const old0 = c => (c.tc < 1 ? c.from - 0.1 : 0);
+  function poke() { if (host) { tick(); try { host.poke(); } catch (e) {} return; } tick(); if (ac && did && ac.state !== 'running') ac.resume().catch(() => {}); }
+  /* 손가락이 닿은 그 순간에 바로 깨워야 열리는 브라우저가 있다 */
+  for (const k of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(k, poke, true);
+  document.addEventListener('visibilitychange', settle); setInterval(tick, 250);
+  window.MENU_MUSIC = { get on() { return chosen(); }, set(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} poke(); }, song: (a, d, id) => makeSong(a, d, SONGS[id]),
+    ask(w, id, on) { const f = document.getElementById('epFleetGame'); if (!f || f.contentWindow !== w) return; guest = { w, id, on }; tick(); }, poke, duck(sec) { duck = Math.max(duck, performance.now() + (sec || 3) * 1000); if (!host) tick(); },
+    state: () => (host ? host.state() : { id: cur && cur.id, playing: !!cur, bar: cur && cur.i, pass: cur && cur.pass, ctx: ac && ac.state, vol: cur && cur.out.gain.value }) };
 })();
 </script>
 <script id="ep-v6398-divealarm-script">
@@ -67995,18 +68092,26 @@ window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
 
   function go(id) {
     if (id !== me.id && window.WAR_LINK) { if (me.id === 'EP') WAR_LINK.leave(); else WAR_LINK.stop(); }      /* 전황을 장부에 적고 자리를 뜬다 */
-    if (up) return up.open(id);
+    if (up) { if (id !== me.id) mark(id); return up.open(id); }
     if (id === me.id && !frame) return;
     if (me.id === 'EP' && (id === 'EP' || packed(id))) return float(id);
     row.classList.add('go'); location.href = id === 'EP' ? home || './' : FILE[id] + '#from=' + home;
   }
-  /* 한 파일 배포본 — 뜬 게임을 치우면 그 게임의 소리와 시계도 함께 멎는다. 그동안 본편 첫 화면은 쉰다 */
+  const mark = id => row && row.querySelectorAll('[data-fleet]').forEach(b => { b.classList.toggle('on', b.dataset.fleet === id); b.setAttribute('aria-pressed', b.dataset.fleet === id); });
+  /* 한 파일 배포본 — 뜬 게임을 치우면 그 게임의 소리와 시계도 함께 멎는다. 그동안 본편 첫 화면은 쉰다.
+     Byanka(2026-12-31): 「메뉴바꿀때 자연스럽게 트랜지션되게해」 — 보던 화면을 그대로 두고 새 게임이 다 그려진 뒤 겹쳐서 바꾼다. 음악은 본편의 MENU_MUSIC 이 겹쳐 잇는다 */
+  const FADE = 420; let turn = 0;
+  function drop(f, fade) { f.removeAttribute('id'); f.style.pointerEvents = 'none'; if (!fade) return f.remove(); f.style.transition = 'opacity ' + FADE + 'ms ease'; f.style.opacity = 0; setTimeout(() => f.remove(), FADE + 60); }
   function float(id) {
-    if (frame) { frame.remove(); frame = null; }
-    const ov = document.getElementById('ovStart'); ov.classList.toggle('on', id === 'EP'); if (id === 'EP') { if (window.WAR_LINK) WAR_LINK.paint(); return; }
-    frame = document.createElement('iframe'); frame.id = 'epFleetGame'; frame.title = NAME[id]; frame.allow = 'autoplay; fullscreen';
-    frame.srcdoc = window.EP_UNPACK(packed(id).textContent.trim()); frame.onload = () => { try { frame.contentWindow.focus(); } catch (e) {} };
-    document.body.appendChild(frame);
+    const ov = document.getElementById('ovStart'), old = frame, my = ++turn; frame = null;
+    document.querySelectorAll('iframe.epFleetGame').forEach(f => { if (f !== old) f.remove(); });      /* 아직 덜 바뀐 앞의 것 */
+    if (id === 'EP') { ov.classList.add('on'); ov.style.pointerEvents = ''; mark('EP'); if (old) drop(old, true); if (window.WAR_LINK) WAR_LINK.paint(); return; }
+    if (old) { old.removeAttribute('id'); old.style.pointerEvents = 'none'; } else { mark(id); ov.style.pointerEvents = 'none'; }
+    const f = frame = document.createElement('iframe'); f.id = 'epFleetGame'; f.className = 'epFleetGame'; f.title = NAME[id]; f.allow = 'autoplay; fullscreen'; f.style.opacity = 0; document.body.appendChild(f);
+    const show = () => { if (my !== turn) return; f.style.transition = 'opacity ' + FADE + 'ms ease'; f.style.opacity = 1; try { f.contentWindow.focus(); } catch (e) {}
+      setTimeout(() => { if (old) old.remove(); if (my === turn) { ov.classList.remove('on'); ov.style.pointerEvents = ''; mark('EP'); } }, FADE + 60); };
+    /* 누른 단추가 먼저 바뀌어 보이고 나서 푼다. 푸는 동안은 화면이 선다 */
+    setTimeout(() => { if (my !== turn) return; f.onload = () => setTimeout(show, 120); f.srcdoc = window.EP_UNPACK(packed(id).textContent.trim()); }, 40);
   }
   function build() {
     const box = document.querySelector(me.box); if (!box || row) return;
@@ -68016,7 +68121,7 @@ window.EP_FLEET_ME = { id: 'EP', box: '#ovStart > .box' };
       '#epFleet svg{width:52px;height:19px;display:block;fill:currentColor}#epFleet .pic{display:block;width:76px;max-width:100%;height:27px;background:center/contain no-repeat;opacity:.55;filter:saturate(.6)}#epFleet .on .pic{opacity:1;filter:none}' +
       '#epFleet button.on{background:#1d2b36!important;color:#f0b040!important}#epFleet.go{opacity:.45;pointer-events:none}' +
       '@media(max-height:480px){#epFleet{margin-bottom:6px}#epFleet button{flex-direction:row;gap:7px;min-height:38px!important;min-width:0}#epFleet svg{width:38px;height:14px}#epFleet .pic{width:56px;height:22px;flex:none}}' +
-      '#epFleetGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#070a0c}';
+      '.epFleetGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#070a0c}';
     document.head.appendChild(st);
     row = document.createElement('div'); row.id = 'epFleet';
     for (const id of IDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fleet = id; const pic = (PIC() || {})[id]; b.innerHTML = pic ? '<i class="pic"></i><span></span>' : '<svg viewBox="0 0 52 19" aria-hidden="true"><path d="' + ART[id] + '"/></svg><span></span>';
