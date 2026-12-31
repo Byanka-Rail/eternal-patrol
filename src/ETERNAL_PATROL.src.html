@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.78.2-1">
-<title>ETERNAL PATROL: Silent Seas — v7.78.2 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.78.2';</script>
+<meta name="ep-build" content="7.78.3-1">
+<title>ETERNAL PATROL: Silent Seas — v7.78.3 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.78.3';</script>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -66562,7 +66562,7 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
     /* 규모 파악 — 추적하며 눈으로 봤는가, 접촉이 새로운가, 소리로 들어 봤는가 */
     const info = (D.info || {}).id, conf = V && V.startSolution ? clamp((V.startSolution[0] - 0.25) / 0.45, 0, 1) : null;
     f.know = clamp((conf != null ? conf * 1.3 - 0.35 : info === 'GOOD' ? 0.3 : info === 'STALE' ? -0.5 : -0.1) + (hy ? 0.25 : 0) + (e.ships === 1 ? 0.15 : 0) - (e.kind === 'WARSHIP' ? 0.15 : 0), -1, 1);
-    d.know = (conf != null ? conf < 0.35 ? T('어렴풋이 봄', 'glimpsed', 'かすかに視認') : T('눈으로 확인', 'sighted', '目視確認') : info === 'GOOD' ? T('새 접촉', 'fresh contact', '新しい接触') : info === 'STALE' ? T('낡은 보고', 'stale report', '古い報告') : T('어림', 'rough idea', '概略')) + ' · ' + bandTx(e);
+    d.know = (conf != null ? conf < 0.35 ? T('어렴풋이 봄', 'glimpsed', 'かすかに視認') : T('눈으로 확인', 'sighted', '目視確認') : info === 'GOOD' ? T('새 접촉', 'fresh contact', '新しい接触') : info === 'STALE' ? T('낡은 보고', 'stale report', '古い報告') : T('어림', 'rough idea', '概略')) + ' · ' + bandTx(conf != null && conf >= 0.35 ? Object.assign({}, e, { escorts: V.escorts == null ? e.escorts : V.escorts, ships: V.ships == null ? e.ships : V.ships }) : e);
     /* 해역 — 우리가 키운 경계, 길목의 경비, 지금 벌어지는 이벤트, 전황 */
     const M = Campaign.patrolMods(), al = clamp(C.alert || 0, 0, 1), g = e.isle && e.isle.guard || 0, ev = (C.patrolEvents || []).filter(z => z.until > C.hours && z.effect && (z.effect.patrolMul || z.effect.airMul || z.effect.airPatrolMul || z.effect.air));
     const evm = clamp(((M.patrolMul || 1) * (M.airMul || 1) * (M.airPatrolMul || 1) * ((C.mods || {}).patrolMul || 1) * (C.airMul || 1) - 1) * 0.45, -0.35, 0.6);
@@ -66609,7 +66609,8 @@ function frontArea(th, lon, lat) { return th !== 'ATLANTIC' ? 'ALL' : lon > -12 
 
   /* ── 예상 — 함장이 아는 것만으로 ── */
   function guess(I, key, e) {
-    const b = e.escorts <= 0 ? 0 : e.escorts <= 1 ? 1 : e.escorts <= 3 ? 2.4 : 4.6, r = solve(I, I.f, key, window.EP_TRACK_OVR ? I.esc : b, [0.5, 0.5]);
+    /* 호위의 정확한 수와 노련함은 모른다(2026-12-31 Byanka: 「정답을 모르게해 전부」, 「다른것도」). 수는 화면에 적힌 어림(escBand)과 같은 네 토막으로만, 추적하며 눈으로 확인했으면 그때의 어림으로. 솜씨는 전쟁이 얼마나 길어졌는지로만 짐작한다 */
+    const C = CS(), V = window.EP_TRACK_OVR, n = V && V.startSolution && (V.startSolution[0] - 0.25) / 0.45 >= 0.35 ? I.esc : e.escorts, b = n <= 0 ? 0 : n <= 1 ? 1 : n <= 3 ? 2.4 : 4.6, K = Object.assign({}, I, { eskill: C && C.escalation != null ? C.escalation : 0.5 }), r = solve(K, I.f, key, b, [0.5, 0.5]);
     r.hits = r.p * Math.min(I.loaded, r.sal * 2) * (1 - 0.25 * clamp(0.3 - I.f.torp, 0, 1)); return r;
   }
 

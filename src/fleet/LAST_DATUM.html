@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.59.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.60.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -2193,8 +2193,10 @@ function issue(T, W, want) {
   else { const g = T.groups[Math.floor(rnd(T) * T.groups.length)], a = rr(T, 0, 6.28), p = outside(T, toSea(T.th, clamp(g.x + Math.cos(a) * rr(T, 2, 5), 1, c.w - 1), clamp(g.y + Math.sin(a) * rr(T, 2, 5), 1, c.h - 1))); T.sos.push({ id: 's' + T.id++, x: p.x, y: p.y, n0: Math.round(rr(T, 6, 11)), t: T.u, life: 60, what: '불시착한 비행정' }); radio(T, `비행정이 ${placeOf(T.th, p)}에 내렸다. 승무원을 건져라.`, 1, p); }
 }
 function alive(T, s) { return Math.max(0, Math.ceil(s.n0 * (1 - Math.pow((T.u - s.t) / s.life, 1.4)))); }
-function intel(T, W, kind, s, err) { if (kind === 'HFDF') { const H = T.groups.filter(g => g.busy <= T.u && !g.at && cd(g, s) < 2.6); T.brg = (T.brg || []).concat(H.map(g => ({ g: g.i, x: g.x, y: g.y, b: norm360(r2d(Math.atan2(s.x - g.x, g.y - s.y)) + (rnd(T) - .5) * 7), t: T.u }))); err = H.length > 1 ? .14 : H.length ? .26 : err; }   /* 가까운 초계대는 제 방향탐지기로 방위를 잰다. 둘이 재면 교차해서 자리가 나온다 */ const a = rr(T, 0, 6.28), r = err * Math.sqrt(rnd(T)) * .9, f = foeRec(W, T.th, s.i), old = T.intel.findIndex(q => q.i === s.i); if (old >= 0) { const g = T.groups.find(g => g.ord && g.ord.kind === 'search' && g.ord.ref === T.intel[old].id); if (g) g._re = 1; T.intel.splice(old, 1); }
-  const p = toSea(T.th, s.x + Math.cos(a) * r, s.y + Math.sin(a) * r), q = { id: 'i' + T.id++, i: s.i, kind, x: p.x, y: p.y, err, t: T.u, life: 45, who: f.met ? foeOf(T.th, s.i)[1] : null }; T.intel.push(q); T.groups.forEach(g => { if (g._re) { delete g._re; g.ord.ref = q.id; g.path = gPath(T, g, q); } }); return q; }
+function intel(T, W, kind, s, err) { if (kind === 'HFDF') { const H = T.groups.filter(g => g.busy <= T.u && !g.at && cd(g, s) < 2.6); T.brg = (T.brg || []).concat(H.map(g => ({ g: g.i, x: g.x, y: g.y, b: norm360(r2d(Math.atan2(s.x - g.x, g.y - s.y)) + (rnd(T) - .5) * 7), t: T.u }))); err = H.length > 1 ? .14 : H.length ? .26 : err; }   /* 가까운 초계대는 제 방향탐지기로 방위를 잰다. 둘이 재면 교차해서 자리가 나온다 */ const a = rr(T, 0, 6.28), r = err * Math.sqrt(rnd(T)) * .9, f = foeRec(W, T.th, s.i), old = T.intel.findIndex(q => q.i === s.i), was = old >= 0 ? T.intel[old] : null; if (old >= 0) { const g = T.groups.find(g => g.ord && g.ord.kind === 'search' && g.ord.ref === T.intel[old].id); if (g) g._re = 1; T.intel.splice(old, 1); }
+  const p = toSea(T.th, s.x + Math.cos(a) * r, s.y + Math.sin(a) * r), q = { id: 'i' + T.id++, i: s.i, kind, x: p.x, y: p.y, err, t: T.u, life: 45, who: null }; if (f.met && (kind === 'HFDF' || kind === 'PEER') || was && was.who && cd(was, q) < intelR(T, was) + 1) q.who = foeOf(T.th, s.i)[1]; T.intel.push(q); T.groups.forEach(g => { if (g._re) { delete g._re; g.ord.ref = q.id; g.path = gPath(T, g, q); } }); return q; }
+/* 누구인지 아는가 — 전신수의 손버릇(무전)이나 동료의 목격으로 이름이 붙은 접촉, 그 자리에서 잡은 배만 안다. 눈이나 음탐에 걸린 것만으로는 모른다(v0.60.0, 2026-12-31 Byanka: 「정답을 모르게해 전부」, 「다른것도」) */
+function foeNamed(T) { const p = T.pend, g = p && T.groups[p.g], q = p && T.intel.find(q => q.i === p.s); return !!(q && q.who && cd(g, q) < intelR(T, q) + 1.5); }
 function intelR(T, q) { return Math.min(1.5, q.err + (T.u - q.t) * .03); }
 function foeWord(T) { return baseTh(T.th) === 'PACIFIC' ? '적 잠수함' : /^(EASTPAC|INDIAN)$/.test(baseTh(T.th)) ? '일본 잠수함' : '유보트'; }
 /* ── 유보트 ── */
@@ -2829,22 +2831,24 @@ const AUTO_SEA = { ATLANTIC: 0, MEDITERRANEAN: .04, PACIFIC: -.03, EASTPAC: .07,
 function autoRng(n) { let a = (n >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 function autoFx(T, W, S) {
-  const p = T.pend, g = T.groups[p.g], r = foeRec(W, T.th, p.s), f = {}, d = {}, real = {}, note = {}, on = k => crewE(g, k), eff = k => g.crew ? crewEff(g, k) : .55, pc = v => Math.round(v * 100) + '%', cv = p.kind === 'convoy', q = T.intel.find(q => q.i === p.s), old = p.cause !== 'OWN' && !cv && q ? clamp((T.u - q.t) / Math.max(1, q.life), 0, 1) : 0;
+  const p = T.pend, g = T.groups[p.g], r = foeRec(W, T.th, p.s), nm = foeNamed(T), f = {}, d = {}, real = {}, note = {}, on = k => crewE(g, k), eff = k => g.crew ? crewEff(g, k) : .55, pc = v => Math.round(v * 100) + '%', cv = p.kind === 'convoy', q = T.intel.find(q => q.i === p.s), old = p.cause !== 'OWN' && !cv && q ? clamp((T.u - q.t) / Math.max(1, q.life), 0, 1) : 0;
   /* 접촉 — 어떻게 잡은 자리인가, 얼마나 묵었나, 항해사와 키 */
   f.near = clamp((cv ? .2 + (g.near ? .15 : 0) : { OWN: .5, AIR: .2, REVENGE: .1, HFDF: -.3 }[p.cause] || 0) - old * .4 - (cv ? 0 : clamp((S.age - 330) / 330, -.3, 1) * .5) + on('nav') * .25 + (fitFx(g, 'RUDDER') ? .15 : 0), -1, 1);
   d.near = (cv ? '선단으로 다가오는 적' : { OWN: '눈앞에서 잠항', AIR: '초계기가 본 자리', REVENGE: '상선이 맞은 자리', HFDF: '무전으로 잡은 어림 자리' }[p.cause] || '') + (cv ? '' : ` · ${Math.round(S.age / 60)}분 전`) + (old > .5 ? ' · 묵은 보고' : '');
   f.wx = clamp({ clear: .35, cloud: .2, fog: -.1, rain: -.15, waves: -.55, storm: -.9 }[S.wx.id] - (isNight(T) ? .1 : 0), -1, 1); d.wx = `${isNight(T) ? '밤' : '낮'} · ${S.wx.name} · 파고 ${S.wx.wave}`;
   f.ear = clamp(on('sonar') * .75 + .12 - (S.layer.strength - .4) * .9, -1, 1); d.ear = `음탐사 ${pc(eff('sonar'))} · 수온약층 ${Math.round(S.layer.depth)}m`;
   /* 적 — 이 함장을 아는가. 버릇은 알아낸 뒤에만 말한다 */
-  f.foe = clamp(r.known ? .5 + Math.min(.3, r.met * .06) : r.met ? .05 : -.3, -1, 1); d.foe = r.known ? `${S.foe[0]} · 버릇을 안다` : r.met ? `${S.foe[0]} · ${r.met}번 만남` : '처음 보는 함장';
+  f.foe = clamp(nm && r.known ? .5 + Math.min(.3, r.met * .06) : nm && r.met ? .05 : -.3, -1, 1); d.foe = !nm ? '함장 미상' : r.known ? `${S.foe[0]} · 버릇을 안다` : r.met ? `${S.foe[0]} · ${r.met}번 만남` : '처음 보는 함장';
   const C = ['exec', 'weapon', 'engine', 'damage'], av = C.reduce((a, k) => a + eff(k), 0) / 4, tired = g.crew ? g.crew.t : 0; f.crew = clamp((av - .55) / .32 + (g.crew ? (g.crew.m - .62) * .5 : 0), -1, 1); d.crew = `숙련 ${pc(av)} · 피로 ${pc(tired)}`;
   f.ship = clamp(.3 - (100 - S.ship.hp) / 100 * 1.8 - (g.fuel < 25 ? .25 : 0) + (fitFx(g, 'QUIET') ? .25 : 0) + (fitFx(g, 'HULL') ? .15 : 0), -1, 1); d.ship = `선체 ${Math.round(S.ship.hp)}% · 연료 ${Math.round(g.fuel)}%`;
   f.arms = clamp((S.w.dc - 30) / 34 + (S.w.hh ? .2 : 0), -1, 1); d.arms = `폭뢰 ${S.w.dc}` + (S.w.hh ? ` · ${hhName(S)} ${S.w.hh}` : '');
   /* 해역 — 함께 있는 배, 초계기, 눌러 둔 바다, 전쟁이 길어지며 노련해진 적 */
   const M = S.mates.length, air = !isNight(T) && S.wx.wave < 5 && cd(nearBase(T, g), g) < 5 ? clamp((airEra(T) * airNews(T) - .8) * .22, -.1, .35) : 0, P = Math.min(3, pressure(T, g)); f.area = clamp(-.12 + M * .2 + air + P * .09 - warE(T) * .4 - (dangerAt(T, g) ? .15 : 0), -1, 1); d.area = `초계대 ${M + 1}척` + (air > .05 ? ' · 초계기 엄호' : '') + (dangerAt(T, g) ? ' · 위험 구역' : P > .8 ? ' · 눌러 둔 바다' : warE(T) > .55 ? ' · 노련해진 적' : '');
   Object.assign(real, f); const whale = S.fakes.find(k => k.kind === 'whale' && dist(k, S.datum) < 1100); if (whale && on('sonar') < .5) { real.ear = clamp(f.ear - .35, -1, 1); note.ear = '고래 소리를 쫓았다'; }
-  if (!r.known) { const h = S.foe[2]; real.foe = clamp(f.foe + { cool: .15, sly: -.1, bold: -.05, deep: -.2 }[h], -1, 1); }
-  return { f, d, real, note, cv, hp: S.ship.hp, dc: S.w.dc, hh: S.w.hh, mates: M, lv: T.lv, sea: baseTh(T.th), torps: cv ? S._t0 || 2 : 0, ships: S.convoy ? S.convoy.ships.length : 0, armor: S.armor || 1, skill: S.L.skill };
+  /* 이름을 모르고 붙었어도 버릇을 아는 함장이면 쫓는 동안 알아본다 */
+  if (!nm && r.known) { real.foe = .4; note.foe = `${S.foe[0]}. 전에 본 버릇이었다`; }
+  else if (!r.known) { const h = S.foe[2]; real.foe = clamp(f.foe + { cool: .15, sly: -.1, bold: -.05, deep: -.2 }[h], -1, 1); }
+  return { nm, f, d, real, note, cv, hp: S.ship.hp, dc: S.w.dc, hh: S.w.hh, mates: M, lv: T.lv, sea: baseTh(T.th), torps: cv ? S._t0 || 2 : 0, ships: S.convoy ? S.convoy.ships.length : 0, armor: S.armor || 1, skill: S.L.skill };
 }
 /* 세 고비 — F 는 f 나 real, u 는 0~1 을 내는 운(예상은 늘 .5) */
 function autoSolve(I, F, key, u) {
@@ -2870,8 +2874,10 @@ function autoFight(T, W, S, key) {
   S.ship.hp = Math.max(0, S.ship.hp - r.harm); S.over = { how: S.ship.hp <= 0 ? 'own' : sunk ? up < .15 ? 'surfaced' : 'claim' : 'time' };
   return { I, r, key, seed: T.pend.seed, v: verdict(S), dead: S.ship.hp <= 0, sunk };
 }
+/* 끝난 뒤에 우리가 아는 것 — 한 번도 못 때렸으면 누구였는지, 어떤 버릇이었는지 모른다 */
+const autoSeen = o => o.r.hits.length ? o.I.real : Object.assign({}, o.I.real, { foe: o.I.f.foe });
 /* 무엇이 갈랐나 — 진짜 값에 무게를 곱해 큰 것 넷 */
-function autoWhy(o) { const F = o.I.real; return Object.keys(AUTO_W).map(k => [k, AUTO_W[k] * F[k], o.I.note[k] || (k === 'foe' && Math.abs(F.foe - o.I.f.foe) > .12 && (o.sunk || o.r.hits.length > 2) ? F.foe < o.I.f.foe ? '깊이 내려가는 함장이었다' : '늘 같은 쪽으로 꺾었다' : o.I.d[k])]).filter(q => Math.abs(q[1]) >= .012).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).sort((a, b) => b[1] - a[1]); }
+function autoWhy(o) { const F = autoSeen(o); return Object.keys(AUTO_W).map(k => [k, AUTO_W[k] * F[k], (k === 'foe' && F.foe === o.I.f.foe ? '' : o.I.note[k]) || (k === 'foe' && Math.abs(F.foe - o.I.f.foe) > .12 && (o.sunk || o.r.hits.length > 2) ? F.foe < o.I.f.foe ? '깊이 내려가는 함장이었다' : '늘 같은 쪽으로 꺾었다' : o.I.d[k])]).filter(q => Math.abs(q[1]) >= .012).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).sort((a, b) => b[1] - a[1]); }
 /* 말 — [때(0~1), 누가, 말]. 고비마다 결과를 가른 요소를 담는다 */
 /* 말은 참전 수기와 증언의 말투를 따른다(2026-12-28 Byanka: 「대사좀 가다듬었으면」, 「인터넷에서」). 멋을 부리지 않고 본 것, 들은 것, 한 일만 말한다.
    참고: 호위함 음탐병 아울드(legionmagazine.com 「통을 망치로 치는 소리, 물고기가 아니라 쇠라는 걸 안다」), 코르벳 넬슨(캐나다 Memory Project, 속옷 바람에 장화로 갑판에 나간 밤). 문장은 옮기지 않고 새로 썼다. 둘 이상이면 접촉마다 하나를 고른다 */
@@ -2887,7 +2893,7 @@ const AUTO_SAY = {
   sink: ['sonar', '선체 부서지는 소리입니다. ……계속 납니다.', '깊은 데서 뭐가 터졌습니다. 이제 아무 소리도 안 납니다.'], up: ['look', '올라옵니다! 함수 앞입니다! 사람이 나오고 있습니다!'], hurt: ['sonar', '스크루 소리가 이상합니다. 어디가 망가진 것 같습니다.'], slip: ['sonar', '안 들립니다. 놓친 것 같습니다.'], torp: ['look', '상선이 맞았습니다! 불이 붙었습니다!'], own: ['look', '어뢰 옵니다! 저희 쪽입니다!'], dead: ['exec', '함장님, 물을 못 막습니다. 퇴함 명령을 내려 주십시오.'], safe: ['mate', '선단은 전부 무사하다. 고맙다.'], dry: ['weapon', '폭뢰 다 썼습니다. 남은 게 없습니다.'],
 };
 function autoLines(o) {
-  const L = [], r = o.r, w = Object.keys(AUTO_W).map(k => [k, AUTO_W[k] * o.I.real[k]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), good = r.hits.length > 0 && (o.sunk || r.hp < 60), say = (k, v) => k === 'area' ? v > 0 ? o.I.mates ? 'area1' : 'air1' : o.I.mates ? 'old0' : 'area0' : k + (v > 0 ? 1 : 0), a = w.find(q => q[1] > 0 === good) || w[0], b = w.find(q => q !== a && Math.abs(q[1]) > .02 && q[1] > 0 !== a[1] > 0); L.push([.05, say(...a)]); if (b) L.push([.18, say(...b)]);
+  const L = [], r = o.r, w = Object.keys(AUTO_W).map(k => [k, AUTO_W[k] * (k === 'foe' ? o.I.f : o.I.real)[k]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), good = r.hits.length > 0 && (o.sunk || r.hp < 60), say = (k, v) => k === 'area' ? v > 0 ? o.I.mates ? 'area1' : 'air1' : o.I.mates ? 'old0' : 'area0' : k + (v > 0 ? 1 : 0), a = w.find(q => q[1] > 0 === good) || w[0], b = w.find(q => q !== a && Math.abs(q[1]) > .02 && q[1] > 0 !== a[1] > 0); L.push([.05, say(...a)]); if (b) L.push([.18, say(...b)]);
   if (!r.hits.length) L.push([.5, 'none']); else { L.push([.30, r.hits[0].w === 'hh' ? 'hh' : 'drop']); if (r.hits.length > 1) L.push([.52, r.hits[0].q > 26 ? 'shake' : 'quiet']); }
   if (r.lost) L.push([.60, 'torp']); else if (r.aim) L.push([.60, 'own']); if (!o.sunk && !r.dc && r.hits.length) L.push([.74, 'dry']); L.push([.88, o.sunk ? o.v.how === 'surfaced' ? 'up' : 'sink' : o.I.note.ear && !r.hits.length ? 'whale' : r.hp < 60 ? 'hurt' : 'slip']); if (o.dead) L.push([.96, 'dead']); else if (o.I.cv && !r.lost) L.push([.96, 'safe']);
   return L.map(([t, k]) => { const q = AUTO_SAY[k]; return [t, q[0], q[1 + ((o.seed >>> 3) + Math.round(t * 50)) % (q.length - 1)]]; });
@@ -5732,7 +5738,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   function contact() {
     if (T.groups[T.pend.g].auto) return behind();
     const first = storyOn(T) && !T.story.s.battle; if (first) T.story.s.battle = 1; storyClose(); const p = T.pend, g = T.groups[p.g], S = opBattle(T, W), f = S.foe, r = foeRec(W, T.th, p.s), c = p.c && T.convoys.find(c => c.id === p.c), o = p.ord && T.orders.find(o => o.id === p.ord); T.sel = p.g; ui.sel = ui.dot = null; Chart.fly = { x: g.x, y: g.y, n: 60 }; D.fxSnd('alarm');
-    pin(`<div class="wire"><i>${g.name} · ${S.name}</i><i>${placeOf(T.th, g)}</i></div><p class="ord">${c ? `${foeWord(T)} 하나가 ${c.name}에 다가온다.` : o ? `${o.ward}호 앞길에 ${jo(foeWord(T), '이', '가')} 있다.` : p.met ? `생존자를 건지는 중에 ${jo(foeWord(T), '을', '를')} 잡았다.` : `${jo(foeWord(T), '을', '를')} 잡았다. 막 잠항했다.`}</p>${first ? lines([['exec', '전투 배치 마쳤습니다. 직접 하시겠습니까, 제가 할까요.']]) : ''}<div class="foe"><b>날씨</b><span>${S.wx.name}, 파고 ${S.wx.wave}</span></div>${r.met ? `<div class="foe"><b>${f[1]}</b><span>함장 ${f[0]}${isNem(T, p.s) ? ' <em class="nem">숙적</em>' : ''}<small>${foeLine(r)}${r.known ? `<br>${dodgeWord(f)}` : ''}</small></span></div>` : ''}<div class="foe"><b>무장</b><span>폭뢰 ${S.w.dc}${S.spec.hh ? ` · ${hhName(S)} ${S.w.hh}` : ''}${g.hp < 100 ? ` · 선체 ${g.hp}%` : ''}</span></div><div class="row"><button id="cAuto">자동전투</button><button id="cGo" class="pri">직접 지휘</button></div>`);
+    pin(`<div class="wire"><i>${g.name} · ${S.name}</i><i>${placeOf(T.th, g)}</i></div><p class="ord">${c ? `${foeWord(T)} 하나가 ${c.name}에 다가온다.` : o ? `${o.ward}호 앞길에 ${jo(foeWord(T), '이', '가')} 있다.` : p.met ? `생존자를 건지는 중에 ${jo(foeWord(T), '을', '를')} 잡았다.` : `${jo(foeWord(T), '을', '를')} 잡았다. 막 잠항했다.`}</p>${first ? lines([['exec', '전투 배치 마쳤습니다. 직접 하시겠습니까, 제가 할까요.']]) : ''}<div class="foe"><b>날씨</b><span>${S.wx.name}, 파고 ${S.wx.wave}</span></div>${r.met && foeNamed(T) ? `<div class="foe"><b>${f[1]}</b><span>함장 ${f[0]}${isNem(T, p.s) ? ' <em class="nem">숙적</em>' : ''}<small>${foeLine(r)}${r.known ? `<br>${dodgeWord(f)}` : ''}</small></span></div>` : ''}<div class="foe"><b>무장</b><span>폭뢰 ${S.w.dc}${S.spec.hh ? ` · ${hhName(S)} ${S.w.hh}` : ''}${g.hp < 100 ? ` · 선체 ${g.hp}%` : ''}</span></div><div class="row"><button id="cAuto">자동전투</button><button id="cGo" class="pri">직접 지휘</button></div>`);
     $('cGo').onclick = () => { free(); $('ops').hidden = true; D.begin(0, false, { S, foe: p.s }); };
     $('cAuto').onclick = () => autoSheet(S);
   }
@@ -5783,7 +5789,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.59.0',
+  window.LASTDATUM_FRONT = { version: '0.60.0',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },
