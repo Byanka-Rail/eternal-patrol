@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.61.2 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.61.3 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -5076,27 +5076,31 @@ function glideDraw(T, draw) { if (Glide.T !== T || Glide.f >= 1) return draw(); 
 
 /* ── 선단 확대 ── (v0.45.0, 2026-12-28 Byanka: 「선단 확대 버튼 누르면 상선이 몇대인지 어떤 진형으로 가는지를 보거나 정하면」)
    해도의 묶음을 열어 상선을 한 척씩 본다. 위가 선단이 가는 쪽이고, 사이의 거리는 실제와 같고, 배는 알아보게 조금 크게 그린다.
-   진형(c.form)은 호위하는 초계대가 정하고, 그 진형 그대로 전투에 나온다(35_convoy.js 의 FORMS). 배의 흔들림과 자리바꿈은 화면에만 있다 */
+   진형(c.form)은 호위하는 초계대가 정하고, 그 진형 그대로 전투에 나온다(35_convoy.js 의 FORMS). 배의 흔들림과 자리바꿈은 화면에만 있다.
+   v0.61.3(2026-12-31 Byanka, HIGH TEA 를 보고: 「구축함은 꼭 파리같고 상선단은 비틀거린다」, 「대열이 이상하다」) — 상선은 거의 곧게 가고, 마지막 줄도 앞줄의 세로줄에 맞춘다. 호위함은 WEAVE 도까지만 천천히 누비고 좌우가 맞게 선다. HIGH TEA 57_map.js 의 formCourse 와 같은 크기 */
+const WEAVE = 20;
+const berth = (i, n, cols) => { const j = i % cols, m = Math.min(cols, n - Math.floor(i / cols) * cols), g = cols - m; return j + (g % 2 ? cols % 2 ? (g - 1) / 2 + (j >= m / 2 ? 1 : 0) : (g - 1) / 2 : g / 2) - (cols - 1) / 2; };
 const FORM_NOTE = { box: '앞과 옆을 고루 지킨다.', long: '앞이 좁아 지킬 바다가 작다. 대신 옆구리가 길다.' };
 /* 배마다의 자리 [오른쪽, 앞](m). 선단 이름에서 정해져 다시 열어도 같다. 잃은 배의 자리는 빈 채로 둔다 */
 function formSlots(c, form) {
   let h = 7; for (const q of c.name) h = Math.imul(h, 33) + q.charCodeAt(0) | 0; const R = makeRng(h >>> 0 || 1), n = c.n0, cols = formCols(n, form), rows = Math.ceil(n / cols), L = [];
-  for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), wide = Math.min(cols, n - r * cols); L.push({ x: (i % cols - (wide - 1) / 2) * FORM_GAP[0] + clamp(R.gauss(90), -170, 170), y: ((rows - 1) / 2 - r) * FORM_GAP[1] + clamp(R.gauss(85), -150, 150), o: R() }); }
+  for (let i = 0; i < n; i++) { const r = Math.floor(i / cols); L.push({ x: berth(i, n, cols) * FORM_GAP[0] + clamp(R.gauss(20), -35, 35), y: ((rows - 1) / 2 - r) * FORM_GAP[1] + clamp(R.gauss(25), -45, 45), o: R() }); }
   const gone = new Set(L.slice().sort((a, b) => a.o - b.o).slice(c.n)); return L.filter(q => !gone.has(q)).sort((a, b) => a.x - b.x || b.y - a.y);
 }
 function formShow(cv, T, c, own) {
-  const F = { t: 0, last: 0, k: 0, S: [], own: own.map((id, i) => ({ id, i, x: 0, y: 0, h: 0, v: 1 })), size: [0, 0] }, V = CONVOY_V, R = makeRng(c.n0 * 7919 + 1), mt = MER_TOP[baseTh(T.th)];
+  const F = { t: 0, last: 0, k: 0, S: [], own: own.map((id, i) => ({ id, i, x: 0, y: 0, h: 0, v: 1, p: 0, q: 0 })), size: [0, 0] }, V = CONVOY_V, R = makeRng(c.n0 * 7919 + 1), mt = MER_TOP[baseTh(T.th)];
   /* 새 진형 — 왼쪽 배부터 왼쪽 자리로 보내 서로 가로지르는 일을 줄인다 */
-  F.set = form => { const Q = formSlots(c, form); F.size = formSize(c.n0, form); if (!F.S.length) F.S = Q.map(q => ({ x: q.x + R.gauss(70), y: q.y + R.gauss(70), h: 0, v: 1, k: mt[Math.floor(R() * 5.99)], A: R.range(60, 150), B: R.range(40, 100), T: R.range(500, 1100), U: R.range(420, 900), p: R() * 6.28, q: R() * 6.28 })); F.S.sort((a, b) => a.x - b.x || b.y - a.y).forEach((s, i) => { s.at = Q[i]; }); };
-  /* 호위하는 배의 자리 — 첫 배는 앞을 가로지르며 훑고, 나머지는 옆을 오르내린다 */
-  const post = (o, t) => { const [w, l] = F.size, s = Math.sin(t / 620 + o.i * 2); return !o.i ? [s * (w / 2 + 300), l / 2 + 1500] : [(o.i % 2 ? 1 : -1) * (w / 2 + 1300 + (o.i > 2 ? 700 : 0)), s * (l / 2 + 500)]; };
+  F.set = form => { const Q = formSlots(c, form); F.size = formSize(c.n0, form); if (!F.S.length) F.S = Q.map(q => ({ x: q.x + R.gauss(70), y: q.y + R.gauss(70), h: 0, v: 1, k: mt[Math.floor(R() * 5.99)], A: R.range(20, 45), B: R.range(8, 18), T: R.range(1800, 4000), U: R.range(1600, 3400), p: R() * 6.28, q: R() * 6.28 })); F.S.sort((a, b) => a.x - b.x || b.y - a.y).forEach((s, i) => { s.at = Q[i]; }); };
+  /* 호위하는 배의 자리 — 홀수면 첫 배가 앞을 가로지르며 훑고, 나머지는 좌우로 짝지어 앞쪽 모서리부터 옆으로 선다. 박자(p, q)를 쌓아 가므로 진형이 바뀌어도 자리가 튀지 않는다 */
+  const post = (o, d) => { const [w, l] = F.size, odd = F.own.length % 2, j = o.i - odd, V1 = V * Math.tan(d2r(WEAVE)); if (j < 0) { const X = Math.min(w / 2 + 300, 900); o.p += V1 / X * d; return [X * Math.sin(o.p), l / 2 + 1500]; }
+    const sd = j % 2 ? 1 : -1, n = Math.floor(j / 2); o.p += V1 * .5 / 160 * d; o.q += V * .22 / 420 * d; return [sd * (w / 2 + 1300 + Math.floor(n / 2) * 700 + 160 * Math.sin(o.p)), (n % 2 === odd ? l / 2 + 500 : -l / 4) + 420 * Math.sin(o.q + (sd > 0 ? .7 : 0))]; };
   const sail = (s, tx, ty, d, max, gain, top) => { const e = clamp((tx - s.x) / 9, -max, max), v = 1 + clamp((ty - s.y) / gain, -.4, top); s.h += clamp(e - s.h, -1.1 * d, 1.1 * d); s.v += clamp(v - s.v, -.02 * d, .02 * d); s.x += Math.sin(d2r(s.h)) * V * s.v * d; s.y += (Math.cos(d2r(s.h)) * s.v - 1) * V * d; };
   F.draw = now => {
     const [g, W, H] = fit(cv); if (!W) return; const dt = Math.min(.05, F.last ? (now - F.last) / 1000 : 0), [w, l] = F.size, want = Math.min(W / (w + 4600), H / (l + 4400), .075); F.last = now; F.k = F.k ? F.k * Math.pow(want / F.k, 1 - Math.exp(-dt * 1.6)) : want; const k = F.k;
     /* 시간은 1초에 1분. 자리를 바꾸는 동안에는 더 빨리 돌린다 */
     let far = 0; for (const s of F.S) far = Math.max(far, Math.hypot(s.at.x - s.x, s.at.y - s.y)); const run = CALM ? 0 : dt * (far > 420 ? 260 : 60), n = Math.ceil(run / 2);
-    for (let i = 0; i < n; i++) { const d = run / n; F.t += d; for (const s of F.S) sail(s, s.at.x + s.B * Math.sin(F.t * 6.283 / s.U + s.q), s.at.y + s.A * Math.sin(F.t * 6.283 / s.T + s.p), d, 42, 900, .45); for (const o of F.own) sail(o, ...post(o, F.t), d, 60, 500, 1.6); }
-    if (CALM) for (const s of F.S) { s.x = s.at.x; s.y = s.at.y; s.h = 0; } if (!F.up || CALM) { F.up = 1; for (const o of F.own) [o.x, o.y] = post(o, F.t); }
+    for (let i = 0; i < n; i++) { const d = run / n; F.t += d; for (const s of F.S) sail(s, s.at.x + s.B * Math.sin(F.t * 6.283 / s.U + s.q), s.at.y + s.A * Math.sin(F.t * 6.283 / s.T + s.p), d, 42, 900, .45); for (const o of F.own) sail(o, ...post(o, d), d, far > 420 ? 45 : WEAVE + 4, 500, 1.6); }
+    if (CALM) for (const s of F.S) { s.x = s.at.x; s.y = s.at.y; s.h = 0; } if (!F.up || CALM) { F.up = 1; for (const o of F.own) [o.x, o.y] = post(o, 0); }
     g.clearRect(0, 0, W, H); const P = (x, y) => [W / 2 + x * k, H / 2 - y * k], off = F.t * V * k, st = 44;
     const wave = new Path2D(); for (let i = 0; i * st < W + st; i++) for (let j = Math.floor(-off / st) - 1; j * st + off < H + st; j++) { if (seaHash(i, j, 3) > .5) continue; const x = (i + seaHash(i, j, 1)) * st, y = (j + seaHash(i, j, 2)) * st + off, z = 4 + seaHash(i, j, 4) * 6; wave.moveTo(x - z, y); wave.quadraticCurveTo(x, y - z * .5, x + z, y); } g.strokeStyle = 'rgba(140,196,208,.16)'; g.lineWidth = 1.2; g.stroke(wave);
     const len = clamp(FORM_GAP[1] * k * .56, 6, 34), foam = (s, z) => {      /* 지나온 자리를 20초마다 적어 거품을 바다에 못박는다 */
@@ -5790,7 +5794,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.61.2',
+  window.LASTDATUM_FRONT = { version: '0.61.3',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },
