@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1317">
-<title>HIGH TEA — v0.83.0</title>
+<title>HIGH TEA — v0.84.0</title>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -251,7 +251,7 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
 #start h1{margin:2vh 0 4px;font-size:30px;letter-spacing:7px;padding-left:7px;color:var(--amber);font-weight:700;text-shadow:0 2px 12px rgba(0,0,0,.6)}#start p{margin:0;color:#a9bac6;font-size:13px;text-shadow:0 1px 5px #000}
 #start h2{display:none;margin:0 0 10px;font-size:18px;letter-spacing:3px;padding-left:3px;font-weight:700;text-shadow:0 1px 6px #000}#start.sub h1,#start.sub p{display:none}#start.sub h2{display:block;margin:calc(2vh + 4px) 0 12px}
 #box{margin-top:auto;flex:none;width:100%;max-width:400px;background:rgba(var(--fog5),.86);border:1px solid var(--steel);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.pg{display:none;gap:8px}.pg.on{display:grid}.pg small{font-size:11.5px;color:var(--dim);margin-bottom:-3px}.pg .go{min-height:52px;font-size:16px}.pg button:not(.go):not(.cd){min-height:46px}#tr{display:grid;gap:6px}#qm{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pg{display:none;gap:8px}.pg.on{display:grid}.pg small{font-size:11.5px;color:var(--dim);margin-bottom:-3px}.pg .go{min-height:52px;font-size:16px}.pg button:not(.go):not(.cd){min-height:46px}#tr,#tr2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#tr2{margin-bottom:2px}:is(#tr,#tr2) .cd{padding:3px 10px 4px 13px;line-height:1.3}:is(#tr,#tr2) .cd i{display:block;margin:0}#coach #cN{color:var(--amber);border-color:var(--amber);font-size:16px}#tk i.cue{outline-offset:3px}#qm{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .cd{display:block;text-align:left;padding:0 14px;min-height:46px;border:1px solid transparent;border-radius:8px;background:var(--btn);line-height:1.5}.cd b{font-size:14.5px;font-weight:600;color:var(--ink)}.cd i{font-style:normal;font-weight:400;font-size:12px;color:var(--dim);margin-left:8px}
 .cd.on{background:color-mix(in srgb,var(--green) 13%,var(--panel));border-color:color-mix(in srgb,var(--green) 50%,transparent);box-shadow:inset 3px 0 0 var(--green)}.cd.on b{color:var(--green)}
 #ths{display:grid;gap:6px}#ths .on{padding:9px 14px}#ths .on b{font-size:16.5px}#ths span,#ths em{display:block;font-style:normal;font-weight:400;font-size:12.5px;color:var(--blue)}#ths em{color:var(--ink)}#ths em:empty{display:none}
@@ -274,7 +274,7 @@ button.ask{background:none;border-color:var(--amber);color:var(--amber)}
   #app{grid-template:46px auto auto minmax(0,1fr) auto auto/minmax(0,1fr) 364px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
   #top{grid-area:1/1/2/3;min-height:0}#top button{min-height:38px}#alarm{grid-area:2/1/3/3}#coach{grid-area:3/1/4/3;min-height:44px;padding-top:3px;padding-bottom:3px}#coach .bt{flex-direction:row}#coach button{min-height:38px}
   #mapWrap{grid-area:4/1/7/2}#panes{grid-area:4/2/5/3;padding:7px 8px 0 0}#dock{grid-area:5/2/6/3;margin-top:5px;padding:4px 8px 4px 5px}#dock{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) 44px;gap:4px}#dock button{min-height:40px;padding:2px 5px}#dock .v{font-size:14px}#dock .l{margin-right:2px}#dock .fire{padding:2px 0}#tabs{grid-area:6/2/7/3}#tabs button{min-height:44px}
-  .sheet{left:auto;width:330px;top:46px;max-height:none;border-radius:0}#start{padding-top:12px;padding-bottom:12px;align-items:flex-end}#start h1{margin-top:0}#start h1,#start p{align-self:flex-start}#start{position:fixed}#start{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 340px;column-gap:16px;overflow:hidden}#start h1{grid-area:1/1}#start p{grid-area:2/1}#start.sub h2{grid-area:1/1;margin:4px 0 0;align-self:start}#start.sub #box,#box{grid-area:1/2/5/3;align-self:center;margin:0;max-height:100%;overflow:auto;padding:10px}#hs{grid-area:4/1;justify-self:start;margin:0}.pg{gap:6px}#ths{grid-template-columns:repeat(3,1fr)}#ths .on{grid-column:1/4;padding:7px 12px;order:-1}#ths .cd:not(.on){padding:0 4px;text-align:center}#ths .cd:not(.on) i{display:none}#tr{grid-template-columns:1fr 1fr}#tr .cd{padding:0 10px}#tr .cd i{display:none}.pg .go{min-height:46px}.pg button:not(.go):not(.cd),.cd{min-height:42px}
+  .sheet{left:auto;width:330px;top:46px;max-height:none;border-radius:0}#start{padding-top:12px;padding-bottom:12px;align-items:flex-end}#start h1{margin-top:0}#start h1,#start p{align-self:flex-start}#start{position:fixed}#start{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 340px;column-gap:16px;overflow:hidden}#start h1{grid-area:1/1}#start p{grid-area:2/1}#start.sub h2{grid-area:1/1;margin:4px 0 0;align-self:start}#start.sub #box,#box{grid-area:1/2/5/3;align-self:center;margin:0;max-height:100%;overflow:auto;padding:10px}#hs{grid-area:4/1;justify-self:start;margin:0}.pg{gap:6px}#ths{grid-template-columns:repeat(3,1fr)}#ths .on{grid-column:1/4;padding:7px 12px;order:-1}#ths .cd:not(.on){padding:0 4px;text-align:center}#ths .cd:not(.on) i{display:none}:is(#tr,#tr2) .cd{padding:0 10px}:is(#tr,#tr2) .cd i{display:none}.pg .go{min-height:46px}.pg button:not(.go):not(.cd),.cd{min-height:42px}
   #mT{font-size:12.5px}#mT th,#mT td{padding:2.5px 4px}#mT i{font-size:10.5px}
   #tC{max-height:none}
 }
@@ -480,7 +480,7 @@ html.wide[data-tone=radar]{--bg:#030b07;--panel:#071510;--panel2:#0c2018;--steel
 <div id="app">
   <div id="top"><span id="tk"><i id="rlR" hidden><span class="lb">교대</span><b id="rel"></b></i><i><span class="lb" id="fuL">연료</span><b id="fuel">45:00</b></i><i id="btR" hidden><span class="lb">저쪽 전지</span><b id="bt"></b></i></span><span class="chip" id="cH"></span><span class="sp"></span><button id="au">자동</button><button id="end" class="ask">판정</button><button id="ts">×5</button><button id="more" aria-label="메뉴">•••</button></div>
   <div id="alarm" hidden role="status"><span></span><button id="act"></button></div>
-  <div id="coach" hidden aria-live="polite"><span></span><div class="bt"><button id="quit">확인</button><button id="hOff" hidden>도움말 끄기</button></div></div>
+  <div id="coach" hidden aria-live="polite"><span></span><div class="bt"><button id="cN" hidden>다음</button><button id="quit">확인</button><button id="hOff" hidden>도움말 끄기</button></div></div>
   <div id="mapWrap"><canvas id="sea"></canvas><canvas id="pgl" style="display:none"></canvas><canvas id="map"></canvas><div id="nz" hidden></div><div id="rz" hidden></div><button id="sc" hidden><small>시점</small><b>지도</b></button><button id="fit" aria-label="전체 보기"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><div id="jink" hidden><button id="jL">◀ 좌로</button><button id="jR">우로 ▶</button></div><div id="ndW" hidden><button id="nd" class="go">투하</button></div><div id="pnW" hidden><button id="pn">초계로</button></div></div>
   <div id="panes">
     <div class="pane on" id="p-situ"><div class="r"><button data-t="GO">이동</button><button data-t="BUOY">부이 <b id="cB"></b></button><button data-t="MARK">작도</button><button id="rad">레이더</button><button id="tnB" hidden>변침</button></div><div class="r" id="tnR" hidden><button data-tn="-1">◀ 45°</button><button data-tn="0">원침로</button><button data-tn="1">45° ▶</button></div><div id="rep"></div></div>
@@ -530,7 +530,7 @@ html.wide[data-tone=radar]{--bg:#030b07;--panel:#071510;--panel2:#0c2018;--steel
   <div id="box">
     <div class="pg" id="pgH"><div id="ths"></div><button id="learn" class="tn">훈련</button><div id="goRow"><button id="op" class="go"></button><button id="bAnew" hidden>처음부터</button></div><div class="r"><button id="quick">빠른 전투</button><button id="ros">사령부</button><button id="man">교범</button></div></div>
     <div class="pg" id="pgB"><div class="mh"><button id="mP" aria-label="앞 기종">‹</button><b id="mN"></b><button id="mX" aria-label="다음 기종">›</button></div><table id="mT"></table><button class="bk">돌아가기</button></div>
-    <div class="pg" id="pgT"><div id="tr"><button class="cd" id="t1"><b>돌입</b><i>폭뢰</i></button><button class="cd" id="t8"><b>계속 수색</b><i>놓친 유보트</i></button><button class="cd" id="t3"><b>밤 돌입</b><i>탐조등</i></button><button class="cd" id="t2"><b>부이·어뢰</b><i>소노부이와 FIDO 어뢰</i></button><button class="cd" id="t4"><b>자기 탐지</b><i>역추진 폭탄</i></button><button class="cd" id="t5"><b>선단 호위</b><i>유보트 여러 척</i></button><button class="cd" id="t6"><b>탐색</b><i>마지막 접촉에서</i></button><button class="cd" id="t7"><b>전투기</b><i>Ju 88</i></button></div><button id="tg" class="go">훈련 시작</button><button class="bk">돌아가기</button></div>
+    <div class="pg" id="pgT"><small>대잠</small><div id="tr"><button class="cd" id="t1"><b>돌입</b><i>폭뢰와 시점</i></button><button class="cd" id="t8"><b>계속 수색</b><i>놓친 유보트</i></button><button class="cd" id="t9"><b>마지막 승부</b><i>전지와 기총 소사</i></button><button class="cd" id="t3"><b>밤 돌입</b><i>탐조등</i></button><button class="cd" id="t2"><b>부이·어뢰</b><i>FIDO 어뢰</i></button><button class="cd" id="t4"><b>자기 탐지</b><i>역추진 폭탄</i></button><button class="cd" id="t6"><b>탐색</b><i>마지막 접촉</i></button><button class="cd" id="t7"><b>전투기</b><i>Ju 88</i></button><button class="cd" id="t5"><b>선단 호위</b><i>초계</i></button><button class="cd" id="t10"><b>울프팩</b><i>여러 척</i></button><button class="cd" id="t11"><b>무전과 귀환선</b><i>낙오선, 예비 연료</i></button></div><small>다른 임무</small><div id="tr2"><button class="cd" id="t12"><b>밤 선박 공격</b><i>어뢰</i></button><button class="cd" id="t13"><b>봉쇄 돌파선</b><i>알아보기</i></button><button class="cd" id="t14"><b>기뢰 부설</b><i>항구의 뱃길</i></button><button class="cd" id="t15"><b>함대 찾기</b><i>무전과 구름</i></button><button class="cd" id="t16"><b>조종사 구조</b><i>착수와 이수</i></button><button class="cd" id="t17"><b>기지 폭격</b><i>조명탄과 폭탄</i></button></div><button id="tg" class="go">훈련 시작</button><button class="bk">돌아가기</button></div>
     <div class="pg" id="pgQ"><small>난이도</small><div class="r"><button data-d="EASY">하</button><button data-d="MID">중</button><button data-d="HARD">상</button></div><small>임무</small><div id="qm"><button class="cd" id="go1"><b>봉쇄</b></button><button class="cd" id="go2"><b>선단 호위</b></button><button class="cd" id="go3"><b>초계</b></button><button class="cd" id="go4"><b>탐색</b></button><button class="cd" id="go5"><b>밤 선박 공격</b></button><button class="cd" id="go6"><b>봉쇄 돌파선</b></button><button class="cd" id="go7"><b>기뢰 부설</b></button><button class="cd" id="go8"><b>함대 찾기</b></button><button class="cd" id="go9"><b>조종사 구조</b></button><button class="cd" id="go10"><b>기지 폭격</b></button></div><button id="qg" class="go">출격</button><div class="r"><button id="demo">시범</button><button class="bk">돌아가기</button></div></div>
   </div><div id="hx"><button id="ho">옵션</button><button id="hs"></button></div></div>
 </div>
@@ -1629,7 +1629,7 @@ const SIM = (() => {
       if (b.st === 'FIGHT' && GUARD.on(S) && !b.spent && d > 12000) { b.st = 'SURF'; b.passed = false; b.see = 0; }
       if (b.st === 'FIGHT') {
         if (d < 3500 && S.t > (b.weave || 0)) { b.weave = S.t + (b.spent ? 45 : 14); b.wantHd = n360(b.hd + (S.r() < 0.5 ? -1 : 1) * (b.spent ? 25 : 40)); }      /* 맞서면서 크게 튼다 */
-        if (d < 1500 * (sunside(S) && !F.night ? 0.5 : 1) && !b.passed && S.r() < (b.spent ? BAT.flak * BAT.rake ** (b.raked || 0) : F.night ? (S.light ? 0.05 : 0.02) : 0.075) * (S.wx && S.wx.sea > 3 ? 0.55 : 1) * (1 + fitK(S, 'ARMOR')) * dt) {      /* 첫 발은 날개 밑 FIDO, 둘째는 연료통, 셋째는 귀환 */
+        if (!S.soft && d < 1500 * (sunside(S) && !F.night ? 0.5 : 1) && !b.passed && S.r() < (b.spent ? BAT.flak * BAT.rake ** (b.raked || 0) : F.night ? (S.light ? 0.05 : 0.02) : 0.075) * (S.wx && S.wx.sea > 3 ? 0.55 : 1) * (1 + fitK(S, 'ARMOR')) * dt) {      /* 첫 발은 날개 밑 FIDO, 둘째는 연료통, 셋째는 귀환 */
           S.flak++; if (S.flak === 1) { if (S.stock.FIDO) S.stock.FIDO--; else if (!S.F.fido && S.stock.DC > 1) { S.stock.DC--; S.hb = Math.min(S.hb || 0, S.stock.DC); } } else if (S.flak === 2) S.left = Math.max(Math.min(60, S.left - 240), S.left - 900 * (1 - 0.3 * crewK(S, 'eng'))); else S.left = Math.min(0, S.left); ev(S, 'flak', { n: S.flak }); CREW.wound(S); }
         if (d < 250) { if (b.spent && !b.passed && p.alt < 150) rake(S); b.passed = true; } if (b.sunkAt != null) return; if (b.passed && d > 900) { if (b.spent) b.passed = false; else crash(S, 'after'); }
       }
@@ -2447,12 +2447,12 @@ const STRIKE = (() => {
 
   /* 견시와 대공포 */
   function guns(S, s, dt) {
-    const p = S.plane, w = GUN[s.k], R = GR[s.k] || 2000; if (!w) return; const d = hyp(s.x - p.x, s.y - p.y), see = d < foeR(S, s) && !smoked(S, s.x, s.y, p.x, p.y) && (s.k !== 'RUN' || d < 2400 || s.hot > 0); s.see = see ? s.see + dt * (S.alert ? 2 : 1) : Math.max(0, s.see - dt); if (S.F.kind === 'DUMBO') s.see = Math.min(s.see, 5); const was = s.fire; s.fire = s.see > 3 && d < R || was && see && d < R; if (s.k === 'RUN' && s.fire) s.hot = 150;
+    const p = S.plane, w = GUN[s.k], R = GR[s.k] || 2000; if (!w) return; if (S.deaf) { s.fire = false; s.see = 0; return; } /* 훈련 */ const d = hyp(s.x - p.x, s.y - p.y), see = d < foeR(S, s) && !smoked(S, s.x, s.y, p.x, p.y) && (s.k !== 'RUN' || d < 2400 || s.hot > 0); s.see = see ? s.see + dt * (S.alert ? 2 : 1) : Math.max(0, s.see - dt); if (S.F.kind === 'DUMBO') s.see = Math.min(s.see, 5); const was = s.fire; s.fire = s.see > 3 && d < R || was && see && d < R; if (s.k === 'RUN' && s.fire) s.hot = 150;
     if (s.fire && !was) { s.see = Math.max(s.see, 4); wake_(S, p.x, p.y, 'eye'); S.events.push({ k: 'fire', s: s.i }); }
     if (s.fire) { const g = w * (S.gk || 1) * (s.st === 'STOP' ? .5 : 1) * (S.al && S.al.near ? .4 : 1), c = .0034 * g * (1 - d / (R * 1.15)) * (Math.abs(p.bank) > 14 ? .6 : 1) * (p.alt > 300 ? .6 : 1); if (S.r() < c * dt) hitUs(S, s); }
   }
   /* ── 선단 ── */
-  function wake_(S, x, y, why) { if (!S.alert) { S.events.push({ k: 'alert', why }); S.alertN = (S.alertN || 0) + 1; } S.alert = 180; S.src = { x, y }; }
+  function wake_(S, x, y, why) { if (S.deaf) return; if (!S.alert) { S.events.push({ k: 'alert', why }); S.alertN = (S.alertN || 0) + 1; } S.alert = 180; S.src = { x, y }; }
   const beamsOff = S => { S.heardT = 0; };
   function stepShips(S, dt) { const M = MO(S); if (M && M.ships) return M.ships(S, dt); if (S.lane) beams(S, dt); else if (isRun(S)) ally(S, dt);
     const F = S.F, p = S.plane, h = F.hd * D; S.cen.x += Math.sin(h) * F.v * KT * dt; S.cen.y += Math.cos(h) * F.v * KT * dt; if (S.alert > 0) S.alert = Math.max(0, S.alert - dt);
@@ -2470,7 +2470,7 @@ const STRIKE = (() => {
     }
     for (const m of S.smoke) { const a = S.t - m.t; m.r = a < 60 ? 40 + a * 2 : a < 220 ? 160 : Math.max(0, 160 - (a - 220) * 2); m.x += Math.sin(S.wind.hd * D) * S.wind.v * .5 * dt; m.y += Math.cos(S.wind.hd * D) * S.wind.v * .5 * dt; } S.smoke = S.smoke.filter(m => S.t - m.t < 300);
   }
-  function hitUs(S, s) { S.flak++; S.events.push({ k: 'flak', n: S.flak }); if (S.flak === 2) S.left -= 420; if (S.flak === 3) { S.stock = 0; S.fl = 0; S.run = null; home(S); } if (S.flak > 3) { S.down = true; S.over = true; } else if (S.crew && S.r() < .3 && CREW.wound) CREW.wound(S); }
+  function hitUs(S, s) { if (S.tame) return; S.flak++; S.events.push({ k: 'flak', n: S.flak }); if (S.flak === 2) S.left -= 420; if (S.flak === 3) { S.stock = 0; S.fl = 0; S.run = null; home(S); } if (S.flak > 3) { S.down = true; S.over = true; } else if (S.crew && S.r() < .3 && CREW.wound) CREW.wound(S); }
   function hurt(S, s, k, x, y) {
     const a = ARM[k]; s.dmg += a.kill; s.hitN = (s.hitN || 0) + 1; S.events.push({ k: 'hit', s: s.i, x, y, arm: k }); s.burn = s.k !== 'ESC'; wake_(S, s.x, s.y, 'hit');
     if (s.dmg >= s.ton) { s.st = 'SUNK'; s.sunkAt = S.t; s.fire = false; S.events.push({ k: 'sunk', s: s.i, x: s.x, y: s.y }); } else if (s.dmg >= s.ton * .35 && s.st === 'OK') { s.st = 'STOP'; S.events.push({ k: 'stop', s: s.i }); }
@@ -2480,7 +2480,7 @@ const STRIKE = (() => {
   /* ── 무장 ── */
   const level = S => Math.abs(S.plane.bank) < 14, okAlt = S => S.plane.alt < (isMine(S) ? 200 : 42);
   function drop(S) {
-    const p = S.plane, k = S.F.arm, A = ARM[k], gap = S.strip ? STRIKE_MORE.ROW : A && A.gap; if (S.out) return false; if (MO(S) && MO(S).fire) return MO(S).fire(S); if (S.stock <= 0 || S.t < (S.nextD || 0)) return false; const v = p.kt * KT, tf = Math.sqrt(2 * p.alt / 9.81), h = p.hd * D, skill = 1 - .12 * ((S.crew && S.crew.bomb) || 0); S.stock--; S.nextD = S.t + 3; S.dropN = (S.dropN || 0) + 1;
+    const p = S.plane, k = S.F.arm, A = ARM[k], gap = S.strip ? STRIKE_MORE.ROW : A && A.gap; if (S.out) return false; if (MO(S) && MO(S).fire) return MO(S).fire(S); if (S.stock <= 0 || S.t < (S.nextD || 0)) return false; const v = p.kt * KT, tf = Math.sqrt(2 * p.alt / 9.81), h = p.hd * D, skill = S.tame ? 0 : 1 - .12 * ((S.crew && S.crew.bomb) || 0); S.stock--; S.nextD = S.t + 3; S.dropN = (S.dropN || 0) + 1;
     if (k === 'MINE') { const bad = okAlt(S) ? null : 'high', T = 1 + p.alt / 20, w = S.wind.v * .8 * T, sd = (8 + p.alt * .12) * skill, W_ = S.wind.hd * D; S.falls.push({ k: 'FIDO', mine: 1, seen: seenNow(S), t: S.t, tf: T, h: p.alt, vz: 0, x0: p.x, y0: p.y, x: p.x + Math.sin(h) * v * 1.3 + Math.sin(W_) * w + gs(S.r) * sd, y: p.y + Math.cos(h) * v * 1.3 + Math.cos(W_) * w + gs(S.r) * sd, bad }); S.events.push({ k: 'drop', arm: k }); return true; }
     if (k === 'TORP') { const bad = !level(S) ? 'bank' : !okAlt(S) ? 'high' : null, g = gs(S.r) * 2.3 * skill; S.falls.push({ k: 'FIDO', torp: 1, t: S.t, tf, h: p.alt, vz: 0, x0: p.x, y0: p.y, x: p.x + Math.sin(h) * v * tf, y: p.y + Math.cos(h) * v * tf, hd: n360(p.hd + g), bad }); S.events.push({ k: 'drop', arm: k }); for (const s of S.ships) if (alive(s) && s.st === 'OK' && s.fire && s.k !== 'ESC' && hyp(s.x - p.x, s.y - p.y) < 2200) { const a = n360(p.hd), b = n360(a + 180); s.comb = { t: S.t + 8, hd: Math.abs(dif(s.hd, a)) < Math.abs(dif(s.hd, b)) ? a : b }; } }
     else { const sd = (6 + p.alt * .13) * skill, gx = gs(S.r) * sd, gy = gs(S.r) * sd; for (let i = 0; i < A.n; i++) { const a = (i - (A.n - 1) / 2) * gap + v * tf + gy, c = gx + gs(S.r) * 2; S.falls.push({ k: 'DC', bomb: k, t: S.t + i * gap / v, tf, h: p.alt, vz: 0, x0: p.x + Math.sin(h) * i * gap, y0: p.y + Math.cos(h) * i * gap, x: p.x + Math.sin(h) * a + Math.cos(h) * c, y: p.y + Math.cos(h) * a - Math.sin(h) * c }); } S.events.push({ k: 'drop', arm: k }); }
@@ -2644,7 +2644,7 @@ const STRIKE_MORE = (() => {
     flare(S) { const p = S.plane; if (S.fl <= 0 || S.out || p.alt > 150 || S.t < (S.nextF || 0)) return false; S.fl--; S.nextF = S.t + 3; S.floats.push({ x: p.x, y: p.y, t: S.t, n: 0 }); S.events.push({ k: 'float' }); return true; },
     /* 내리고 뜨기 */
     fire(S) { const p = S.plane; if (!S.wet) { if (p.alt > 70 || T().ashore(S, p.x, p.y)) return false; S.wet = { st: 'DOWN', t: S.t }; S.run = null; S.events.push({ k: 'down' }); return true; } if (S.wet.st !== 'TAXI') return false; S.wet = { st: 'UP', t: S.t, T: 35 + 2 * S.saved }; if (S.go && hyp(S.go.x - p.x, S.go.y - p.y) < 400) S.go = null; S.events.push({ k: 'up' }); return true; },
-    slam(S, k) { const r = rough(S, S.plane.hd) * S.swell.h, c = cl((r - .3) * 1.5 * k * (1 + .05 * S.saved), 0, .95); if (S.r() < c) { S.events.push({ k: 'slam' }); T().hitUs(S); } },
+    slam(S, k) { if (S.tame) return; const r = rough(S, S.plane.hd) * S.swell.h, c = cl((r - .3) * 1.5 * k * (1 + .05 * S.saved), 0, .95); if (S.r() < c) { S.events.push({ k: 'slam' }); T().hitUs(S); } },
     plane(S, dt) {
       const w = S.wet, p = S.plane; if (!w) { if (S.way.length) S.way = []; return false; } if (p.alt < 1 && !(S.wayT > S.t)) { S.wayT = S.t + 1.2; S.way.push([p.x, p.y, S.wayN = (S.wayN || 0) + 1, S.t]); if (S.way.length > 26) S.way.shift(); } p.bank += cl(-p.bank, -20 * dt, 20 * dt); const mv = () => { p.x += Math.sin(p.hd * D) * p.kt * KT * dt; p.y += Math.cos(p.hd * D) * p.kt * KT * dt; if (T().ashore(S, p.x, p.y) && !S.over) { S.down = S.over = true; S.events.push({ k: 'flak', n: 4 }); } };
       if (w.st === 'DOWN') { p.alt = Math.max(0, p.alt - 7 * dt); p.kt += cl(70 - p.kt, -9 * dt, 0); if (p.alt <= 0) { if (!w.on) { w.on = true; S.events.push({ k: 'touch' }); DUMBO.slam(S, 1); if (S.over) return true; } p.kt = Math.max(0, p.kt - 5 * dt); if (p.kt < 12) { S.wet = { st: 'TAXI', t: S.t }; S.go = null; if (!S.wetT) S.wetT = S.t; } } mv(); return true; }
@@ -4773,12 +4773,12 @@ function sound(dt, l) {
 let reps = [], alarm = null;
 function say(who, t, pri) { t = loc(t); SFX.voice(who, pri); reps.unshift({ t: S.t, who, x: t, pri: pri || 0 }); reps.length = Math.min(60, reps.length); logs(); }
 function logs() { const h = n => reps.slice(0, n).map(r => '<div class="' + (r.pri ? 'hot' : '') + '"><i>' + mm(r.t) + '</i>' + r.who + ' — ' + r.x + '</div>').join(''); $('rep').innerHTML = h(innerWidth >= 850 ? 30 : 4); $('repAll').innerHTML = h(60); }
-function alert_(t, label, fn, ttl) { t = loc(t); alarm = { fn, end: performance.now() + (ttl || 12000) }; $('alarm').hidden = false; $('alarm').firstElementChild.textContent = t; $('act').textContent = label; resized(); }
+function alert_(t, label, fn, ttl) { if (tut) { if (!tut.al) return; ttl = 1e12; } t = loc(t); alarm = { fn, end: performance.now() + (ttl || 12000) }; $('alarm').hidden = false; $('alarm').firstElementChild.textContent = t; $('act').textContent = label; resized(); }
 function calm() { if (alarm) { alarm = null; $('alarm').hidden = true; resized(); } }
 /* 저쪽 전지의 어림 — 승조원이 아는 것에서만 나온다(SIM 의 gauge). 실제 값은 보고서에서 밝힌다 */
 const BTK = [[0.6, '넉넉'], [0.35, '절반쯤'], [0.15, '얼마 없음'], [-1, '바닥 근처']], btOf = v => BTK.find(q => v >= q[0])[1];
 function battSay() {
-  const q = S.gauge, R = $('btR'), h = !q || !!tut || mode !== 'PLAY' || !!S.sub.stood || !!S.sinkSeen; if (R.hidden !== h) R.hidden = h; if (!q || tut) return; const t = btOf(q.v); if (!h) { setT('bt', t); $('bt').classList.toggle('low', q.v < 0.35); }
+  const q = S.gauge, R = $('btR'), h = !q || !!tut && !tut.bt || mode !== 'PLAY' || !!S.sub.stood || !!S.sinkSeen; if (R.hidden !== h) R.hidden = h; if (!q || tut && !tut.bt) return; const t = btOf(q.v); if (!h) { setT('bt', t); $('bt').classList.toggle('low', q.v < 0.35); }
   if (q.v > 0.62) q.say = 0; if (S.phase !== 'HUNT' && !(S.zone.again && S.zone.hold)) return; if (q.v < 0.5 && !q.say) { q.say = 1; say('기관사', '꽤 몰았다. 저쪽 전지도 반은 줄었겠지'); } if (q.v < 0.2 && q.say < 2) { q.say = 2; say('기관사', '이만큼 눌러 뒀으면 전지가 간당간당할 텐데', 1); }
 }
 function events() {
@@ -5209,7 +5209,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!tut) zoom(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 function zoom(X, Y, f) { touched = true; const a = wx(X), b = wy(Y); view.k = SIM.clamp(view.k * f, PT.on() ? 0.0022 : 0.005, 2.4); view.x += a - wx(X); view.y += b - wy(Y); }
 function press(X, Y) {
-  if (STK.on()) return STK.press(X, Y); if (mode !== 'PLAY') return; if (tut) return tutPress(X, Y); stopAuto(); const x = wx(X), y = wy(Y);
+  if (STK.on()) return tut ? tutPress(X, Y) : STK.press(X, Y); if (mode !== 'PLAY') return; if (tut) return tutPress(X, Y); stopAuto(); const x = wx(X), y = wy(Y);
   /* 예정점을 다시 누르면 취소 */
   const qi = S.queue.findIndex(q => hyp(sx(q.x) - X, sy(q.y) - Y) < 20); if (qi >= 0) { S.queue.splice(qi, 1); return ui(); }
   if (GU.tap(X, Y)) return ui();
@@ -5307,8 +5307,8 @@ function debrief(c) {
   if (tut) store.set({ trained: 1 }); else if (w) { fm = skip ? 0 : fameOf(tr, c) + ERR.fame(S); const js = jobSettle(); news = settle(tr, c, fm) + js; duty = null; }
   const row = (a, b, k) => '<tr><td>' + a + '</td><td class="' + (k || '') + '">' + b + '</td></tr>';
   let near = ''; if (marks.length) { let b = 1e9; for (const m of marks) { const t = S.track.reduce((a, p) => Math.abs(p[0] - m.t) < Math.abs(a[0] - m.t) ? p : a, S.track[0]); b = Math.min(b, hyp(t[1] - m.x, t[2] - m.y)); } near = row('작도 최소 오차', Math.round(b) + 'm'); }
-  const s = $('sheet'); s.innerHTML = '<h2>전과 보고서' + (w ? ' <em>' + (w.who != null ? FRONT.name(w.who) : w.hist || w.id) + '</em>' : '') + '</h2><p id="dy"></p><input id="rs" type="range" min="0" max="' + Math.floor(S.t) + '" value="' + Math.floor(S.t) + '" aria-label="시각"><canvas id="dz" aria-label="깊이"></canvas><table>' + row('시각', '<span id="rt"></span>') + (S.sub.bat != null ? row('유보트 전지', '<span id="rb"></span>') : '') + row('실제', KO[tr], tr === 'SUNK' ? 'ok' : '') + row('보고', KO[c], tr === c ? 'ok' : 'bad') + S.drops.filter(d => d.type === 'FIDO').map((d, i) => row('FIDO 어뢰 ' + (i + 1) + ' 오차', Math.round(d.miss) + 'm · ' + d.v.toFixed(1) + 'kt' + (d.quiet ? ' · 정숙' : ''))).join('') + near + rtbRow().map(q => row(...q)).join('') + jobRows().map(q => row(...q)).join('') + (w ? row('명성', skip ? '자동 · 제외' : (fm >= 0 ? '+' : '') + fm, 'amb') : '') + '</table>' + (news ? '<p class="nw">' + news + '</p>' : '') + '<div class="row"><button id="home">처음으로</button>' + (w ? '' : '<button id="same">' + (wasAu ? '같은 판 직접' : '다시') + '</button>') + '<button id="new" class="go">' + (w || wasTut && STORY.on() ? (over() ? '작전 결과' : '전구 지도') : wasAu ? '시범 더' : '새 출격') + '</button></div>';
-  $('rs').oninput = e => { rep = +e.target.value; $('rt').textContent = mm(rep); batAt(); $('dy').textContent = '항해일지 — ' + diary(rep); }; batAt(); $('rt').textContent = mm(rep); $('dy').textContent = '항해일지 — ' + diary(rep); $('home').onclick = home; if ($('same')) $('same').onclick = () => wasTut ? STEPS === ST8 ? startAgain() : STEPS === ST7 ? startFighter() : STEPS === ST4 ? startMad() : STEPS === ST6 ? startSeek() : (STEPS === ST2 ? startRaid() : STEPS === ST3 ? startNight() : startTut()) : begin(S.seed, S.diff); $('new').onclick = () => { if (w || wasTut && STORY.on()) { if (over()) final(); else brief(); } else { begin(0, wasTut ? 'EASY' : diff); if (wasAu) startAuto(); } }; s.scrollTop = 0; size(); fit(); depthInit();
+  const s = $('sheet'); s.innerHTML = '<h2>전과 보고서' + (w ? ' <em>' + (w.who != null ? FRONT.name(w.who) : w.hist || w.id) + '</em>' : '') + '</h2><p id="dy"></p><input id="rs" type="range" min="0" max="' + Math.floor(S.t) + '" value="' + Math.floor(S.t) + '" aria-label="시각"><canvas id="dz" aria-label="깊이"></canvas><table>' + row('시각', '<span id="rt"></span>') + (S.sub.bat != null ? row('유보트 전지', '<span id="rb"></span>') : '') + row('실제', KO[tr], tr === 'SUNK' ? 'ok' : '') + row('보고', KO[c], tr === c ? 'ok' : 'bad') + S.drops.filter(d => d.type === 'FIDO').map((d, i) => row('FIDO 어뢰 ' + (i + 1) + ' 오차', Math.round(d.miss) + 'm · ' + d.v.toFixed(1) + 'kt' + (d.quiet ? ' · 정숙' : ''))).join('') + near + rtbRow().map(q => row(...q)).join('') + jobRows().map(q => row(...q)).join('') + (w ? row('명성', skip ? '자동 · 제외' : (fm >= 0 ? '+' : '') + fm, 'amb') : '') + '</table>' + (news ? '<p class="nw">' + news + '</p>' : '') + '<div class="row"><button id="home">처음으로</button>' + (w ? '' : '<button id="same">' + (wasAu ? '같은 판 직접' : '다시') + '</button>') + '<button id="new" class="go">' + (w || wasTut && STORY.on() ? (over() ? '작전 결과' : '전구 지도') : wasTut ? '혼자 해 보기' : wasAu ? '시범 더' : '새 출격') + '</button></div>';
+  $('rs').oninput = e => { rep = +e.target.value; $('rt').textContent = mm(rep); batAt(); $('dy').textContent = '항해일지 — ' + diary(rep); }; batAt(); $('rt').textContent = mm(rep); $('dy').textContent = '항해일지 — ' + diary(rep); $('home').onclick = home; if ($('same')) $('same').onclick = () => wasTut ? train(trNow) : begin(S.seed, S.diff); $('new').onclick = () => { if (w || wasTut && STORY.on()) { if (over()) final(); else brief(); } else if (wasTut) solo(); else { begin(0, diff); if (wasAu) startAuto(); } }; s.scrollTop = 0; size(); fit(); depthInit();
 }
 /* 작전 결산 */
 function final() { HQ.keep(true); if (hasYears(TH)) return lastPage(0); saveWar(); closeMap(); document.body.classList.remove('home'); mode = 'JUDGE'; if (!S) begin(1, 'EASY'), mode = 'JUDGE'; const m = war.me, k = m.kills, s = $('sheet'); s.hidden = false; s.innerHTML = '<h2>' + FRONT.T.ko + ' 작전 종료 <em>' + dstr(Math.min(LASTD, FR.day)) + '</em></h2><table><tr><td>격침</td><td class="ok">' + k + '척</td></tr><tr><td>무사히 호위한 상선</td><td class="ok">' + m.safe + '척</td></tr><tr><td>선단 피해</td><td class="bad">' + FR.ton.toLocaleString() + '톤</td></tr><tr><td>출격</td><td>' + m.n + '</td></tr><tr><td>명성</td><td class="amb">' + m.fame + '</td></tr><tr><td>' + HQ_GOAL[TH].name + '</td><td class="' + (m.hq.won ? 'ok' : '') + '">' + (m.hq.won ? '달성' : m.hq.goal.toLocaleString() + ' / ' + HQ_GOAL[TH].need.toLocaleString()) + '</td></tr><tr><td>계급</td><td>' + HQ.rank() + '</td></tr>' + (m.hq.medals.length ? '<tr><td>훈장</td><td>' + m.hq.medals.join(', ') + '</td></tr>' : '') + '</table>' + POOL.map((q, i) => FR.R[i].st === 'LOST' ? '<p class="nw">' + q[4] + ' ' + q[1] + ' — 영원한 초계</p>' : '').join('') + '<div class="row"><button id="home" class="go">처음으로</button></div>'; $('home').onclick = home; }
@@ -5464,7 +5464,7 @@ c=c/(1.+max(c-.72,0.)*.8);gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2))*A,A);}`;
   function mark_() { const b = S.sub, g = G.g, d = hyp(b.x - cam.x, b.y - cam.y), k = sm(1200, 1900, d); if (!S.eye || !k) return; const q = proj(b.x, b.y, 3); if (!q) return; const r = Math.max(13, 40 * cam.foc / q[2]); g.globalAlpha = k; g.strokeStyle = '#ff6a5a'; g.lineWidth = 2; g.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = q[0] + i * r, y = q[1] + j * r * .8; g.moveTo(x - i * r * .45, y); g.lineTo(x, y); g.lineTo(x, y - j * r * .4); } g.stroke(); g.globalAlpha = 1; }
   /* 언제 넘어가나 */
   function want() {
-    if (!(view_ || free) || dead || tut || mode !== 'PLAY' || !S || S.F.raft || !$('sheet').hidden) return false; if (S.ftr && S.ftr.st === 'ATK' && S.ftr.spot) return false; const p = S.plane, q = S.queue[0];
+    if (!(view_ || free) || dead || tut && !tut.vw || mode !== 'PLAY' || !S || S.F.raft || !$('sheet').hidden) return false; if (S.ftr && S.ftr.st === 'ATK' && S.ftr.spot) return false; const p = S.plane, q = S.queue[0];
     if (run) { if (run.quit) return false; if (S.queue.includes(run)) return S.queue[0] === run && !run.ext; if (!rel) rel = S.t; const b = S.sub; return S.t - rel < 5 && ((b.x - p.x) * sin(p.hd * D) + (b.y - p.y) * cos(p.hd * D)) > 14; }
     if (!q || q.type !== 'DC' || q.ext || q.quit || (q.hd != null && !q.in) || !S.eye || p.alt > 260 || Math.abs(p.bank || 0) > 24) return false; const d = hyp(q.x - p.x, q.y - p.y); if (d > FAR || d < 260 || Math.abs(SIM.dif(p.hd, brg(p.x, p.y, q.x, q.y))) > 16) return false; run = q; rel = 0; hits = S.flak; return true;
   }
@@ -5493,14 +5493,14 @@ c=c/(1.+max(c-.72,0.)*.8);gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2))*A,A);}`;
 /* ══════════ 시점 단추 ══════════ v0.78.0 「다른임무도 넣고 시점 넣자」
    지도, 레이더, 기수를 차례로 넘긴다. 전투기가 덤비면 잠깐 지도로 물러났다가 돌아온다. 새 출격은 지도에서 시작한다 */
 const VIEW = (() => {
-  const b = $('sc'), KO = { map: '지도', radar: '레이더', nose: '기수' }, fight = () => !!(S.ftr && S.ftr.st === 'ATK' && S.ftr.spot || S.air && S.air.st === 'ATK' && S.air.eye && S.air.met), ok = () => !!S && (mode === 'PLAY' || mode === 'STRIKE') && !tut && !S.F.raft && $('sheet').hidden && !fight();
+  const b = $('sc'), KO = { map: '지도', radar: '레이더', nose: '기수' }, fight = () => !!(S.ftr && S.ftr.st === 'ATK' && S.ftr.spot || S.air && S.air.st === 'ATK' && S.air.eye && S.air.met), ok = () => !!S && (mode === 'PLAY' || mode === 'STRIKE') && (!tut || tut.vw) && !S.F.raft && $('sheet').hidden && !fight();
   const list = () => ['map', ...(S.F.radar && S.F.radar !== 'NONE' ? ['radar'] : []), ...(NOSE.dead || !GFX ? [] : ['nose'])], cur = () => NOSE.run ? 'nose' : RDR.open ? 'radar' : NOSE.free ? 'nose' : 'map';
   function set(v) { RDR.show(v === 'radar'); NOSE.show(v === 'nose'); label(); }
   function next() { if (!ok()) return; const L = list(); set(L[(L.indexOf(cur()) + 1) % L.length]); }
   function label() { const f = ok() && list().length > 1; if (b.hidden === f) b.hidden = !f; if (!f) return; const t = KO[cur()], e = b.lastElementChild; if (e.textContent !== t) { e.textContent = t; b.classList.toggle('on', t !== KO.map); } }
   /* 그쪽으로 향한다 */
   function steer(x, y) { if (mode === 'STRIKE') { if (!paused) STK.to(x, y, 400); return; } if (paused || mode !== 'PLAY' || au) return; if (PT.on()) PT.tap(sx(x), sy(y)); else { S.queue = S.queue.filter(o => o.type === 'BUOY'); SIM.order(S, 'GO', x, y); } ui(); }
-  return { ok, next, label, steer, set, get cur() { return cur(); } };
+  return { ok, next, label, steer, set, list, get cur() { return cur(); } };
 })();
 /* ══════════ 레이더 조작석 ══════════ v0.67.0 「기수 유리창, 레이더 조작석 순서로」
    밤에 레이더를 켜면 지도 대신 조작석이 보인다. 지도와는 오른쪽 위 단추로 오간다. 눈으로 보거나 덮치기 시작하면 지도로 돌아온다.
@@ -5716,7 +5716,7 @@ const SNOSE = (() => {
   return { on, lights, boat, scene, over, aim, tap, floor: (x, y) => S.land ? gz(x, y) : 0, get dbg() { return T; } };
 })();
 __ht.nose = () => NOSE; __ht.strike = () => STRIKE;
-/* ══ 훈련 ══ 듣기 → 찍기 → 쏘기 세 가지만. 지금 단계에 필요한 것 말고는 아무것도 눌리지 않는다.
+/* ══ 훈련 ══ 듣기 → 찍기 → 쏘기 세 가지만. 누를 곳을 짚는 동안은 시간이 멈춘다(v0.84.0). 나머지 훈련은 51b. 지금 단계에 필요한 것 말고는 아무것도 눌리지 않는다.
    유보트는 곧장 가고 숨죽이지 않으며, FIDO 는 반드시 맞는다. */
 let tut = null;
 const TB = [[-1000, 600], [1200, 900], [400, -900]];
@@ -5728,7 +5728,7 @@ const ST1 = [
   { t: '부이가 떨어지길 기다린다', x: 15, done: () => S.buoys.length === 3 && S.buoys.every(b => S.t > b.on + 4) },
   { t: '청음 탭을 연다', x: 1, el: one('[data-tab=ear]'), done: () => tab === 'ear' },
   { t: '번호를 눌러 하나씩 듣는다', x: 1, in: () => S.buoys.forEach(b => { b.hrd = false; }), el: () => [...$('chips').children].filter((e, i) => !S.buoys[i].hrd), tick: () => { const b = S.buoys[cur]; if (b && tut.pick != null && S.t - b.since > 1.5) b.hrd = true; }, done: () => S.buoys.every(b => b.hrd) },
-  { t: '가장 크게 들린 부이를 고른다', x: 1, in: () => { tut.pick = null; }, el: () => [...$('chips').children], done: () => { if (tut.pick == null) return false; if (tut.pick === loudest()) return true; tut.pick = null; tut.msg = '더 크게 들린 것이 있다'; return false; } },
+  { t: '가장 크게 들린 부이를 고른다', x: 1, live: 1, in: () => { tut.pick = null; }, el: () => [...$('chips').children], done: () => { if (tut.pick == null) return false; if (tut.pick === loudest()) return true; tut.pick = null; tut.msg = '더 크게 들린 것이 있다'; return false; } },
   { t: '작도를 고른다', x: 1, in: () => { tool = ''; }, el: one('#p-ear [data-t=MARK]'), done: () => tool === 'MARK' },
   { t: '크게 들릴수록 가깝다. 한 칸 차이면 거리는 두 배쯤. 그 자리를 찍는다', x: 1, at: () => at(0), done: () => marks.length >= 1 },
   { t: '유보트가 움직이길 기다린다', x: 15, done: () => S.t - marks[0].t > 100 },
@@ -5749,6 +5749,9 @@ const ST2 = [
   { t: '유보트도 레이더 소리를 듣는다. 오래 켜면 잠항한다. 끈다', x: 1, el: one('#rad'), done: () => !S.radar.on },
   { t: '이동을 고른다', x: 1, el: one('#p-situ [data-t=GO]'), done: () => tool === 'GO' },
   { t: '해가 있는 쪽으로 돌아간다. 견시는 눈이 부셔 늦게 본다', x: 1, at: sunPt, done: () => S.queue.length > 0 },
+  { t: '가는 동안 시점을 바꿔 본다. 시점을 누른다', x: 1, live: 1, vw: 1, el: one('#sc'), done: () => VIEW.cur === 'radar' || !VIEW.list().includes('radar') },
+  { t: '레이더 조작석이다. 한 번 더 누르면 기수 유리창이다', x: 1, live: 1, vw: 1, el: one('#sc'), done: () => VIEW.cur === 'nose' || !VIEW.list().includes('nose') },
+  { t: '기수에서는 눈으로 찾는다. 누른 쪽으로 기수를 돌릴 수도 있다. 다시 눌러 지도로 돌아온다', x: 1, live: 1, vw: 1, el: one('#sc'), done: () => VIEW.cur === 'map' },
   { t: '멀찍이 돌아간다', x: 15, done: () => !S.queue.length },
   { t: '고속으로 바꾼다', x: 1, el: one('#kS'), done: () => S.plane.spd === 2 },
   { t: '공격 탭을 연다', x: 1, el: one('[data-tab=atk]'), done: () => tab === 'atk' },
@@ -5781,27 +5784,12 @@ const ST4 = [
   { t: '기름이 크게 번졌다. 판정을 누른다', x: 1, el: () => [$('end')], done: () => mode === 'JUDGE' },
   { t: '격침으로 보고한다', x: 1, el: one('[data-c=SUNK]'), done: () => mode === 'REPLAY' },
 ];
-/* 선단 호위 훈련 — 부르면 가고, 눌러 두면 이긴다 */
-const cpt = d => { const C = S.conv, c = C.calls[C.calls.length - 1], b = (c ? c.b : C.hd) * D; return { x: C.x + Math.sin(b) * d, y: C.y + Math.cos(b) * d }; }, deep = () => S.phase === 'HUNT';
-const ST5 = [
-  { t: '선단이 무전 방위를 불렀다. 그쪽에 유보트가 있다', x: 5, done: () => S.conv.calls.length > 0 && S.t > 6 },
-  { t: '방위선을 따라 멀찍이 찍는다', x: 1, in: () => { tool = 'GO'; }, at: () => cpt(14000), done: () => S.queue.length > 0 },
-  { t: '물 위의 유보트를 찾는다', x: 15, tick: () => { if (!S.queue.length && !S.eye) SIM.order(S, 'GO', S.sub.x, S.sub.y); }, done: () => S.eye || deep() },
-  { t: '보인다. 공격 탭을 연다', x: 1, el: one('[data-tab=atk]'), done: () => tab === 'atk' || deep() },
-  { t: '유보트를 겨눈다', x: 1, at: () => deep() ? null : at(0), done: () => !!aim || deep() },
-  { t: '폭뢰 투하를 길게 누른다', x: 1, el: () => [$('fD')], done: () => !!armed() || S.drops.length > 0 || deep() },
-  { t: '덮친다. 잠항해도 진 것이 아니다', x: 5, tick: () => { if (hyp(S.plane.x - S.sub.x, S.plane.y - S.sub.y) < 1800) X = 1; }, done: () => deep() && (!S.salvo || S.salvo.done) && S.t - (S.tHunt || 0) > 6 },
-  { t: '물속에서는 선단을 못 따라온다. 눌러 뒀으면 이겼다. 판정을 누른다', x: 1, el: () => [$('end')], done: () => mode === 'JUDGE' },
-  { t: '본 대로 보고한다', x: 1, el: () => [document.querySelector('[data-c=' + (S.sinkSeen ? 'SUNK' : 'NONE') + ']')], done: () => mode === 'PLAY' },
-  { t: '선단은 무사하다. 귀환을 누른다', x: 1, el: () => [$('end')], done: () => mode === 'JUDGE' },
-  { t: '기지로 돌아간다', x: 1, el: one('#cvG'), done: () => mode === 'REPLAY' },
-];
 /* 탐색 훈련 — 넓은 바다에서 방위가 교차하는 순간을 기다렸다가 달려든다 */
 const ST6 = [
   { t: '접촉이 끊긴 지 오래다. 높이 떠서 무전을 기다린다', x: 15, done: () => !!S.fixed },
   { t: '유보트가 전파를 쏴 방위가 교차했다. 좁아진 곳을 찍는다', x: 1, in: () => { tool = 'GO'; }, at: () => S.zone, done: () => S.queue.length > 0 },
   { t: '물 위에 오래 있지 않는다. 잠기기 전에 찾는다', x: 15, tick: () => { if (!S.queue.length && !S.eye) SIM.order(S, 'GO', S.sub.x, S.sub.y); }, done: () => S.eye },
-  ...ST2.slice(7, 10), { t: '그대로 덮친다', x: 5, tick: () => { if (hyp(S.plane.x - S.sub.x, S.plane.y - S.sub.y) < 1800) X = 1; }, done: () => S.sinkSeen }, ...ST2.slice(11),
+  ...ST2.slice(10, 14), { t: '그대로 덮친다', x: 5, tick: () => { if (hyp(S.plane.x - S.sub.x, S.plane.y - S.sub.y) < 1800) X = 1; }, done: () => S.sinkSeen }, ...ST2.slice(15),
 ];
 /* 전투기 훈련 — 덤비는 쪽으로 꺾기 두 번, 그다음 구름. 꺾을 때까지 거의 멈춰서 기다린다. 이 훈련에서는 아무도 맞지 않는다 */
 const side7 = s => ({ t: (s > 0 ? '우현' : '좌현') + '에서 온다. 덤비는 쪽으로 꺾는다', x: 1, el: one(s > 0 ? '#jR' : '#jL'), in: () => { const f = S.ftr; f.st = 'ATK'; f.next = 1e9; f.d7 = false; f.run = f.pass = null; f.want = s; }, tick: () => { const q = S.ftr.pass; S.ftr.next = 1e9; X = !q ? 4 : !q.dodge && S.t - q.t0 > 2.4 ? 0.02 : 1; if (q && q.dodge) S.ftr.d7 = true; }, done: () => !S.ftr.pass && S.ftr.d7 });
@@ -5811,7 +5799,7 @@ const ST7 = [
   { t: '구름이 있다. 높이 올라간다', x: 1, in: () => { S.ftr.next = 1e9; }, tick: () => { S.ftr.next = 1e9; }, el: one('#kA'), done: () => S.plane.altSet === 1 },
   { t: '구름을 찍는다', x: 1, in: () => { go('situ'); tool = 'GO'; }, tick: () => { S.ftr.next = 1e9; touched = true; view = { x: (S.plane.x + S.sky[0].x) / 2, y: (S.plane.y + S.sky[0].y) / 2, k: Math.min(W, H) / 2 / 7500 }; }, at: () => ({ x: S.sky[0].x, y: S.sky[0].y }), done: () => S.queue.length > 0 },
   { t: '구름 안에서는 서로 못 본다', x: 5, tick: () => { S.ftr.next = 1e9; if (!S.queue.length) S.loiter = { x: S.sky[0].x, y: S.sky[0].y }; }, done: () => S.ftr.st === 'SWEEP' },
-  { t: '따돌렸다. 훈련 끝', x: 1, in: () => { store.set({ trained: 1 }); }, el: one('#quit'), done: () => false },
+  { t: '따돌렸다', x: 1, fin: 1, in: () => { coachBtn('마친다'); }, el: one('#quit'), done: () => false },
 ];
 function startFighter() {
   stopTut(); STEPS = ST7; begin(17, Object.assign({}, SIM.DIFF.MID, { search: true, lib: true, ac: 'b24', nerve: 1e9, wx: 'clear', ftr: { at: 0, from: 70 } }), null, true); S.safe = S.blind = true; S.left = S.fuel = 5400; S.wind.v = 4; Object.assign(S.sub, { x: 60000, y: 60000 }); Object.assign(S.zone, { x: 0, y: 0 }); Object.assign(S.plane, { x: 0, y: 0, hd: 280, alt: 60, altSet: 0 }); S.loiter = { x: -30000, y: 5000 };
@@ -5826,7 +5814,7 @@ const ST8 = [
   { t: '유보트가 떠오를 때가 됐다. 레이더를 켠다', x: 1, el: one('#rad'), done: () => S.radar.on },
   { t: '접촉이 뜨기를 기다린다', x: 5, done: () => S.blips.length > 0 },
   { t: '떠올랐다. 들키기 전에 레이더를 끈다', x: 1, el: one('#rad'), done: () => !S.radar.on },
-  ...ST2.slice(6),
+  ...ST2.slice(9),
 ];
 function startAgain() {
   stopTut(); STEPS = ST8; begin(11, Object.assign({}, SIM.DIFF.MID, { search: true, nerve: 1e9, nat: 'RAF', lib: true, ac: 'b24', buoy: 0, fido: 0, dc: 3 }), null, true); S.sea = { ko: '잔잔함', n: 20 }; S.sure = S.blind = true; S.sun = 120; S.left = S.fuel = 5400;
@@ -5837,10 +5825,6 @@ let STEPS = ST1;
 function startSeek() {
   stopTut(); STEPS = ST6; begin(31, Object.assign({}, SIM.DIFF.MID, { search: true, lib: true, ac: 'b24', nerve: 1e9, stay: 5400, far: { r: 33000, h: 4, up: 1e8 } }), null, true); S.sea = { ko: '잔잔함', n: 20 }; S.sure = S.blind = true; S.fixAt = 60;
   Object.assign(S.sub, { x: 9000, y: -7000 }); Object.assign(S.zone, { x: 0, y: 0 }); Object.assign(S.plane, { x: -14000, y: 12000, hd: 120 }); S.loiter = { x: 0, y: 0 }; reps = []; logs(); tut = { i: -1, pick: null, msg: '' }; $('coach').hidden = false; coachBtn('훈련 끝내기'); document.body.classList.add('tut'); resized(); next(); fit();
-}
-function startConvoy() {
-  stopTut(); STEPS = ST5; begin(23, Object.assign({}, SIM.DIFF.MID, { search: true, lib: true, nerve: 1e9, conv: { plain: true, name: 'HX 245', hd: 80, ships: 32, esc: 6, stay: 5400, from: 60, pack: [{ id: 'U-270', ko: 'U-270', H: {} }] } }), null, true); S.sea = { ko: '잔잔함', n: 20 }; S.sun = 200; S.sub.tx = 3; S.sub.nerve = 0;
-  reps = []; logs(); tut = { i: -1, pick: null, msg: '' }; $('coach').hidden = false; coachBtn('훈련 끝내기'); document.body.classList.add('tut'); resized(); next(); fit();
 }
 function startMad() {
   stopTut(); STEPS = ST4; begin(7, Object.assign({}, SIM.DIFF.MID, { mad: true }), null, true); S.sea = { ko: '보통', n: 22 }; S.sure = true; S.datum.hd = 70; S.left = S.fuel = 5400; Object.assign(S.sub, { x: 200, y: 400, hd: 70, wantHd: 70, v: 1.6, wantV: 1.6, z: 50, wantZ: 50, st: 'CREEP', until: 1e9, turnAt: 1e9 });
@@ -5860,20 +5844,224 @@ function startTut() {
   stopTut(); STEPS = ST1; begin(7, 'MID', null, true); S.sea = { ko: '보통', n: 22 }; S.sure = true; S.datum.hd = 70; S.left = S.fuel = 5400; Object.assign(S.sub, { x: 200, y: 400, hd: 70, wantHd: 70, v: 5.5, wantV: 5.5, z: 60, wantZ: 60, st: 'MOVE', until: 1e9, turnAt: 1e9 });
   Object.assign(S.plane, { x: -2000, y: -300, hd: 80 }); reps = []; logs(); tut = { i: -1, pick: null, msg: '' }; $('coach').hidden = false; coachBtn('훈련 끝내기'); document.body.classList.add('tut'); resized(); next();
 }
-function next() { tut.i++; tut.msg = ''; const s = STEPS[tut.i]; if (!s) return stopTut(); if (s.in) s.in(); X = s.x; if (mode !== 'REPLAY') fit(); ui(); paint(); }
+function next() { tut.i++; tut.msg = ''; const s = STEPS[tut.i]; if (!s) return stopTut(); tut.t0 = S.t; tut.hit = tut.okd = false; tut.x = X = s.x || 1; tut.fz = !!s.ok && !s.live || X === 1 && !!(s.el || s.at) && !s.tick && !s.live; if (tut.vw && !s.vw) { VIEW.set('map'); } tut.vw = !!s.vw; VIEW.label(); if (s.p) PT.x = s.p; if (s.in) s.in(); paint(); resized(); if (mode !== 'REPLAY') fit(); ui(); paint(); }
 function paint() {
   if (!tut) return; const s = STEPS[tut.i], c = $('coach').firstElementChild, t = tut.msg || s.t; if (c.textContent !== t) c.textContent = t;
-  const on = new Set(s.el ? s.el() : []); document.querySelectorAll('.cue').forEach(e => { if (!on.has(e)) e.classList.remove('cue'); }); on.forEach(e => e && e.classList.add('cue'));
+  if (s.ok) $('cN').hidden = !!(s.wait && !s.wait()); else if (!$('cN').hidden) $('cN').hidden = true; if (s.ok && s.wait && s.wait()) tut.fz = true; const on = new Set([...(s.el ? s.el() : []), ...(s.hl ? s.hl() : []), ...(s.ok ? [$('cN')] : [])]); document.querySelectorAll('.cue').forEach(e => { if (!on.has(e)) e.classList.remove('cue'); }); on.forEach(e => e && e.classList.add('cue'));
 }
-function tickTut() { if (!tut) return; const s = STEPS[tut.i]; if (s.tick) s.tick(); if (s.done()) next(); else paint(); }
-function stopTut() { if (!tut) return; tut = null; $('coach').hidden = true; document.body.classList.remove('tut'); document.querySelectorAll('.cue').forEach(e => e.classList.remove('cue')); resized(); }
+function tickTut() { if (!tut) return; const s = STEPS[tut.i]; if (mode === 'PLAY' || mode === 'STRIKE') { tut.x = X = s.x || 1; if (s.tick && !tut.fz) { s.tick(); tut.x = X; } } if (s.ok ? tut.okd : s.done()) next(); else paint(); }
+function stopTut() { if (!tut) return; if (tut.vw) VIEW.set('map'); tut = null; $('cN').hidden = true; $('coach').hidden = true; document.body.classList.remove('tut'); document.querySelectorAll('.cue').forEach(e => e.classList.remove('cue')); resized(); }
 function tutPress(X, Y) {
-  const s = STEPS[tut.i], p = s.at && s.at(); if (!p || hyp(sx(p.x) - X, sy(p.y) - Y) > 36) return;
+  const s = STEPS[tut.i], p = s.at && s.at(); if (!p || hyp(sx(p.x) - X, sy(p.y) - Y) > 36) return; tut.hit = true;
+  if (S.strike) STK.press(sx(p.x), sy(p.y)); else if (PT.on()) PT.tap(sx(p.x), sy(p.y)); else
   if (tool === 'MARK') mark(p.x, p.y); else if (tool === 'AIM') aim = STEPS === ST2 || STEPS === ST6 || STEPS === ST8 ? { x: p.x, y: p.y, track: true } : p; else SIM.order(S, tool, p.x, p.y); tickTut();
 }
 /* 단계에 없는 단추는 여기서 막는다 */
-document.addEventListener('click', e => { if (!tut) return; const b = e.target.closest('button'); if (!b || b.id === 'quit') return; if (!b.classList.contains('cue')) { e.stopPropagation(); e.preventDefault(); return; } const k = [...$('chips').children].indexOf(b); if (k >= 0) tut.pick = k; setTimeout(tickTut, 0); }, true);
+document.addEventListener('click', e => { if (!tut) return; const b = e.target.closest('button'); if (!b || b.id === 'quit') return; if (!b.classList.contains('cue')) { e.stopPropagation(); e.preventDefault(); return; } if (b.id === 'cN') tut.okd = true; const k = [...$('chips').children].indexOf(b); if (k >= 0) tut.pick = k; setTimeout(tickTut, 0); }, true);
 
+/* ══ 훈련 더 ══ v0.84.0 (2027-01-01 Byanka: 「튜토리얼도 고쳐야겠네」) 그 사이 바뀐 것들: 초계와 울프팩, 전지와 기총 소사, 무전 부름과 귀환선, 대잠 밖 임무 여섯.
+   틀은 51_training.js 와 같다. 누를 곳을 짚는 동안은 시간이 멈춘다(tut.fz). ok 는 「다음」만 누르는 장면, p 는 초계의 빠르기, hit 는 가리킨 자리를 눌렀는가.
+   훈련에서만 봐주는 것: S.soft 떠오른 유보트의 대공포가 안 맞음, S.tame 아군이 안 맞고 무장이 안 흩어짐(13f), S.deaf 적이 못 듣고 안 쏨(13f). 그 밖의 규칙은 실전과 같다 */
+let trNow = 1;
+const { train, solo, trEnd } = (() => {
+const went = () => tut.hit, since = n => () => S.t - tut.t0 > n, CRS = (q, r) => { const C = S.conv, a = (C.crs + q) * D; return { x: C.x + Math.sin(a) * r, y: C.y + Math.cos(a) * r }; }, subD = () => hyp(S.plane.x - S.sub.x, S.plane.y - S.sub.y);
+function coach(o) { reps = []; logs(); tut = Object.assign({ i: -1, pick: null, msg: '' }, o); $('coach').hidden = false; coachBtn('훈련 끝내기'); document.body.classList.add('tut'); resized(); next(); if (!S.strike) fit(); }
+const divE = b => Object.assign(b, { st: 'SPRINT', dive: S.t, first: true, scared: true, see: 0, wantV: 6.8, wantZ: 60, until: S.t + 80, turnAt: S.t + 90 });
+
+/* 마지막 승부 — 눌러 둔 배의 전지가 바닥나 떠오르고, 기총으로 대공포를 줄여 끝낸다 */
+const rk = (n, t) => [{ t, x: 1, el: () => [$('bz')], done: () => !!S.queue[0] && S.queue[0].type === 'BUZZ' || S.sub.sunkAt != null }, { t: n > 2 ? '한 번 더 훑는다' : '낮게 지나가며 쏜다', x: 5, tick: () => { if (subD() < 1800) X = 1; if (!S.queue.length && subD() > 1000 && (S.sub.raked || 0) < n) SIM.order(S, 'BUZZ', S.sub.x, S.sub.y, true); }, done: () => (S.sub.raked || 0) >= n && subD() > 700 || S.sub.sunkAt != null }];
+const ST9 = [
+  { t: '벌써 두 번 잠항시킨 유보트다. 또 잠항한다', x: 5, done: () => S.phase === 'HUNT' && S.t - S.sub.dive > 40 },
+  { t: '물속에서는 전지로만 간다. 위의 「저쪽 전지」는 기관사의 어림이고, 폭뢰로 몰면 더 빨리 준다', ok: 1, hl: () => [$('btR')] },
+  { t: '위에서 돌며 눌러 둔다. 떠오르지 못하면 전지를 못 채운다', x: 15, in: () => { S.loiter = { x: S.sub.x, y: S.sub.y }; }, tick: () => { S.loiter = { x: S.sub.x, y: S.sub.y }; if (S.gauge) S.gauge.v = Math.min(S.gauge.v, .14); }, done: () => S.phase === 'SEARCH' && S.eye },
+  { t: '떠올랐다. 전지가 바닥난 배는 다시 잠항하지 못하고 대공포로 맞선다', ok: 1 },
+  { t: '공격 탭을 연다', x: 1, el: one('[data-tab=atk]'), done: () => tab === 'atk' },
+  ...rk(1, '기총 소사를 누른다. 낮게 지날 때마다 갑판을 훑어 대공포가 줄어든다'), ...rk(2, '대공포가 줄었다. 다시 기총 소사를 누른다'), ...rk(3, '한 번 더 누른다. 남겨 둔 폭뢰가 있으면 그것으로 끝내도 된다'),
+  { t: '승조원이 배를 버린다. 판정을 누른다', x: 1, el: () => [$('end')], done: () => mode === 'JUDGE' },
+  { t: '격침으로 보고한다', x: 1, el: one('[data-c=SUNK]'), done: () => mode === 'REPLAY' },
+];
+function startLast() {
+  stopTut(); STEPS = ST9; begin(11, Object.assign({}, SIM.DIFF.MID, { search: true, nerve: 1e9, nat: 'RAF', lib: true, ac: 'b24', buoy: 0, fido: 0, dc: 3, bat: 0.13 }), null, true); S.tame = false; S.soft = S.sure = S.blind = true; S.sea = { ko: '잔잔함', n: 20 }; S.sun = 120; S.left = S.fuel = 5400;
+  divE(Object.assign(S.sub, { x: 0, y: 0, hd: 30, wantHd: 30, nerve: 0 })); Object.assign(S.zone, { x: 0, y: 0, hd: 30 }); Object.assign(S.plane, { x: 1600, y: -2400, hd: 325, alt: 60, altSet: 0 }); S.loiter = { x: 0, y: 0 }; coach({ bt: 1, bz: 1 });
+}
+
+/* 선단 호위 — 초계에서 훑고, 낌새를 쫓고, 눌러 두고, 떨쳐낸다 */
+const CV = (n, name) => Object.assign({}, SIM.DIFF.MID, { search: true, lib: true, ac: 'b24', radar: 'METRIC', nerve: 1e9, conv: { name, hd: 80, ships: 32, esc: 6, stay: 5400, from: 60, relief: 5000, late: 0, pack: ['U-270', 'U-338', 'U-584', 'U-666', 'U-758'].slice(0, n).map(u => ({ id: u, ko: u, H: {} })) } });
+const quietAll = () => { S.cueAt = 1e12; S.pack.forEach((b, i) => { const q = CRS(150 + i * 15, 47000); Object.assign(b, { wait: true, tx: 1e9, x: q.x, y: q.y, off: 0 }); }); };
+const bring = (i, q, r) => { const b = S.pack[i], p = CRS(q, r); Object.assign(b, { wait: false, x: p.x, y: p.y, hd: S.conv.crs, wantHd: S.conv.crs, tx: 1e9 }); return b; }, asleep = () => S.pack.forEach(b => { if (!b.surf) b.upAt = 1e9; });
+const path = P => ({ at: () => { const q = P[S.queue.length]; return q && CRS(...q); }, done: () => S.queue.length >= P.length });
+/* 눈에 들어온 배로 다가가 잠항시키고 초계로 돌아온다 */
+const press_ = t => [
+  { t, x: 5, tick: () => { const b = S.sub; if (b.dive == null && b.surf) { if (subD() < 5200) { S.blind = false; divE(b); } else if (!S.queue.length) SIM.order(S, 'GO', b.x, b.y); } }, done: () => S.phase === 'HUNT' && S.t - S.sub.dive > 36 },
+  { t: '잠항했다. 놓친 것이 아니다. 물속에서는 4노트라 선단을 따라오지 못한다', ok: 1 },
+  { t: '초계로 돌아간다. 멀리 벗어나도 저절로 돌아간다', x: 1, el: one('#pn'), done: () => PT.on() },
+];
+const ST5 = [
+  { t: '선단 호위는 초계로 시작한다. 1초에 1분이 흐르고, 어두운 바다는 아직 훑지 않은 곳이다', ok: 1 },
+  { t: '바다를 차례로 누르면 그 길로 난다. 유보트는 선단 앞쪽에서 기다린다', x: 1, ...path([[-45, 17000], [0, 19000], [45, 17000]]) },
+  { t: '지나간 바다가 밝아진다. 40분이 지나면 다시 어두워진다', p: 60, x: 5, done: since(660) },
+  { t: '수평선에 연기가 보인다고 한다. 유보트일 수도 있고 어선일 수도 있다. 가서 봐야 안다', x: 1, in: () => { const b = bring(0, -104, 15000), q = { k: 'SMOKE', x: b.x + 500, y: b.y + 300, t: S.t, real: true }; S.blind = true; (S.conv.cues = S.conv.cues || []).push(q); S.events.push({ k: 'cue', t: S.t, q }); }, at: () => S.conv.cues[S.conv.cues.length - 1], done: went },
+  { t: '그쪽으로 간다', p: 60, x: 5, tick: () => { const b = S.pack[0]; if (PT.on() && !S.queue.length) PT.tap(sx(b.x), sy(b.y)); }, done: () => !PT.on() },
+  { t: '유보트다. 여기서부터 제 빠르기로 흐른다. 붉은 점선은 적 견시가 우리를 보는 거리고, 해를 등진 쪽은 절반이다', ok: 1 },
+  ...press_('다가간다. 들키면 잠항한다'),
+  { t: '눌러 둔 배는 뒤로 처진다. 번호 표지를 누르면 한 번 더 낮게 지나간다', p: 60, x: 5, tick: asleep, done: () => S.shook > 0 },
+  { t: '떨쳐낸 듯하다고 한다. 승조원은 본 것과 들은 것으로만 말하니 틀릴 때도 있다', ok: 1 },
+  { t: '교대기가 올 때까지 지킨다. 먼저 돌아가면 그사이 선단 위가 빈다', p: 60, x: 5, in: () => { S.conv.relief = S.t + 420; }, tick: asleep, done: () => mode !== 'PLAY' },
+];
+function startConvoy() { stopTut(); STEPS = ST5; begin(23, CV(1, 'HX 245'), null, true); S.sea = { ko: '잔잔함', n: 20 }; S.sun = 200; quietAll(); coach({ gd: 1 }); }
+
+/* 울프팩 — 무전 방위가 벌어지고, 하나씩 누르고, 조용해지면 스스로 판단한다 */
+const callAt = q => { const C = S.conv, p = CRS(q, 21000), e = C.esc.slice().sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y))[0], b = brg(e.x, e.y, p.x, p.y), a = b * D, to = [e.x + Math.sin(a) * 13000, e.y + Math.cos(a) * 13000]; C.calls.push({ x: e.x, y: e.y, t: S.t, line: b, to, b: brg(C.x, C.y, ...to) }); S.events.push({ k: 'hfdf', t: S.t, b, fix: false, to }); };
+const ST10 = [
+  { t: '유보트는 물 위에서 무전을 친다. 호위함이 그 방위를 부르고, 한 번 칠 때마다 한 척이 더 달려온다', ok: 1 },
+  { t: '무전을 기다린다', p: 60, x: 5, tick: () => { const n = tut.n || 0, Q = [-100, 70, 5]; if (n < 3 && S.t - tut.t0 > 120 + n * 200) { tut.n = n + 1; callAt(Q[n]); } }, done: () => S.wolf === 'PACK' },
+  { t: '무전이 여러 쪽에서 들려 울프팩 같다고 한다. 옆에서 선단을 앞지르는 배부터 누른다', x: 1, in: () => { bring(0, -104, 15000); S.blind = true; }, at: () => { const c = S.conv.calls[0]; return S.pack[0] && !c.fx ? CRS(-104, 15000) : null; }, done: went },
+  { t: '방위선을 따라간다', p: 60, x: 5, tick: () => { const b = S.pack[0]; if (PT.on() && !S.queue.length) PT.tap(sx(b.x), sy(b.y)); }, done: () => !PT.on() },
+  ...press_('한 척 찾았다. 다가가 잠항시킨다'),
+  { t: '숨은 배는 무전을 못 친다. 30분 동안 아무도 못 치면 울프팩은 선단을 놓친다. 그동안 앞쪽을 훑는다', x: 1, in: () => { asleep(); S.pack.slice(1).forEach((b, i) => { const q = CRS(140 + i * 25, 48000); Object.assign(b, { x: q.x, y: q.y }); }); }, ...path([[-70, 17000], [-25, 19000], [25, 19000], [70, 17000]]) },
+  { t: '훑은 바다가 비어 있으면 판단이 빨라진다', p: 120, x: 5, tick: asleep, done: () => S.wolf === 'GONE' },
+  { t: '흩어진 것 같다고 한다. 확실한 것은 아니다. 더 지킬지 돌아갈지는 직접 정한다. 이번에는 귀환을 누른다', x: 1, el: () => [$('end')], done: () => mode === 'JUDGE' },
+  { t: '판단이 맞았는지는 보고서에서 밝혀진다', x: 1, el: one('#cvG'), done: () => mode === 'REPLAY' },
+];
+function startWolf() { stopTut(); STEPS = ST10; begin(29, CV(5, 'SC 122'), null, true); S.sea = { ko: '잔잔함', n: 20 }; S.sun = 200; quietAll(); coach({ gd: 1 }); }
+
+/* 무전 부름과 귀환선 */
+const ST11 = [
+  { t: '쫓는 중에도 무전이 온다. 안 가도 벌은 없지만, 쫓던 배는 그사이 전지를 채운다. 간다를 누른다', x: 1, in: () => { const p = S.plane, x = p.x + 9000, y = p.y + 9500, j = { k: 'LAG', x, y, off: 1e9, st: 'OFFER', hd: 60, v: 5, till: 1e9, sub: true, d: Math.round(hyp(9000, 9500) / 1852), b: brg(p.x, p.y, x, y) }; S.job = j; S.events.push({ k: 'job', t: S.t, j }); }, el: one('#act'), done: () => S.job.st !== 'OFFER' },
+  { t: '뒤처진 상선에게 간다', x: 15, done: () => !!S.job.peri },
+  { t: '상선 옆에 잠망경이 있다. 3분 안에 그 위를 낮게 지나가면 물러난다', x: 1, el: one('#act'), done: () => !!S.job.peri.run },
+  { t: '덮친다', x: 5, tick: () => { if (S.job && S.job.peri) S.job.peri.till = 1e9; }, done: () => S.job.peri.off },
+  { t: '물러났다. 상선이 기관을 고칠 때까지 곁을 지킨다', x: 15, tick: () => { const j = S.job; if (j && j.st === 'ON' && !S.queue.length && hyp(j.x - S.plane.x, j.y - S.plane.y) > 3000) SIM.order(S, 'GO', j.x, j.y); }, done: () => !S.job || S.job.st === 'DONE' },
+  { t: '쫓던 유보트에게 돌아간다', x: 15, done: () => S.t - tut.t0 > 60 },
+  { t: '연료가 00:00이 됐다. 여기가 귀환선이고, 지금 돌아서면 여유 있게 닿는다', ok: 1, x: 15, in: () => { S.queue.length = 0; S.zone.again = true; S.zone.hold = true; S.left = 0.05; RTB.plan(S, 250, 320); S.rtb.est = 560; S.rtb.need = 590; }, live: 1, wait: () => S.rtb.on, hl: () => [$('fuel').parentNode] },
+  { t: '더 쫓으면 예비 연료를 쓴다. 얼마나 버티는지는 기지까지의 거리와 바람이 정한다', x: 15, done: () => S.rtb.say > 1 },
+  { t: '빠듯하다는 말까지는 늘 닿는다. 못 닿는다는 말이 나오면 바다에 내리게 된다. 돌아간다를 누른다', x: 1, el: one('#act'), done: () => mode === 'JUDGE' },
+  { t: '이번에는 놓쳤다. 지친 배는 지도에 접촉으로 남아 다시 쫓을 수 있다', x: 1, el: one('[data-c=NONE]'), done: () => mode === 'REPLAY' },
+];
+function startCall() {
+  stopTut(); STEPS = ST11; begin(31, Object.assign({}, SIM.DIFF.MID, { search: true, lib: true, ac: 'b24', nerve: 1e9, buoy: 0, fido: 0, dc: 3 }), null, true); S.tame = false; S.blind = true; S.sea = { ko: '잔잔함', n: 20 }; S.left = S.fuel = 5400; S.wind = { hd: 250, v: 4 }; S.errs = { K: [], n: 0, t: 1e9, done: [] };
+  Object.assign(S.sub, { x: 70000, y: -60000 }); Object.assign(S.zone, { x: 0, y: 0 }); Object.assign(S.plane, { x: 0, y: 0, hd: 30, alt: 60, altSet: 0 }); S.loiter = { x: 0, y: 0 }; coach({ al: 1 });
+}
+
+/* ══ 대잠 밖 임무 여섯 ══ 화면은 52d_strike.js 의 것을 그대로 쓴다 */
+const trk = i => S.tr[i] && STRIKE.now(S, S.tr[i]), low_ = t => ({ t, x: 1, el: one('#kA'), done: () => !S.plane.altSet }), slow_ = t => ({ t, x: 1, el: one('#kS'), done: () => S.plane.spd === 0 }), far_ = (x, y) => hyp(x - S.plane.x, y - S.plane.y), pt = (x, y, a, d) => ({ x: x + Math.sin(a * D) * d, y: y + Math.cos(a * D) * d });
+const laneAt = (s, c) => { const L = S.lane, h = L.hd * D; return { x: L.b.x + Math.sin(h) * s + Math.cos(h) * c, y: L.b.y + Math.cos(h) * s - Math.sin(h) * c }; }, drop_ = t => ({ t, x: 1, in: () => { tut.n = S.dropN || 0; }, el: one('#kF'), done: () => (S.dropN || 0) > tut.n }), fell = n => () => !S.falls.length && !S.torps.length && S.t - tut.t0 > n;
+const out_ = t => [{ t, x: 1, el: () => [$('end')], done: () => !!S.out }, { t: '돌아간다', x: 30, done: () => false }];
+function strike(F, seed, steps, set) { stopTut(); STK.begin(seed, Object.assign({ stay: 7200, wx: 'clear' }, F)); S.tame = S.deaf = true; if (set) set(); STEPS = steps; coach({}); }
+/* 밤 선박 공격 */
+const ST12 = [
+  { t: '밤이라 눈으로는 가까이서만 보인다. 레이더에 점이 뜨기를 기다린다', x: 15, done: () => !!S.tr[0] && S.tr[0].n > 12 },
+  { t: '달 쪽에 놓인 배는 두 배 넘게 멀리서 보인다. 달을 마주 보고 들어가도록 반대쪽으로 돌아간다', x: 1, at: () => { const q = trk(0), T = far_(q.x, q.y) / 75, p = pt(q.x + q.vx * T, q.y + q.vy * T, S.sun + 180, 8000); return p; }, done: went },
+  { t: '멀찍이 돌아간다', x: 15, done: () => !S.go },
+  low_('고도를 낮춘다. 어뢰는 40m 아래에서 떨궈야 깨지지 않는다'), slow_('속력을 줄인다. 엔진 소리가 들리는 거리가 3km에서 1.2km로 준다'),
+  { t: '배를 누른다. 어뢰가 맞을 방향으로 알아서 들어간다', x: 1, at: () => trk(0), done: () => !!S.run },
+  { t: '다가간다. 어뢰는 처음 300m는 터지지 않는다', x: 5, tick: () => { if (!S.run && !S.go && trk(0)) S.run = { i: 0 }; if (S.run && S.run.d < 2200) X = 1; }, done: () => !!S.run && !S.run.past && S.run.d < 820 && STRIKE.okAlt(S) && STRIKE.level(S) && Math.abs(STRIKE.dif(S.plane.hd, S.run.l.hd)) < 2 },
+  drop_('흰 길이 어뢰가 갈 길이고, 빈 배 모양이 그때 배가 있을 자리다. 겹쳤을 때 떨군다'),
+  { t: '어뢰가 달린다', x: 5, done: () => S.ships[0].st !== 'OK' || fell(20)() },
+  ...out_('명중했다. 호위함이 깨기 전에 귀환을 누른다'),
+];
+/* 봉쇄 돌파선 */
+const RN = () => S.ships.findIndex(s => s.k === 'RUN'), NT = () => S.ships.findIndex(s => s.k === 'NEUT');
+const ST13 = [
+  { t: '보고된 바다로 간다', x: 15, done: () => !!S.tr[RN()] && !!S.tr[NT()] },
+  { t: '배가 둘 보인다. 무슨 배인지는 2.6km 안에서야 안다. 가까운 쪽부터 본다', x: 1, at: () => trk(NT()), done: went },
+  { t: '다가간다', x: 15, tick: () => { if (far_(S.ships[NT()].x, S.ships[NT()].y) < 4500) X = 5; }, done: () => S.ships[NT()].id },
+  { t: '중립국 표시가 있다. 치면 명성을 크게 잃는다. 다른 쪽은 15노트로 동쪽으로 간다. 돌파선일 것이다', x: 1, at: () => trk(RN()), done: went },
+  { t: '다가간다', x: 15, tick: () => { const s = S.ships[RN()]; if (far_(s.x, s.y) < 4500) X = 5; if (!S.run && !S.go) S.run = { i: RN() }; }, done: () => S.ships[RN()].id },
+  { t: '돌파선이다. 무전병이 위치를 알렸다. 혼자 들어가면 대공포가 세니, 대공포가 닿지 않는 곳으로 물러난다', x: 1, at: () => { const s = trk(RN()); return pt(s.x, s.y, 200, 5200); }, done: went },
+  { t: '배를 보고 있으면 20분마다 아군이 온다', x: 15, in: () => { S.hold = STRIKE.HOLD - 90; }, done: () => !!S.al },
+  { t: '아군이 들어온다. 그동안 우리에게 오는 대공포가 절반도 안 된다. 함께 들어간다', x: 1, in: () => { S.plane.altSet = 0; }, at: () => trk(RN()), done: () => !!S.run },
+  { t: '속력을 올린다', x: 1, el: one('#kS'), done: () => S.plane.spd === 2 },
+  { t: '낮게 들어간다. 뱃머리에서 고물로 길게 지나갈수록 여러 발이 든다', x: 5, tick: () => { const s = S.ships[RN()], d = far_(s.x, s.y); if (d < 1400) X = 1; if (!S.run && !S.go) S.run = { i: RN() }; }, done: () => { const t = trk(RN()), f = STRIKE.fallAt(S), q = Math.sqrt(2 * S.plane.alt / 9.81); return !!t && hyp(f.x - t.x - t.vx * q, f.y - t.y - t.vy * q) < 30; } },
+  drop_('지금이다. 폭탄을 떨군다'),
+  { t: '폭탄이 떨어진다', x: 1, done: fell(6) },
+  ...out_('맞은 배는 느려져 아군이 마저 잡는다. 귀환을 누른다'),
+];
+/* 기뢰 부설 */
+const clear_ = (m = .22) => { if (S.t < (S.nextD || 0)) return false; const f = STRIKE.fallAt(S), q = STRIKE.onLane(S, f.x, f.y); return STRIKE.mineOk(S, f.x, f.y) === 'GOOD' && q.s > S.lane.len * m && Math.abs(q.c) < S.lane.w * .44 && S.mines.every(m => hyp(m.x - f.x, m.y - f.y) > STRIKE.GAP + 60); }, slowX = () => { const q = STRIKE.onLane(S, S.plane.x, S.plane.y); if (S.t >= (S.nextD || 0) && q.s > S.lane.len * (S.mines.length > 1 ? .5 : .05)) X = 1; };
+const ST14 = [
+  low_('고도를 낮춘다. 기뢰는 낙하산이 달려 높이 떨굴수록 바람에 밀린다'), slow_('속력을 줄인다. 항구는 소리를 들어야 탐조등을 켠다'),
+  { t: '뱃길의 바깥 끝으로 간다', x: 15, done: () => far_(S.lane.b.x, S.lane.b.y) < 5200 },
+  { t: '뱃길 안을 누른다. 뱃길을 따라 난다', x: 1, at: () => laneAt(500, 0), done: () => !!(S.run && S.run.lane) },
+  { t: '따라 들어간다', x: 5, tick: slowX, done: () => clear_() }, drop_('첫 기뢰를 놓는다'),
+  { t: '앞의 것과 400m 넘게 띄운다. 항구에 가까울수록 배가 걸리기 쉽다', x: 1, done: () => clear_() }, drop_('둘째를 놓는다'),
+  { t: '더 들어간다', x: 1, done: () => S.bal.some(b => b.eye) },
+  { t: '방공 기구다. 줄에 걸리면 한 대 맞은 것과 같다. 뱃길의 왼쪽을 눌러 비킨다', x: 1, in: () => { S.deaf = false; STRIKE.T_.wake_(S, S.plane.x, S.plane.y, 'ear'); }, at: () => laneAt(Math.min(S.lane.len - 60, S.bal[0].s + 120), -105), done: went },
+  { t: '항구가 깼다. 탐조등이 우리를 찾는다', x: 1, done: () => S.beam || S.t - tut.t0 > 20 },
+  { t: '등에 걸렸거나 포가 쏠 때 놓은 기뢰는 이튿날 쓸려 나간다. 놓지 말고 바다 쪽으로 물러난다', x: 1, at: () => laneAt(-4200, -900), done: went },
+  { t: '어둠 속에서 등이 꺼지기를 기다린다', x: 15, tick: () => { if (far_(S.lane.b.x, S.lane.b.y) > 2600) S.deaf = true; }, done: () => S.deaf && !S.alert && !S.go },
+  { t: '조용해졌다. 다시 들어간다', x: 1, in: () => { S.bal.length = 0; }, at: () => laneAt(500, 100), done: () => !!(S.run && S.run.lane) },
+  { t: '따라 들어간다', x: 5, tick: () => { slowX(); if (!S.run && !S.go) STRIKE.along(S, 100); if (S.run) S.run.c = 100; }, done: () => clear_(.66) }, drop_('마지막 기뢰를 놓는다'),
+  { t: '떨어지기를 기다린다', x: 1, done: fell(4) },
+  ...out_('제자리에 든 기뢰는 며칠에서 보름 뒤 배를 가라앉힌다. 귀환을 누른다'),
+];
+/* 함대 찾기 */
+const FL = () => { const h = S.sun; return pt(S.cen.x, S.cen.y, h, 9500); }, ids_ = () => S.ships.filter(s => s.id).length;
+const ST15 = [
+  { t: '보고된 바다로 간다. 큰 배는 22km에서 보인다', x: 15, done: () => !!S.met0 && S.ships.filter(s => s.eye).length > 2 },
+  { t: '함대다. 본 것은 무전으로 쳐야 남는다. 격추되면 못 친 것은 사라진다', x: 1, el: one('#kF'), done: () => !!S.tx },
+  { t: '전문을 친다. 적도 이 전파를 잡는다', x: 5, done: () => S.sentN > 0 },
+  { t: '무슨 배인지는 더 가까이서 안다. 해를 등지면 적이 절반 거리에서야 우리를 본다', x: 1, at: FL, done: went },
+  { t: '해 쪽에서 다가간다', x: 15, tick: () => { if (!S.go) S.go = FL(); }, done: () => ids_() > 2 && S.ships.some(s => s.id && s.k === 'CV') },
+  { t: '항공모함이 있다. 종류도 알린다', x: 1, in: () => { S.deaf = false; S.nextA = 0; }, el: one('#kF'), done: () => !!S.tx },
+  { t: '적이 전투기를 띄운다', x: 15, tick: () => { if (!S.go) S.go = FL(); if (S.air && S.air.st !== 'DECK') X = 5; if (!S.alert) STRIKE.T_.wake_(S, S.plane.x, S.plane.y, 'radio'); S.src = { x: S.plane.x, y: S.plane.y }; }, done: () => !!S.air && !!S.air.met },
+  { t: '제로센이다. 구름 속에서는 서로 못 본다. 구름으로 들어간다', x: 1, in: () => { S.deaf = true; }, at: () => S.sky[0], done: went },
+  { t: '구름으로 달아난다', x: 5, tick: () => { if (S.t - tut.t0 < 9) X = 1; if (!S.go) S.go = { x: S.sky[0].x, y: S.sky[0].y }; }, done: () => S.cloud },
+  { t: '구름 안에서 돌며 전투기가 돌아가기를 기다린다', x: 15, in: () => { S.loi = { x: S.sky[0].x, y: S.sky[0].y }; S.go = null; }, tick: () => { S.src = { x: S.plane.x + 20000, y: S.plane.y }; S.alert = 0; }, done: () => !S.air || S.air.st === 'HOME' || S.t - tut.t0 > 400 },
+  ...out_('오래 붙어 알릴수록 공이 크다. 이번에는 귀환을 누른다'),
+];
+/* 조종사 구조 */
+const RF = () => S.rafts[0], SW = () => S.rafts.find(q => q.swim), crest_ = () => { const q = RF(), c = STRIKE_MORE.crest(S), dry = a => [600, 1500, 2800].some(d => { const o = pt(q.x, q.y, a + 180, d); return STRIKE.T_.ashore(S, o.x, o.y); }) ? 400 : 0, sc = a => dry(a) + Math.abs(STRIKE.dif(STRIKE.brg(S.plane.x, S.plane.y, q.x, q.y), a)); return tut.cr == null ? tut.cr = sc(c) < sc(c + 180) ? c : STRIKE.n360(c + 180) : tut.cr; };
+const ST16 = [
+  low_('뗏목은 작다. 낮게 날아야 보인다'),
+  { t: '조난 신호가 온 자리를 찾는다. 가까이 지나가면 뗏목이 연막을 피운다', x: 15, tick: () => { if (!S.go) S.go = { x: RF().x + 900, y: RF().y }; }, done: () => RF().seen },
+  { t: '뗏목이다. 너울 마루와 나란히 내려야 배가 안 부서진다. 마루를 따라 들어갈 자리로 간다', x: 1, at: () => { const q = RF(); return pt(q.x, q.y, crest_() + 180, 2800); }, done: went },
+  { t: '돌아간다', x: 15, done: () => !S.go }, { t: '뗏목을 누른다', x: 1, at: RF, done: went },
+  { t: '마루를 따라 들어간다', x: 5, tick: () => { const q = RF(); if (!S.go) S.go = { x: q.x, y: q.y }; if (far_(q.x, q.y) < 1100) X = 1; }, done: () => far_(RF().x, RF().y) < 480 && S.plane.alt < 60 },
+  { t: '착수를 누른다', x: 1, el: one('#kF'), done: () => !!S.wet }, { t: '내린다', x: 5, done: () => !!S.wet && S.wet.st === 'TAXI' },
+  { t: '물 위에서는 12노트로 움직인다. 뗏목을 누른다', x: 1, at: RF, done: went },
+  { t: '옆에 서면 한 사람에 12초씩 태운다', x: 5, in: () => { S.deaf = false; }, tick: () => { const q = RF(); if (S.plane.kt < 1 && far_(q.x, q.y) > 45) S.go = { x: q.x, y: q.y }; }, done: () => S.saved > 0 && (S.brk > .25 || !RF().men) },
+  { t: '가만히 있으면 뭍의 포탄이 좁혀 온다. 연막으로 가리거나 잠깐 움직이면 풀린다. 연막을 누른다', x: 1, el: one('#kH'), done: () => S.floats.length > 0 },
+  { t: '마저 태운다', x: 5, done: () => !RF().men },
+  { t: '물에 뜬 사람이 더 있다고 한다. 늦으면 가라앉는다. 그쪽으로 간다', x: 1, at: SW, done: went },
+  { t: '건지러 간다', x: 5, tick: () => { const q = SW(); q.life = 1e9; if (S.plane.kt < 1 && q.men && far_(q.x, q.y) > 45) S.go = { x: q.x, y: q.y }; }, done: () => !SW().men },
+  { t: '다 태웠다. 뜰 때도 마루와 나란히 달린다. 기수를 돌린다', x: 1, at: () => pt(S.plane.x, S.plane.y, upA(), 500), done: went },
+  { t: '기수를 돌린다', x: 5, tick: () => { if (!S.go) S.go = pt(S.plane.x, S.plane.y, upA(), 500); }, done: () => Math.abs(STRIKE.dif(S.plane.hd, upA())) < 6 },
+  { t: '이수를 누른다. 많이 태울수록 오래 달린다', x: 1, in: () => { S.go = null; }, el: one('#kF'), done: () => S.wet && S.wet.st === 'UP' }, { t: '물을 박차고 뜬다', x: 5, done: () => !S.wet },
+  ...out_('경비정이 다가오면 낮게 지나가며 기총으로 멈출 수 있다. 이번에는 귀환을 누른다'),
+];
+const upA = () => { if (tut.up == null) { const c = STRIKE_MORE.crest(S), dry = a => [300, 800, 1500, 2200].filter(d => { const o = pt(S.plane.x, S.plane.y, a, d); return STRIKE.T_.ashore(S, o.x, o.y); }).length; tut.up = dry(c) * 180 + Math.abs(STRIKE.dif(c, S.F.hd)) <= dry(c + 180) * 180 + Math.abs(STRIKE.dif(c + 180, S.F.hd)) ? c : STRIKE.n360(c + 180); } return tut.up; };
+/* 기지 폭격 */
+const end_ = () => { if (tut.e == null) tut.e = STRIKE.onLane(S, S.plane.x, S.plane.y).s < S.lane.len / 2 ? 0 : 1; return laneAt(tut.e ? S.lane.len + 2800 : -2800, 0); };
+const ST17 = [
+  { t: '활주로 곁에 비행기들이 한 줄로 서 있다. 조명탄부터 떨구러 그 위로 간다', x: 1, at: () => S.cen, done: went },
+  { t: '높게 지나간다', x: 15, tick: () => { S.run = null; S.go = { x: S.cen.x, y: S.cen.y }; if (far_(S.cen.x, S.cen.y) < 3500) X = 5; }, done: () => far_(S.cen.x, S.cen.y) < 500 },
+  { t: '조명탄을 누른다. 300m 위에서 떨구면 200초를 밝힌다. 대신 기지가 곧 깬다', x: 1, el: one('#kH'), done: () => S.flares.length > 0 },
+  low_('불이 켜지는 동안 고도를 낮춘다. 낮을수록 정확하다'),
+  { t: '비행기 줄의 끝으로 돌아간다. 줄을 따라 길게 지나가야 여러 발이 든다', x: 1, at: end_, done: went },
+  { t: '돌아간다', x: 15, done: () => !S.go }, { t: '계류장을 누른다. 줄을 따라 난다', x: 1, at: () => laneAt(S.lane.len / 2, 0), done: () => !!(S.run && S.run.lane) },
+  { t: '줄을 따라 들어간다', x: 5, tick: () => { if (far_(S.cen.x, S.cen.y) < 1500) X = 1; if (!S.run) S.run = { lane: STRIKE.onLane(S, S.plane.x, S.plane.y).s < S.lane.len / 2 ? 1 : -1 }; }, done: () => { const f = STRIKE.fallAt(S), q = STRIKE.onLane(S, f.x, f.y); return Math.abs(q.c) < 14 && q.s > S.lane.len * .25 && q.s < S.lane.len * .75; } },
+  drop_('폭탄이 줄 위에 떨어질 때다. 떨군다'), { t: '폭탄이 떨어진다', x: 1, done: fell(4) },
+  ...out_('넷 넘게 부수면 이레 동안 적 전투기가 안 뜬다. 남은 폭탄으로 또 들어가도 되지만, 이번에는 귀환을 누른다'),
+];
+const startShips = () => strike({ ac: 'well', arm: 'TORP', load: 2, flares: 0, hd: 0, v: 8, esc: 1, ships: [{ k: 'CARGO', ton: 4200 }], moon: .9, moonAt: 90, from: 200, d0: 21000 }, 5, ST12);
+const startRun = () => strike({ kind: 'RUN', arm: 'B500', ac: 'b24', load: 2, flares: 0, night: false, hd: 90, neut: 1, ton: 4800, from: 250, d0: 22000 }, 5, ST13, () => { const a = S.ships[NT()], b = S.ships[RN()]; Object.assign(a, { x: -4000, y: -3500, hd: 20, hd0: 20 }); Object.assign(b, { x: -2000, y: 7500, hd: 95, hd0: 95 }); S.sun = 200; });
+const startMine = () => strike({ kind: 'MINE', arm: 'MINE', ac: 'b24', load: 3, flares: 0, night: true, hd: 200, moon: .9, guns: 2, from: 200, d0: 17000 }, 5, ST14, () => { const s = S.lane.len * .52, q = laneAt(s, 20); S.bal = [{ x: q.x, y: q.y, s, c: 20 }]; S.wind.v = 2; });
+const startFleet = () => strike({ kind: 'FLEET', ac: 'pby', night: false, flares: 0, hd: 300, v: 21, fleet: [2, 1, 1, 4], sunAt: 120, from: 95 }, 5, ST15, () => { const q = pt(0, 0, 95, 36000); Object.assign(S.plane, { x: q.x, y: q.y }); S.go = { x: 0, y: 0 }; S.zone.x = S.zone.y = 0; S.sky = [{ k: 'cloud', r: 3600, z: .2, ...pt(0, 0, 120, 12500) }]; S.turn = 1e9; S.wind.v = 2; });
+const startDumbo = () => strike({ kind: 'DUMBO', ac: 'pby', night: false, flares: 0, hd: 250, guns: 2, rafts: 1, men: [3], swim: 1 }, 5, ST16, () => { const q = pt(RF().x, RF().y, 250, 9000); Object.assign(S.plane, { x: q.x, y: q.y }); });
+const startBase = () => strike({ kind: 'BASE', ac: 'hud', nat: 'RAF', arm: 'B250', load: 2, flares: 2, night: true, hd: 200, moon: .8, guns: 2, park: 8, foe: 'ju88', from: 200 }, 5, ST17, () => { const q = pt(S.cen.x, S.cen.y, 200, 13000); Object.assign(S.plane, { x: q.x, y: q.y }); S.go = { x: S.cen.x, y: S.cen.y }; });
+
+/* ══ 혼자 해 보기 ══ 안내 없이 같은 일을 쉬운 판으로 한다 */
+const TR_ = [null, () => startRaid(), () => startTut(), () => startNight(), () => startMad(), () => startConvoy(), () => startSeek(), () => startFighter(), () => startAgain(), () => startLast(), () => startWolf(), () => startCall(), startShips, startRun, startMine, startFleet, startDumbo, startBase];
+const train = i => { trNow = i; TR_[i](); }, asDiff = (d, f) => { const o = diff; diff = d; try { f(); } finally { diff = o; } };
+function solo(i = trNow) {
+  const dc = { buoy: 0, fido: 0, dc: 3 }, one_ = f => begin(0, Object.assign({}, SIM.DIFF.EASY, { search: true, wx: 'clear', lib: true, ac: 'b24', fame: SIM.DIFF.EASY.fame }, f));
+  asDiff(i === 10 ? 'MID' : 'EASY', () => ({ 2: () => begin(0, Object.assign({}, SIM.DIFF.EASY)), 3: () => one_({ ...dc, ac: 'well', radar: 'CM', night: true, dc: 2 }), 4: () => begin(0, Object.assign({}, SIM.DIFF.EASY, { mad: true })), 5: quickConvoy, 6: quickSeek, 7: () => one_({ ...dc, ftr: { at: 90, from: Math.random() * 360 } }), 9: () => one_({ ...dc, bat: 0.3 }), 10: quickConvoy, 11: () => { quickSeek(); ERR.plan(S, ['LAG'], 1); }, 12: () => STK.quick(0), 13: () => STK.quick(0, 'RUN'), 14: () => STK.quick(0, 'MINE'), 15: () => STK.quick(0, 'FLEET'), 16: () => STK.quick(0, 'DUMBO'), 17: () => STK.quick(0, 'BASE') }[i] || (() => one_(dc)))());
+}
+/* 보고서가 없는 훈련의 끝 */
+function trEnd() { store.set({ trained: 1 }); const st = STORY.on(); stopTut(); mode = 'JUDGE'; const s = $('sheet'); s.hidden = false; s.innerHTML = '<h2>훈련 끝</h2><div class="row"><button id="home">처음으로</button><button id="same">다시</button><button id="new" class="go">' + (st ? '전구 지도' : '혼자 해 보기') + '</button></div>'; $('home').onclick = home; $('same').onclick = () => train(trNow); $('new').onclick = () => st ? brief() : solo(); }
+return { train, solo, trEnd };
+})();
 /* ══════════ 선단 화면 ══════════ 선단·호위함·무전 방위선, 여러 척의 유보트, 귀환 보고 */
 const shipPx = k => Math.max(0.058, k);
 function vessel(name, x, y, hd, px, lit) { if (GFX && px > 0.16) { model(name, x, y, px, { hd, sun: sunA(), night: nightOn(), lit }); return; }
@@ -5913,7 +6101,7 @@ function wash(X, Y, hd, half, B, R, kn, id) {
 /* 상선이 지나온 자리 — 10초마다 적어 둔 것에서. 적기 전에는 똑바로 온 것으로 본다 */
 function cargoWay(C, i, T) {
   const O = [], v = C.v * KT, sec = 62 * 2 * shipPx(view.k) * (2 + C.v * 0.24) * (0.6 + 0.4 * SIM.clamp((132 * shipPx(view.k) - 9) / 22, 0, 1)) / view.k / v, tk = C.trk || [], at = t => cenAt(C, t), o = C.ships[i], n1 = Math.min(tk.length - 1, Math.floor(T / 10)), st = Math.max(1, 2 ** Math.floor(Math.log2(5 / (v * 10 * view.k))));
-  for (let n = Math.ceil((T - sec) / 10 / st) * st; n <= n1; n += st) { const q = tk[Math.max(0, n)], p = SIM.convXY(at(n * 10), q[i * 3], q[i * 3 + 1]); O.push([p[0], p[1], n / st + 9000]); }
+  if (tk.length) for (let n = Math.ceil((T - sec) / 10 / st) * st; n <= n1; n += st) { const q = tk[Math.max(0, n)], p = SIM.convXY(at(n * 10), q[i * 3], q[i * 3 + 1]); O.push([p[0], p[1], n / st + 9000]); }
   if (!tk.length) for (let n = Math.ceil(sec / 10); n > 0; n--) O.push([o.x - Math.sin(o.hd * D) * v * 10 * n, o.y - Math.cos(o.hd * D) * v * 10 * n, 9000 - n]); return O;
 }
 /* 호위함이 지나온 자리 — 화면만 기억한다. 선단의 출발점에서 잰다 */
@@ -5944,8 +6132,8 @@ function convDone() {
   let fm = 0; for (const q of cl) fm += (q.tr === 'SUNK' ? 12 : q.tr === 'HURT' ? 5 : 0) + (q.tr === q.c ? 2 : q.c === 'SUNK' ? -5 : 0); const held = b => SIM.subTruth(b) === 'NONE' && !b.gone && b.trk.some(p => p[4] > 12 && !(p[0] > S.tEnd)); if (C.gate) fm += 4 * S.pack.filter(held).length; else fm += (lost ? -3 * lost : Math.round((S.pack.every(b => b.wait) ? 2 : 8) * (C.relief && !S.broke ? Math.min(1, 1 - bare / C.relief) : 1))) + (GUARD.on(S) ? Math.min(6, Math.floor(held0 / 2880)) - Math.floor((C.late || 0) / 720) + WOLF.fame(S) : 0); fm += ERR.fame(S); if (skip) fm = 0;
   const news = w ? settleConvoy(w, lost, fm) + jobSettle() : '', row = (a, b, k) => '<tr><td>' + a + '</td><td class="' + (k || '') + '">' + b + '</td></tr>', s = $('sheet'); s.hidden = false;
   if (S.broke && !lost && !skip) blip('horns');
-  s.innerHTML = '<h2>' + (C.gate ? '초계' : '호위') + ' 보고서 <em>' + C.name + '</em></h2><input id="rs" type="range" min="0" max="' + Math.floor(S.t) + '" value="' + Math.floor(S.t) + '" aria-label="시각"><canvas id="dz" aria-label="깊이"></canvas><table>' + row('시각', '<span id="rt"></span>') + (C.gate ? '' : row('선단', (C.ships.length - lost) + ' / ' + C.ships.length + '척 무사', lost ? 'bad' : 'ok')) + (bare > 60 ? row('비운 시간', dur(bare), S.broke ? '' : 'bad') : '') + (late ? row('떠난 뒤 피격', late + '척', 'bad') : '') + (GUARD.on(S) ? row('눌러 둔 시간', dur(held0), 'ok') + (S.pack.some(b => b.foil) ? row('막은 공격', S.pack.reduce((s, b) => s + (b.foil || 0), 0) + '번', 'ok') : '') + (WOLF.off(S) ? row('떨쳐낸 배', WOLF.off(S) + '척', 'ok') : '') + (WOLF.on(S) ? row('울프팩', S.broke ? '흩어짐' : S.pack.length + '척', S.broke ? 'ok' : '') : '') + (S.wolf ? row('우리 판단', S.wolf === 'GONE' ? '흩어졌다 · ' + (S.goneOK ? '맞음' : '틀림') : '울프팩 · ' + (!WOLF.on(S) ? '아니었음' : S.broke ? '이미 흩어짐' : '맞음'), S.wolf === 'GONE' ? (S.goneOK ? 'ok' : 'bad') : '') : '') + (C.late > 60 ? row('늦은 도착', dur(C.late), 'amb') : '') + row('격침', S.pack.filter(b => SIM.subTruth(b) === 'SUNK').length + '척') : '') + S.pack.filter(b => !b.wait || S.pack.length > 1).map(b => { const t = SIM.subTruth(b), q = cl.filter(x => x.id === b.id).pop(); return row(b.ko, (t === 'SUNK' ? (b.byEsc ? '호위함이 격침' : '격침') : t === 'HURT' ? '손상' : b.fired ? '공격함' : b.gone ? '빠져나감' : b.off ? '떨쳐냄' : b.wait ? '오지 않음' : b.trk.some(p => p[4] > 12 && !(p[0] > S.tEnd)) ? '눌러 둠' + (b.dn > 60 ? ' ' + dur(b.dn) : '') : '못 찾음') + (q && q.c !== t && (q.c === 'SUNK' || t === 'SUNK') ? ' · 보고 ' + KO[q.c] : ''), t === 'SUNK' ? 'ok' : b.fired ? 'bad' : ''); }).join('') + rtbRow().map(q => row(...q)).join('') + jobRows().map(q => row(...q)).join('') + (w ? row('명성', skip ? '자동 · 제외' : (fm >= 0 ? '+' : '') + fm, 'amb') : '') + '</table>' + (news ? '<p class="nw">' + news + '</p>' : '') + '<div class="row"><button id="home">처음으로</button><button id="new" class="go">' + (w ? '전구 지도' : wasTut ? '작전으로' : wasAu ? '시범 더' : '다시') + '</button></div>';
-  $('rs').oninput = e => { rep = +e.target.value; $('rt').textContent = mm(rep); }; $('rt').textContent = mm(rep); $('home').onclick = home; $('new').onclick = () => { if (w) { if (over()) final(); else brief(); } else if (wasTut) brief(); else { (C.gate ? quickGate : quickConvoy)(); if (wasAu) startAuto(); } }; duty = null; s.scrollTop = 0; size(); fit(); depthInit();
+  s.innerHTML = '<h2>' + (C.gate ? '초계' : '호위') + ' 보고서 <em>' + C.name + '</em></h2><input id="rs" type="range" min="0" max="' + Math.floor(S.t) + '" value="' + Math.floor(S.t) + '" aria-label="시각"><canvas id="dz" aria-label="깊이"></canvas><table>' + row('시각', '<span id="rt"></span>') + (C.gate ? '' : row('선단', (C.ships.length - lost) + ' / ' + C.ships.length + '척 무사', lost ? 'bad' : 'ok')) + (bare > 60 ? row('비운 시간', dur(bare), S.broke ? '' : 'bad') : '') + (late ? row('떠난 뒤 피격', late + '척', 'bad') : '') + (GUARD.on(S) ? row('눌러 둔 시간', dur(held0), 'ok') + (S.pack.some(b => b.foil) ? row('막은 공격', S.pack.reduce((s, b) => s + (b.foil || 0), 0) + '번', 'ok') : '') + (WOLF.off(S) ? row('떨쳐낸 배', WOLF.off(S) + '척', 'ok') : '') + (WOLF.on(S) ? row('울프팩', S.broke ? '흩어짐' : S.pack.length + '척', S.broke ? 'ok' : '') : '') + (S.wolf ? row('우리 판단', S.wolf === 'GONE' ? '흩어졌다 · ' + (S.goneOK ? '맞음' : '틀림') : '울프팩 · ' + (!WOLF.on(S) ? '아니었음' : S.broke ? '이미 흩어짐' : '맞음'), S.wolf === 'GONE' ? (S.goneOK ? 'ok' : 'bad') : '') : '') + (C.late > 60 ? row('늦은 도착', dur(C.late), 'amb') : '') + row('격침', S.pack.filter(b => SIM.subTruth(b) === 'SUNK').length + '척') : '') + S.pack.filter(b => !b.wait || S.pack.length > 1).map(b => { const t = SIM.subTruth(b), q = cl.filter(x => x.id === b.id).pop(); return row(b.ko, (t === 'SUNK' ? (b.byEsc ? '호위함이 격침' : '격침') : t === 'HURT' ? '손상' : b.fired ? '공격함' : b.gone ? '빠져나감' : b.off ? '떨쳐냄' : b.wait ? '오지 않음' : b.trk.some(p => p[4] > 12 && !(p[0] > S.tEnd)) ? '눌러 둠' + (b.dn > 60 ? ' ' + dur(b.dn) : '') : '못 찾음') + (q && q.c !== t && (q.c === 'SUNK' || t === 'SUNK') ? ' · 보고 ' + KO[q.c] : ''), t === 'SUNK' ? 'ok' : b.fired ? 'bad' : ''); }).join('') + rtbRow().map(q => row(...q)).join('') + jobRows().map(q => row(...q)).join('') + (w ? row('명성', skip ? '자동 · 제외' : (fm >= 0 ? '+' : '') + fm, 'amb') : '') + '</table>' + (news ? '<p class="nw">' + news + '</p>' : '') + '<div class="row"><button id="home">처음으로</button>' + (wasTut ? '<button id="same">다시</button>' : '') + '<button id="new" class="go">' + (wasTut && !STORY.on() ? '혼자 해 보기' : w ? '전구 지도' : wasTut ? '작전으로' : wasAu ? '시범 더' : '다시') + '</button></div>';
+  $('rs').oninput = e => { rep = +e.target.value; $('rt').textContent = mm(rep); }; $('rt').textContent = mm(rep); $('home').onclick = home; if ($('same')) $('same').onclick = () => train(trNow); $('new').onclick = () => { if (w) { if (over()) final(); else brief(); } else if (wasTut) STORY.on() ? brief() : solo(); else { (C.gate ? quickGate : quickConvoy)(); if (wasAu) startAuto(); } }; duty = null; s.scrollTop = 0; size(); fit(); depthInit();
 }
 function quickConvoy() { const n = { EASY: 1, MID: 3, HARD: 7 }[diff] || 3, HK = Object.keys(HABIT), sd = (Math.random() * 1e9) | 0, A = ANON.slice().sort(() => Math.random() - 0.5); begin(sd, Object.assign({}, SIM.DIFF[diff], { search: true, lib: true, radar: 'METRIC', conv: { shore: FRONT.T.shore, ...quickLine(), stay: 3600, pack: A.slice(0, n).map((u, i) => ({ id: u, ko: u, H: HABIT[HK[(sd + i) % 3]], wait: n > 3 && i > 1 })) } }, FRONT.T.quick ? quickKit() : {})); S.known = false; }
 /* 북대서양 밖의 빠른 전투 — 그 전구의 기체와 무장, 선단 이름과 크기 */
@@ -5983,7 +6171,7 @@ const GU = (() => {
   function turn(d) { open = false; GUARD.turn(S, d); view_(); }
   const view_ = () => { const o = open && S.phase === 'SEARCH'; $('tnR').hidden = !o; $('rad').parentNode.style.display = o ? 'none' : ''; };
   function show() {
-    const n = GUARD.on(S) && !tut, a = $('app').classList; a.toggle('gd', n); a.toggle('gs', n && S.phase === 'SEARCH'); const last = mode === 'PLAY' && S.phase === 'SEARCH' && !!S.sub.stood && S.sub.sunkAt == null && !tut; for (const k of ['tnB', 'bz']) { const v = n || last && k === 'bz'; if ($(k).hidden === v) $(k).hidden = !v; } $('atkRow').classList.toggle('gz', n || last); bzT(last); { const h = !(n && mode === 'PLAY' && !PT.on() && (S.phase === 'HUNT' ? GUARD.canLeave(S) : !armed())); if ($('pnW').hidden !== h) $('pnW').hidden = h; }
+    const n = GUARD.on(S) && (!tut || tut.gd), a = $('app').classList; a.toggle('gd', n); a.toggle('gs', n && S.phase === 'SEARCH'); const last = mode === 'PLAY' && S.phase === 'SEARCH' && !!S.sub.stood && S.sub.sunkAt == null && (!tut || tut.bz); for (const k of ['tnB', 'bz']) { const v = n || last && k === 'bz'; if ($(k).hidden === v) $(k).hidden = !v; } $('atkRow').classList.toggle('gz', n || last); bzT(last); { const h = !(n && mode === 'PLAY' && !PT.on() && (S.phase === 'HUNT' ? GUARD.canLeave(S) : !armed())); if ($('pnW').hidden !== h) $('pnW').hidden = h; }
     if (!n) { open = false; view_(); return; } if (tool === 'ESC' && !pins().some(p => p.esc || GUARD.reach(S, p))) tool = 'GO';
     view_();
     const c = S.conv; $('tnB').disabled = !GUARD.canTurn(S) && !c.tn; $('tnB').classList.toggle('on', !!c.tn); $('tnR').querySelectorAll('button').forEach(b => { const d = +b.dataset.tn; b.disabled = d ? !GUARD.canTurn(S) : !c.tn; });
@@ -6028,13 +6216,13 @@ const GU = (() => {
   $('tnB').onclick = () => { open = true; view_(); ui(); }; $('tnR').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) turn(+b.dataset.tn); ui(); }; $('bz').onclick = bz; $('pn').onclick = () => PT.quit();
   /* 교대 기가 왔고 덮치거나 쫓는 중이 아니면 끝난다 */
   const done = () => GUARD.on(S) && S.relieved && S.t > S.conv.relief + 12 && S.phase === 'SEARCH' && !S.eye && !armed();
-  function clock() { const c = S.conv, n = GUARD.on(S) && !tut && c.relief > 0; if ($('rlR').hidden === n) $('rlR').hidden = !n; if (!n) return; setT1($('rel'), S.t < c.relief ? hm(c.relief - S.t) : '왔다'); $('rel').classList.toggle('on', S.t >= c.relief); }
+  function clock() { const c = S.conv, n = GUARD.on(S) && (!tut || tut.gd) && c.relief > 0; if ($('rlR').hidden === n) $('rlR').hidden = !n; if (!n) return; setT1($('rel'), S.t < c.relief ? hm(c.relief - S.t) : '왔다'); $('rel').classList.toggle('on', S.t >= c.relief); }
   return { done, clock, show, draw, tap, event, leave, fly, pins, held: () => S.pack.reduce((s, b) => s + (b.dn || 0), 0), close() { open = false; sel = pill = null; } };
 })();
 /* ══════════ 초계 화면 ══════════ 규칙은 13d_patrol.js. 선단 둘레를 1초에 1분으로 훑다가, 잠수함을 알면 비행 화면의 빠르기로 내려온다. 끝나면 다시 초계로 */
 const PT = (() => {
   let fog = null, fogAt = 0, dr = false, at = 0, why = ''; const P = { x: 60 };
-  const has = () => !!S && GUARD.on(S) && !tut, on = () => has() && !!S.ptOn && S.phase === 'SEARCH' && mode !== 'REPLAY';
+  const has = () => !!S && GUARD.on(S) && (!tut || tut.gd), on = () => has() && !!S.ptOn && S.phase === 'SEARCH' && mode !== 'REPLAY';
   const lastOf = b => { const L = b === S.sub ? S.blips : b.blips; return L[L.length - 1]; }, fresh = b => { const l = b.sunkAt == null && lastOf(b); return l && S.t - l.t < 7 ? l : null; };
   /* 초계를 시작한다(처음이거나 전투를 마치고). 방금 두고 온 배는 한번 사라졌다가 다시 나타나야 새로 알린다 */
   function start(again) { if (!has()) return false; S.ptOn = true; if (again) for (const b of S.pack) if (lastOf(b) && S.t - lastOf(b).t < 60) b.pm = true; P.x = 60; X = 5; tool = 'GO'; if (tab === 'atk' || tab === 'ear') go('situ'); aim = null; touched = false; for (const q of S.queue) if (q.type === 'GO') q.wide = 900; if (again) view = goal(); return true; }
@@ -6063,9 +6251,9 @@ const PT = (() => {
   /* ── 손 ── 누르면 들를 곳이 하나 늘고, 비행기에서 끌면 길을 그린다 */
   function add(x, y) { S.queue = S.queue.filter(q => q.type === 'GO'); if (S.queue.length < 14) S.queue.push({ type: 'GO', x, y, track: false, wide: 900 }); }
   function tap(X, Y) { if (!on()) return false; for (const q of S.conv.cues || []) if (q.end == null && hyp(sx(q.x) - X, sy(q.y) - Y) < 26) { add(q.x, q.y); return true; } add(wx(X), wy(Y)); return true; }
-  function grab(X, Y, e) { dr = on() && !au && e.button <= 0 && hyp(sx(S.plane.x) - X, sy(S.plane.y) - Y) < 36 ? { n: 0 } : false; }
+  function grab(X, Y, e) { dr = on() && !au && !tut && e.button <= 0 && hyp(sx(S.plane.x) - X, sy(S.plane.y) - Y) < 36 ? { n: 0 } : false; }
   function pull(X, Y) { if (!dr || !on() || ptr.size !== 1) return false; const l = S.queue[S.queue.length - 1]; if (!dr.n) { if (hyp(sx(S.plane.x) - X, sy(S.plane.y) - Y) < 30) return true; S.queue.length = 0; } if (!dr.n || !l || hyp(sx(l.x) - X, sy(l.y) - Y) > 30) { add(wx(X), wy(Y)); dr.n++; } return true; }
-  const drop = () => { dr = false; }, rate = () => dr ? Math.min(P.x, 10) : P.x;
+  const drop = () => { dr = false; }, rate = () => dr || STORY.busy() ? Math.min(P.x, 10) : P.x;
   /* ── 그림 ── 훑지 않은 바다는 어둡다 */
   function under() {
     const C = S.conv, Z = PATROL, now = performance.now(), N = Z.N, G = Z.grid(S).c;
@@ -6121,7 +6309,9 @@ const STK = (() => {
 
   /* ── 시점 ── */
   const near = () => { let b = null, m = 1e9; const p = S.plane; if (isF() && !(S.air && S.air.eye && S.air.met)) { const L = S.tr.filter((t, i) => t && S.ships[i].k !== 'DD').map(t => ST.now(S, t)); if (L.length) { const x = L.reduce((a, q) => a + q.x, 0) / L.length, y = L.reduce((a, q) => a + q.y, 0) / L.length; return { x, y, d: Math.max(9000, hyp(x - p.x, y - p.y)) }; } } if (isD()) { const L = S.rafts.filter(q => q.seen && q.men).map(q => ({ x: q.x, y: q.y, d: hyp(q.x - p.x, q.y - p.y) })).sort((a, b) => a.d - b.d); return L[0] || (S.wet || S.saved ? { x: p.x, y: p.y, d: 1e5 } : null); } if (isF() && S.air && S.air.met && S.air.eye) { return { x: S.air.x, y: S.air.y, d: Math.max(9000, hyp(S.air.x - p.x, S.air.y - p.y)) }; } if (isP()) { const q = ST.onLane(S, p.x, p.y), L = S.lane, h = L.hd * D, a = SIM.clamp(q.s, 0, L.len); b = { x: L.b.x + Math.sin(h) * a, y: L.b.y + Math.cos(h) * a }; b.d = hyp(b.x - p.x, b.y - p.y); return b; } S.tr.forEach((t, i) => { if (!t) return; const q = ST.now(S, t), d = hyp(q.x - p.x, q.y - p.y); if (d < m) { m = d; b = q; } }); return b && Object.assign(b, { d: m }); };
-  function goal() { if (isP()) { const p = S.plane, d = hyp(S.zone.x - p.x, S.zone.y - p.y), w = Math.max(120, Math.min(W - PD.r, H - PD.b - PD.t)), f = S.out ? 0 : .5; return { x: p.x + (S.zone.x - p.x) * f, y: p.y + (S.zone.y - p.y) * f, k: S.out && d > 9000 ? .02 : SIM.clamp(w * .36 / (d / 2 + (isB() ? 620 : 1500)), .006, isB() ? .17 : .075) }; }
+  /* 훈련 — 누를 자리가 화면 밖이면 둘 다 들게 물러선다 */
+  function goal() { const o = goal0(), s = tut && STEPS[tut.i], q = s && s.at && s.at(); if (!q) return o; const w = Math.max(120, W - PD.r), h = Math.max(120, H - PD.b - PD.t), p = S.plane; if (Math.abs(q.x - o.x) * o.k < w / 2 - 34 && Math.abs(q.y - o.y) * o.k < h / 2 - 40) return o; return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, k: Math.min(o.k, (w - 90) / Math.max(400, Math.abs(p.x - q.x)), (h - 120) / Math.max(400, Math.abs(p.y - q.y))) }; }
+  function goal0() { if (isP()) { const p = S.plane, d = hyp(S.zone.x - p.x, S.zone.y - p.y), w = Math.max(120, Math.min(W - PD.r, H - PD.b - PD.t)), f = S.out ? 0 : .5; return { x: p.x + (S.zone.x - p.x) * f, y: p.y + (S.zone.y - p.y) * f, k: S.out && d > 9000 ? .02 : SIM.clamp(w * .36 / (d / 2 + (isB() ? 620 : 1500)), .006, isB() ? .17 : .075) }; }
     const p = S.plane, r = S.run && S.tr[S.run.i], q = isD() && S.saved && !S.rafts.some(q => q.seen && q.men) ? { x: p.x, y: p.y } : r ? ST.now(S, r) : near() || S.zone, d = hyp(q.x - p.x, q.y - p.y), w = Math.max(120, Math.min(W - PD.r, (H - PD.b - PD.t))), f = S.out ? 0 : d < 14000 ? .5 : .5; return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f, k: S.out && d > 9000 ? .02 : SIM.clamp(w * .36 / (d / 2 + (isD() ? 330 : 260)), .006, .42) }; }
 
   /* ── 명령 ── */
@@ -6259,18 +6449,18 @@ const STK = (() => {
   function frame_(now, dt) {
     if (mode === 'STRIKE' && !paused && !$('sheet').hidden) $('sheet').hidden = true;
     if (on() && !paused) {
-      /* 가까이서는 제 속도로 — 처음 가까워질 때 한 번만 늦춘다 */ const q = near(), c = q && q.d < (isM() ? 1800 : 2600) && !isF() && (!isR() || S.run); if (c && !slow && !aut) X = 1; if (c && aut && X > 5) X = 5; slow = c; let left = dt * X; while (left > 1e-6 && !S.over) { const u = Math.min(.25, left); ST.step(S, u); left -= u; if (aut && (think -= u) <= 0) { think = 1; ST.auto(S); } } events_(); FX.update(dt * Math.min(3, X), dt * X, S); if (S.over) finish();
+      /* 가까이서는 제 속도로 — 처음 가까워질 때 한 번만 늦춘다 */ const q = near(), c = q && q.d < (isM() ? 1800 : 2600) && !isF() && (!isR() || S.run); if (c && !slow && !aut) X = 1; if (c && aut && X > 5) X = 5; slow = c; if (tut) { const s = STEPS[tut.i]; X = tut.fz ? 0 : tut.x; } let left = dt * X; while (left > 1e-6 && !S.over) { const u = Math.min(.25, left); ST.step(S, u); left -= u; if (aut && (think -= u) <= 0) { think = 1; ST.auto(S); } } events_(); FX.update(dt * Math.min(3, X), dt * X, S); if (!X) X = 1; if (S.over) finish();
     }
     if (on() && !touched && ptr.size === 0) { const q = goal(), f = 1 - Math.exp(-dt * 1.7); view.x += (q.x - view.x) * f; view.y += (q.y - view.y) * f; view.k *= Math.pow(q.k / view.k, f); }
-    if ((uiT += dt) > .12) { uiT = 0; if (on()) ui_(); } { const n = NOSE.frame(now, dt), r = RDR.frame(now, dt); if (n || r) return; } if (!topsea(now)) SEA.draw(now, view, .8, dt, sunA(), !!S.F.night, null); draw_(); TS.flush();
+    if ((uiT += dt) > .12) { uiT = 0; if (on()) { ui_(); if (!paused) tickTut(); } } { const n = NOSE.frame(now, dt), r = RDR.frame(now, dt); if (n || r) return; } if (!topsea(now)) SEA.draw(now, view, .8, dt, sunA(), !!S.F.night, null); draw_(); if (tut && on()) goalDraw(); TS.flush();
   }
 
   /* ── 보고서 ── 참은 여기서 밝힌다 */
   const WHY = { ear: '엔진 소리', eye: '눈에 띔', flare: '조명탄', hit: '폭발', radio: '무전', smoke: '뗏목 연막' }, RES = { SUNK: ['격침', 'ok'], LATE: ['새벽에 가라앉음', 'ok'], TOW: ['끌려갔다', 'amb'], HURT: ['손상', 'amb'], OK: ['무사', ''], LOST: ['놓쳤다', 'bad'] }, MR = { OUT: '뱃길 밖', NEAR: '너무 붙음', SEEN: '들켜서 쓸려 나감', LAND: '뭍에 떨어짐', BAD: '흘러감' }, ttl = () => isF() ? '함대 찾기' : isD() ? '조종사 구조' : isB() ? '기지 폭격' : isM() ? '기뢰 부설' : isR() ? '봉쇄 돌파선 사냥' : '밤 선박 공격';
   function finish() {
-    mode = 'JUDGE'; calm(); const R = ST.result(S), w = duty, skip = S.auto || S.known, row = (a, b, k) => '<tr><td>' + a + '</td><td class="' + (k || '') + '">' + b + '</td></tr>'; let news = ''; S.res = R; if (w) { news = SHIPS.settle(w, R, skip ? 0 : R.fame); duty = null; } const y = S.why0;
-    const s = $('sheet'); s.hidden = false; s.innerHTML = '<h2>' + (S.down ? '바다에 불시착' : '전과 보고서') + ' <em>' + ttl() + '</em></h2><table>' + R.L.map(q => q.bad ? row(q.ko + ' ' + q.ton.toLocaleString() + '톤', q.st === 'SUNK' ? '우리가 가라앉혔다' : '우리가 쳤다', 'bad') : row(q.ko + ' ' + q.ton.toLocaleString() + '톤', ...(isR() && q.st === 'LATE' ? ['이튿날 가라앉음', 'ok'] : RES[q.st]))).join('') + (isM() ? R.M.map((m, i) => row('기뢰 ' + (i + 1), m.r === 'GOOD' ? '뱃길 ' + (m.pr > .4 ? '안쪽' : m.pr > .27 ? '가운데' : '바깥쪽') : MR[m.r], m.r === 'GOOD' ? 'ok' : 'bad')).join('') + (w ? '' : row('보름 뒤', R.later.length ? R.later.length + '척 · ' + R.later.reduce((a, q) => a + q.ton, 0).toLocaleString() + '톤' : '걸린 배 없음', R.later.length ? 'ok' : '')) : '') + (isR() && S.sent ? row('위치 보고', mm(S.sent)) + row('온 아군', S.allyN ? S.allyN + '대' : '없음') : '') + (isF() ? row('보낸 전문', S.sentN ? S.sentN + '통' : '없음', S.sentN ? 'ok' : 'bad') + row('함대의 자리', S.rep.pos ? '알렸다' : '못 알렸다', S.rep.pos ? 'ok' : 'bad') + row('침로와 속력', S.rep.hd ? '알렸다' : '못 알렸다', S.rep.hd ? 'ok' : '') + ['항공모함', '전함', '순양함', '구축함'].map((n, i) => R.all[i] || R.kinds[i] ? row(n, '알린 것 ' + R.kinds[i] + ' · 실제 ' + R.all[i], R.kinds[i] === R.all[i] ? 'ok' : '') : '').join('') + row('뒤이은 보고', S.rep.fol ? S.rep.fol + '번' : '없음', S.rep.fol ? 'ok' : '') : isD() ? row('구조', R.saved + ' / ' + R.n0 + '명', R.saved ? 'ok' : 'bad') + (R.gone ? row('물에서 놓친 사람', R.gone + '명', 'bad') : '') + (R.taken ? row('잡혀간 사람', R.taken + '명', 'bad') : '') : isB() ? row('부순 비행기', R.park + ' / ' + R.all, R.park ? 'ok' : '') + row('연료 더미', R.fuel ? '터졌다' : '무사', R.fuel ? 'ok' : '') + row('활주로', R.hole ? '구덩이 ' + R.hole : '무사', R.hole ? 'ok' : '') : '') + S.hits.map((h, i) => row('어뢰 ' + (i + 1), h.hit === 'HIT' ? '명중' : h.hit === 'EARLY' ? '너무 가까워 안 터짐' : Math.round(h.near) + 'm 빗나감', h.hit === 'HIT' ? 'ok' : 'bad')).join('') + (isR() ? '' : row('적이 알아챈 때', !y ? '끝까지 몰랐다' : WHY[y.k] + ' · ' + (y.d / 1000).toFixed(1) + 'km' + (y.drop ? ' · 투하 뒤' : ''), !y || y.drop ? 'ok' : '')) + row('피탄', S.flak || '없음', S.flak > 1 ? 'bad' : '') + (w ? row('명성', skip ? '자동 · 제외' : (R.fame < 0 ? '−' : '+') + Math.abs(R.fame), 'amb') : '') + '</table>' + (news ? '<p class="nw">' + news + '</p>' : '') + '<div class="row"><button id="home">처음으로</button>' + (w ? '' : '<button id="same">다시</button>') + '<button id="new" class="go">' + (w ? (over() ? '작전 결과' : '전구 지도') : '새 출격') + '</button></div>';
-    const sd = S.seed, F = S.F; $('home').onclick = home; if ($('same')) $('same').onclick = () => begin_(sd, F); $('new').onclick = () => { off(); if (w) { if (over()) final(); else brief(); } else quick(0, F.kind); }; s.scrollTop = 0;
+    const wasTut = !!tut, story = wasTut && STORY.on(); if (tut) { store.set({ trained: 1 }); stopTut(); } mode = 'JUDGE'; calm(); const R = ST.result(S), w = duty, skip = S.auto || S.known, row = (a, b, k) => '<tr><td>' + a + '</td><td class="' + (k || '') + '">' + b + '</td></tr>'; let news = ''; S.res = R; if (w) { news = SHIPS.settle(w, R, skip ? 0 : R.fame); duty = null; } const y = S.why0;
+    const s = $('sheet'); s.hidden = false; s.innerHTML = '<h2>' + (S.down ? '바다에 불시착' : '전과 보고서') + ' <em>' + ttl() + '</em></h2><table>' + R.L.map(q => q.bad ? row(q.ko + ' ' + q.ton.toLocaleString() + '톤', q.st === 'SUNK' ? '우리가 가라앉혔다' : '우리가 쳤다', 'bad') : row(q.ko + ' ' + q.ton.toLocaleString() + '톤', ...(isR() && q.st === 'LATE' ? ['이튿날 가라앉음', 'ok'] : RES[q.st]))).join('') + (isM() ? R.M.map((m, i) => row('기뢰 ' + (i + 1), m.r === 'GOOD' ? '뱃길 ' + (m.pr > .4 ? '안쪽' : m.pr > .27 ? '가운데' : '바깥쪽') : MR[m.r], m.r === 'GOOD' ? 'ok' : 'bad')).join('') + (w ? '' : row('보름 뒤', R.later.length ? R.later.length + '척 · ' + R.later.reduce((a, q) => a + q.ton, 0).toLocaleString() + '톤' : '걸린 배 없음', R.later.length ? 'ok' : '')) : '') + (isR() && S.sent ? row('위치 보고', mm(S.sent)) + row('온 아군', S.allyN ? S.allyN + '대' : '없음') : '') + (isF() ? row('보낸 전문', S.sentN ? S.sentN + '통' : '없음', S.sentN ? 'ok' : 'bad') + row('함대의 자리', S.rep.pos ? '알렸다' : '못 알렸다', S.rep.pos ? 'ok' : 'bad') + row('침로와 속력', S.rep.hd ? '알렸다' : '못 알렸다', S.rep.hd ? 'ok' : '') + ['항공모함', '전함', '순양함', '구축함'].map((n, i) => R.all[i] || R.kinds[i] ? row(n, '알린 것 ' + R.kinds[i] + ' · 실제 ' + R.all[i], R.kinds[i] === R.all[i] ? 'ok' : '') : '').join('') + row('뒤이은 보고', S.rep.fol ? S.rep.fol + '번' : '없음', S.rep.fol ? 'ok' : '') : isD() ? row('구조', R.saved + ' / ' + R.n0 + '명', R.saved ? 'ok' : 'bad') + (R.gone ? row('물에서 놓친 사람', R.gone + '명', 'bad') : '') + (R.taken ? row('잡혀간 사람', R.taken + '명', 'bad') : '') : isB() ? row('부순 비행기', R.park + ' / ' + R.all, R.park ? 'ok' : '') + row('연료 더미', R.fuel ? '터졌다' : '무사', R.fuel ? 'ok' : '') + row('활주로', R.hole ? '구덩이 ' + R.hole : '무사', R.hole ? 'ok' : '') : '') + S.hits.map((h, i) => row('어뢰 ' + (i + 1), h.hit === 'HIT' ? '명중' : h.hit === 'EARLY' ? '너무 가까워 안 터짐' : Math.round(h.near) + 'm 빗나감', h.hit === 'HIT' ? 'ok' : 'bad')).join('') + (isR() ? '' : row('적이 알아챈 때', !y ? '끝까지 몰랐다' : WHY[y.k] + ' · ' + (y.d / 1000).toFixed(1) + 'km' + (y.drop ? ' · 투하 뒤' : ''), !y || y.drop ? 'ok' : '')) + row('피탄', S.flak || '없음', S.flak > 1 ? 'bad' : '') + (w ? row('명성', skip ? '자동 · 제외' : (R.fame < 0 ? '−' : '+') + Math.abs(R.fame), 'amb') : '') + '</table>' + (news ? '<p class="nw">' + news + '</p>' : '') + '<div class="row"><button id="home">처음으로</button>' + (w ? '' : '<button id="same">다시</button>') + '<button id="new" class="go">' + (w ? (over() ? '작전 결과' : '전구 지도') : story ? '전구 지도' : wasTut ? '혼자 해 보기' : '새 출격') + '</button></div>';
+    const sd = S.seed, F = S.F; $('home').onclick = home; if ($('same')) $('same').onclick = () => wasTut ? train(trNow) : begin_(sd, F); $('new').onclick = () => { off(); if (w) { if (over()) final(); else brief(); } else if (story) brief(); else if (wasTut) solo(); else quick(0, F.kind); }; s.scrollTop = 0;
   }
   /* 빠른 전투 */
   function quick(a, kd) {
@@ -6503,8 +6693,8 @@ const going = () => !!(war.me.n || war.me.orders || FR.day > FRONT.T.start || wi
 function pickTh(k) { if (!THEATERS[k] || mode !== 'OFF') return; if (k !== TH) { useTh(k); store.set({ th: k }); } record(); }
 function dayOf(k) { { const d = window.WAR_LINK && WAR_LINK.date(k); if (d) return +d.slice(0, 4) + '년 ' + +d.slice(5, 7) + '월'; } const o = store.get(), w = (o.wars || {})[k] || (k === 'ATLANTIC' ? o.war : null), T = THEATERS[k], d = w ? w.front ? w.front.day : w.day : T.start, t = new Date(T.d0 + Math.min(T.start + T.days - 1, d == null ? T.start : d) * 864e5); return t.getUTCFullYear() + '년 ' + (t.getUTCMonth() + 1) + '월'; }
 /* 첫 화면의 세 쪽 — '' 첫 쪽, T 훈련, Q 빠른 전투. 고른 것은 기억한다 */
-let trn = 1, qkn = 1; const TRN = { 1: () => startRaid(), 2: () => startTut(), 3: () => startNight(), 4: () => startMad(), 5: () => startConvoy(), 6: () => startSeek(), 7: () => startFighter(), 8: () => startAgain() }, QKN = { 1: a => begin(0, a ? diff : undefined), 2: () => quickConvoy(), 3: () => quickGate(), 4: () => quickSeek(), 5: a => STK.quick(a), 6: a => STK.quick(a, 'RUN'), 7: a => STK.quick(a, 'MINE'), 8: a => STK.quick(a, 'FLEET'), 9: a => STK.quick(a, 'DUMBO'), 10: a => STK.quick(a, 'BASE') };
-function page(k) { man = k === 'B' ? man : null; for (const c of 'HTQB') $('pg' + c).classList.toggle('on', c === (k || 'H')); $('start').classList.toggle('sub', !!k); $('sh').textContent = k === 'T' ? '훈련' : k === 'Q' ? '빠른 전투' : k === 'B' ? '교범' : ''; $('start').scrollTop = 0; for (let i = 1; i < 9; i++) $('t' + i).classList.toggle('on', i === trn); for (let i = 1; i < 11; i++) $('go' + i).classList.toggle('on', i === qkn); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }
+let trn = 1, qkn = 1; const TRN = new Proxy({}, { get: (_, i) => () => train(+i) }), QKN = { 1: a => begin(0, a ? diff : undefined), 2: () => quickConvoy(), 3: () => quickGate(), 4: () => quickSeek(), 5: a => STK.quick(a), 6: a => STK.quick(a, 'RUN'), 7: a => STK.quick(a, 'MINE'), 8: a => STK.quick(a, 'FLEET'), 9: a => STK.quick(a, 'DUMBO'), 10: a => STK.quick(a, 'BASE') };
+function page(k) { man = k === 'B' ? man : null; for (const c of 'HTQB') $('pg' + c).classList.toggle('on', c === (k || 'H')); $('start').classList.toggle('sub', !!k); $('sh').textContent = k === 'T' ? '훈련' : k === 'Q' ? '빠른 전투' : k === 'B' ? '교범' : ''; $('start').scrollTop = 0; for (let i = 1; i < 18; i++) $('t' + i).classList.toggle('on', i === trn); for (let i = 1; i < 11; i++) $('go' + i).classList.toggle('on', i === qkn); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }
 /* ══ 교범 ══ 기종마다의 제원. 비행에 쓰는 값은 AIRCRAFT 에서 그대로 읽어 실제로 나는 것과 늘 같다.
    마력(합계)과 최고속력 기록(노트, 고도 m)만 여기 있다. 출처는 shared-events/aircraft_specs.md. 배경의 비행기는 모두 같은 축척으로 그린다 */
 let man = null; const MANUAL = (() => {
@@ -6889,7 +7079,7 @@ const HELP = { get on() { return !store.get().noHelp; }, set(v) { store.set({ no
   row: () => '<p class="ot">도움말</p><div class="row"><button data-hp="1" class="' + (HELP.on ? 'on' : '') + '">켜짐</button><button data-hp="0" class="' + (HELP.on ? '' : 'on') + '">꺼짐</button></div>',
   bind() { document.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { HELP.set(+b.dataset.hp); document.querySelectorAll('[data-hp]').forEach(q => q.classList.toggle('on', q === b)); }); } };
 /* 안내 줄의 단추 — 훈련은 「훈련 끝내기」, 자동은 「직접」, 이야기 속 말은 「확인」과 「도움말 끄기」 */
-function coachBtn(t, hp) { $('quit').textContent = t; $('hOff').hidden = !hp; $('coach').classList.toggle('hp', !!hp); }
+function coachBtn(t, hp) { $('quit').textContent = t; $('hOff').hidden = !hp; $('cN').hidden = true; $('coach').classList.toggle('hp', !!hp); }
 const STORY = (() => {
   const st = () => { const s = war && war.me.story; return s && s.on ? s : null; }, on = () => !!st(), sea = () => STORY_SEA[TH], name = w => sea()[w] || w, nm = id => CREW.role(id) + ' ' + war.me.crew.M.find(m => m.id === id).nm;
   const fresh = () => { const m = war.me, H = HQ.of(); return !!STORY_SEA[TH] && !m.n && !H.on && H.t === 1 && !H.log.length && !over() && !store.get()['story_' + TH]; }, seen = k => { const s = war && war.me.story; return !s || !!s.s[k]; };
@@ -6906,6 +7096,8 @@ const STORY = (() => {
     { id: 'pick', on: () => war.me.n > 0 && !inBase() && war.me.orders.length > 1, say: () => [['hq', '부르는 데가 여럿이다. 비행기는 한 대다. 갈 데를 골라라.']], sel: '#tC' },
     { id: 'crew', on: () => war.me.n > 1, say: () => [[nm('look'), '교관이 왔습니다. 땅에 있는 동안 한 사람만 배울 수 있답니다. 누구를 보낼지 정해 주십시오.']], sel: '#tR', tab: 'crew' },
     { id: 'time', on: () => SCHED.on() && !inBase() && war.me.orders.length > 1, say: () => [['hq', '이제부터는 시각도 정해서 떠나라. 늦으면 그사이 선단 위가 빈다.'], [nm('look'), '예보는 멀수록 잘 틀립니다. 적기도 뜨는 때가 대강 정해져 있고요.']], sel: '#tC .on' },
+    { id: 'ship', on: () => war.me.n > 1 && !inBase() && war.me.orders.some(d => d.k === 'SHIP'), say: () => [['hq', '잠수함 말고 다른 일도 들어왔다. 해 본 적이 없으면 훈련장에서 한 번 해 보고 떠나라.']], sel: '#tC' },
+    { id: 'omen', on: () => war.me.n > 1 && !inBase() && war.me.orders.some(d => d.k === 'CONV' && OMEN.view(d.id).n > 0), say: () => [[nm('look'), '선단 둘레에서 적 무전이 잡힌답니다. 잦아지면 몰려오는 중일 텐데, 너무 일찍 뜨면 정작 그때 기름이 없겠죠.']], sel: '#tC' },
     { id: 'fly', on: () => war.me.n > 2 && !inBase() && war.me.orders.some(d => d.k === 'FLY'), say: () => [['hq', '구역을 하나 맡아 돌고만 와도 된다. 어디를 돌지는 자네가 지도에 짚어라.']], sel: '#tC' },
     { id: 'mid', on: () => war.me.n > 2, say: () => [['far', sea().mid]] },
     { id: 'base', on: () => war.me.n > 2, say: () => [[BASE.who('bunk')[0], '기지에서 볼일을 보셔도 됩니다. 다만 그동안에도 시각은 갑니다.']], sel: '#tS' },
@@ -6926,7 +7118,7 @@ const STORY = (() => {
       const S0 = sheet(html(sea().intro), '<div class="row">' + sea().ask.map((a, i) => '<button data-hat="' + (1 - i) + '">' + a[0] + '</button>').join('') + '</div><div class="row"><button id="syN" class="quiet">이야기 없이 시작</button></div>'); drop();
       S0.querySelectorAll('[data-hat]').forEach(b => b.onclick = () => { s.on = 1; s.hat = +b.dataset.hat; HQ.start(0); S0.hidden = true; brief(); }); return true;
     }
-    if (!m.n) { if (s.s.first || !m.orders.length) return false; sheet(html([['far', sea().ask[1 - s.hat][1]], ['hq', jobKo(m.orders[0])]]), '<div class="row"><button id="syT">훈련부터</button><button id="syG" class="go">바로 나간다</button></div>'); const go = () => { s.s.first = 1; saveWar(); $('sheet').hidden = true; }; $('syT').onclick = () => { go(); closeMap(); wake(); startRaid(); }; $('syG').onclick = () => { go(); glow('#tG'); }; return true; }
+    if (!m.n) { if (s.s.first || !m.orders.length) return false; sheet(html([['far', sea().ask[1 - s.hat][1]], ['hq', jobKo(m.orders[0])]]), '<div class="row"><button id="syT">훈련부터</button><button id="syG" class="go">바로 나간다</button></div>'); const go = () => { s.s.first = 1; saveWar(); $('sheet').hidden = true; }; $('syT').onclick = () => { go(); closeMap(); wake(); train(1); }; $('syG').onclick = () => { go(); glow('#tG'); }; return true; }
     const b = TALE.find(b => !s.s[b.id] && b.on()); if (!b) return false; s.s[b.id] = 1; saveWar(); cards(); if (b.tab) rtab = b.tab; glow(b.sel); sheet(html(b.say()), '<div class="row">' + skip + '<button id="syG" class="go">확인</button></div>'); drop(); $('syG').onclick = () => { $('sheet').hidden = true; event(); }; return true;
   }
   /* 사건 창에 붙는 한마디. 종류마다 처음 한 번 */
@@ -6938,23 +7130,30 @@ const STORY = (() => {
   const vis = e => e && !e.hidden && !e.disabled && e.offsetParent, buo = () => S.stock.BUOY > 0, q1 = q => () => document.querySelector(q), sec = n => c => S.t - c.t0 > n;
   const AIRTALE = [
     { id: 'raft', on: () => S.F.raft && S.t > 3, who: 'look', say: () => '뗏목은 작습니다. 다들 창에 붙어 있겠습니다.', done: sec(45) },
-    { id: 'conv', on: () => S.conv && !S.conv.gate && S.t > 3, who: '항법사', say: () => S.F.conv.shore ? '선단 위에 왔습니다. 해안에서 적 무전을 잡으면 알려 주기로 했습니다.' : '선단 위에 왔습니다. 호위함이 방위를 부르기로 했습니다.', done: c => S.conv.calls.length > 0 || S.eye || sec(120)(c) },
+    { id: 'conv', on: () => S.conv && !S.conv.gate && S.t > 3, who: '항법사', say: () => S.F.conv.shore ? '선단 위에 왔습니다. 해안에서 적 무전을 잡으면 알려 주기로 했습니다.' : '선단 위에 왔습니다. 호위함이 방위를 부르기로 했습니다. 바다를 차례로 짚어 주시면 그 길로 돌겠습니다.', done: c => S.conv.calls.length > 0 || S.eye || sec(120)(c) },
     { id: 'gate', on: () => S.conv && S.conv.gate && S.t > 3, who: '항법사', say: () => '길목에 왔습니다. 여기서 도는 동안 지나가는 놈을 찾습니다.', done: sec(45) },
     { id: 'seek', on: () => !S.conv && !S.F.raft && S.phase === 'SEARCH' && S.t > 3, who: '항법사', say: () => duty.k === 'BAY' ? '길목에 왔습니다. 여기 어디를 지나간답니다.' : '마지막으로 잡힌 자리입니다. 여기서부터 넓혀 갑니다.', done: sec(45) },
     { id: 'fight', on: () => S.ftr && S.ftr.st === 'ATK' && S.ftr.pass, who: 'gun', say: () => '붙었습니다. 꺾을 쪽만 불러 주십시오. 꽉 잡고 있겠습니다.', done: () => !S.ftr || S.ftr.st !== 'ATK' || !S.ftr.pass || S.ftr.pass.dodge },
     { id: 'sunk', on: () => S.sinkSeen || S.oil.some(o => o.seen), who: 'look', say: () => '물 위에 뭔가 떴습니다. 저게 뭔지 적는 건 기장님 몫입니다.', el: q1('#end'), done: () => false },
     { id: 'aim', on: () => S.phase === 'SEARCH' && !S.F.raft && tab === 'atk' && aim && S.eye && !armed(), who: 'bomb', say: () => '폭뢰 준비됐습니다. 단추는 끝까지 누르고 계십시오.', el: q1('#fD'), done: () => armed() || !aim || S.phase !== 'SEARCH' },
     { id: 'eye', on: () => S.eye && S.phase === 'SEARCH' && !S.F.raft && !armed(), who: 'look', say: () => '저쪽 견시도 곧 우리를 봅니다. 들어갑니까.', el: () => vis($('act')) ? $('act') : document.querySelector('[data-tab=atk]'), done: () => !S.eye || tab === 'atk' || armed() },
-    { id: 'line', on: () => S.conv && !S.conv.gate && S.phase === 'SEARCH' && S.conv.calls.length > 0 && !S.eye, who: '무전병', say: () => S.F.conv.shore ? '해안 여러 곳에서 들은 방위를 맞춰 봤답니다. 넓게 잡은 구역이라 그 안을 찾아봐야 합니다.' : '호위함이 방위를 불렀습니다. 저 선 위 어딘가에 있습니다.', el: q1('#p-situ [data-t=GO]'), done: c => S.eye || S.queue.length > 0 || S.phase !== 'SEARCH' || sec(150)(c) },
+    { id: 'line', on: () => S.conv && !S.conv.gate && S.phase === 'SEARCH' && S.conv.calls.length > 0 && !S.eye, who: '무전병', say: () => S.F.conv.shore ? '해안 여러 곳에서 들은 방위를 맞춰 봤답니다. 넓게 잡은 구역이라 그 안을 찾아봐야 합니다.' : '호위함이 방위를 불렀습니다. 저 선 위 어딘가에 있습니다. 그쪽을 짚어 주시겠습니까.', el: () => PT.on() ? null : document.querySelector('#p-situ [data-t=GO]'), done: c => S.eye || S.queue.length > 0 || S.phase !== 'SEARCH' || sec(150)(c) },
     { id: 'rad', on: () => S.phase === 'SEARCH' && !S.F.raft && S.t > 50 && !S.eye && !S.radar.on && vis($('rad')), who: 'radar', say: () => !BRAIN.mute(S) ? '레이더 준비됐습니다. 켜면 저쪽도 이 소리를 듣습니다.' : '레이더 준비됐습니다. 켤까요.', el: q1('#rad'), done: c => S.radar.on || S.eye || S.phase !== 'SEARCH' || sec(150)(c) },
     { id: 'ear', on: () => S.phase === 'HUNT' && S.buoys.some(b => b.live), who: 'ear', say: () => '들어옵니다. 크게 들리는 부이 쪽에 있습니다.', el: q1('[data-tab=ear]'), done: () => tab === 'ear' || S.phase !== 'HUNT' },
     { id: 'buoy', on: () => S.phase === 'HUNT' && !S.sinkSeen && buo() && !S.buoys.length, who: 'ear', say: () => '물속에 있으면 눈으로는 못 찾습니다. 부이를 놓아 주시면 듣겠습니다.', el: q1('#p-situ [data-t=BUOY]'), done: () => S.buoys.length + S.queue.length > 0 || S.phase !== 'HUNT' },
-    { id: 'down', on: () => S.phase === 'HUNT' && !S.sinkSeen && !buo() && !S.buoys.length && (!S.salvo || S.salvo.done), who: '부기장', say: () => S.conv && !S.conv.gate ? '물속으로 들어갔습니다. 저 밑에서는 선단을 못 따라옵니다.' : '물속으로 들어갔습니다. 우리가 위에 있는 동안은 마음대로 못 나옵니다.', done: c => S.phase !== 'HUNT' || sec(60)(c) },
+    { id: 'down', on: () => S.phase === 'HUNT' && !S.sinkSeen && !buo() && !S.buoys.length && (!S.salvo || S.salvo.done), who: '부기장', say: () => S.conv && !S.conv.gate ? '물속으로 들어갔습니다. 저 밑에서는 선단을 못 따라옵니다. 이만 초계로 돌아가시겠습니까.' : '물속으로 들어갔습니다. 우리가 위에 있는 동안은 마음대로 못 나옵니다.', el: () => vis($('pn')) ? $('pn') : null, done: c => S.phase !== 'HUNT' || sec(60)(c) },
     { id: 'pin', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && GU.pins().length > 0, who: '항법사', say: () => (GU.pins().some(p => p.sm) ? '유보트가 잠항한 자리에 연기 나는 부표를 띄웠습니다. 부표는 그대로 떠 있고, 유보트는 그 밑 어딘가에 숨어 있겠죠.' : '유보트가 잠항한 자리를 해도에 적어 뒀습니다. 그 위로 지나가면 연기 나는 부표를 떨구겠습니다. 늦으면 자리를 어림할 수밖에 없고요.') + ' 물속에서는 선단보다 느리니 따라오려면 다시 올라와야 합니다. 그때쯤 부르겠습니다.', done: sec(60) },
     { id: 'due', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && !armed() && GU.pins().some(p => p.told && !p.esc), who: '부기장', say: () => '낮게 지나가면 더 눌러 둘 수 있습니다. 멀찍이 물러나 있다가 나오는 놈을 덮쳐도 되고요.', el: () => vis($('act')) ? $('act') : null, done: c => S.eye || S.queue.some(q => q.type === 'BUZZ') || S.phase !== 'SEARCH' || sec(90)(c) },
     { id: 'esc', on: () => GUARD.on(S) && S.phase === 'SEARCH' && !S.eye && GU.pins().some(p => GUARD.reach(S, p)), who: '무전병', say: () => '저 자리면 호위함이 갈 만합니다. 대신 그쪽 옆구리가 비겠죠.', el: q1('#esB'), done: c => S.eye || GU.pins().some(p => p.esc) || S.phase !== 'SEARCH' || sec(120)(c) },
     { id: 'turn', on: () => GUARD.canTurn(S) && S.phase === 'SEARCH' && !S.eye && S.conv.calls.filter(c => S.t - c.t < 300 && Math.abs(SIM.dif(S.conv.hd, c.b)) < 45).length > 1, who: '무전병', say: () => '앞쪽에서 무전이 잇따라 잡힙니다. 선단에 방향을 틀라고 할까요. 조금 늦기는 하겠죠.', el: q1('#tnB'), done: c => S.eye || !!S.conv.tn || S.phase !== 'SEARCH' || sec(120)(c) },
-    { id: 'fuel', on: () => S.f10, who: 'eng', say: () => '이만하면 돌아갈 때입니다. 더 있으면 기지까지 못 갑니다.', el: q1('#end'), done: c => sec(90)(c) },
+    { id: 'cue', on: () => PT.on() && (S.conv.cues || []).some(q => q.end == null), who: 'look', say: () => '저게 뭔지는 가까이 가 봐야 알겠습니다. 어선일 때가 더 많습니다.', done: c => !PT.on() || S.queue.length > 0 || sec(600)(c) },
+    { id: 'wolf', on: () => S.wolf === 'PACK', who: '무전병', say: () => '여러 쪽에서 무전을 칩니다. 떼로 붙은 것 같은데, 옆에서 앞지르는 놈부터 누르면 어떻겠습니까.', done: sec(300) },
+    { id: 'gone', on: () => S.wolf === 'GONE', who: '무전병', say: () => '한참 조용합니다. 놓치고 흩어진 것 같지만 장담은 못 하겠습니다.', el: q1('#end'), done: sec(300) },
+    { id: 'spent', on: () => !S.conv && !S.F.raft && S.eye && S.sub.spent != null && S.t - S.sub.spent < 600, who: 'eng', say: () => '전지가 바닥난 모양입니다. 이제 잠항은 못 할 테고, 대공포로 버티겠죠.', el: () => vis($('bz')) ? $('bz') : null, done: () => !S.eye || S.queue.some(q => q.type === 'BUZZ') },
+    { id: 'job', on: () => S.job && S.job.st === 'OFFER', who: '무전병', say: () => '가까운 데서 부릅니다. 가면 쫓던 놈은 그사이 숨을 돌리겠죠.', el: () => vis($('act')) ? $('act') : null, done: () => !S.job || S.job.st !== 'OFFER' },
+    { id: 'rtb', on: () => S.rtb && S.rtb.on, who: 'eng', say: () => '돌아갈 기름만 남았습니다. 더 쫓으시면 예비까지 쓰게 됩니다.', el: () => vis($('act')) ? $('act') : null, done: c => !S.rtb.on || sec(90)(c) },
+    { id: 'view', on: () => S.t > 400 && S.phase === 'SEARCH' && !S.eye && !S.queue.length && vis($('sc')), who: '부기장', say: () => '기수 쪽 자리도 비어 있습니다. 거기서 직접 내다보셔도 됩니다.', el: q1('#sc'), done: c => VIEW.cur !== 'map' || S.eye || sec(90)(c) },
+    { id: 'fuel', on: () => S.f10 && !(S.rtb && S.rtb.on), who: 'eng', say: () => '이만하면 돌아갈 때입니다. 더 있으면 기지까지 못 갑니다.', el: q1('#end'), done: c => sec(90)(c) },
   ];
   let cur = null, was = 0;
   function off() { if (!cur) return; hush(); cur = null; if (!tut && !au) { $('coach').hidden = true; resized(); } }
@@ -6967,9 +7166,10 @@ const STORY = (() => {
   }
   const judge = () => { const s = st(); if (!s || !duty || s.s.judge) return ''; s.s.judge = 1; return html([['정보장교', '본 대로 적으십시오. 못 본 것은 못 봤다고 적으시면 됩니다.']]); };
   /* 훈련이면 지도로, 하늘의 말이면 그 말만 닫는다 */
-  function quit() { if (tut && on()) { stopTut(); return brief(); } if (cur) { ack(); saveWar(); return ui(); } home(); }
+  function quit() { if (tut && STEPS === ST7 && STEPS[tut.i].fin) return trEnd(); if (tut && on()) { const k = STK.on(); stopTut(); if (k) STK.off(); return brief(); } if (cur) { ack(); saveWar(); return ui(); } home(); }
   function mute() { HELP.set(0); if (cur) ack(); say('도움말', '껐습니다. 메뉴에서 다시 켤 수 있습니다.'); ui(); }
-  return { on, map, event1, rep, air, judge, quit, mute, quiet, first, job, tab: openTab, any, seen, off, end, hush };
+  const busy = () => !!cur && !tut && !au;
+  return { on, map, event1, rep, air, busy, judge, quit, mute, quiet, first, job, tab: openTab, any, seen, off, end, hush };
 })();
 /* ══════════ 해마다의 결산과 전쟁의 끝 ══════════ v0.29.0 「정산하는건 1년마다하는걸로. 그리고 시간이 다되면 실제역사를 소개하고 총결산하고 간단한 결말대화와함께 종료」, 「각자 승조원의 후일담도 보여주고」
    네 바다 모두 한 해가 지나면 한 해 결산을 하고 전쟁이 이어진다. 다음 장이 끝나면 실제 역사, 총결산, 승조원 후일담, 마지막 대화로 끝난다. LAST DATUM 의 49_end.js 와 같은 차례다. */
@@ -8001,7 +8201,7 @@ document.addEventListener('click', e => { if (mute) return; wake(); const b = e.
 
 /* ══ 단추 ══ */
 document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { diff = b.dataset.d; store.set({ diff }); document.querySelectorAll('[data-d]').forEach(e => e.classList.toggle('on', e === b)); });
-for (let i = 1; i < 9; i++) $('t' + i).onclick = () => { trn = i; page('T'); }; for (let i = 1; i < 11; i++) $('go' + i).onclick = () => { qkn = i; page('Q'); }; $('learn').onclick = () => page('T'); $('quick').onclick = () => page('Q'); document.querySelectorAll('.bk').forEach(b => b.onclick = () => page('')); $('tg').onclick = () => { wake(); TRN[trn](); }; $('qg').onclick = () => { wake(); QKN[qkn](); }; $('demo').onclick = () => { wake(); QKN[qkn](1); if (!STK.on()) startAuto(); }; $('hs').onclick = () => { mute = !mute; wake(); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }; $('lt').onclick = () => { if (S.phase === 'SEARCH') { S.light = !S.light; blip('light'); } ui(); }; $('rad').onclick = () => { if (S.phase === 'SEARCH') S.radar.on = !S.radar.on; ui(); }; $('quit').onclick = () => au ? stopAuto() : STORY.quit(); $('hOff').onclick = () => STORY.mute(); $('au').onclick = () => STK.on() ? STK.auto() : au ? stopAuto() : startAuto();
+for (let i = 1; i < 18; i++) $('t' + i).onclick = () => { trn = i; page('T'); }; for (let i = 1; i < 11; i++) $('go' + i).onclick = () => { qkn = i; page('Q'); }; $('learn').onclick = () => page('T'); $('quick').onclick = () => page('Q'); document.querySelectorAll('.bk').forEach(b => b.onclick = () => page('')); $('tg').onclick = () => { wake(); TRN[trn](); }; $('qg').onclick = () => { wake(); QKN[qkn](); }; $('demo').onclick = () => { wake(); QKN[qkn](1); if (!STK.on()) startAuto(); }; $('hs').onclick = () => { mute = !mute; wake(); $('hs').textContent = '소리 ' + (mute ? '○' : '●'); }; $('lt').onclick = () => { if (S.phase === 'SEARCH') { S.light = !S.light; blip('light'); } ui(); }; $('rad').onclick = () => { if (S.phase === 'SEARCH') S.radar.on = !S.radar.on; ui(); }; $('quit').onclick = () => au ? stopAuto() : STORY.quit(); $('hOff').onclick = () => STORY.mute(); $('au').onclick = () => STK.on() ? STK.auto() : au ? stopAuto() : startAuto();
 $('op').onclick = () => { wake(); if (askYear()) return; if (window.WAR_LINK) { WAR_LINK.enter(TH); loadWar(); } brief(); }; $('bAnew').onclick = anewSheet; $('ros').onclick = roster; $('man').onclick = () => MANUAL.open(); $('mP').onclick = () => MANUAL.step(-1); $('mX').onclick = () => MANUAL.step(1);
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = b.dataset.t; ui(); });
@@ -8029,7 +8229,7 @@ function frame(now) {
   if (mode === 'OFF') { if (!still) { view.x += Math.sin(38 * D) * 56 * dt; view.y += Math.cos(38 * D) * 56 * dt; if (view.y > 40000) view.x = view.y = 0; } if (!topsea(now)) SEA.draw(now, view, 0.6, dt, 310, false, null); draw(); TS.flush(); return; }
   if (STK.has()) return STK.frame(now, dt); /* 밤 선박 공격(52d) */
   if (mode === 'PLAY' && S.ftr && S.ftr.st === 'ATK' && S.ftr.spot && S.ftr.next < S.t + 60 && X > 1) X = 1;      /* 덤비는 동안은 제 속도로 */
-  if (mode === 'PLAY' && !paused) { let left = dt * (PT.on() ? PT.rate() : drag && drag.on ? Math.min(X, 1) : X); /* 겨누는 동안은 제 빠르기로 */ const big = PT.on() ? 0.5 : 0.25; while (left > 1e-6 && mode === 'PLAY') { const q = Math.min(big, left); SIM.step(S, q); left -= q; WARY.tick(); if (big > 0.25 && PT.watch()) break; } events(); holding(now); }
+  if (mode === 'PLAY' && !paused) { let left = tut && tut.fz ? 0 : dt * (PT.on() ? PT.rate() : drag && drag.on ? Math.min(X, 1) : X); /* 겨누는 동안은 제 빠르기로 */ const big = PT.on() ? 0.5 : 0.25; while (left > 1e-6 && mode === 'PLAY') { const q = Math.min(big, left); SIM.step(S, q); left -= q; WARY.tick(); if (big > 0.25 && PT.watch()) break; } events(); holding(now); }
   if (mode === 'PLAY' && !paused) FX.update(dt * Math.min(3, Math.max(X, 0.25)), dt * X, S);
   if (!paused) tickAuto(now);
   /* 손으로 지도를 옮기지 않았으면 수색 중에는 알아서 따라간다 */
