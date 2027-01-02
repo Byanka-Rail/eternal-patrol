@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: LAST DATUM v0.62.0 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
+<!-- BUILD: LAST DATUM v0.62.1 — src/ 에서 build.js 로 묶은 배포본. 직접 고치지 말 것 -->
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070a0c"><title>LAST DATUM — 대잠 호위함</title>
@@ -5893,7 +5893,7 @@ S.autoSonar = true; S.w.kind = 'dc'; S.w.pattern = S.tut ? 5 : 10; $('wKind').hi
   const pick = i => { if (T.groups[i]) { T.sel = i; ui.sel = ui.dot = null; toGroup(); chips(); card(); } }, mv = (x, y) => { Chart.fly = null; ui.follow = false; Chart.cx += x * 60 / Chart.k; Chart.cy += y * 60 / Chart.k; chartClamp(); };
   document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden && T && !$('ops').hidden) { D.saveOps(); run = 0; marks(); } });
   /* 전황의 문 — ETERNAL PATROL(EP_FRONT)·HIGH TEA(HIGHTEA_FRONT)와 같은 모양. 아직 아무도 부르지 않고 화면에도 없다 */
-  window.LASTDATUM_FRONT = { version: '0.62.0',
+  window.LASTDATUM_FRONT = { version: '0.62.1',
     /* 지금 진행 중인 사건 — 세 게임 공통의 꼴 */
     events(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; return q ? JSON.parse(JSON.stringify(eventsOut(q, W))) : []; },
     give(th) { const W = D.opsW(), id = th || (T && T.th) || D.cfg.m, q = CHART[id] && warOf(W, id).op; if (!q) return null; if (!q.v2) mendOps(q); return JSON.parse(JSON.stringify(toFront(q, W))); },
@@ -6143,6 +6143,7 @@ window.EP_FLEET_ME = { id: 'LD', box: '#title .box' };
     st.textContent = '#epFleet{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 0 9px;padding:3px;border-radius:10px;background:rgba(0,0,0,.34)}' +
       '#epFleet button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto!important;min-width:0;min-height:56px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:#9fb0bc!important;font-size:13px!important;font-weight:600;line-height:1.1;letter-spacing:0}' +
       '#epFleet svg{width:52px;height:19px;display:block;fill:currentColor}#epFleet .pic{display:block;width:76px;max-width:100%;height:27px;background:center/contain no-repeat;opacity:.55;filter:saturate(.6)}#epFleet .on .pic{opacity:1;filter:none}' +
+      '#epFleet small{display:block;margin-top:2px;font-size:11px;font-weight:500;line-height:1.1;text-align:center;color:inherit}@media(min-height:481px){#epFleet button{justify-content:flex-start!important}}' +
       '#epFleet button.on{background:#1d2b36!important;color:#f0b040!important}#epFleet.go{opacity:.45;pointer-events:none}' +
       '@media(max-height:480px){#epFleet{margin-bottom:6px}#epFleet button{flex-direction:row;gap:7px;min-height:38px!important;min-width:0}#epFleet svg{width:38px;height:14px}#epFleet .pic{width:56px;height:22px;flex:none}}' +
       '.epFleetGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#070a0c}';
@@ -6150,7 +6151,9 @@ window.EP_FLEET_ME = { id: 'LD', box: '#title .box' };
     row = document.createElement('div'); row.id = 'epFleet';
     for (const id of IDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fleet = id; const pic = (PIC() || {})[id]; b.innerHTML = pic ? '<i class="pic"></i><span></span>' : '<svg viewBox="0 0 52 19" aria-hidden="true"><path d="' + ART[id] + '"/></svg><span></span>';
       if (pic) b.firstChild.style.backgroundImage = 'url(' + pic + ')';
-      b.lastChild.textContent = window.Lang && Lang.t ? Lang.t(NAME[id]) : NAME[id]; b.classList.toggle('on', id === me.id); b.setAttribute('aria-pressed', id === me.id); b.addEventListener('click', () => go(id)); row.appendChild(b); }
+      b.lastChild.textContent = window.Lang && Lang.t ? Lang.t(NAME[id]) : NAME[id];
+      if (id === 'HT') { const t = document.createElement('small'); t.textContent = window.Lang && Lang.t ? Lang.t('테스트') : '테스트'; b.lastChild.appendChild(t); }      /* Byanka(2027-01-02): 「하이 티는 밑에 테스트라고 적어둬」 */
+      b.classList.toggle('on', id === me.id); b.setAttribute('aria-pressed', id === me.id); b.addEventListener('click', () => go(id)); row.appendChild(b); }
     box.insertBefore(row, me.before ? box.querySelector(me.before) : box.firstChild); document.documentElement.classList.add('epFleetOn'); if (window.WAR_LINK) WAR_LINK.start();
   }
   addEventListener('pageshow', () => row && row.classList.remove('go'));      /* 브라우저 「뒤로」로 되살아난 화면 */
