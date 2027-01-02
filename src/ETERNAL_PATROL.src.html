@@ -5,9 +5,9 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <meta content="dark" name="color-scheme"/>
-<meta name="ep-build" content="7.92.0-1">
-<title>ETERNAL PATROL: Silent Seas — v7.92.0 Battle Stations</title>
-<script id="ep-build">window.EP_BUILD='7.92.0';</script>
+<meta name="ep-build" content="7.92.1-1">
+<title>ETERNAL PATROL: Silent Seas — v7.92.1 Battle Stations</title>
+<script id="ep-build">window.EP_BUILD='7.92.1';</script>
 <script id="big-ui">
 /* ══════════ 큰 화면에서는 화면 전체를 비례해 키운다 (세 게임이 글자 하나 다르지 않게 함께 쓰는 파일) ══════════
    Byanka: 「pc에서는 화면 크기가 더 크니까 ui나 글자도 비례해서 큼직해야좋겠어」
@@ -26734,7 +26734,7 @@ window.Campaign = (function () {
           out.push({ src: 'RADIO', type: 'TRACK', title: '무전 · ' + o.title + tail, x: x, y: y, done: !!o.done, failed: !!o.failed, hint: '추정 위치 — 붙어서 교전을 시작하십시오' }); }
         else if (o.kind === 'SPECIAL') out.push({ src: 'RADIO', type: 'NOTE', title: '무전 · ' + o.title + tail, done: !!o.done, failed: !!o.failed });
       }
-      if (C.handover) out.push({ src: 'RADIO', type: 'GRID', title: '무전 · 인계점 ' + C.handover.grid + ' · 남은 ' + Math.max(0, Math.round(C.handover.until - C.hours)) + 'h', x: C.handover.x, y: C.handover.y, radius: cells(NM.supply), progress: 0, goal: 0, unit: '', done: false, failed: false, hint: '부상해야 합니다' });
+      if (C.handover) out.push({ src: 'RADIO', mark: 'MAN', type: 'GRID', title: '무전 · 인계점 ' + C.handover.grid + ' · 남은 ' + Math.max(0, Math.round(C.handover.until - C.hours)) + 'h', x: C.handover.x, y: C.handover.y, radius: cells(NM.supply), progress: 0, goal: 0, unit: '', done: false, failed: false, hint: '부상해야 합니다' });
       return out;
     },
     /* v6.44.1 — 특수초계의 지금 상태: 무엇이 필요하고, 지금 진행 중인지, 막혀 있으면 왜인지, 끝났는지 */
@@ -44051,7 +44051,7 @@ window.EPSpeech = (function(){
     camFit(false); camClamp();
     const W = cvW.clientWidth;
     const k = sc0.k * cam.z;
-    return { k: k, ox: W / 2 - cam.cx * k, oy: mapMidV753() - cam.cy * k, t: sc0.t, z: cam.z };
+    return { k: k, ox: W / 2 - cam.cx * k, oy: mapMidV753() - cam.cy * k, t: sc0.t, z: cam.z, far: k / sc0.t.grid.nmPerCell < 0.4 };   /* v7.92.1 far: 넓게 본 해도 — 글 대신 표시만 */
   }
   /* 화면의 한 점을 붙든 채 배율만 바꾼다 — 손가락 밑의 바다가 달아나지 않게 */
   function camZoomAt(px, py, factor) {
@@ -44359,13 +44359,13 @@ window.EPSpeech = (function(){
     c.drawImage(ownSprite(!!C.surfaced), -10, -32, 20, 64); c.restore();
   }
   /* 화면 밖의 보고된 선단·명령 자리 — 가장자리에 방향과 거리만. 가까이 보면 전구가 안 보이므로 */
-  function drawOffscreen(c, sc, C, W, H) {
+  function drawOffscreen(c, sc, C, W, H, boxes) {
     if (nearK(sc) < .5) return; const cell = sc.t.grid.nmPerCell, L = [];
     for (const t of (Campaign.tracks ? Campaign.tracks() : [])) if (t.age <= 36 || window.EP_TRACK_SEL === t.id) L.push({ x: t.rx, y: t.ry, n: t.id, c: '255,176,32' });
     for (const m of (Campaign.missions ? Campaign.missions() : [])) if (!m.done && !m.failed && m.type !== 'TRACK' && Number.isFinite(m.x) && !(m.type === 'GRID' && Math.hypot(m.x - C.x, m.y - C.y) <= (m.radius || 1.5))) L.push({ x: m.x, y: m.y, n: L_(m.targetName || m.title), c: '143,208,255' });
     if (C.orders && C.orders.special && !C.orders.done && Number.isFinite(C.orders.x)) L.push({ x: C.orders.x, y: C.orders.y, n: L_(C.orders.targetName || C.orders.grid || ''), c: '255,190,90' });
     L.forEach(q => q.nm = Math.hypot(q.x - C.x, q.y - C.y) * cell); L.sort((a, b) => a.nm - b.nm);
-    const x0 = 18, x1 = W - 66, y0 = 74 + (padV753.t ? padV753.t - 20 : 0), y1 = H - 74 - padV753.b, used = []; c.save(); c.font = '10.5px system-ui';
+    const x0 = 18, x1 = W - 66, y0 = 74 + (padV753.t ? padV753.t - 20 : 0), y1 = H - 74 - padV753.b, used = (boxes || []).filter(b => b[2] > 110).flatMap(b => b[3] > 16 ? [[b[0], b[1] + 7, b[2]], [b[0], b[1] + b[3] - 7, b[2]]] : [[b[0], b[1] + b[3] / 2, b[2]]]); c.save(); c.font = '10.5px system-ui';
     for (const q of L.slice(0, 5)) {
       const p = wpx(sc, q.x, q.y); if (p[0] > -24 && p[0] < W + 24 && p[1] > -16 + padV753.t && p[1] < H + 16 - padV753.b) continue;
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = p[0] - mx, dy = p[1] - my, u = Math.min((x1 - x0) / 2 / Math.max(1e-6, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-6, Math.abs(dy)));
@@ -44736,6 +44736,18 @@ window.EPSpeech = (function(){
   /* v6.41 — 지도 글자 관리자. 글자를 모아 두었다가 맨 마지막에 중요한 것부터 놓는다.
      놓을 자리(오른쪽·왼쪽·위·아래)를 차례로 대 보고 이미 놓인 글자와 겹치지 않는 첫 자리에 놓는다.
      다 겹치면 짧은 글(번호만)로 다시 해 보고, 그래도 안 되면 뺀다. 글자 둘레엔 어두운 테두리를 둘러 지도 위에서도 읽힌다. */
+  /* v7.92.1 — 넓게 본 해도의 임무 표시. 깃발 = 명령, 전파 = 무전, 시계 = 기한 임무, 사람 = 인계점, ✓ = 완료, × = 실패 */
+  function missionMark(c, x, y, k, col) {
+    c.save(); c.translate(x, y); c.setLineDash([]); c.lineCap = c.lineJoin = 'round';
+    c.beginPath(); c.arc(0, 0, 8.5, 0, 7); c.fillStyle = 'rgba(5,12,17,.9)'; c.fill(); c.strokeStyle = c.fillStyle = col; c.lineWidth = 1.3; c.stroke(); c.lineWidth = 1.5; c.beginPath();
+    if (k === 'done') { c.moveTo(-3.8, .2); c.lineTo(-1, 3); c.lineTo(4, -3); c.stroke(); }
+    else if (k === 'fail') { c.moveTo(-3, -3); c.lineTo(3, 3); c.moveTo(3, -3); c.lineTo(-3, 3); c.stroke(); }
+    else if (k === 'ORDER') { c.moveTo(-2.6, 4.6); c.lineTo(-2.6, -4.6); c.stroke(); c.beginPath(); c.moveTo(-2.6, -4.6); c.lineTo(4.2, -2.2); c.lineTo(-2.6, .4); c.closePath(); c.fill(); }
+    else if (k === 'TASK') { c.arc(0, 0, 4.6, 0, 7); c.moveTo(0, -2.8); c.lineTo(0, 0); c.lineTo(2.2, 1.2); c.stroke(); }
+    else if (k === 'MAN') { c.arc(0, -2.6, 1.9, 0, 7); c.fill(); c.beginPath(); c.arc(0, 4.2, 3.7, Math.PI, 0); c.closePath(); c.fill(); }
+    else { c.arc(0, 1, 1.3, 0, 7); c.fill(); for (const q of [3.4, 5.6]) { c.beginPath(); c.arc(0, 1, q, -Math.PI * .8, -Math.PI * .2); c.stroke(); } }
+    c.restore();
+  }
   function worldLabels() {
     const items = [];
     return {
@@ -44746,6 +44758,10 @@ window.EPSpeech = (function(){
         items.sort((a, b) => (b.pri || 0) - (a.pri || 0));
         c.save(); c.textBaseline = 'top'; c.textAlign = 'left'; c.lineJoin = 'round';   /* 앞서 그린 것의 정렬이 남아 있으면 글자가 자리에서 밀린다 */
         for (const it of items) {
+          if (it.mark) {
+            const g = it.gap || 4, R = 9, D = (g + R) * .71, at = [[0, 0], [g + R, 0], [-g - R, 0], [0, -g - R], [0, g + R], [D, -D], [-D, -D], [D, D], [-D, D]].map(d => [it.x + d[0], it.y + d[1]]);
+            const p = at.find(q => q[0] > R + 2 && q[1] > R + 2 && q[0] < W - R - 2 && q[1] < H - R - 2 && !boxes.some(b => hit(b, [q[0] - R, q[1] - R, 2 * R, 2 * R]))) || at[1];
+            boxes.push([p[0] - R, p[1] - R, 2 * R, 2 * R]); missionMark(c, p[0], p[1], it.mark, it.color); continue; }
           const tryPlace = lines => {
             c.font = it.font || '10px system-ui'; const lh = it.lh || 12, w = Math.max(...lines.map(s => c.measureText(s).width)), hh = lines.length * lh, g = it.gap || 9;
             const cands = it.cands || (it.mid ? [[-w / 2, -hh / 2]] : 0) || [[g, -hh / 2], [-g - w, -hh / 2], [-w / 2, -hh - g], [-w / 2, g]];
@@ -44777,6 +44793,7 @@ window.EPSpeech = (function(){
       const ageH=Math.round((it.ageDays||0)*24),txt=(battle?'교전 보고':it.kind==='ESCORT_SWEEP'?'대잠 활동':'호송 추정')+' · '+ageH+'h · ±'+Math.round(it.errorNm)+'nm';
       const right=q[0]>W*.68,lx=q[0]+(right?-rad-4:rad+4);let ly=Math.max(12,Math.min(H-10,q[1]-2));
       for(let n=0;n<4&&usedLabels.some(z=>Math.abs(z[0]-lx)<96&&Math.abs(z[1]-ly)<11);n++)ly=Math.max(12,Math.min(H-10,ly+(n%2===0?12:-24)));
+      if(sc.far) continue;
       if(window.__WLBL){ window.__WLBL.add({ x:q[0]+(right?-rad:rad), y:q[1], lines:[txt], color:battle?'rgba(255,176,32,'+Math.max(.5,a).toFixed(2)+')':'rgba(166,194,205,'+Math.max(.5,a).toFixed(2)+')', font:'9px system-ui', pri:1, gap:4 }); }
       else { usedLabels.push([lx,ly]);c.textAlign=right?'right':'left';c.fillText(txt,lx,ly); }
     }
@@ -44986,6 +45003,7 @@ window.EPSpeech = (function(){
     });
     /* v6.12 특수초계 목적지 — 전과용 무전 보고와 다른 백색/호박 표식이다. */
     /* v6.44.2 — 명령·기한 임무 표식: 명령은 하늘색, 기한 임무는 호박색, 끝나면 초록 ✓ */
+    const pin = (ms, o) => LBL.add(sc.far ? { x: o.x, y: o.y, mark: ms.done ? 'done' : ms.failed ? 'fail' : ms.mark || ms.src, color: o.color, pri: o.pri, gap: 4 } : o);
     for (const ms of (Campaign.missions ? Campaign.missions() : [])) {
       const col = ms.done ? '61,255,160' : ms.failed ? '150,150,150' : (ms.src === 'ORDER' || ms.src === 'RADIO') ? '143,208,255' : '255,176,32';
       const prog = ms.goal ? (ms.unit === 'h' ? Math.min(ms.goal, +ms.progress.toFixed(1)) + '/' + ms.goal + 'h' : ms.unit ? ms.progress + '/' + ms.goal + ms.unit : '') : '';
@@ -44996,22 +45014,25 @@ window.EPSpeech = (function(){
         c.strokeStyle = 'rgba(' + col + ',.85)'; c.lineWidth = 1.6; c.setLineDash(ms.done ? [] : [6, 5]); c.beginPath(); c.arc(q[0], q[1], rr, 0, 7); c.stroke(); c.setLineDash([]);
         if (!ms.done && ms.goal) { const f = Math.min(1, ms.progress / ms.goal); if (f > 0) { c.strokeStyle = 'rgba(61,255,160,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], rr + 3, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); c.stroke(); } }
         const inside = Math.hypot(ms.x - C.x, ms.y - C.y) <= (ms.radius || 1.5);
-        LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done && !ms.failed ? (ms.hint || (inside ? '진행 중 — 원 안에 머무르십시오' : '원 안에 머무르면 시간이 쌓입니다')) : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: rr + 5 });
+        pin(ms, { x: q[0], y: q[1], lines: [label, !ms.done && !ms.failed ? (ms.hint || (inside ? '진행 중 — 원 안에 머무르십시오' : '원 안에 머무르면 시간이 쌓입니다')) : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: rr + 5 });
       } else if (ms.type === 'INTERCEPT') {
         const r = (sc.t.routes || []).find(z => z.name === ms.route); if (!r) continue;
         c.save(); c.strokeStyle = 'rgba(' + col + ',' + (ms.done ? .55 : .7) + ')'; c.lineWidth = 3; c.setLineDash([12, 6]); c.beginPath();
         r.pts.forEach((p, i) => { const q = wpx(sc, p[0], p[1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); c.restore();
-        const m = r.pts[Math.floor(r.pts.length / 2)], q = wpx(sc, m[0], m[1]);
-        LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done ? '이 항로의 선단·단독선을 격침하십시오' : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 7, gap: 8 });
+        const m = r.pts[Math.floor(r.pts.length / 2)]; let q = wpx(sc, m[0], m[1]);
+        if (!sc.far) { const mx = W / 2, my = mapMidV753(), y1 = H - padV753.b - 80; let best = Infinity;
+          for (let i = 1; i < r.pts.length; i++) { const a = wpx(sc, r.pts[i - 1][0], r.pts[i - 1][1]), b = wpx(sc, r.pts[i][0], r.pts[i][1]), n = Math.min(200, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 24) || 1);
+            for (let j = 0; j <= n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, y = a[1] + (b[1] - a[1]) * j / n, d = Math.hypot(x - mx, y - my); if (d < best && x > 12 && x < W - 60 && y > padV753.t + 20 && y < y1) { best = d; q = [x, y]; } } } }
+        pin(ms, { x: q[0], y: q[1], lines: [label, !ms.done ? '이 항로의 선단·단독선을 격침하십시오' : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 7, gap: 8 });
       } else if (ms.type === 'TRACK' && Number.isFinite(ms.x)) {         /* v6.75 집결 명령 — 선단 추정 위치 */
         const q = wpx(sc, ms.x, ms.y);
         c.strokeStyle = 'rgba(' + col + ',.9)'; c.lineWidth = 1.8; c.setLineDash(ms.done || ms.failed ? [] : [3, 4]);
         c.beginPath(); c.arc(q[0], q[1], 16, 0, 7); c.stroke(); c.setLineDash([]);
-        LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done && !ms.failed ? ms.hint : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: 20 });
+        pin(ms, { x: q[0], y: q[1], lines: [label, !ms.done && !ms.failed ? ms.hint : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: 20 });
       } else if (ms.type === 'BOMBARD' && Number.isFinite(ms.x)) {
         const q = wpx(sc, ms.x, ms.y);
         c.strokeStyle = 'rgba(' + col + ',.9)'; c.lineWidth = 1.8; c.setLineDash(ms.done ? [] : [4, 4]); c.beginPath(); c.arc(q[0], q[1], 13, 0, 7); c.stroke(); c.setLineDash([]);
-        LBL.add({ x: q[0], y: q[1], lines: [label, !ms.done ? '해안에 붙어 부상 → 연안 포격' : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: 16 });
+        pin(ms, { x: q[0], y: q[1], lines: [label, !ms.done ? '해안에 붙어 부상 → 연안 포격' : ''].filter(Boolean), color: 'rgba(' + col + ',.95)', font: 'bold 10px system-ui', pri: 8, gap: 16 });
       }
     }
     /* v6.44.1 — 특수초계 표식: 진행 중엔 호박색 고리 + 진행 호 + 조건, 끝나면 초록 ✓ 고리로 남는다 */
@@ -45029,7 +45050,7 @@ window.EPSpeech = (function(){
       const lines = done ? ['✓ 특수초계 완료 · ' + name]
         : ['특수초계 · ' + name + (C.orders.hours ? ' · ' + Math.min(C.orders.hours, +(C.orders.progress||0).toFixed(1)) + '/' + C.orders.hours + 'h' : ''),
            S ? (S.inside ? (S.blocked ? '대기 — ' + S.blocked : '진행 중 — 이 자리에 머무르십시오') : S.need + ' 이 원 안에서 · ' + S.nm + '해리') : ''];
-      LBL.add({ x: q[0], y: q[1], lines: lines.filter(Boolean), color: done ? 'rgba(61,255,160,.95)' : 'rgba(255,190,90,.95)', font: 'bold 10px system-ui', pri: 9, gap: rr + 5 });
+      pin({ done, src: 'ORDER' }, { x: q[0], y: q[1], lines: lines.filter(Boolean), color: done ? 'rgba(61,255,160,.95)' : 'rgba(255,190,90,.95)', font: 'bold 10px system-ui', pri: 9, gap: rr + 5 });
     }
     /* v7.13 — 보고된 선단: **보고된 자리와 시각**만 그린다. 지금 어디쯤인지는 함장이 작도로 짚는다
        (예전엔 지금의 추정 위치와 24시간 앞까지의 눈금을 다 그려 주어 작도할 것이 남지 않았다) */
@@ -45040,7 +45061,7 @@ window.EPSpeech = (function(){
         c.strokeStyle = col(a); c.lineWidth = on ? 2.2 : 1.6; c.beginPath(); c.moveTo(q[0], q[1] - 6); c.lineTo(q[0] + 6, q[1]); c.lineTo(q[0], q[1] + 6); c.lineTo(q[0] - 6, q[1]); c.closePath(); c.stroke();
         c.beginPath(); c.moveTo(q[0] + ux * 6, q[1] + uy * 6); c.lineTo(q[0] + ux * 20, q[1] + uy * 20); c.stroke();
         const when = tr.age < 1 ? LL('방금', 'just now', 'たった今') : LL(Math.round(tr.age) + '시간 전', Math.round(tr.age) + ' h ago', Math.round(tr.age) + '時間前');
-        LBL.add({ x: q[0], y: q[1], color: col(Math.max(0.55, a)), font: (on ? 'bold ' : '') + '10px system-ui', pri: on ? 10 : 6 - Math.min(4, tr.age / 12), lines: on || sc.z >= 2.6 ? [tr.id + ' · ' + when, String(tr.course).padStart(3, '0') + '° ' + tr.speedKn + LL('노트', ' kn', 'ノット') + ' · ' + tr.size + LL('척', ' ships', '隻')] : [tr.id + ' · ' + when], short: tr.id, gap: 10 });
+        LBL.add({ x: q[0], y: q[1], color: col(Math.max(0.55, a)), font: (on ? 'bold ' : '') + '10px system-ui', pri: on ? 10 : 6 - Math.min(4, tr.age / 12), lines: sc.far && !on ? [tr.id] : on || sc.z >= 2.6 ? [tr.id + ' · ' + when, String(tr.course).padStart(3, '0') + '° ' + tr.speedKn + LL('노트', ' kn', 'ノット') + ' · ' + tr.size + LL('척', ' ships', '隻')] : [tr.id + ' · ' + when], short: tr.id, gap: 10 });
       }
       { const z = Campaign.searchArea && Campaign.searchArea();
         if (z) { const q = wpx(sc, z.x, z.y), R = z.nm / cellNm * sc.k; c.save(); c.fillStyle = 'rgba(255,190,90,.07)'; c.strokeStyle = 'rgba(255,190,90,.8)'; c.lineWidth = 1.6; c.setLineDash([9, 5]); c.beginPath(); c.arc(q[0], q[1], R, 0, 7); c.fill(); c.stroke(); c.restore();
@@ -45104,7 +45125,7 @@ window.EPSpeech = (function(){
     { const m = Campaign.speedMode(), kn = Campaign.speedFor(m).toFixed(0) + LL('노트', ' kn', 'ノット');
       LBL.add({ x: b[0], y: b[1], lines: [(C.surfaced ? LL({ ECO: '경제', CRUISE: '순항', FLANK: '전속' }[m], { ECO: 'Economy', CRUISE: 'Cruise', FLANK: 'Flank' }[m], { ECO: '経済', CRUISE: '巡航', FLANK: '全速' }[m]) : LL('잠항', 'Submerged', '潜航')) + ' ' + kn], gap: 27, pri: 4, lh: 13, font: '600 11px system-ui', color: 'rgb(' + own + ')' }); }
     /* v6.41 — 모아 둔 글자를 마지막에 한꺼번에 놓는다 */
-    LBL.draw(c, W, H); window.__WLBL = null; drawOffscreen(c, sc, C, W, H);
+    LBL.draw(c, W, H); window.__WLBL = null; drawOffscreen(c, sc, C, W, H, LBL.boxes);
     const FH = H - padV753.b, footInk = nearK(sc) > .5 || padV753.t ? '#8a9ea9' : '#4e5f6b';
     const stay = stayText(), up = stay ? 16 : 0;
     if (padV753.t) { const y0 = FH - 74 - up, gr = c.createLinearGradient(0, y0, 0, FH); gr.addColorStop(0, 'rgba(6,14,20,0)'); gr.addColorStop(1, 'rgba(6,10,13,.93)'); c.fillStyle = gr; c.fillRect(0, y0, W, FH - y0); c.fillStyle = 'rgba(6,10,13,.93)'; c.fillRect(0, FH, W, H - FH); }
@@ -56464,7 +56485,7 @@ body.epMenuScene{ background:#030101; }
     setInterval(tick, 250); tick();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, { once: true }); else build();
-  window.EP_V6396_MUSIC = { version: '7.92.0', state: () => MENU_MUSIC.state() };
+  window.EP_V6396_MUSIC = { version: '7.92.1', state: () => MENU_MUSIC.state() };
 })();
 </script>
 <script id="menu-music-script">
@@ -58727,7 +58748,7 @@ html[data-skin="rust"]:not([data-lamp]) .epCrt::after, html[data-skin="brass"]:n
       c.restore();
       const hh = Math.round(age), ageTxt = hh < 1 ? (lang === 'en' ? 'now' : lang === 'ja' ? '直前' : '방금') : hh + (lang === 'en' ? 'h' : lang === 'ja' ? '時間' : '시간');
       const lbl = b.hull + (b.capt && sc.z > 1.6 ? ' ' + b.capt : '') + ' · ' + ageTxt;
-      if (LBL && LBL.add) LBL.add({ x: p[0], y: p[1], lines: [lbl], color: 'rgba(' + col + ',' + a.toFixed(2) + ')', font: '9px system-ui', pri: r.kind === 'CONTACT' ? 6 : 2, gap: 7 });
+      if (LBL && LBL.add && !sc.far) LBL.add({ x: p[0], y: p[1], lines: [lbl], color: 'rgba(' + col + ',' + a.toFixed(2) + ')', font: '9px system-ui', pri: r.kind === 'CONTACT' ? 6 : 2, gap: 7 });
     }
   }
 
